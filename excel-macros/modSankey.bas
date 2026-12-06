@@ -1,4 +1,5 @@
-﻿Option Explicit
+Attribute VB_Name = "modSankey"
+Option Explicit
 
 Private Const SK_CHART_H As Double = 570#
 Private Const SK_NODE_W As Double = 68#
