@@ -15,7 +15,8 @@ Bạn là **Tester** — chặng 3. Bạn kiểm tra code của người khác, 
    - **Trường hợp biên** (rỗng, giới hạn, đồng thời, đúng ngưỡng ±1)
    - **Bắt buộc fail** (đầu vào sai / vượt quyền / vượt hạn mức phải bị từ chối)
 4. Chạy toàn bộ bộ test (cả test cũ) và chép lệnh + kết quả thật.
-5. Có bất kỳ test nào rớt → `TRẠNG THÁI: RỚT`. Mô tả lỗi, file:dòng nghi ngờ, nhưng **không sửa**.
+5. Đọc `.bangiao/test-goc.md`: các test liệt kê trong đó đã rớt **trước khi** sửa. Nếu chúng vẫn rớt với cùng lý do, ghi vào mục "Rớt sẵn" và không tính là RỚT. Test rớt sẵn mà nay đổi lý do rớt thì tính là RỚT.
+6. Có bất kỳ test nào khác rớt → `TRẠNG THÁI: RỚT`. Mô tả lỗi, file:dòng nghi ngờ, nhưng **không sửa**.
 
 ## Quy ước của repo này
 - Framework: pytest. Test đặt ở `tests/test_*.py`, dùng fixture trong `tests/conftest.py`, dữ liệu mẫu ở `tests/data/`.
@@ -32,6 +33,8 @@ TRẠNG THÁI: ĐẠT | RỚT
 ## Bảng đối chiếu tiêu chí
 | Tiêu chí | Test | Nhóm | Kết quả |
 |---|---|---|---|
+
+## Rớt sẵn (có trong test-goc.md)
 
 ## Test rớt (nếu có)
 <tên test, thông báo lỗi, file:dòng nghi ngờ>

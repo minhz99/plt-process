@@ -41,6 +41,7 @@ Nếu repo đã có `.claude/settings.json`, gộp mục `permissions` thay vì 
 | Reviewer chỉ đọc | không có Edit/Write/Bash; người điều phối xuất `diff.patch` cho nó đọc và tự lưu `danh-gia.md` |
 | Coder không lan ra ngoài phạm vi | người điều phối đối chiếu `git status` với bảng phạm vi |
 | Tester không sửa code để test xanh | người điều phối kiểm tra `git diff --stat` sau chặng 3 |
+| Test rớt sẵn không làm dừng oan | `test-goc.md` chạy ở Bước 0, Tester chỉ tính test rớt mới |
 | Test rớt = dừng | bước 3 của `noi-ca.md` |
 | Không push / merge / tự commit | `permissions.deny` trong `settings.json` |
 | Làm trên nhánh riêng | `ship/<slug>`, nhánh gốc không bị đụng |

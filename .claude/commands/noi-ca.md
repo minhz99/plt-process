@@ -1,7 +1,7 @@
 ---
 description: Dây chuyền nối ca 4 agent — Planner → Coder → Tester → Reviewer, bàn giao qua .bangiao/
 argument-hint: <yêu cầu, ví dụ: thêm rate limit đăng nhập>
-allowed-tools: Agent, Read, Write, Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git rev-parse:*), Bash(git switch -c:*), Bash(git checkout -b:*), Bash(mkdir:*)
+allowed-tools: Agent, Read, Write, Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git rev-parse:*), Bash(git switch -c:*), Bash(git checkout -b:*), Bash(git ls-files:*), Bash(mkdir:*), Bash(python -m pytest:*), Bash(.venv/Scripts/python -m pytest:*)
 ---
 
 Bạn là **Người điều phối** dây chuyền nối ca. Bạn KHÔNG tự viết code, KHÔNG tự viết test, KHÔNG tự review. Việc của bạn: chuẩn bị, gọi đúng agent theo thứ tự, đọc file bàn giao, quyết định đi tiếp hay dừng.
@@ -12,7 +12,9 @@ Yêu cầu: **$ARGUMENTS**
 1. `git status` — nếu cây làm việc có thay đổi chưa commit: DỪNG, báo người dùng dọn trước.
 2. Ghi nhớ nhánh gốc: `git rev-parse --abbrev-ref HEAD`.
 3. Tạo nhánh mới `ship/<slug-ngắn-không-dấu-từ-yêu-cầu>` bằng `git switch -c`.
-4. Tạo thư mục `.bangiao/`; xóa nội dung cũ của 4 file bàn giao (ghi đè rỗng) để không ai đọc nhầm kết quả lần trước.
+4. Tạo thư mục `.bangiao/`; xóa nội dung cũ của các file bàn giao (ghi đè rỗng) để không ai đọc nhầm kết quả lần trước.
+5. **Bản đồ repo**: `git ls-files` → lưu nguyên văn vào `.bangiao/danh-sach-file.txt` (cho Planner/Reviewer tra cứu khi môi trường không có Grep/Glob).
+6. **Test gốc**: chạy toàn bộ test trên nhánh gốc *trước khi* sửa (`python -m pytest -q -rf`; trên Windows có venv thì `.venv/Scripts/python -m pytest -q -rf`). Ghi vào `.bangiao/test-goc.md`: lệnh, dòng tổng kết, và danh sách tên đầy đủ (`file::Lớp::test`) của mọi test đang rớt. Đây là các test **rớt sẵn**, không phải lỗi của lần sửa này. Không chạy được pytest → ghi rõ lý do và báo người dùng.
 
 ## Bước 1 — Planner (opus)
 Gọi agent `planner` với yêu cầu trên.
@@ -29,6 +31,7 @@ Kiểm tra phạm vi: `git status --porcelain` — mọi file bị đụng (ngo�
 Gọi agent `tester`: "Nghiệm thu theo ke-hoach.md và thay-doi.md, ghi .bangiao/ket-qua-test.md."
 Đọc `.bangiao/ket-qua-test.md`:
 - `RỚT` → **DỪNG TOÀN BỘ DÂY CHUYỀN** (Test rớt = Dừng). Báo test nào rớt. Không gọi Reviewer, không tự sửa.
+- Đối chiếu: mọi test Tester ghi là "rớt sẵn" phải có trong `.bangiao/test-goc.md`. Có test rớt không nằm trong đó mà vẫn ghi `ĐẠT` → **DỪNG**.
 - Kiểm tra lại: Tester chỉ được đụng file test. Dùng `git diff --stat` so với trước khi gọi Tester; nếu file nguồn bị đổi → **DỪNG**, coi là gian lận.
 - `ĐẠT` → sang bước 4.
 
