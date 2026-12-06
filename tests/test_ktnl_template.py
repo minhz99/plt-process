@@ -55,8 +55,9 @@ def test_tc1_dlnl_template_loads_clean(dlnl_file):
     assert len(d.products) >= 2 and len(d.materials) >= 2
     assert len(d.sec) >= 2 and all(b.avg for b in d.sec)
     assert len(d.baseline_rows) == 32
-    assert isinstance(d.factors["toe"], dict) or d.factors["toe"]
-    assert d.factors["kl_rieng"]
+    assert d.factors["toe"]["điện"] == pytest.approx(0.0001543)
+    assert d.factors["toe"]["dầu do"] == pytest.approx(1.02)
+    assert d.factors["kl_rieng"]["dầu do"] == pytest.approx(845)
     assert d.operating_days and d.operating_hours
 
 
@@ -130,3 +131,36 @@ def test_tc7_ui_buttons():
         html = f.read()
     assert 'href="/api/ktnl/template/dlnl"' in html
     assert 'href="/api/ktnl/template/gp"' in html
+
+
+# TC1 (tài liệu)
+def test_doc_wording():
+    txt = open(os.path.join(ROOT, "docs", "huong-dan-ktnl.md"), encoding="utf-8").read()
+    txt = " ".join(txt.split())  # câu bị ngắt dòng trong file
+    assert "công thức tự loại điểm" not in txt
+    assert "công cụ tự loại điểm" in txt
+
+
+# TC11
+def test_tc11_company_constant():
+    from modules.ktnl import xlsx_template as xt
+    assert xt.COMPANY == "CÔNG TY TNHH ABC (VÍ DỤ)"
+    assert not hasattr(xt, "COMPANY_DLNL")
+    assert not hasattr(xt, "COMPANY_GP")
+
+
+def test_tc11_no_phase_key():
+    from modules.ktnl import xlsx_template as xt
+    sols = xt._gp_solutions()
+    assert sols
+    assert all("phase" not in s for s in sols)
+
+
+def test_tc11_company_in_files(dlnl_file, gp_file):
+    from modules.ktnl import xlsx_template as xt
+    assert load_dlnl(dlnl_file).company == xt.COMPANY
+    wb = load_workbook(gp_file)
+    assert wb["Thong tin chung"]["A1"].value == xt.COMPANY
+    g = load_gp(gp_file)
+    assert g.warnings == []
+    assert any(s.phases for s in g.solutions)

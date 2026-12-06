@@ -110,3 +110,93 @@ def test_tc14_no_image_placeholder_inside_cell():
     b.figure([], "thiếu ảnh")
     b.photo_slots(["một", "hai"])
     assert _check_captions(b.doc) == 3
+
+
+# ---- Thứ tự w:tblPr (TC2-TC5) ----
+from modules.ktnl import docx_kit  # noqa: E402
+from modules.ktnl.docx_kit import (TBL_PR_ORDER, TableSpec, _borderless, _cell_margins,  # noqa: E402
+                                   _el, _set_tbl_pr_child, _table_fixed_width)
+
+_RANK = {qn(t): i for i, t in enumerate(TBL_PR_ORDER)}
+
+
+def _check_tblpr(tbl):
+    pr = tbl.find(qn("w:tblPr"))
+    tags = [c.tag for c in pr]
+    assert len(tags) == len(set(tags)), tags
+    ranks = [_RANK[t] for t in tags if t in _RANK]
+    assert ranks == sorted(ranks), [t.split("}")[1] for t in tags]
+    return [t.split("}")[1] for t in tags]
+
+
+def _all_tbls(doc):
+    return doc.element.body.findall(".//" + qn("w:tbl"))
+
+
+def test_tc2_dlnl_tblpr_order(dlnl_doc):
+    tbls = _all_tbls(dlnl_doc)
+    assert tbls
+    for t in tbls:
+        _check_tblpr(t)
+
+
+def test_tc2_gp_tblpr_order(gp_doc):
+    tbls = _all_tbls(gp_doc)
+    assert tbls
+    for t in tbls:
+        _check_tblpr(t)
+
+
+def test_tc3_figure_tblpr():
+    b = DocBuilder(1, BASE_DOCX)
+    b.figure([], "x")
+    tbl = b.doc.element.body.findall(qn("w:tbl"))[-1]
+    names = _check_tblpr(tbl)
+    sub = [n for n in names if n in ("tblW", "jc", "tblBorders", "tblLayout")]
+    assert sub == ["tblW", "jc", "tblBorders", "tblLayout"]
+    if "tblLook" in names:
+        assert names.index("tblLook") > names.index("tblLayout")
+
+
+def test_tc3_table_tblpr():
+    b = DocBuilder(1, BASE_DOCX)
+    b.table(TableSpec(header=[["A", "B"]], rows=[["1", "2"]], caption="t"))
+    tbl = b.doc.element.body.findall(qn("w:tbl"))[-1]
+    names = _check_tblpr(tbl)
+    seq = [n for n in ("tblStyle", "tblW", "jc", "tblLayout", "tblCellMar") if n in names]
+    assert seq == [n for n in names if n in seq]
+    assert {"tblW", "jc", "tblLayout", "tblCellMar"} <= set(names)
+    if "tblLook" in names:
+        assert names.index("tblLook") > names.index("tblCellMar")
+
+
+def test_tc4_repeat_calls():
+    b = DocBuilder(1, BASE_DOCX)
+    b.figure([], "x")
+    t_el = b.doc.element.body.findall(qn("w:tbl"))[-1]
+    from docx.table import Table
+    t = Table(t_el, b.doc._body)
+    for _ in range(2):
+        _borderless(t)
+        _table_fixed_width(t, 5000)
+        _cell_margins(t)
+    names = _check_tblpr(t_el)
+    for n in ("tblBorders", "tblW", "tblLayout", "tblCellMar"):
+        assert names.count(n) == 1, n
+    pr = t_el.find(qn("w:tblPr"))
+    assert pr.find(qn("w:tblW")).get(qn("w:w")) == "5000"
+    assert names.index("tblW") < names.index("jc") < names.index("tblBorders") \
+        < names.index("tblLayout") < names.index("tblCellMar")
+    if "tblLook" in names:
+        assert names.index("tblLook") > names.index("tblCellMar")
+    assert _check_captions(b.doc) == 1
+
+
+def test_tc5_unknown_tag_rejected():
+    b = DocBuilder(1, BASE_DOCX)
+    b.figure([], "x")
+    pr = b.doc.element.body.findall(qn("w:tbl"))[-1].find(qn("w:tblPr"))
+    before = [c.tag for c in pr]
+    with pytest.raises(ValueError):
+        _set_tbl_pr_child(pr, _el("w:foo"))
+    assert [c.tag for c in pr] == before

@@ -8,6 +8,7 @@ cùng một bộ số liệu luôn cho ra cùng một câu, tránh lặp từ gi
 from __future__ import annotations
 
 import hashlib
+import re
 
 from modules.ktnl.vnnum import is_num, lc, vn_num, vn_pct
 
@@ -467,7 +468,6 @@ def _trim_dec(v) -> int:
 
 def baseline_trim_note(reg, x_unit: str = "", y_unit: str = "") -> str:
     """Ghi chú các điểm bị loại khỏi đường cơ sở (rỗng nếu không loại điểm nào)."""
-    import re
     exc = list(getattr(reg, "excluded", None) or [])
     warn = getattr(reg, "trim_warning", "") or ""
     if not exc and not warn:
