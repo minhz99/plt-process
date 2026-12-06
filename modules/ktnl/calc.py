@@ -7,12 +7,17 @@ Module này không import python-docx: mọi kết quả trả về là số và
 """
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 
 import numpy as np
 
 from modules.ktnl.loader_dlnl import TIERS, DlnlData, Period
 from modules.ktnl.vnnum import is_num, pct_change, vn_num
+
+R2_MIN = 0.6            # ngưỡng R² tối thiểu của đường cơ sở
+MAX_DROP_FRAC = 0.5     # tối đa 50% số điểm được loại
+MIN_POINTS = 3          # luôn giữ tối thiểu 3 điểm
 
 
 @dataclass
@@ -25,6 +30,17 @@ class Regression:
     r2: float | None = None
     xs: list[float] = field(default_factory=list)
     ys: list[float] = field(default_factory=list)
+    idx: list[int] = field(default_factory=list)       # chỉ số gốc của các điểm còn giữ
+    n_all: int = 0                                      # số điểm hợp lệ ban đầu
+    r2_all: float | None = None                         # R² trên toàn bộ dữ liệu
+    excluded: list[dict] = field(default_factory=list)  # các điểm đã loại
+    trim_warning: str = ""
+
+    def to_dict(self) -> dict:
+        """Kết quả dạng từ điển để trả về API/báo cáo."""
+        return {"name": self.name, "n": self.n, "n_all": self.n_all, "a": self.a,
+                "c": self.c, "r2": self.r2, "r2_all": self.r2_all,
+                "excluded": [dict(e) for e in self.excluded], "warning": self.trim_warning}
 
     @property
     def ok(self) -> bool:
@@ -66,8 +82,10 @@ def regress(xs, ys, name: str = "") -> Regression:
     Chỉ lấy các cặp mà cả hai giá trị đều là số, giống cách Excel vẽ đường
     xu thế trên đồ thị phân tán.
     """
-    pts = [(float(x), float(y)) for x, y in zip(xs, ys) if is_num(x) and is_num(y)]
-    r = Regression(name=name, n=len(pts))
+    pairs = [(i, float(x), float(y)) for i, (x, y) in enumerate(zip(xs, ys))
+             if is_num(x) and is_num(y)]
+    pts = [(p[1], p[2]) for p in pairs]
+    r = Regression(name=name, n=len(pts), idx=[p[0] for p in pairs], n_all=len(pts))
     if len(pts) < 2:
         return r
     x = np.array([p[0] for p in pts], dtype=float)
@@ -80,10 +98,69 @@ def regress(xs, ys, name: str = "") -> Regression:
     ss_tot = float(((y - y.mean()) ** 2).sum())
     r.a, r.c = float(a), float(c)
     r.r2 = float(1 - ((y - yh) ** 2).sum() / ss_tot) if ss_tot > 0 else None
+    r.r2_all = r.r2
     return r
 
 
-def baselines(data: DlnlData, columns: list[str] | None = None) -> list[Regression]:
+def regress_trimmed(xs, ys, name: str = "", *, labels=None, r2_min: float = R2_MIN,
+                    max_drop_frac: float = MAX_DROP_FRAC,
+                    min_points: int = MIN_POINTS) -> Regression:
+    """
+    Hồi quy có loại dần điểm ngoại lai khi R² thấp hơn ngưỡng.
+
+    Mỗi lượt loại điểm có |phần dư| lớn nhất (bằng nhau thì lấy chỉ số gốc nhỏ hơn)
+    rồi hồi quy lại, dừng khi R² đạt ngưỡng hoặc hết số điểm được phép loại. Nếu
+    không đạt, trả về trạng thái có R² cao nhất kèm cảnh báo.
+    """
+    r0 = regress(xs, ys, name)
+    if not r0.ok or r0.r2 is None or r0.r2 >= r2_min:
+        return r0
+    n_all = r0.n
+    max_drop = max(0, min(int(math.floor(n_all * max_drop_frac)), n_all - min_points))
+
+    keep = list(range(n_all))                 # vị trí trong mảng của r0
+    cur = r0
+    excluded: list[dict] = []
+    states = [(r0, [])]                       # (hồi quy, danh sách điểm loại)
+    while len(excluded) < max_drop and cur.r2 is not None and cur.r2 < r2_min:
+        res = [r0.ys[p] - (cur.a * r0.xs[p] + cur.c) for p in keep]
+        scale = max(abs(v) for v in res) or 1.0
+        worst = min(range(len(keep)),
+                    key=lambda k: (-round(abs(res[k]) / scale, 9), r0.idx[keep[k]]))
+        pos = keep[worst]
+        nxt_keep = keep[:worst] + keep[worst + 1:]
+        nxt = regress([r0.xs[p] for p in nxt_keep], [r0.ys[p] for p in nxt_keep], name)
+        if nxt.a is None or nxt.r2 is None:
+            break
+        gi = r0.idx[pos]
+        lab = labels[gi] if labels is not None and gi < len(labels) else None
+        period, month = (lab[0], lab[1]) if lab else (None, None)
+        excluded = excluded + [{"index": gi, "x": r0.xs[pos], "y": r0.ys[pos],
+                                "residual": res[worst], "period": period, "month": month}]
+        nxt.idx = [r0.idx[p] for p in nxt_keep]
+        keep, cur = nxt_keep, nxt
+        states.append((cur, list(excluded)))
+
+    if cur.r2 is not None and cur.r2 >= r2_min:
+        best, best_exc = cur, excluded
+        warning = ""
+    else:
+        best, best_exc = states[0]
+        for reg, exc in states[1:]:
+            if reg.r2 > best.r2 + 1e-12:
+                best, best_exc = reg, exc
+        warning = (f"Đường cơ sở {name}: R² chỉ đạt {vn_num(best.r2, 4)} < 0,6 sau khi loại "
+                   f"{len(best_exc)} điểm (giới hạn: không quá 50% số liệu, giữ tối thiểu "
+                   f"3 điểm); đường cơ sở chỉ mang tính tham khảo.")
+    best.n_all = n_all
+    best.r2_all = r0.r2
+    best.excluded = best_exc
+    best.trim_warning = warning
+    return best
+
+
+def baselines(data: DlnlData, columns: list[str] | None = None, *,
+              trim: bool = True) -> list[Regression]:
     """
     Tính đường cơ sở cho từng dạng năng lượng trong sheet 10-Baseline.
 
@@ -104,7 +181,11 @@ def baselines(data: DlnlData, columns: list[str] | None = None) -> list[Regressi
         ys = [r.get(name) for r in data.baseline_rows]
         if not any(is_num(v) and v != 0 for v in ys):
             continue
-        out.append(regress(xs, ys, name))
+        if trim:
+            labels = [(r.get("period"), r.get("month")) for r in data.baseline_rows]
+            out.append(regress_trimmed(xs, ys, name, labels=labels))
+        else:
+            out.append(regress(xs, ys, name))
     return [r for r in out if r.ok]
 
 

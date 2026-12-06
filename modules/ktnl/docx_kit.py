@@ -172,6 +172,17 @@ def _set_grid(table: Table, widths_dxa: list[int]):
             col.set(qn("w:w"), str(widths_dxa[i]))
 
 
+def _borderless(table: Table):
+    """Bỏ mọi đường viền của bảng (w:tblBorders với các cạnh đều nil)."""
+    tbl_pr = table._tbl.tblPr
+    for old in tbl_pr.findall(qn("w:tblBorders")):
+        tbl_pr.remove(old)
+    borders = _el("w:tblBorders")
+    for side in ("top", "left", "bottom", "right", "insideH", "insideV"):
+        borders.append(_el("w:" + side, val="nil"))
+    tbl_pr.append(borders)
+
+
 def _set_cell_text(cell: _Cell, text: str, *, bold=False, italic=False,
                    align=WD_ALIGN_PARAGRAPH.CENTER, style=S_CELL, size_pt=None):
     """Ghi nội dung vào một ô bảng theo style chuẩn của báo cáo."""
@@ -362,7 +373,8 @@ class DocBuilder:
 
     def note(self, text: str, *, label: str = "Nhận xét:"):
         """
-        Đoạn nhận xét kiểu báo cáo mẫu: nhãn 'Nhận xét:' in đậm nghiêng rồi nội dung.
+        Đoạn nhận xét kiểu báo cáo mẫu: nhãn 'Nhận xét:' in đậm, nghiêng, gạch chân,
+        rồi nội dung in nghiêng.
 
         Bỏ qua khi nội dung rỗng.
         """
@@ -374,10 +386,12 @@ class DocBuilder:
             p.style = S_BODY
         except KeyError:
             p.style = "Normal"
-        r = p.add_run(label + " ")
+        r = p.add_run(label)
         r.bold = True
         r.italic = True
-        p.add_run(text)
+        r.underline = True
+        r2 = p.add_run(" " + text)
+        r2.italic = True
         return p
 
     def italic_paras(self, texts: Iterable[str]):
@@ -532,9 +546,32 @@ class DocBuilder:
         return t
 
     # ── hình ──
+    def _figure_box(self) -> _Cell:
+        """Bảng 1 ô không viền, căn giữa, bề rộng bằng vùng nội dung; trả về ô duy nhất."""
+        t = self.doc.add_table(rows=1, cols=1)
+        t.alignment = WD_TABLE_ALIGNMENT.CENTER
+        _table_fixed_width(t, self.content_width_dxa)
+        _set_grid(t, [self.content_width_dxa])
+        _borderless(t)
+        cell = t.cell(0, 0)
+        cell.text = ""
+        p = cell.paragraphs[0]
+        try:
+            p.style = S_CELL_IMG
+        except KeyError:
+            pass
+        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        return cell
+
+    def _placeholder_in(self, cell: _Cell, text: str):
+        """Khung nhắc (chữ nghiêng tô vàng) đặt trong ô."""
+        r = cell.paragraphs[0].add_run(f"[{norm_text(text)}]")
+        r.italic = True
+        r.font.highlight_color = 7  # vàng
+
     def figure(self, images: Sequence[str], caption: str, *, layout: str | None = None):
         """
-        Chèn một khối hình: ảnh nằm trong bảng một hàng, caption phía dưới.
+        Chèn một khối hình: mọi ảnh nằm chung trong bảng 1 ô không viền, caption phía dưới.
 
         Args:
             images: Danh sách đường dẫn ảnh (1 ảnh = bố cục đơn, 2 ảnh = cạnh nhau).
@@ -542,37 +579,30 @@ class DocBuilder:
             layout: 'single' hoặc 'pair'; để None thì tự chọn theo số ảnh.
         """
         imgs = [p for p in images if p and os.path.exists(p)]
+        cell = self._figure_box()
         if not imgs:
-            self.placeholder(f"Chèn ảnh: {norm_text(caption)}")
+            self._placeholder_in(cell, f"Chèn ảnh: {norm_text(caption)}")
             self.figure_caption(caption)
-            return None
+            return cell._parent
         if layout is None:
             layout = "pair" if len(imgs) >= 2 else "single"
         n = 2 if layout == "pair" else 1
         full = CONTENT_WIDTH_CM_LANDSCAPE if self._landscape else CONTENT_WIDTH_CM
         width = Cm(min(FIG_WIDTH_PAIR_CM, full / 2 - 0.3) if n == 2
                    else min(FIG_WIDTH_SINGLE_CM, full - 0.5))
-
-        t = self.doc.add_table(rows=1, cols=min(n, len(imgs)))
-        t.alignment = WD_TABLE_ALIGNMENT.CENTER
-        t.autofit = True
+        p = cell.paragraphs[0]
         for i, path in enumerate(imgs[:n]):
-            cell = t.cell(0, i)
-            cell.text = ""
-            p = cell.paragraphs[0]
-            try:
-                p.style = S_CELL_IMG
-            except KeyError:
-                pass
-            p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            if i:
+                p.add_run(" ")
             p.add_run().add_picture(path, width=width)
         self.figure_caption(caption)
-        return t
+        return cell._parent
 
     def photo_slots(self, captions: Sequence[str], *, layout: str = "pair"):
-        """Sinh khung ảnh trống để người dùng tự dán ảnh, caption vẫn tự đánh số."""
+        """Sinh khung ảnh trống (bảng 1 ô không viền) để dán ảnh, caption vẫn tự đánh số."""
         for cap in captions:
-            self.placeholder(f"Chèn ảnh: {norm_text(cap)}")
+            cell = self._figure_box()
+            self._placeholder_in(cell, f"Chèn ảnh: {norm_text(cap)}")
             self.figure_caption(cap)
 
     # ── lưu ──

@@ -33,6 +33,7 @@ modules/ktnl/
 ├── narrative.py       Nội dung mô tả hiện trạng/đề xuất của thư viện, ghi vào Word
 ├── word_post.py       Cập nhật trường, mục lục và xuất PDF bằng Word COM
 ├── xlsx_kit.py        Bộ dựng Excel: kiểu ô đầu vào/công thức/đối chiếu, tiêu đề bảng
+├── xlsx_template.py   Sinh file Excel mẫu DLNL và GP (khớp bộ đọc, không công thức)
 ├── xlsx_dlnl.py       Sinh Excel tính toán phần dữ liệu năng lượng
 └── xlsx_gp.py         Sinh Excel tính toán phần giải pháp (dòng tiền, NPV, IRR, B/C)
 
@@ -58,6 +59,7 @@ Phụ thuộc thêm so với các module khác: `matplotlib` (đã thêm vào `r
 | `/api/ktnl/generate-all` | POST | Sinh cả hai phần, trả về một ZIP gồm 2 file Word và 2 file Excel |
 | `/api/ktnl/sankey` | POST | Vẽ Sankey từ Excel bảng luồng, trả PNG (xem `huong-dan-sankey.md`) |
 | `/api/ktnl/sankey-template` | GET | Tải file Excel mẫu cho Sankey |
+| `/api/ktnl/template/<kind>` | GET | Tải file Excel mẫu: `kind` = `dlnl` (`Mau DLNL.xlsx`) hoặc `gp` (`Mau GP TKNL.xlsx`); giá trị khác trả 404 kèm `error` |
 
 Tham số form chính:
 
@@ -104,7 +106,20 @@ Yêu cầu:
   và chỉ cộng các tháng có số liệu.
 - Đường cơ sở lấy đúng các cặp điểm có cả sản lượng và năng lượng, giống cách Excel
   vẽ đường xu thế trên đồ thị phân tán. Muốn loại một tháng khỏi đường cơ sở thì xoá
-  giá trị năng lượng của tháng đó trong sheet `10-Baseline`.
+  giá trị năng lượng của tháng đó trong sheet `10-Baseline`. Ngoài ra công thức tự loại
+  điểm khi R² thấp, xem mục 4.1.
+
+### File mẫu
+
+Tab KTNL có hai nút **Tải mẫu Excel DLNL** và **Tải mẫu Excel GP** (API
+`GET /api/ktnl/template/<dlnl|gp>`). File mẫu do `xlsx_template.py` sinh bằng code,
+bố cục khớp bộ đọc nên nạp lại không phát sinh cảnh báo và sinh được báo cáo ngay.
+
+- Sheet đầu tiên `Hướng dẫn` giải thích từng sheet, nhãn kỳ, ô nhãn mốc (nền xám hoặc
+  in đậm, không đổi chữ), ô nhập số (nền vàng), cách thêm dòng/sheet; bản GP giải thích
+  thêm nhóm 1/2/3, cách đặt tên sheet `N-...` và giải pháp quản lý không có sheet riêng.
+- Số liệu là số giả định (DLNL: `Năm 2024`, `Năm 2025`, `01-08/2026`), mọi ô là giá trị
+  thuần, không có công thức. Thay bằng số liệu thực trước khi dùng.
 
 ### 3.2. Giải pháp tiết kiệm năng lượng
 
@@ -314,6 +329,20 @@ Hồi quy tuyến tính `y = a.x + c` theo phương pháp bình phương nhỏ n
 (sản lượng, năng lượng) có đủ hai giá trị. Kết quả khớp với đường xu thế Excel vẽ
 trên đồ thị phân tán.
 
+**Tự loại điểm khi R² thấp** (`calc.regress_trimmed`, mặc định của `calc.baselines`):
+
+- Nếu R² < 0,6 (`R2_MIN`), lần lượt loại điểm có |phần dư| lớn nhất rồi hồi quy lại, dừng
+  ngay khi R² ≥ 0,6.
+- Giới hạn: loại tối đa `min(50% số điểm, số điểm - 3)` (`MAX_DROP_FRAC`, `MIN_POINTS`),
+  luôn giữ tối thiểu 3 điểm.
+- Hết lượt loại mà R² vẫn dưới 0,6 thì dùng trạng thái có R² cao nhất đã đi qua (kể cả
+  trạng thái ban đầu) và phát cảnh báo "chỉ mang tính tham khảo".
+- Các điểm bị loại được ghi: đoạn **Ghi chú:** in nghiêng dưới biểu đồ trong Word, dấu `x`
+  xám trên biểu đồ phân tán, `info["baselines"]` (khoá `excluded`, `n_all`, `r2_all`) và
+  `info["warnings"]` trong kết quả, và bảng "Các điểm đã loại khỏi đường cơ sở" ở sheet
+  `Đường cơ sở` của Excel tính toán (ô năng lượng của điểm bị loại để trống).
+- `calc.baselines(data, trim=False)` giữ hồi quy trên toàn bộ điểm như trước.
+
 ### 4.2. Phân tích kinh tế
 
 Lấy đúng quy ước của bảng tính Excel hiện dùng:
@@ -391,13 +420,28 @@ số hình vẫn liền mạch sau khi dán.
 - Lề trong ô thu hẹp còn 30 dxa để số nhiều chữ số vừa một dòng ở cỡ chữ 12.
 - Bảng từ 11 cột trở lên tự chuyển sang **trang ngang**; ngưỡng đặt ở
   `docx_kit.WIDE_TABLE_COLS`. Bảng 1.1 và bảng tiến độ luôn nằm trang ngang.
-- Hình đặt trong bảng một hàng; hai hình cạnh nhau rộng 7,9 cm, hình đơn rộng 15,5 cm.
+- **Hình đặt trong bảng 1 ô không viền** (rộng bằng vùng nội dung, căn giữa, mọi viền
+  `nil`); caption hình nằm ngay dưới bảng. Hai hình cạnh nhau nằm chung một ô, mỗi hình
+  rộng 7,9 cm; hình đơn rộng 15,5 cm. Khung nhắc dán ảnh (khi thiếu ảnh hoặc dùng
+  `photo_slots`) cũng nằm trong bảng 1 ô như vậy.
 - Số hiển thị theo kiểu Việt Nam: dấu chấm ngăn hàng nghìn, dấu phẩy thập phân, giá
   trị thiếu ghi `-`.
 
 ### Biểu đồ
 
-Biểu đồ vẽ theo đúng hình thức của báo cáo mẫu:
+Quy ước biểu đồ cột (`bars_by_period`, `bars_by_month`, trục cột của `bar_and_line`):
+
+- Trục Y có đúng 5 mức chia đều từ 0 (`Y_LEVELS`); bước chia chọn trong dãy 1, 1,2, 1,5,
+  2, 2,5, 3, 4, 5, 6, 8 x 10^k bằng `nice_ylim`. Ví dụ giá trị lớn nhất 5.560 cho trục
+  0 - 6.000, bước 1.500. Có giá trị âm thì trục tự chia như cũ.
+- Tiêu đề trục Y chỉ là đơn vị (TOE, MWh, tấn…), in đậm, xoay dọc, một dòng; không có
+  đơn vị thì dùng tên chỉ tiêu.
+- Ẩn đường viền trên và phải; trục trái và dưới màu xám `#8C8C8C`.
+- Mọi biểu đồ KTNL (cột, đường, phân tán, tròn) có khung xám `#8C8C8C` bao quanh hình.
+  Biểu đồ đường, phân tán, tròn giữ nhãn hai dòng cũ.
+- Biểu đồ phân tán vẽ các điểm bị loại khỏi đường cơ sở bằng dấu `x` xám.
+
+Các biểu đồ còn lại vẽ theo đúng hình thức của báo cáo mẫu:
 
 - Nền vùng vẽ xám nhạt, lưới ngang, viền đen mảnh quanh vùng vẽ.
 - Chữ dùng font chân cùng hệ với báo cáo; kích thước hình tính bằng inch đúng bằng
@@ -442,7 +486,8 @@ Bố cục, tên mục, tên bảng và câu dẫn bám theo các báo cáo mẫ
 | 5.5. Mức sử dụng năng lượng và đường cơ sở năng lượng | Công thức, bảng mức sử dụng có dòng TB, biểu đồ; đường cơ sở từng dạng năng lượng, bảng phương trình và các đoạn giải thích hệ số a, c, R² |
 
 Caption dùng cụm `giai đoạn 2023 - 08/2026`, câu văn dùng `8 tháng đầu năm 2026`.
-Mỗi bảng/hình có một đoạn **_Nhận xét:_** dựng từ số liệu: xu thế qua các năm,
+Mỗi bảng/hình có một đoạn **_Nhận xét:_** (nhãn "Nhận xét:" in đậm, nghiêng, gạch chân;
+phần nội dung in nghiêng, không đậm, không gạch chân) dựng từ số liệu: xu thế qua các năm,
 so sánh cùng kỳ cho năm chưa đủ 12 tháng, tháng cao/thấp nhất, cơ cấu khung giờ,
 cơ cấu chi phí, mức sử dụng năng lượng và độ tin cậy của đường cơ sở.
 

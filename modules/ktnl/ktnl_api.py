@@ -18,7 +18,7 @@ from datetime import datetime
 
 from flask import Blueprint, jsonify, request, send_file
 
-from modules.ktnl import catalog, narrative, sankey, word_post
+from modules.ktnl import catalog, narrative, sankey, word_post, xlsx_template
 from modules.ktnl.gen_dlnl import generate_dlnl
 from modules.ktnl.gen_gp import generate_gp
 from modules.ktnl.loader_dlnl import load_dlnl
@@ -27,7 +27,7 @@ from modules.ktnl.vnnum import is_num, norm_text
 
 ktnl_bp = Blueprint('ktnl_bp', __name__)
 
-KTNL_VERSION = "1.4.0"
+KTNL_VERSION = "1.5.0"
 ALLOWED_EXT = {".xlsx", ".xlsm", ".xls"}
 BASE_DOCX = os.path.join("static", "ktnl-template", "base.docx")
 CATALOG_PATH = catalog.CATALOG_PATH
@@ -189,6 +189,25 @@ def sankey_template():
     finally:
         shutil.rmtree(workdir, ignore_errors=True)
     return send_file(io.BytesIO(data), as_attachment=True, download_name="Mau Sankey.xlsx",
+                     mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+
+
+@ktnl_bp.route('/template/<kind>', methods=['GET'])
+def excel_template(kind: str):
+    """Tải file Excel mẫu: 'dlnl' (dữ liệu năng lượng) hoặc 'gp' (giải pháp TKNL)."""
+    makers = {"dlnl": (xlsx_template.write_dlnl_template, "Mau DLNL.xlsx"),
+              "gp": (xlsx_template.write_gp_template, "Mau GP TKNL.xlsx")}
+    if kind not in makers:
+        return jsonify({"error": f"Không có mẫu '{kind}'. Dùng dlnl hoặc gp."}), 404
+    maker, download = makers[kind]
+    workdir = tempfile.mkdtemp(prefix="ktnl_tpl_")
+    try:
+        path = maker(os.path.join(workdir, "mau.xlsx"))
+        with open(path, "rb") as fh:
+            data = fh.read()
+    finally:
+        shutil.rmtree(workdir, ignore_errors=True)
+    return send_file(io.BytesIO(data), as_attachment=True, download_name=download,
                      mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 
 

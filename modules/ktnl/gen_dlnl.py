@@ -322,7 +322,7 @@ def generate_dlnl(dlnl_path: str, out_path: str, *, base_docx: str = BASE_DOCX,
     b.chapter = chapter_energy
     _write_price_section(b, data, section_price, include_tariff)
     sub = _write_use_sections(b, data, stats, figdir, section_use)
-    _write_sec_sections(b, data, figdir, section_sec, product_unit, term)
+    regs = _write_sec_sections(b, data, figdir, section_sec, product_unit, term)
 
     b.save(out_path)
     xlsx_info = None
@@ -338,7 +338,8 @@ def generate_dlnl(dlnl_path: str, out_path: str, *, base_docx: str = BASE_DOCX,
         "tables": b.n_tables,
         "figures": b.n_figures,
         "subsections": sub,
-        "warnings": list(data.warnings),
+        "baselines": [r.to_dict() for r in regs],
+        "warnings": list(data.warnings) + [r.trim_warning for r in regs if r.trim_warning],
     }
 
 
@@ -661,6 +662,10 @@ def _write_sec_sections(b: DocBuilder, data: DlnlData, figdir: str, no: str,
                 x_unit=x_unit.strip(" )"),
                 ylabel=f"Tiêu thụ {lc(y_name.strip())}", y_unit=y_unit.strip(" )"))
             b.figure([f], f"Đường cơ sở năng lượng theo {what}")
+            trim_txt = remarks.baseline_trim_note(r, x_unit.strip(" )"), y_unit.strip(" )"))
+            if trim_txt:
+                b.para(trim_txt, italic=True)
         b.note(remarks.baseline_note(regs, x_name.strip() or "sản lượng"), label="Nhận xét:")
         b.table(_baseline_table(regs))
         b.italic_paras(remarks.BASELINE_EXPLAIN)
+    return regs

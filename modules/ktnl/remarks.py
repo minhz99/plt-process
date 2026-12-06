@@ -458,3 +458,44 @@ def baseline_note(regs, x_label: str) -> str:
         s += (f" Với {nm(r)}, R² = {vn_num(r.r2, 4)} cho thấy "
               f"{r.quality()}.")
     return s
+
+
+def _trim_dec(v) -> int:
+    """Số chữ số thập phân khi nêu toạ độ điểm: số lớn lấy nguyên, số nhỏ lấy hai chữ số."""
+    return 0 if is_num(v) and abs(v) >= 100 else 2
+
+
+def baseline_trim_note(reg, x_unit: str = "", y_unit: str = "") -> str:
+    """Ghi chú các điểm bị loại khỏi đường cơ sở (rỗng nếu không loại điểm nào)."""
+    import re
+    exc = list(getattr(reg, "excluded", None) or [])
+    warn = getattr(reg, "trim_warning", "") or ""
+    if not exc and not warn:
+        return ""
+    parts = []
+    if exc:
+        items = []
+        for e in exc:
+            m = re.search(r"(\d{4})", str(e.get("period") or ""))
+            if e.get("month") is not None and m:
+                where = f"tháng {int(e['month'])}/{m.group(1)}"
+            elif e.get("month") is not None:
+                where = f"tháng {int(e['month'])}"
+            else:
+                where = f"điểm số {int(e.get('index', 0)) + 1}"
+            xu = f" {x_unit}" if x_unit else ""
+            yu = f" {y_unit}" if y_unit else ""
+            items.append(f"{where} (x = {vn_num(e.get('x'), _trim_dec(e.get('x')))}{xu}, "
+                         f"y = {vn_num(e.get('y'), _trim_dec(e.get('y')))}{yu})")
+        lst = items[0] if len(items) == 1 else ", ".join(items[:-1]) + " và " + items[-1]
+        parts.append(
+            f"Ghi chú: R² ban đầu của đường cơ sở là {vn_num(reg.r2_all, 4)} trên "
+            f"{reg.n_all} điểm, thấp hơn ngưỡng 0,6. Công cụ đã loại {len(exc)} điểm có độ "
+            f"lệch lớn nhất so với đường hồi quy: {lst}. Sau khi loại, R² đạt "
+            f"{vn_num(reg.r2, 4)} trên {reg.n} điểm.")
+    if warn:
+        parts.append("Tuy vậy R² vẫn thấp hơn 0,6 nên đường cơ sở chỉ mang tính tham khảo."
+                     if exc else
+                     "Ghi chú: R² của đường cơ sở thấp hơn 0,6 và không thể cải thiện trong "
+                     "giới hạn cho phép nên đường cơ sở chỉ mang tính tham khảo.")
+    return " ".join(parts)
