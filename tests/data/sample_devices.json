@@ -1,0 +1,37 @@
+[
+  {
+    "id": "mba_400v_good",
+    "name": "MBA T1 - 1600kVA",
+    "kind": "mba",
+    "params": {"current_char": "Ổn định", "u_min": 395, "u_max": 412, "delta_u": 0.8,
+               "delta_i": 6.2, "p": 820, "cos_phi": 0.96, "thd": 2.5, "tdd": 6.1, "pdm": 1600}
+  },
+  {
+    "id": "compressor_400v_cos_085",
+    "name": "Máy nén khí 1",
+    "kind": "device",
+    "params": {"current_char": "Ổn định", "u_min": 380, "u_max": 395, "delta_u": 1.2,
+               "delta_i": 4.5, "p": 30, "cos_phi": 0.85, "thd": 3, "tdd": 8, "pdm": 37}
+  },
+  {
+    "id": "compressor_400v_cos_low",
+    "name": "Máy nén khí 2",
+    "kind": "device",
+    "params": {"current_char": "Ổn định", "u_min": 380, "u_max": 395, "delta_u": 1.2,
+               "delta_i": 4.5, "p": 30, "cos_phi": 0.5, "thd": 3, "tdd": 8, "pdm": 37}
+  },
+  {
+    "id": "sewing_220v_cos_permille",
+    "name": "Chuyền may số 3",
+    "kind": "device",
+    "params": {"current_char": "Dao động nhẹ", "u_min": "214,5", "u_max": "229,8", "delta_u": "1,1",
+               "delta_i": "18,4", "p": "4,2", "cos_phi": 912, "thd": "4,4", "tdd": "35,2", "pdm": ""}
+  },
+  {
+    "id": "control_110v_negative_ct",
+    "name": "Tủ điều khiển 110V",
+    "kind": "device",
+    "params": {"current_char": "Ổn định", "u_min": 104, "u_max": 118, "delta_u": 2.0,
+               "delta_i": 9.0, "p": -1.5, "cos_phi": -0.93, "thd": 9.5, "tdd": 14, "pdm": 2}
+  }
+]

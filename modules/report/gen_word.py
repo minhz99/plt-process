@@ -2671,6 +2671,11 @@ def _excel_stt(value: object) -> int | None:
     s = str(value).strip()
     if not s:
         return None
+    # Excel/pandas hay trả STT dạng chuỗi "3.0" → phải là 3, không phải 30.
+    m = re.match(r"^(\d+)(?:\.0+)?$", s)
+    if m:
+        return int(m.group(1))
+    s = re.sub(r"\.0+$", "", s)
     digits = re.sub(r"\D", "", s)
     if not digits:
         return None
