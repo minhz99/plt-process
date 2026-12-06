@@ -235,13 +235,14 @@ Cột Excel được đọc:
 - `cos_phi`: cột cos phi.
 - `p`: cột P.
 - `tdd`: cột TDD.
-Ô nào thiếu số liệu (trống/không đọc được) hiển thị dấu `—`, kể cả cột TDD.
+Cột TDD thiếu số liệu (trống/không đọc được) hiển thị `> 100%`; các ô khác thiếu số liệu hiển thị dấu `—`.
 
 Code hiện tại đưa tất cả dòng Excel vào Bảng 6.3, không lọc theo `type`.
 
-Nhận xét tự động (đã loại bỏ nhận xét cosφ thấp):
+Nhận xét tự động (Bảng 6.3 không nêu cosφ thấp và không nêu sóng hài cao THD/TDD, cả thiết bị và MBA):
 
-- Dùng chung bộ ngưỡng với nhận xét Word (hàm `_assess_power_quality`): δU ngoài ±5%, ΔU > 5%, ΔI > 10%, THD > 8%; TDD > 20% (12% khi P > 50 kW hoặc nhóm biến tần/VSD/...; MBA: TDD > 12%). Nhận xét Word đầy đủ của MBA không đánh giá sóng hài. Quá tải P/Pđm > 100% (MBA: S/Sđm, S = P/cosφ).
+- Dùng chung bộ ngưỡng với nhận xét Word (hàm `_assess_power_quality`): δU ngoài ±5%, ΔU > 5%, ΔI > 10%, quá tải P/Pđm > 100% (MBA: S/Sđm, S = P/cosφ). THD/TDD vẫn được đánh giá trong nhận xét Word đầy đủ và nhận xét ngắn (THD > 8%; TDD > 20%, hoặc 12% khi P > 50 kW/nhóm biến tần/VSD/MBA); nhận xét đầy đủ của MBA không đánh giá sóng hài.
+- Nhận xét nhập tay (cột nhận xét) được lọc bỏ các cụm nói cosφ thấp và sóng hài cao; nếu sau khi lọc rỗng thì ghi "Thiết bị vận hành ổn định".
 - Thiếu số liệu thì không nêu; không nhận xét cosφ (cosφ chỉ dùng để quy đổi S của MBA).
 - Nếu Excel có `type`, `pdm`, `u_min`, `u_max`, `delta_u`, `thd`, `nominal_voltage` thì được dùng cho nhận xét (không hiển thị thêm cột).
 - Nếu không có vi phạm: "Thiết bị vận hành ổn định".

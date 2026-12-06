@@ -17,11 +17,11 @@
   "sewing_220v_cos_permille": {
     "remark": "Theo số liệu đo kiểm, chất lượng điện áp và dòng điện cấp cho chuyền may số 3 ở mức tương đối tốt. Biểu đồ dòng điện tiêu thụ có sự dao động nhẹ trong thời gian đo kiểm. Hệ số cosφ ghi nhận ở mức tốt (trên 0,9), thiết bị sử dụng hiệu quả công suất điện năng. Kết quả đo cho thấy điện áp biến động trong khoảng 214,5 ÷ 229,8 V (δU = -2,50% ÷ 4,45%), đáp ứng yêu cầu chất lượng điện áp theo tiêu chuẩn (-5,0% ≤ δU ≤ 5,0%). Độ lệch pha điện áp và tổng biến dạng sóng hài điện áp ở mức cho phép (ΔU = 1,10% < 5,0%; THDmax = 4,40% < 8,0%); tuy nhiên, độ lệch pha dòng điện và tổng biến dạng sóng hài dòng điện vượt mức cho phép (ΔI = 18,40% > 10,0%; TDDmax = 35,20% > 20,0%). Nguyên nhân sóng hài dòng điện cao có thể xuất phát từ biến tần hoặc bộ nguồn xung tích hợp trong hệ thống.",
     "short": "Chất lượng điện tương đối tốt; ghi nhận độ lệch pha dòng điện cao và sóng hài dòng điện ở mức cao.",
-    "table6": "Độ lệch pha dòng điện cao, tổng biến dạng sóng hài dòng điện cao"
+    "table6": "Độ lệch pha dòng điện cao"
   },
   "control_110v_negative_ct": {
     "remark": "Tại thời điểm khảo sát, tủ điều khiển 110V vận hành với chất lượng điện ở mức tương đối tốt. Công suất tiêu thụ tức thời tại thiết bị duy trì ở mức ổn định, không xuất hiện biến động đột biến trong thời gian khảo sát. Hệ số công suất đo được ở mức tốt (trên 0,9). Điện áp nguồn cấp dao động từ 104,0 đến 118,0 V, độ lệch điện áp δU = -5,45% ÷ 7,27%, chưa phù hợp với ngưỡng tiêu chuẩn quy định (-5,0% ≤ δU ≤ 5,0%). Độ lệch pha điện áp và dòng điện đều ở mức thấp (ΔU = 2,00% < 5,0% & ΔI = 9,00% < 10,0%). Tổng biến dạng sóng hài dòng điện ở mức cho phép (TDDmax = 14,00% < 20,0%); tuy nhiên, tổng biến dạng sóng hài điện áp vượt mức cho phép (THDmax = 9,50% > 8,0%).",
     "short": "Chất lượng điện tương đối tốt; ghi nhận độ lệch điện áp δU vượt ngưỡng cho phép và sóng hài điện áp ở mức cao.",
-    "table6": "Độ lệch điện áp δU vượt ngưỡng cho phép, tổng biến dạng sóng hài điện áp cao"
+    "table6": "Độ lệch điện áp δU vượt ngưỡng cho phép"
   }
 }

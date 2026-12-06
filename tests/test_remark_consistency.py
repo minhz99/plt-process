@@ -65,7 +65,11 @@ CASES = [
 def test_single_violation(key, over, word):
     short_txt, t6_txt = short(**over), t6(**over)
     short_label, t6_label = gw._PQ_LABELS[key]
-    assert short_label in short_txt and t6_label in t6_txt
+    assert short_label in short_txt
+    if key in ("thd", "tdd"):
+        assert t6_txt == STABLE   # Bảng 6.3 không nêu sóng hài
+    else:
+        assert t6_label in t6_txt
     for other, (sl, tl) in gw._PQ_LABELS.items():
         if other != key:
             assert sl not in short_txt, (key, other, short_txt)
@@ -122,7 +126,8 @@ def test_mba_no_harmonics_in_full():
 def test_mba_short_t6_keep_harmonics_per_coordinator():
     # Điều chỉnh điều phối: ngắn/Bảng 6.3 của MBA vẫn kiểm sóng hài (THD>8, TDD>12)
     assert gw._PQ_LABELS["thd"][0] in short(**MBA, thd=15, tdd=3)
-    assert gw._PQ_LABELS["tdd"][1] in t6(**MBA, thd=3, tdd=13)
+    assert t6(**MBA, thd=3, tdd=13) == STABLE   # Bảng 6.3 không nêu sóng hài
+    assert t6(**MBA, thd=15, tdd=3) == STABLE
     assert short(**MBA, thd=8, tdd=12) == SHORT_OK
     assert t6(**MBA, thd=8, tdd=12) == STABLE
 
@@ -158,7 +163,10 @@ def test_boundary_le_wording():
 ])
 def test_just_above_threshold_violates(over):
     assert short(**over) != SHORT_OK
-    assert t6(**over) != STABLE
+    if "thd" in over or "tdd" in over:
+        assert t6(**over) == STABLE   # Bảng 6.3 không nêu sóng hài
+    else:
+        assert t6(**over) != STABLE
 
 
 # ---------- TC6 thiếu số liệu ----------
@@ -196,16 +204,15 @@ def test_quality_not_really_good():
 def test_tdd_threshold_consistent():
     nop = dict(p=None, pdm=None)
     assert gw._t6_auto_nhan_xet(4, 0.9, 14) == STABLE
-    assert gw._t6_auto_nhan_xet(4, 0.9, 21) != STABLE
-    assert "sóng hài dòng điện" in gw._t6_auto_nhan_xet(4, 0.9, 21).lower()
+    assert gw._t6_auto_nhan_xet(4, 0.9, 21) == STABLE   # Bảng 6.3 không nêu sóng hài
     assert t6(**nop, name="Thiết bị X", kind=None, tdd=14) == STABLE
-    assert gw._PQ_LABELS["tdd"][1] in t6(p=60, pdm=None, name="Thiết bị X", kind=None, tdd=14)
+    assert t6(p=60, pdm=None, name="Thiết bị X", kind=None, tdd=14) == STABLE
     # đầy đủ / ngắn / Bảng 6.3 cùng kết luận
     for tdd, p in ((14, 60), (14, 30), (21, 30), (12, 60), (20, 30)):
         o = dict(p=p, pdm=None, tdd=tdd, name="Thiết bị X")
         viol = gw._assess_power_quality(name="Thiết bị X", kind="device", p_kw=p, tdd_max=tdd).bad("tdd")
         assert (short(**o) != SHORT_OK) == viol
-        assert (t6(**o, kind="device") != STABLE) == viol
+        assert t6(**o, kind="device") == STABLE   # Bảng 6.3 không nêu sóng hài
         assert ("TDDmax" in full(**o) and f"{tdd:.2f}".replace(".", ",") + "% >" in full(**o)) == viol
 
 
