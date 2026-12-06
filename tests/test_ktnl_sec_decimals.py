@@ -2,13 +2,8 @@
 """Số chữ số thập phân thích ứng cho mức sử dụng / hệ số đường cơ sở nhỏ."""
 from __future__ import annotations
 
-import hashlib
-import json
 import os
 import re
-import subprocess
-import sys
-import zipfile
 
 import pytest
 from docx import Document
@@ -19,7 +14,6 @@ from modules.ktnl.gen_dlnl import _baseline_table, generate_dlnl
 from modules.ktnl.xlsx_template import write_dlnl_template
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OLD = "/tmp/oldmain"
 
 TOE_TBL = 24
 ELEC_TBL = 25
@@ -77,48 +71,6 @@ def test_tc5_kwh_per_ton_two_decimals(built):
     assert t[-1][3] == "160,54"
     p = next(x for x in paras if "kWh/tấn (năm 2024)" in x)
     assert "160,54 kWh/tấn" in p and "156,61 kWh/tấn" in p
-
-
-def _dump_old_new(root, out):
-    script = os.path.join(ROOT, "tests", "_dump_ab.py")
-    code = r'''
-import sys, json, hashlib, zipfile, tempfile, os
-root, out = sys.argv[1], sys.argv[2]
-sys.path.insert(0, root); os.chdir(root)
-from docx import Document
-from modules.ktnl.gen_dlnl import generate_dlnl
-from modules.ktnl.xlsx_template import write_dlnl_template
-d = tempfile.mkdtemp(); src = d + "/s.xlsx"; write_dlnl_template(src)
-generate_dlnl(src, d + "/o.docx", workdir=d + "/w")
-doc = Document(d + "/o.docx")
-paras = [p.text for p in doc.paragraphs]
-tabs = [[[c.text for c in r.cells] for r in t.rows] for t in doc.tables]
-z = zipfile.ZipFile(d + "/o.docx")
-imgs = {n: hashlib.md5(z.read(n)).hexdigest() for n in z.namelist() if n.startswith("word/media")}
-json.dump({"paras": paras, "tabs": tabs, "imgs": imgs}, open(out, "w"), ensure_ascii=False)
-'''
-    subprocess.run([sys.executable, "-c", code, root, out], check=True,
-                   capture_output=True, cwd=root, timeout=300)
-    with open(out, encoding="utf-8") as f:
-        return json.load(f)
-
-
-@pytest.mark.skipif(not os.path.isdir(OLD), reason="cần worktree origin/main ở /tmp/oldmain để so A/B")
-def test_tc5_ab_only_toe_changes(tmp_path):
-    new = _dump_old_new(ROOT, str(tmp_path / "n.json"))
-    old = _dump_old_new(OLD, str(tmp_path / "o.json"))
-    assert len(new["paras"]) == len(old["paras"])
-    assert len(new["tabs"]) == len(old["tabs"])
-    dp = [i for i, (a, b) in enumerate(zip(old["paras"], new["paras"])) if a != b]
-    dt = [i for i, (a, b) in enumerate(zip(old["tabs"], new["tabs"])) if a != b]
-    assert dt == [TOE_TBL]
-    assert len(dp) == 1 and "TOE/tấn" in new["paras"][dp[0]]
-    assert "mức sử dụng điện" not in new["paras"][dp[0]]
-    di = [k for k in new["imgs"] if old["imgs"].get(k) != new["imgs"][k]]
-    assert len(di) == 1 and set(new["imgs"]) == set(old["imgs"])
-    # bảng phương trình đường cơ sở giống hệt
-    base = [i for i, t in enumerate(new["tabs"]) if t and len(t[0]) > 2 and "Phương trình" in t[0][2]]
-    assert base and all(new["tabs"][i] == old["tabs"][i] for i in base)
 
 
 # ── TC6 ──

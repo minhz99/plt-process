@@ -251,7 +251,8 @@ def test_tc13_text_number_gp_summary(gp_file, tmp_path):
 def test_tc13_text_number_gp_block(gp_file, tmp_path):
     p = _mod(gp_file, str(tmp_path / "g2.xlsx"), {"D6": "125,5"}, sheet="1-BT MNK")
     g = load_gp(p)
-    assert "1-BT MNK!D6: '125,5' là chữ, không phải số — đã bỏ qua. Hãy nhập số thuần." in g.warnings
+    assert "1-BT MNK!D6: '125,5' là chữ, không phải số — sẽ in nguyên văn, không dùng để tính toán. Hãy nhập số thuần." in g.warnings
+    assert not any("D6" in w and "đã bỏ qua" in w for w in g.warnings)
 
 
 def test_tc13_label_text_gp_no_warning(gp_file, tmp_path):

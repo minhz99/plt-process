@@ -24,6 +24,7 @@ GROUP_NAME = {1: "I", 2: "II", 3: "III"}
 
 # bộ gom ô số nhập dạng chữ theo từng lần đọc (an toàn đa luồng)
 _TEXT_NUMS: ContextVar[dict | None] = ContextVar("ktnl_gp_text_nums", default=None)
+_TEXT_KEPT: ContextVar[set | None] = ContextVar("ktnl_gp_text_kept", default=None)
 ERR_NO_SUMMARY = ("File giải pháp (GP TKNL) không có sheet tổng hợp giải pháp ('Tong hop') — "
                   "có thể chọn nhầm file dữ liệu năng lượng (DLNL)?")
 ERR_NO_SOLUTION = "File giải pháp (GP TKNL) không đọc được giải pháp nào trong sheet tổng hợp."
@@ -206,6 +207,16 @@ def _note_text(ws, r: int, c: int, v) -> None:
             found.setdefault((ws.title, ws.cell(r, c).coordinate), norm_text(v))
 
 
+def _note_kept(sheet: str, coord: str, raw: str) -> None:
+    """Ghi nhận ô số nhập dạng chữ vẫn được in nguyên văn vào báo cáo."""
+    found, kept = _TEXT_NUMS.get(), _TEXT_KEPT.get()
+    if found is None or (sheet, coord) in found:
+        return
+    found[(sheet, coord)] = raw
+    if kept is not None:
+        kept.add((sheet, coord))
+
+
 def _gnum(ws, r: int, c: int):
     """Đọc ô số; chuỗi trông như số được ghi nhận cảnh báo và trả None."""
     v = _val(ws, r, c)
@@ -274,7 +285,7 @@ def _block_columns(ws, header_row: int) -> tuple[list[int], list[str]]:
 
 
 def _read_block(ws, wsf, header_row: int, cols: list[int], header: list[str],
-                title: str) -> Block:
+                title: str, notes: list | None = None) -> Block:
     """
     Đọc một bảng bắt đầu từ dòng tiêu đề cho trước.
 
@@ -304,7 +315,10 @@ def _read_block(ws, wsf, header_row: int, cols: list[int], header: list[str],
         is_group = bool(label) and not cells[0].is_number and not unit and not is_total
         if not is_group:
             for i in range(2, len(cols)):
-                _note_text(ws, r, cols[i], cells[i].value)
+                if notes is None:
+                    _note_text(ws, r, cols[i], cells[i].value)
+                elif looks_numeric_text(cells[i].value):
+                    notes.append((ws.cell(r, cols[i]).coordinate, norm_text(cells[i].value)))
         if is_group:
             for cv in cells[2:]:
                 cv.value = None
@@ -358,12 +372,15 @@ def _read_solution_sheet(wb, wbf, sheet_name: str, sol: Solution):
                 title = titles[rr]
                 break
         cols, header = _block_columns(ws, hr)
-        blk = _read_block(ws, wsf, hr, cols, header, title)
+        pending: list = []
+        blk = _read_block(ws, wsf, hr, cols, header, title, notes=pending)
         if not blk.rows:
             continue
         kind = _classify(blk, seen_kinds)
         if kind == "skip":
             continue
+        for coord, raw in pending:
+            _note_kept(ws.title, coord, raw)
         if kind in seen_kinds and kind != "extra":
             kind = "extra"
         blk.kind = kind
@@ -530,10 +547,13 @@ def load_gp(path: str, *, strict: bool = False) -> GpData:
         GpData: Danh sách giải pháp kèm ba bảng tính và chỉ tiêu kinh tế.
     """
     found: dict = {}
+    kept: set = set()
     token = _TEXT_NUMS.set(found)
+    token_k = _TEXT_KEPT.set(kept)
     try:
         data = _load_gp_body(path, found)
     finally:
+        _TEXT_KEPT.reset(token_k)
         _TEXT_NUMS.reset(token)
     if strict:
         if data.no_summary:
@@ -567,7 +587,7 @@ def _load_gp_body(path: str, found: dict) -> GpData:
     if ws_sum is None:
         data.warnings.append("Không tìm thấy sheet tổng hợp giải pháp.")
         data.no_summary = True
-        data.warnings.extend(text_num_warnings(found))
+        data.warnings.extend(text_num_warnings(found, kept=_TEXT_KEPT.get() or set()))
         return data
     if not data.company:
         data.company = _txt(ws_sum, 1, 2)
@@ -590,5 +610,5 @@ def _load_gp_body(path: str, found: dict) -> GpData:
         if s.group is None:
             data.warnings.append(
                 f"Giải pháp {s.index} chưa được phân nhóm (cột nhóm ở sheet tổng hợp).")
-    data.warnings.extend(text_num_warnings(found))
+    data.warnings.extend(text_num_warnings(found, kept=_TEXT_KEPT.get() or set()))
     return data
