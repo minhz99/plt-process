@@ -225,6 +225,12 @@ chèn công cụ đưa về báo cáo đang sinh (`modules/ktnl/localize.py`):
   giải pháp, sau đó chỉ giữ các câu nguyên lý không có số liệu của mẫu, cuối cùng là khung nhắc
   bổ sung danh sách thiết bị và kết quả đo thực tế.
 
+- **Tên giải pháp** trong danh mục (danh sách thư viện trên giao diện, ô chọn mẫu, tiêu đề giải
+  pháp thêm từ thư viện) cũng được bỏ mã/số hiệu thiết bị ngay khi nạp danh mục, ví dụ "Lắp biến
+  tần điều khiển cho máy nén khí trạm số 3 cấp cho xưởng C" → "Lắp biến tần điều khiển cho máy
+  nén khí". Tên gốc giữ ở trường `source_name`, vẫn tìm kiếm được. Khung xem trước cũng hiện nội
+  dung đã lọc.
+
 Khi dựng lại thư viện có thêm tên công trình mới, bổ sung vào `SITE_NAMES`; test
 `tests/test_ktnl_localize.py` báo các tên còn sót. Mặc định công cụ vẫn tô nền vàng chữ lấy từ
 thư viện để rà soát; bỏ tích *Tô vàng…* nếu không muốn.

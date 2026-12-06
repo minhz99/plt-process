@@ -85,12 +85,18 @@ def summary(key: str | None, path: str = NARRATIVE_PATH) -> dict | None:
         return None
     return {
         "key": key,
-        "title": rec.get("title") or rec.get("name") or "",
+        "title": _generic(rec.get("title") or rec.get("name") or ""),
         "source": rec.get("source", ""),
         "words_hien_trang": words(rec["hien_trang"]),
         "words_de_xuat": words(rec["de_xuat"]),
         "flags": rec.get("flags", []),
     }
+
+
+def _generic(name: str) -> str:
+    """Tên giải pháp đã bỏ mã, số hiệu thiết bị của công trình mẫu."""
+    from modules.ktnl.localize import generic_name   # tránh vòng import
+    return generic_name(name)
 
 
 def preview(key: str | None, limit: int = 900, path: str = NARRATIVE_PATH) -> dict | None:
@@ -113,7 +119,12 @@ def preview(key: str | None, limit: int = 900, path: str = NARRATIVE_PATH) -> di
         text = "\n".join(parts)
         return text if len(text) <= limit else text[:limit].rsplit(" ", 1)[0] + " …"
 
-    return {"hien_trang": flat(rec["hien_trang"]), "de_xuat": flat(rec["de_xuat"])}
+    # xem trước đúng nội dung sẽ vào báo cáo: đã bỏ tên, mã thiết bị của công trình mẫu
+    from modules.ktnl import localize
+    title = rec.get("title") or rec.get("name") or ""
+    ctx = localize.Context(name=_generic(title), title=title)
+    return {"hien_trang": flat(localize.current_state(rec["hien_trang"], ctx)),
+            "de_xuat": flat(localize.localize(rec["de_xuat"], ctx))}
 
 
 # ══════════════════════ Ghi vào Word ══════════════════════

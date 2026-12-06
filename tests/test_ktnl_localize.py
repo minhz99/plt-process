@@ -88,3 +88,26 @@ def test_report_uses_own_name_not_example_devices(tmp_path):
     text = "\n".join(p.text for p in Document(str(out)).paragraphs)
     for bad in ("M2CWPR", "Chiller V2", "11 bơm"):
         assert bad not in text
+
+
+def test_catalog_names_have_no_site_terms():
+    """Tên GP hiển thị ở danh sách thư viện và đưa vào báo cáo không mang thiết bị mẫu."""
+    from modules.ktnl import catalog
+    sols = catalog.load_catalog()["solutions"]
+    left = [(e["id"], e["name"]) for e in sols if site_terms(e["name"])]
+    assert not left
+    names = {e["id"]: e["name"] for e in sols}
+    if "khi-nen-08---bt-cho-1-mnk" in names:
+        assert names["khi-nen-08---bt-cho-1-mnk"] == "Lắp biến tần điều khiển cho máy nén khí"
+    # tìm theo tên gốc vẫn ra
+    assert any(e["id"] == "bom-07---bt-cum-5-bom" for e in catalog.search("M2CWPR"))
+
+
+@pytest.mark.skipif(not ITEMS, reason="chưa có gp_narrative.json")
+@pytest.mark.parametrize("key", sorted(ITEMS))
+def test_preview_and_title_have_no_site_terms(key):
+    info = narrative.summary(key)
+    assert not site_terms(info["title"])
+    prev = narrative.preview(key, limit=100000)
+    lines = (prev["hien_trang"] + "\n" + prev["de_xuat"]).splitlines()
+    assert not [ln for ln in lines if site_terms(ln)]
