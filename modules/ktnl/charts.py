@@ -9,6 +9,7 @@ hệ với báo cáo.
 """
 from __future__ import annotations
 
+import math
 import os
 
 import matplotlib
@@ -31,8 +32,11 @@ TIER_COLORS = {"bt": "#1F4E79", "cd": "#C0504D", "td": "#9BBB59"}
 MARKERS = ["^", "o", "D", "s", "v", "*"]
 
 PLOT_BG = "#E6E6E6"
-GRID_COLOR = "#7F7F7F"
+GRID_COLOR = "#808080"
 AXIS_COLOR = "#000000"
+FRAME_COLOR = "#8C8C8C"
+Y_LEVELS = 5                                  # số mức trên trục Y của biểu đồ cột
+NICE_MANTISSA = (1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10)
 
 FS_TICK = 10.5
 FS_LABEL = 11.5
@@ -74,6 +78,66 @@ def _grid(ax, decimals: int = 0):
     ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _p: vn_num(v, decimals)))
     ax.grid(axis="y", color=GRID_COLOR, linewidth=0.6)
     ax.set_axisbelow(True)
+
+
+def nice_ylim(vmax, levels: int = Y_LEVELS) -> tuple[float, float]:
+    """
+    Chọn đỉnh trục Y và bước chia "đẹp" để trục có đúng `levels` mức bắt đầu từ 0.
+
+    Returns:
+        tuple: (top, step), step = m·10^k nhỏ nhất (m thuộc NICE_MANTISSA) sao cho
+        step ≥ vmax/(levels-1); top = step·(levels-1).
+    """
+    if not is_num(vmax) or vmax <= 0 or not math.isfinite(vmax):
+        return 4.0, 1.0
+    need = float(vmax) / (levels - 1)
+    k = math.floor(math.log10(need))
+    step = None
+    for kk in (k - 1, k, k + 1):
+        for m in NICE_MANTISSA:
+            cand = m * 10.0 ** kk
+            if cand >= need * (1 - 1e-9) and (step is None or cand < step):
+                step = cand
+    step = float(f"{step:.12g}")
+    return float(f"{step * (levels - 1):.12g}"), step
+
+
+def _tick_decimals(step: float) -> int:
+    """Số chữ số thập phân tối thiểu để hiển thị đúng bước chia."""
+    for d in range(0, 7):
+        if abs(round(step, d) - step) < 1e-9 * max(1.0, abs(step)):
+            return d
+    return 6
+
+
+def _bar_y_axis(ax, values, *, unit: str = "", ylabel: str = "", decimals: int = 0):
+    """
+    Trục Y của biểu đồ cột: 5 mức chia đều từ 0, tiêu đề trục là đơn vị in đậm.
+
+    Có giá trị âm thì giữ cách tự chia trục cũ.
+    """
+    nums = [float(v) for v in values if is_num(v)]
+    if all(v >= 0 for v in nums):
+        top, step = nice_ylim(max(nums) if nums else 0)
+        ax.set_ylim(0, top)
+        ax.set_yticks([i * step for i in range(Y_LEVELS)])
+        dec = max(decimals, _tick_decimals(step))
+        ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _p: vn_num(v, dec)))
+        ax.grid(axis="y", color=GRID_COLOR, linewidth=0.6)
+        ax.set_axisbelow(True)
+    else:
+        _grid(ax, decimals)
+    ax.set_ylabel(unit or ylabel, fontweight="bold", rotation=90, fontsize=FS_LABEL)
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    for side in ("left", "bottom"):
+        ax.spines[side].set_color(FRAME_COLOR)
+
+
+def _frame(fig):
+    """Khung viền xám bao quanh toàn bộ hình."""
+    fig.patch.set_edgecolor(FRAME_COLOR)
+    fig.patch.set_linewidth(1.0)
 
 
 def _ylabel(ax, name: str, unit: str = ""):
@@ -137,7 +201,9 @@ def _save(fig, outdir: str, name: str, *, left: float | None = None) -> str:
     if left is not None:
         fig.subplots_adjust(left=left)
     _draw_ylabels(fig)
-    fig.savefig(path, dpi=DPI, facecolor=fig.get_facecolor())
+    _frame(fig)
+    fig.savefig(path, dpi=DPI, facecolor=fig.get_facecolor(),
+                edgecolor=fig.patch.get_edgecolor())
     plt.close(fig)
     return path
 
@@ -172,21 +238,22 @@ def bars_by_month(outdir: str, name: str, series: list[tuple[str, list]], *,
     n = max(1, len(series))
     width = 0.78 / n
     xs = range(12)
+    all_ys: list = []
     for i, (label, vals) in enumerate(series):
         ys = [v * scale if is_num(v) else 0 for v in (list(vals) + [None] * 12)[:12]]
+        all_ys.extend(ys)
         ax.bar([x + i * width - 0.39 + width / 2 for x in xs], ys, width,
                label=label, color=PALETTE[i % len(PALETTE)], zorder=3)
     ax.set_xticks(list(xs))
     ax.set_xticklabels([str(m) for m in range(1, 13)])
     ax.set_xlim(-0.6, 11.6)
-    _ylabel(ax, ylabel, unit)
+    _bar_y_axis(ax, all_ys, unit=unit, ylabel=ylabel, decimals=decimals)
     _xlabel_end(ax, "Tháng")
-    _grid(ax, decimals)
     if title:
         ax.set_title(title, fontsize=FS_LABEL)
     if len(series) > 1:
         _legend_top(ax, len(series))
-    return _save(fig, outdir, name, left=_left_for(unit, pair))
+    return _save(fig, outdir, name)
 
 
 def bars_by_period(outdir: str, name: str, labels: list[str], values: list, *,
@@ -197,11 +264,10 @@ def bars_by_period(outdir: str, name: str, labels: list[str], values: list, *,
     ys = [v * scale if is_num(v) else 0 for v in values]
     ax.bar(labels, ys, color=[PALETTE[i % len(PALETTE)] for i in range(len(ys))],
            width=0.45, zorder=3)
-    _ylabel(ax, ylabel, unit)
-    _grid(ax, decimals)
+    _bar_y_axis(ax, ys, unit=unit, ylabel=ylabel, decimals=decimals)
     if title:
         ax.set_title(title, fontsize=FS_LABEL)
-    return _save(fig, outdir, name, left=_left_for(unit, pair))
+    return _save(fig, outdir, name)
 
 
 def pie_share(outdir: str, name: str, labels: list[str], values: list, *,
@@ -274,8 +340,7 @@ def bar_and_line(outdir: str, name: str, labels: list[str], bars: list, line: li
     ys = [v * bar_scale if is_num(v) else 0 for v in bars]
     ax.bar(labels, ys, color=PALETTE[0], width=0.45, zorder=3,
            label=f"{bar_label} ({bar_unit})" if bar_unit else bar_label)
-    _ylabel(ax, bar_label, bar_unit)
-    _grid(ax, bar_dec)
+    _bar_y_axis(ax, ys, unit=bar_unit, ylabel=bar_label, decimals=bar_dec)
     ax2 = ax.twinx()
     ax2.set_facecolor("none")
     ax2.plot(labels, [v if is_num(v) else None for v in line], color=PALETTE[1],
@@ -291,7 +356,7 @@ def bar_and_line(outdir: str, name: str, labels: list[str], bars: list, line: li
               ncol=2, frameon=False, fontsize=FS_LEGEND, handlelength=1.2)
     if title:
         ax.set_title(title, fontsize=FS_LABEL)
-    return _save(fig, outdir, name, left=_left_for(bar_unit, pair))
+    return _save(fig, outdir, name)
 
 
 def scatter_baseline(outdir: str, name: str, reg, *, xlabel: str = "Tổng sản lượng",
@@ -317,6 +382,10 @@ def scatter_baseline(outdir: str, name: str, reg, *, xlabel: str = "Tổng sản
                 fontsize=FS_TICK, fontweight="bold", color="#1F3864",
                 bbox=dict(boxstyle="square,pad=0.35", fc="white",
                           ec="#4F81BD", lw=0.9))
+    exc = getattr(reg, "excluded", []) or []
+    if exc:
+        ax.scatter([e["x"] for e in exc], [e["y"] for e in exc], s=30, marker="x",
+                   color="#7F7F7F", linewidths=1.0, zorder=3)
     ax.set_xlim(left=0)
     ax.set_ylim(bottom=0)
     _ylabel(ax, ylabel or reg.name, y_unit)
@@ -373,6 +442,7 @@ def pies_by_period(outdir: str, name: str, periods: list[str], shares: list[list
     os.makedirs(outdir, exist_ok=True)
     path = os.path.join(outdir, f"{name}.png")
     fig.tight_layout(pad=0.3, rect=(0, 0.08, 1, 1))
-    fig.savefig(path, dpi=DPI, facecolor="white")
+    _frame(fig)
+    fig.savefig(path, dpi=DPI, facecolor="white", edgecolor=fig.patch.get_edgecolor())
     plt.close(fig)
     return path

@@ -30,7 +30,7 @@ from openpyxl.styles import Font
 from modules.ktnl import calc
 from modules.ktnl.loader_dlnl import MONTHS, TIERS, TIER_LABELS, DlnlData, Period, load_dlnl
 from modules.ktnl.vnnum import clean_unit, is_num, norm_text
-from modules.ktnl.xlsx_kit import (FMT_1, FMT_3, FMT_4, FMT_INT, FMT_PCT, FMT_PCT2, FONT_NAME, Sheet,
+from modules.ktnl.xlsx_kit import (FILL_INPUT, FMT_1, FMT_3, FMT_4, FMT_INT, FMT_PCT, FMT_PCT2, FONT_NAME, Sheet,
                                    add_sheet, addr, close_enough, col, new_workbook,
                                    sheet_ref, sum_or_blank)
 
@@ -690,7 +690,9 @@ def _write_baseline(sh: Sheet, data: DlnlData, regs):
     sh.title_line("ĐƯỜNG CƠ SỞ NĂNG LƯỢNG")
     sh.note("Hồi quy tuyến tính y = a·x + c theo bình phương nhỏ nhất (SLOPE, INTERCEPT, RSQ), "
             "chỉ lấy các tháng có đủ cả sản lượng và năng lượng. "
-            "Xoá giá trị năng lượng một tháng để loại tháng đó khỏi đường cơ sở.")
+            "Khi R² < 0,6 công cụ tự loại dần các điểm lệch nhiều nhất (tối đa 50% số điểm, "
+            "giữ tối thiểu 3 điểm): ô năng lượng của các điểm đó được để trống và liệt kê "
+            "ở bảng cuối sheet. Muốn loại thêm một tháng, xoá giá trị năng lượng của tháng đó.")
     sh.gap()
     names = list(data.baseline_cols.values())
     x_name = names[0]
@@ -743,7 +745,11 @@ def _write_baseline(sh: Sheet, data: DlnlData, regs):
         sh.put(rr, 2, row.get("month"), align="center")
         sh.inp(rr, x_col, row.get(x_name), FMT_INT)
         for i, y in enumerate(ys):
-            sh.inp(rr, 4 + i, row.get(y), FMT_INT)
+            key = (row.get("period"), row.get("month"))
+            if any((e.get("period"), e.get("month")) == key for e in regs[i].excluded):
+                sh.put(rr, 4 + i, None, fmt=FMT_INT, fill=FILL_INPUT)
+            else:
+                sh.inp(rr, 4 + i, row.get(y), FMT_INT)
 
     # đồ thị phân tán có đường xu thế
     for i, rg in enumerate(regs):
@@ -761,7 +767,24 @@ def _write_baseline(sh: Sheet, data: DlnlData, regs):
         s.trendline = Trendline(trendlineType="linear", dispEq=True, dispRSqr=True)
         ch.series.append(s)
         sh.ws.add_chart(ch, f"{col(6 + len(ys))}{data_hdr + i * 17}")
-    sh.row = last + 3
+    sh.row = last + 2
+    if any(rg.excluded for rg in regs):
+        sh.caption("Các điểm đã loại khỏi đường cơ sở")
+        hr = sh.row
+        for i, h in enumerate(["Loại năng lượng", "Kỳ", "Tháng", "Sản lượng", "Giá trị gốc",
+                               "Phần dư"], 1):
+            sh.head(hr, i, h)
+        rr = hr + 1
+        for rg in regs:
+            for e in rg.excluded:
+                sh.put(rr, 1, rg.name)
+                sh.put(rr, 2, e.get("period") or "", align="center")
+                sh.put(rr, 3, e.get("month"), align="center")
+                sh.chk(rr, 4, e.get("x"), FMT_INT)
+                sh.chk(rr, 5, e.get("y"), FMT_INT)
+                sh.chk(rr, 6, e.get("residual"), FMT_INT)
+                rr += 1
+        sh.row = rr + 1
     sh.widths(14, 8, 16, *([16] * max(len(ys), 7)))
     sh.ws.column_dimensions["G"].width = max(sh.ws.column_dimensions["G"].width or 0, 30)
 
