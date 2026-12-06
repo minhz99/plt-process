@@ -39,7 +39,6 @@ dist/
 
 # Project-specific
 /temp/
-/tests
 /tools
 /hoa_don_evnspc
 *.xlsx

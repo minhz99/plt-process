@@ -1,0 +1,7 @@
+# Chạy test: pip install -r requirements-dev.txt && pytest
+pytest>=8.0
+python-docx>=1.2.0
+docxtpl>=0.20.2
+docxcompose>=2.2.0
+openpyxl>=3.1.5
+pandas>=2.2.0
