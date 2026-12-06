@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 from typing import Iterable, Sequence
 
 from docx import Document
+from docx.enum.style import WD_STYLE_TYPE
 from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK
 from docx.oxml.ns import qn
@@ -241,15 +242,23 @@ def _borderless(table: Table):
     _set_tbl_pr_child(tbl_pr, borders)
 
 
+_STYLE_MISSING = object()      # tên style không tồn tại trong tài liệu
+_STYLE_UNRESOLVED = object()   # người gọi chưa tra style id
+
+
 def _set_cell_text(cell: _Cell, text: str, *, bold=False, italic=False,
-                   align=WD_ALIGN_PARAGRAPH.CENTER, style=S_CELL, size_pt=None):
+                   align=WD_ALIGN_PARAGRAPH.CENTER, style=S_CELL, size_pt=None,
+                   style_id=_STYLE_UNRESOLVED):
     """Ghi nội dung vào một ô bảng theo style chuẩn của báo cáo."""
     cell.text = ""
     p = cell.paragraphs[0]
-    try:
-        p.style = style
-    except KeyError:
-        pass
+    if style_id is _STYLE_UNRESOLVED:
+        try:
+            p.style = style
+        except KeyError:
+            pass
+    elif style_id is not _STYLE_MISSING:
+        p._p.style = style_id
     p.alignment = align
     lines = str(text).split("\n")
     for i, line in enumerate(lines):
@@ -341,6 +350,28 @@ class DocBuilder:
         # đếm caption theo từng chương để ghi sẵn số vào trường SEQ: file mở ra
         # đã đúng số thứ tự trong phần này, F9 chỉ cần khi ghép vào báo cáo lớn
         self._seq: dict[tuple[str, int], int] = {}
+        # cache style id đoạn văn theo tên (DocBuilder không thêm/sửa style khi dựng)
+        self._pstyle_cache: dict[str, object] = {}
+
+    def _pstyle_id(self, name: str):
+        if name in self._pstyle_cache:
+            return self._pstyle_cache[name]
+        try:
+            sid = self.doc.part.get_style_id(name, WD_STYLE_TYPE.PARAGRAPH)
+        except KeyError:
+            sid = _STYLE_MISSING
+        self._pstyle_cache[name] = sid
+        return sid
+
+    def _set_pstyle(self, p, name: str, fallback: str | None):
+        sid = self._pstyle_id(name)
+        if sid is _STYLE_MISSING:
+            if fallback is None:
+                return
+            sid = self._pstyle_id(fallback)
+            if sid is _STYLE_MISSING:
+                raise KeyError(f"no style with name '{fallback}'")
+        p._p.style = sid
 
     # ── khổ trang ──
     @property
@@ -388,10 +419,7 @@ class DocBuilder:
              align=None, underline=False, highlight=False):
         """Thêm một đoạn văn. highlight=True tô nền vàng để người dùng rà soát."""
         p = self.doc.add_paragraph()
-        try:
-            p.style = style
-        except KeyError:
-            p.style = "Normal"
+        self._set_pstyle(p, style, "Normal")
         if align:
             p.alignment = _ALIGN[align]
         for i, line in enumerate(str(text).split("\n")):
@@ -418,10 +446,7 @@ class DocBuilder:
     def heading(self, text: str, level: int = 2, numbered_text: str | None = None):
         """Thêm tiêu đề mục. numbered_text cho phép tự đánh số, ví dụ '5.4.1.'."""
         p = self.doc.add_paragraph()
-        try:
-            p.style = f"heading {level}"
-        except KeyError:
-            p.style = "Normal"
+        self._set_pstyle(p, f"heading {level}", "Normal")
         p.add_run((numbered_text + " " if numbered_text else "") + norm_text(text))
         return p
 
@@ -440,10 +465,7 @@ class DocBuilder:
         if not text:
             return None
         p = self.doc.add_paragraph()
-        try:
-            p.style = S_BODY
-        except KeyError:
-            p.style = "Normal"
+        self._set_pstyle(p, S_BODY, "Normal")
         r = p.add_run(label)
         r.bold = True
         r.italic = True
@@ -488,10 +510,7 @@ class DocBuilder:
         self.n_tables += 1
         cached = cached or self._seq_next("Bảng")
         p = self.doc.add_paragraph()
-        try:
-            p.style = S_TABLE_CAPTION
-        except KeyError:
-            p.style = "Normal"
+        self._set_pstyle(p, S_TABLE_CAPTION, "Normal")
         bid = self._next_bookmark()
         p._p.append(_el("w:bookmarkStart", id=bid, name=f"_Toc90{bid}"))
         p.add_run(f"Bảng {self.chapter}.")
@@ -505,10 +524,7 @@ class DocBuilder:
         self.n_figures += 1
         cached = cached or self._seq_next("Hình")
         p = self.doc.add_paragraph()
-        try:
-            p.style = S_FIGURE_CAPTION
-        except KeyError:
-            p.style = "Normal"
+        self._set_pstyle(p, S_FIGURE_CAPTION, "Normal")
         bid = self._next_bookmark()
         p._p.append(_el("w:bookmarkStart", id=bid, name=f"_Toc91{bid}"))
         p.add_run(f"Hình {self.chapter}.")
@@ -555,6 +571,9 @@ class DocBuilder:
         _set_grid(t, col_dxa)
 
         size_pt = CELL_FONT_PT
+        cell_sid = self._pstyle_id(S_CELL)
+        col_count = t._column_count
+        grid = None                      # cache t._cells; None = phải dựng lại
         taken = [[False] * ncols for _ in range(nrows)]
         all_rows = [(r, True) for r in spec.header] + [(r, False) for r in spec.rows]
 
@@ -568,9 +587,12 @@ class DocBuilder:
                     break
                 cs = max(1, min(c.cs, ncols - ci))
                 rs = max(1, min(c.rs, nrows - ri))
-                cell = t.cell(ri, ci)
+                if grid is None:
+                    grid = t._cells
+                cell = grid[ri * col_count + ci]
                 if cs > 1 or rs > 1:
-                    cell = cell.merge(t.cell(ri + rs - 1, ci + cs - 1))
+                    cell = cell.merge(grid[(ri + rs - 1) * col_count + ci + cs - 1])
+                    grid = None          # merge đổi cấu trúc → vô hiệu cache
                 for rr in range(ri, ri + rs):
                     for cc in range(ci, ci + cs):
                         taken[rr][cc] = True
@@ -580,6 +602,7 @@ class DocBuilder:
                     italic=c.italic,
                     align=_ALIGN[c.align],
                     size_pt=size_pt,
+                    style_id=cell_sid,
                 )
                 sh = c.shade or (HEADER_SHADE if is_head else None)
                 if sh and (header_shade or not is_head):
@@ -592,13 +615,15 @@ class DocBuilder:
             _no_split(row)
         _cell_margins(t)
 
+        cells = t._cells
+        n_cells = len(cells)
         for ci, dxa in enumerate(col_dxa):
             width = Emu(int(dxa * 635))          # 1 dxa = 1/20 pt = 635 EMU
             for ri in range(nrows):
-                try:
-                    t.cell(ri, ci).width = width
-                except IndexError:
+                idx = ri * col_count + ci
+                if idx >= n_cells:
                     break
+                cells[idx].width = width
         if opened:
             self.end_landscape()
         return t
@@ -614,10 +639,7 @@ class DocBuilder:
         cell = t.cell(0, 0)
         cell.text = ""
         p = cell.paragraphs[0]
-        try:
-            p.style = S_CELL_IMG
-        except KeyError:
-            pass
+        self._set_pstyle(p, S_CELL_IMG, None)
         p.alignment = WD_ALIGN_PARAGRAPH.CENTER
         return cell
 
