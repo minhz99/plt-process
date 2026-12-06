@@ -2,8 +2,11 @@
 """
 Danh mục giải pháp tiết kiệm năng lượng.
 
-Danh mục được dựng sẵn từ thư viện Excel giải pháp của phòng kỹ thuật
-(`tools/build_catalog.py`) và lưu ở `static/ktnl-template/gp_catalog.json`.
+Danh mục được dựng từ thư viện Excel giải pháp của phòng kỹ thuật và lưu ở
+`static/ktnl-template/gp_catalog.json`. File JSON là nguồn chính, đã được chuẩn
+hoá: tên giải pháp tổng quát, thứ tự trình bày nằm ở khoá `order`, còn tên cũ
+(tên theo công trình mẫu, tên sheet, tên file) được giữ trong `aliases` để file
+Excel của dự án đặt tên cũ vẫn ghép đúng mục.
 Module này nạp danh mục, cho phép tìm kiếm và ghép tên giải pháp trong file
 Excel của dự án với mục tương ứng trong danh mục.
 """
@@ -58,6 +61,18 @@ STOPWORDS = {
 }
 
 
+def _score(nt: set[str], et: set[str], guessed: str | None, cat: str | None) -> float:
+    """Điểm ghép giữa tập từ khoá của tên cần ghép và tập từ khoá của một mục."""
+    inter = len(nt & et)
+    if not inter:
+        return 0.0
+    score = inter / len(nt | et)                # hệ số Jaccard
+    score += 0.25 * inter / len(nt)             # thưởng khi phủ hết từ khoá của tên
+    if guessed and cat == guessed:
+        score += 0.12
+    return score
+
+
 def no_accent(s: str) -> str:
     """Bỏ dấu tiếng Việt và đưa về chữ thường để so khớp."""
     s = unicodedata.normalize("NFD", (s or "").strip().lower())
@@ -106,9 +121,17 @@ def load_catalog(path: str = CATALOG_PATH) -> dict:
     with open(path, encoding="utf-8") as f:
         data = json.load(f)
     _merge_narratives(data, path)
+    order = data.get("order")
+    if isinstance(order, list):
+        rank = {sid: i for i, sid in enumerate(order)}
+        data["solutions"].sort(key=lambda e: rank.get(e.get("id"), len(rank)))   # sort ổn định
     titles = narrative.load(narrative.path_beside(path)).get("items", {})
-    for e in data.get("solutions", []):
+    for i, e in enumerate(data.get("solutions", [])):
+        e["_order"] = i
         e["_tokens"] = tokens(e.get("name", "")) | tokens(e.get("file", ""))
+        # tên cũ của mục (aliases) vẫn ghép được khi file Excel của dự án đặt tên cũ
+        e["_atokens"] = [t for t in (tokens(a) for a in e.get("aliases", [])) if t]
+        e["_stokens"] = e["_tokens"].union(*e["_atokens"])
         rec = titles.get(e.get("narrative") or "")
         # tên giải pháp trong file mô tả thường sát cách gọi của báo cáo hơn tên sheet Excel
         e["_ttokens"] = tokens(rec.get("title", "")) if rec and not e.get("narrative_only") else set()
@@ -142,6 +165,7 @@ def _merge_narratives(data: dict, path: str) -> None:
             "category": cid, "category_name": rec.get("category_name", ""),
             "file": rec.get("source", ""), "n_params": 0, "n_inputs": 0,
             "groups": [], "capex": [], "lifetime": None,
+            "aliases": list(rec.get("aliases", [])),
             "narrative": key, "narrative_only": True,
         })
         if cid not in cats:
@@ -178,15 +202,16 @@ def search(query: str = "", category: str = "", limit: int = 200,
         if not q:
             out.append((0.0, e))
             continue
-        hay = no_accent(e.get("source_name", "") + " " + e.get("file", ""))
+        hay = no_accent(e.get("source_name", "") + " " + e.get("file", "")
+                        + " " + " ".join(e.get("aliases", [])))
         score = 0.0
         if q in hay:
             score += 1.0
         if qt:
-            score += len(qt & e["_tokens"]) / len(qt)
+            score += len(qt & e["_stokens"]) / len(qt)
         if score > 0:
             out.append((score, e))
-    out.sort(key=lambda kv: (-kv[0], kv[1].get("name", "")))
+    out.sort(key=lambda kv: (-kv[0], kv[1]["_order"]))
     return [public(e) for _s, e in out[:limit]]
 
 
@@ -223,15 +248,12 @@ def match(name: str, path: str = CATALOG_PATH, top: int = 3) -> Match:
     best_of: dict[str, tuple[float, dict]] = {}
     for e in data["solutions"]:
         et = e["_tokens"]
-        if not et:
+        if not et and not e.get("_atokens"):
             continue
-        score = 0.0
-        inter = len(nt & et)
-        if inter:
-            score = inter / len(nt | et)            # hệ số Jaccard
-            score += 0.25 * inter / len(nt)         # thưởng khi phủ hết từ khoá của tên
-            if guessed and e.get("category") == guessed:
-                score += 0.12
+        cat = e.get("category")
+        score = _score(nt, et, guessed, cat) if et else 0.0
+        for at in e.get("_atokens", ()):
+            score = max(score, _score(nt, at, guessed, cat))
         tt = e.get("_ttokens")
         if tt:
             # so với tên trong file mô tả, thường sát cách gọi của báo cáo hơn
