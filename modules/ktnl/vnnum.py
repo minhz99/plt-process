@@ -155,18 +155,34 @@ def looks_numeric_text(v) -> bool:
     return bool(s) and bool(_NUMERIC_TEXT.match(s))
 
 
-def text_num_warnings(found: dict, limit: int = TEXT_NUM_LIMIT) -> list[str]:
+def text_num_warnings(found: dict, limit: int = TEXT_NUM_LIMIT,
+                      kept: set | frozenset = frozenset()) -> list[str]:
     """
     Tạo cảnh báo cho các ô số bị nhập dạng chữ.
 
     Args:
         found: {(tên sheet, toạ độ ô): chuỗi gốc} theo thứ tự gặp.
         limit: Số ô tối đa được nêu tên.
+        kept: Tập khoá (sheet, coord) của ô vẫn được giữ và in nguyên văn ra Word.
     """
-    out = [f"{sheet}!{coord}: '{raw}' là chữ, không phải số — đã bỏ qua. Hãy nhập số thuần."
-           for (sheet, coord), raw in list(found.items())[:limit]]
-    if len(found) > limit:
-        out.append(f"… và {len(found) - limit} ô khác là chữ, không phải số — đã bỏ qua.")
+    items = list(found.items())
+    out = []
+    for (sheet, coord), raw in items[:limit]:
+        if (sheet, coord) in kept:
+            fate = "sẽ in nguyên văn, không dùng để tính toán"
+        else:
+            fate = "đã bỏ qua"
+        out.append(f"{sheet}!{coord}: '{raw}' là chữ, không phải số — {fate}. Hãy nhập số thuần.")
+    rest = items[limit:]
+    if rest:
+        n_kept = sum(1 for k, _ in rest if k in kept)
+        if n_kept == 0:
+            tail = " — đã bỏ qua."
+        elif n_kept == len(rest):
+            tail = " — sẽ in nguyên văn, không dùng để tính toán."
+        else:
+            tail = "."
+        out.append(f"… và {len(rest)} ô khác là chữ, không phải số{tail}")
     return out
 
 

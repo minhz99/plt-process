@@ -17,7 +17,7 @@ from dataclasses import dataclass, field
 
 import openpyxl
 
-from modules.ktnl.vnnum import is_num, looks_numeric_text, norm_text, text_num_warnings
+from modules.ktnl.vnnum import is_num, looks_numeric_text, norm_text, text_num_warnings, vn_num
 
 MONTHS = list(range(1, 13))
 TIERS = ("bt", "cd", "td")
@@ -773,8 +773,8 @@ def _validate(data: DlnlData):
             tot = elec.year_sum(p)
             if is_num(tot) and tot and abs(tier_sum - tot) / abs(tot) > 0.005:
                 data.warnings.append(
-                    f"{p.short}: tổng điện ba giá ({tier_sum:,.0f} kWh) lệch quá 0,5% "
-                    f"so với bảng tiêu thụ điện ({tot:,.0f} kWh)."
+                    f"{p.short}: tổng điện ba giá ({vn_num(tier_sum, 0)} kWh) lệch quá 0,5% "
+                    f"so với bảng tiêu thụ điện ({vn_num(tot, 0)} kWh)."
                 )
 
     for p in data.periods:

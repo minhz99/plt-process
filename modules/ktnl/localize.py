@@ -235,6 +235,19 @@ def current_state(lib_blocks: list[dict], ctx: Context) -> list[dict]:
     return out
 
 
+_NO_UNIT = {"", "-", "–", "—"}
+
+
+def _with_unit(val: str, unit: str) -> str:
+    """'0,80' + '-' -> '0,80'; '25,0' + '%' -> '25,0%'; '125' + 'kW' -> '125 kW'."""
+    u = norm_text(unit)
+    if u in _NO_UNIT:
+        return val
+    if u == "%":
+        return val + "%"
+    return f"{val} {u}"
+
+
 def facts_from_tech(tech, limit: int = 8) -> list[str]:
     """
     Các thông số đầu vào của bảng tính kỹ thuật, dạng 'Tên: giá trị đơn vị'.
@@ -258,7 +271,7 @@ def facts_from_tech(tech, limit: int = 8) -> list[str]:
         if not label or not is_num(cell.value):
             continue
         val = vn_num(cell.value, cell.decimals)
-        out.append(f"{_cap(label)}: {val} {unit}".rstrip())
+        out.append(f"{_cap(label)}: {_with_unit(val, unit)}")
         if len(out) >= limit:
             break
     return out

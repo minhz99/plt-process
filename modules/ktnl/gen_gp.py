@@ -27,6 +27,11 @@ SUB_CALC = "Tính toán tiềm năng tiết kiệm của giải pháp"
 SUB_FEAS = "Sơ bộ phân tích tính khả thi đầu tư cho giải pháp"
 SUB_COST = "Ước tính chi phí đầu tư"
 
+# Ngưỡng cơ sở sử dụng năng lượng trọng điểm (TOE/năm) dùng cho câu kết luận mục 7.3.
+# 1.000 TOE/năm là ngưỡng của cơ sở sản xuất công nghiệp; công trình xây dựng (tòa nhà)
+# và đơn vị vận tải có ngưỡng khác (thấp hơn) — báo cáo cho các loại cơ sở đó chỉnh tại đây.
+KEY_FACILITY_TOE = 1000
+
 GROUP_INTRO = {
     1: ("đây là nhóm giải pháp tập trung vào việc nâng cao hiệu quả quản lý, vận hành và "
         "bảo dưỡng thiết bị, có tính khả thi cao, chi phí thực hiện nhìn chung không lớn và ít "
@@ -666,16 +671,19 @@ def _write_conclusion(b: DocBuilder, data: GpData, no: str,
 
     b.heading("Kết luận", 3, f"{no}.1.")
     label = base_year_label or "năm cơ sở"
-    if is_num(base_year_toe):
+    save_call = ("Công ty cần quan tâm đến và thực hiện các biện pháp tiết kiệm năng lượng, "
+                 "điều đó góp phần giảm phát thải CO₂ ra ngoài môi trường và giảm ô nhiễm môi trường.")
+    if is_num(base_year_toe) and float(base_year_toe) >= KEY_FACILITY_TOE:
         b.para(f"Nhu cầu sử dụng năng lượng của Công ty là tương đối lớn với tổng tiêu thụ trong "
                f"{label} là {vn_num(base_year_toe, 1)} TOE. Là đơn vị tiêu thụ năng lượng lớn "
                "trong danh sách cơ sở sử dụng năng lượng trọng điểm, vì vậy Nhà máy cần quan tâm "
                "đến và thực hiện các biện pháp để tiết kiệm năng lượng, điều đó góp phần giảm phát "
                "thải CO₂ ra ngoài môi trường và giảm ô nhiễm môi trường.")
+    elif is_num(base_year_toe):
+        b.para(f"Tổng tiêu thụ năng lượng của Công ty trong {label} là "
+               f"{vn_num(base_year_toe, 1)} TOE. " + save_call)
     else:
-        b.para("Là cơ sở sử dụng năng lượng trọng điểm, Nhà máy cần quan tâm đến và thực hiện các "
-               "biện pháp để tiết kiệm năng lượng, điều đó góp phần giảm phát thải CO₂ ra ngoài "
-               "môi trường và giảm ô nhiễm môi trường.")
+        b.para(save_call)
     if quantified:
         pending = len(data.solutions) - len(quantified)
         share = (f", chiếm {vn_num(t['save_toe'] / base_year_toe * 100, 1)}% tổng tiêu thụ "
