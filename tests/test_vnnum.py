@@ -51,3 +51,35 @@ def test_tc7_missing_values():
 def test_tc8_half_up_unchanged():
     assert half_up(-0.04, 1) == 0
     assert half_up(-0.05, 1) == -0.1
+
+
+# ───────── auto_decimals ─────────
+from modules.ktnl.vnnum import auto_decimals  # noqa: E402
+
+
+@pytest.mark.parametrize("vals,kw,exp", [
+    ([156.56], {}, 2), ([12.3], {}, 2), ([1.0], {}, 2),
+    ([0.999], {}, 3), ([0.1], {}, 3), ([0.0999], {}, 4), ([0.0285], {}, 4),
+    ([0.01], {}, 4), ([0.00999], {}, 5), ([0.00002], {}, 6),
+    ([0.00002], {"max_dec": 7}, 7), ([156.0], {"min_dec": 3}, 3),
+    ([-0.0285], {}, 4),
+])
+def test_auto_decimals_table(vals, kw, exp):
+    assert auto_decimals(vals, **kw) == exp
+
+
+def test_auto_decimals_edge_empty_and_dirty():
+    assert auto_decimals([]) == 2
+    assert auto_decimals([0, None, float('nan'), float('inf'), True, "abc"]) == 2
+
+
+def test_auto_decimals_median_not_outlier():
+    assert auto_decimals([0.0285] * 11 + [150.0]) == 4
+
+
+@pytest.mark.parametrize("kw", [
+    {"min_dec": -1}, {"min_dec": 5, "max_dec": 4}, {"sig": 0},
+])
+def test_auto_decimals_bad_config(kw):
+    with pytest.raises(ValueError):
+        auto_decimals([1], **kw)

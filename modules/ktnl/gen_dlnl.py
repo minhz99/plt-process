@@ -28,7 +28,7 @@ from modules.ktnl.docx_kit import (BASE_DOCX, C, DocBuilder, TableSpec, num_cell
                                    text_cell)
 from modules.ktnl.loader_dlnl import MONTHS, TIERS, TIER_LABELS, DlnlData, Period, load_dlnl
 from modules.ktnl.remarks import stage, when
-from modules.ktnl.vnnum import clean_unit, is_num, lc, vn_num
+from modules.ktnl.vnnum import auto_decimals, clean_unit, is_num, lc, vn_num
 
 WATER_NAMES = {"nước", "nuoc", "water"}
 ELEC_NAMES = {"điện", "dien", "electricity"}
@@ -179,8 +179,14 @@ def _item_table(data: DlnlData, items, *, caption: str, label_header: str,
     return TableSpec(caption=caption, header=[head1, head2], rows=rows, widths=w)
 
 
+def _sec_decimals(blk) -> int:
+    """Số chữ số thập phân chung cho bảng, biểu đồ, nhận xét của một khối mức sử dụng."""
+    return auto_decimals(list(blk.rate.values()) + list(blk.avg.values()))
+
+
 def _sec_table(data: DlnlData, blk, product_unit: str, term: str) -> TableSpec:
     """Bảng mức sử dụng: mỗi kỳ ba cột (tiêu thụ, sản lượng, mức sử dụng), dòng TB."""
+    dec = _sec_decimals(blk)
     head1 = [C("Tháng", rs=2)]
     head2 = []
     runit = clean_unit(blk.rate_unit)
@@ -198,7 +204,7 @@ def _sec_table(data: DlnlData, blk, product_unit: str, term: str) -> TableSpec:
             row += [num_cell(blk.energy.get((p.label, m)) if inside else None,
                              1 if ename == "TOE" else 0),
                     num_cell(blk.product.get((p.label, m)) if inside else None),
-                    num_cell(blk.rate.get((p.label, m)) if inside else None, 2)]
+                    num_cell(blk.rate.get((p.label, m)) if inside else None, dec)]
         rows.append(row)
     avg = [C("TB", bold=True)]
     for p in data.periods:
@@ -206,7 +212,7 @@ def _sec_table(data: DlnlData, blk, product_unit: str, term: str) -> TableSpec:
         q = [v for m in p.months if is_num(v := blk.product.get((p.label, m)))]
         avg += [C(vn_num(sum(e) / len(e), 1 if ename == "TOE" else 0) if e else "-", bold=True),
                 C(vn_num(sum(q) / len(q), 0) if q else "-", bold=True),
-                C(vn_num(blk.avg.get(p.label), 2) if is_num(blk.avg.get(p.label)) else "-",
+                C(vn_num(blk.avg.get(p.label), dec) if is_num(blk.avg.get(p.label)) else "-",
                   bold=True)]
     rows.append(avg)
     what = "năng lượng" if ename == "TOE" else lc(ename)
@@ -222,7 +228,7 @@ def _baseline_table(regs) -> TableSpec:
     rows = []
     for i, r in enumerate(regs, 1):
         c_dec = 0 if abs(r.c) >= 1000 else 3
-        a_dec = 4 if abs(r.a) >= 0.01 else 6
+        a_dec = r.a_decimals()
         rows.append([C(str(i)), text_cell(r.name), C(r.equation(a_dec)),
                      C(vn_num(r.a, a_dec)), C(vn_num(r.c, c_dec)), C(vn_num(r.r2, 4))])
     return TableSpec(caption="Phương trình của đường cơ sở năng lượng",
@@ -633,12 +639,13 @@ def _write_sec_sections(b: DocBuilder, data: DlnlData, figdir: str, no: str,
         for i, blk in enumerate(data.sec):
             what = "năng lượng" if blk.fuel.upper() == "TOE" else lc(blk.fuel)
             runit = clean_unit(blk.rate_unit)
+            dec = _sec_decimals(blk)
             f = charts.lines_by_month(
                 figdir, f"sec_{i}",
                 [(p.short, [blk.rate.get((p.label, m)) for m in MONTHS]) for p in data.periods],
-                ylabel=f"{term} {what}", unit=runit, decimals=2)
+                ylabel=f"{term} {what}", unit=runit, decimals=dec)
             b.figure([f], f"{term} {what} {st}")
-            b.note(remarks.sec_note(lc(term), what, runit, data.periods, blk.avg, decimals=2))
+            b.note(remarks.sec_note(lc(term), what, runit, data.periods, blk.avg, decimals=dec))
 
     regs = calc.baselines(data)
     if regs:

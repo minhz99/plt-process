@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import math
 import re
+import statistics
 import unicodedata
 from decimal import Decimal, ROUND_HALF_UP
 
@@ -167,3 +168,24 @@ def text_num_warnings(found: dict, limit: int = TEXT_NUM_LIMIT) -> list[str]:
     if len(found) > limit:
         out.append(f"… và {len(found) - limit} ô khác là chữ, không phải số — đã bỏ qua.")
     return out
+
+
+def auto_decimals(values, min_dec: int = 2, max_dec: int = 6, sig: int = 3) -> int:
+    """
+    Số chữ số thập phân để giá trị điển hình của dãy có ít nhất `sig` chữ số có nghĩa.
+
+    Giá trị điển hình = trung vị của |v| với v là số hữu hạn khác 0 (bỏ None, NaN,
+    inf, bool, chuỗi). Kết quả = sig - 1 - floor(log10(trung vị)), kẹp vào
+    [min_dec, max_dec]. Dãy rỗng / toàn 0 -> min_dec.
+
+    Raises:
+        ValueError: min_dec < 0 hoặc max_dec < min_dec hoặc sig < 1.
+    """
+    if min_dec < 0 or max_dec < min_dec or sig < 1:
+        raise ValueError("Tham số auto_decimals không hợp lệ")
+    nums = [abs(v) for v in (values or []) if is_num(v) and v != 0]
+    if not nums:
+        return min_dec
+    ref = statistics.median(nums)
+    dec = sig - 1 - math.floor(math.log10(ref))
+    return max(min_dec, min(max_dec, dec))

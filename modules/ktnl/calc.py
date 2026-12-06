@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from modules.ktnl.loader_dlnl import TIERS, DlnlData, Period
-from modules.ktnl.vnnum import is_num, pct_change, vn_num
+from modules.ktnl.vnnum import auto_decimals, is_num, pct_change, vn_num
 
 R2_MIN = 0.6            # ngưỡng R² tối thiểu của đường cơ sở
 MAX_DROP_FRAC = 0.5     # tối đa 50% số điểm được loại
@@ -47,7 +47,15 @@ class Regression:
         """Hồi quy có đủ điểm để dùng được."""
         return self.n >= 3 and self.a is not None
 
-    def equation(self, a_dec: int = 4, c_dec: int | None = None) -> str:
+    def a_decimals(self) -> int:
+        """Số chữ số của hệ số góc: 4 khi |a| >= 0,01; nhỏ hơn thì tự chọn (6-7 chữ số)."""
+        if self.a is None:
+            return 4
+        if abs(self.a) >= 0.01:
+            return 4
+        return auto_decimals([self.a], min_dec=6, max_dec=7)
+
+    def equation(self, a_dec: int | None = None, c_dec: int | None = None) -> str:
         """
         Chuỗi phương trình dạng 'y = 1,8876x + 438809'.
 
@@ -56,6 +64,8 @@ class Regression:
         """
         if not self.ok:
             return "-"
+        if a_dec is None:
+            a_dec = self.a_decimals()
         c = self.c or 0.0
         if c_dec is None:
             c_dec = 0 if abs(c) >= 1000 else (3 if abs(c) < 100 else 1)
