@@ -12,15 +12,21 @@ việc người dùng thêm/bớt dòng.
 from __future__ import annotations
 
 import re
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 
 import openpyxl
 
-from modules.ktnl.vnnum import is_num, norm_text
+from modules.ktnl.vnnum import is_num, looks_numeric_text, norm_text, text_num_warnings
 
 MONTHS = list(range(1, 13))
 TIERS = ("bt", "cd", "td")
 TIER_LABELS = {"bt": "Bình thường", "cd": "Cao điểm", "td": "Thấp điểm"}
+
+# bộ gom ô số nhập dạng chữ theo từng lần đọc (an toàn đa luồng)
+_TEXT_NUMS: ContextVar[dict | None] = ContextVar("ktnl_dlnl_text_nums", default=None)
+ERR_NO_PERIOD = ("File dữ liệu năng lượng (DLNL) không đọc được kỳ số liệu nào — "
+                 "có thể chọn nhầm file giải pháp?")
 
 
 # ══════════════════════ Cấu trúc dữ liệu ══════════════════════
@@ -150,6 +156,10 @@ def _cell(ws, r: int, c: int):
 def _num(ws, r: int, c: int):
     """Đọc một ô và chỉ trả về giá trị nếu là số."""
     v = _cell(ws, r, c)
+    if not is_num(v) and looks_numeric_text(v):
+        found = _TEXT_NUMS.get()
+        if found is not None:
+            found.setdefault((ws.title, ws.cell(r, c).coordinate), norm_text(v))
     return float(v) if is_num(v) else None
 
 
@@ -528,16 +538,30 @@ def _read_baseline(ws, data: DlnlData):
 
 # ══════════════════════ Hàm chính ══════════════════════
 
-def load_dlnl(path: str) -> DlnlData:
+def load_dlnl(path: str, *, strict: bool = False) -> DlnlData:
     """
     Đọc toàn bộ file Excel dữ liệu năng lượng.
 
     Args:
         path: Đường dẫn file .xlsx/.xlsm.
+        strict: True thì raise ValueError khi không đọc được kỳ số liệu nào.
 
     Returns:
         DlnlData: Dữ liệu đã cấu trúc, kèm danh sách cảnh báo ở thuộc tính warnings.
     """
+    found: dict = {}
+    token = _TEXT_NUMS.set(found)
+    try:
+        data = _load_dlnl_body(path, found)
+    finally:
+        _TEXT_NUMS.reset(token)
+    if strict and not data.periods:
+        raise ValueError(ERR_NO_PERIOD)
+    return data
+
+
+def _load_dlnl_body(path: str, found: dict) -> DlnlData:
+    """Phần đọc thực sự của load_dlnl."""
     wb = openpyxl.load_workbook(path, data_only=True)
     data = DlnlData(source_file=path)
 
@@ -599,6 +623,7 @@ def load_dlnl(path: str) -> DlnlData:
     _split_unit_names(data)
     _derive_missing(data)
     _validate(data)
+    data.warnings.extend(text_num_warnings(found))
     return data
 
 

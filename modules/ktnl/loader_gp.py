@@ -12,14 +12,21 @@ Mỗi sheet giải pháp theo cùng một khuôn: bảng thông số kỹ thuậ
 from __future__ import annotations
 
 import re
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 
 import openpyxl
 
 from modules.ktnl import finance
-from modules.ktnl.vnnum import is_num, norm_text
+from modules.ktnl.vnnum import is_num, looks_numeric_text, norm_text, text_num_warnings
 
 GROUP_NAME = {1: "I", 2: "II", 3: "III"}
+
+# bộ gom ô số nhập dạng chữ theo từng lần đọc (an toàn đa luồng)
+_TEXT_NUMS: ContextVar[dict | None] = ContextVar("ktnl_gp_text_nums", default=None)
+ERR_NO_SUMMARY = ("File giải pháp (GP TKNL) không có sheet tổng hợp giải pháp ('Tong hop') — "
+                  "có thể chọn nhầm file dữ liệu năng lượng (DLNL)?")
+ERR_NO_SOLUTION = "File giải pháp (GP TKNL) không đọc được giải pháp nào trong sheet tổng hợp."
 
 
 # ══════════════════════ Cấu trúc dữ liệu ══════════════════════
@@ -130,6 +137,7 @@ class GpData:
     elec_price: float | None = None
     elec_year_kwh: float | None = None
     warnings: list[str] = field(default_factory=list)
+    no_summary: bool = False        # file không có sheet tổng hợp giải pháp
 
     def totals(self) -> dict:
         """Tổng các chỉ tiêu của mọi giải pháp."""
@@ -188,6 +196,23 @@ def _val(ws, r: int, c: int):
     if isinstance(v, str) and v.strip().startswith("#"):
         return None
     return v
+
+
+def _note_text(ws, r: int, c: int, v) -> None:
+    """Ghi nhận ô số bị nhập dạng chữ để báo cảnh báo."""
+    if looks_numeric_text(v):
+        found = _TEXT_NUMS.get()
+        if found is not None:
+            found.setdefault((ws.title, ws.cell(r, c).coordinate), norm_text(v))
+
+
+def _gnum(ws, r: int, c: int):
+    """Đọc ô số; chuỗi trông như số được ghi nhận cảnh báo và trả None."""
+    v = _val(ws, r, c)
+    if is_num(v):
+        return v
+    _note_text(ws, r, c, v)
+    return None
 
 
 def _cell(ws, wsf, r: int, c: int) -> Cellv:
@@ -277,6 +302,9 @@ def _read_block(ws, wsf, header_row: int, cols: list[int], header: list[str],
         is_total = bool(re.match(r"^(tổng|cộng)\b", label, re.I)) and not cells[0].is_number
         # hàng nhãn nhóm: không có số thứ tự và không có đơn vị
         is_group = bool(label) and not cells[0].is_number and not unit and not is_total
+        if not is_group:
+            for i in range(2, len(cols)):
+                _note_text(ws, r, cols[i], cells[i].value)
         if is_group:
             for cv in cells[2:]:
                 cv.value = None
@@ -364,7 +392,7 @@ def _read_summary(ws, data: GpData):
     r = hdr + 2
     while r <= ws.max_row:
         name = _txt(ws, r, 3)
-        idx = _val(ws, r, 2)
+        idx = _gnum(ws, r, 2)
         if not name or norm_text(name).lower().startswith("tổng"):
             break
         if not is_num(idx):
@@ -373,12 +401,12 @@ def _read_summary(ws, data: GpData):
         s = Solution(index=int(idx), name=name)
         grp = _val(ws, r, 1)
         s.group = int(grp) if is_num(grp) else None
-        s.save_elec_kwh = _val(ws, r, 4) if is_num(_val(ws, r, 4)) else None
-        s.save_toe = _val(ws, r, 5) if is_num(_val(ws, r, 5)) else None
-        s.save_co2 = _val(ws, r, 6) if is_num(_val(ws, r, 6)) else None
-        s.invest = _val(ws, r, 7) if is_num(_val(ws, r, 7)) else None
-        s.save_cost = _val(ws, r, 8) if is_num(_val(ws, r, 8)) else None
-        s.payback_months = _val(ws, r, 9) if is_num(_val(ws, r, 9)) else None
+        s.save_elec_kwh = _gnum(ws, r, 4)
+        s.save_toe = _gnum(ws, r, 5)
+        s.save_co2 = _gnum(ws, r, 6)
+        s.invest = _gnum(ws, r, 7)
+        s.save_cost = _gnum(ws, r, 8)
+        s.payback_months = _gnum(ws, r, 9)
         data.solutions.append(s)
         r += 1
 
@@ -419,6 +447,8 @@ def _read_constants(ws, data: GpData):
                        "toe" if "toe" in low else
                        "co2" if "co2" in low else None)
             continue
+        if b and not is_num(d):
+            _note_text(ws, r, 4, d)
         if not b or not is_num(d):
             continue
         if section == "gia" and b.lower() == "điện":
@@ -488,16 +518,33 @@ def _verify_finance(sol: Solution):
                 f"tính lại được {b:.2f} tháng.")
 
 
-def load_gp(path: str) -> GpData:
+def load_gp(path: str, *, strict: bool = False) -> GpData:
     """
     Đọc toàn bộ file Excel giải pháp tiết kiệm năng lượng.
 
     Args:
         path: Đường dẫn file .xlsx/.xlsm.
+        strict: True thì raise ValueError khi thiếu sheet tổng hợp hoặc không có giải pháp nào.
 
     Returns:
         GpData: Danh sách giải pháp kèm ba bảng tính và chỉ tiêu kinh tế.
     """
+    found: dict = {}
+    token = _TEXT_NUMS.set(found)
+    try:
+        data = _load_gp_body(path, found)
+    finally:
+        _TEXT_NUMS.reset(token)
+    if strict:
+        if data.no_summary:
+            raise ValueError(ERR_NO_SUMMARY)
+        if not data.solutions:
+            raise ValueError(ERR_NO_SOLUTION)
+    return data
+
+
+def _load_gp_body(path: str, found: dict) -> GpData:
+    """Phần đọc thực sự của load_gp."""
     wb = openpyxl.load_workbook(path, data_only=True)
     try:
         wbf = openpyxl.load_workbook(path, data_only=False)
@@ -519,6 +566,8 @@ def load_gp(path: str) -> GpData:
         _read_constants(ws_info, data)
     if ws_sum is None:
         data.warnings.append("Không tìm thấy sheet tổng hợp giải pháp.")
+        data.no_summary = True
+        data.warnings.extend(text_num_warnings(found))
         return data
     if not data.company:
         data.company = _txt(ws_sum, 1, 2)
@@ -541,4 +590,5 @@ def load_gp(path: str) -> GpData:
         if s.group is None:
             data.warnings.append(
                 f"Giải pháp {s.index} chưa được phân nhóm (cột nhóm ở sheet tổng hợp).")
+    data.warnings.extend(text_num_warnings(found))
     return data
