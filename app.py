@@ -13,6 +13,7 @@ from modules.compress.compress_api import compress_bp
 from modules.qr.qr_api import qr_bp
 from modules.translate.translate_api import translate_bp
 from modules.office.office_api import office_bp
+from modules.ktnl.ktnl_api import ktnl_bp
 
 def _env_int(name, default):
     """
@@ -48,6 +49,7 @@ app.register_blueprint(compress_bp, url_prefix='/api/compress')
 app.register_blueprint(qr_bp, url_prefix='/api/qr')
 app.register_blueprint(translate_bp, url_prefix='/api/translate')
 app.register_blueprint(office_bp, url_prefix='/api/office')
+app.register_blueprint(ktnl_bp, url_prefix='/api/ktnl')
 
 
 
@@ -83,6 +85,7 @@ def handle_request_entity_too_large(_exc):
 @app.route('/ocr')
 @app.route('/compress')
 @app.route('/qr')
+@app.route('/ktnl')
 @app.route('/office')
 @app.route('/office-zip')
 @app.route('/translate')

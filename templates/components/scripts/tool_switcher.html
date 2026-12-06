@@ -2,7 +2,7 @@
 
 /* ── GLOBAL TOOL SWITCHING ── */
 function switchTool(toolId, updateUrl = true) {
-    const allowedTools = ['kew', 'img', 'excel', 'pdf', 'video', 'chart', 'ocr', 'compress', 'qr', 'translate'];
+    const allowedTools = ['kew', 'img', 'excel', 'pdf', 'video', 'chart', 'ocr', 'compress', 'qr', 'translate', 'ktnl'];
     const activeTool = allowedTools.includes(toolId) ? toolId : 'kew';
 
     document.querySelectorAll('.workspace').forEach(el => { 
@@ -65,7 +65,7 @@ function setTheme(theme) {
 window.addEventListener('popstate', () => {
     let path = window.location.pathname.replace(/^\/|\/$/g, '');
     if (path === 'office-zip' || path === 'office' || path === 'word-translate') path = 'translate';
-    const allowedTools = ['kew', 'img', 'excel', 'pdf', 'video', 'chart', 'ocr', 'compress', 'qr', 'translate'];
+    const allowedTools = ['kew', 'img', 'excel', 'pdf', 'video', 'chart', 'ocr', 'compress', 'qr', 'translate', 'ktnl'];
     const activeTool = allowedTools.includes(path) ? path : 'kew';
     switchTool(activeTool, false);
 });
@@ -77,7 +77,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Xác định tab hoạt động từ đường dẫn URL hiện tại
     let path = window.location.pathname.replace(/^\/|\/$/g, '');
     if (path === 'office-zip' || path === 'office' || path === 'word-translate') path = 'translate';
-    const allowedTools = ['kew', 'img', 'excel', 'pdf', 'video', 'chart', 'ocr', 'compress', 'qr', 'translate'];
+    const allowedTools = ['kew', 'img', 'excel', 'pdf', 'video', 'chart', 'ocr', 'compress', 'qr', 'translate', 'ktnl'];
     
     let activeTool = 'kew';
     if (allowedTools.includes(path)) {

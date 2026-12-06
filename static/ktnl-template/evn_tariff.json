@@ -1,0 +1,14 @@
+{
+  "_note": "Biểu giá bán lẻ điện cho các ngành sản xuất (VNĐ/kWh), theo báo cáo mẫu 2026. Cập nhật khi EVN điều chỉnh giá.",
+  "caption": "Biểu giá điện cho các ngành sản xuất công nghiệp",
+  "rows": [
+    {"from": "20/03/2019", "year": 2019, "decision": "QĐ 648/QĐ-BCT", "voltage": "Từ 22 kV đến dưới 110 kV", "bt": 1555, "td": 1007, "cd": 2871},
+    {"from": "04/05/2023", "year": 2023, "decision": "QĐ 1062/QĐ-BCT", "voltage": "Từ 22 kV đến dưới 110 kV", "bt": 1604, "td": 1037, "cd": 2959},
+    {"from": "08/11/2023", "year": 2023, "decision": "QĐ 2941/QĐ-BCT", "voltage": "Từ 22 kV đến dưới 110 kV", "bt": 1669, "td": 1084, "cd": 3093},
+    {"from": "11/10/2024", "year": 2024, "decision": "QĐ 2699/QĐ-BCT", "voltage": "Từ 22 kV đến dưới 110 kV", "bt": 1749, "td": 1136, "cd": 3242},
+    {"from": "10/05/2025", "year": 2025, "decision": "QĐ 1279/QĐ-BCT", "voltage": "Từ 22 kV đến dưới 110 kV", "bt": 1833, "td": 1190, "cd": 3398},
+    {"from": "01/11/2026", "year": 2026, "decision": "QĐ 2892/QĐ-BCT", "voltage": "Trung áp (trên 1 kV đến 35 kV)", "bt": 1814, "td": 1166, "cd": 3348},
+    {"from": "01/11/2026", "year": 2026, "decision": "QĐ 2892/QĐ-BCT", "voltage": "Cao áp (trên 35 kV đến dưới 220 kV)", "bt": 1792, "td": 1123, "cd": 3218}
+  ],
+  "tou_note": "Theo Quyết định số 963/QĐ-BCT ngày 22/4/2026, tổng thời lượng từng khung giá trong ngày giữ nguyên (từ thứ hai đến thứ bảy có 5 giờ cao điểm, 13 giờ bình thường; tất cả các ngày có 6 giờ thấp điểm) nhưng mốc thời gian được điều chỉnh: giờ cao điểm từ thứ hai đến thứ bảy gộp thành một khung 17h30 - 22h30 (bỏ khung cao điểm buổi sáng), chủ nhật không có giờ cao điểm; giờ bình thường là 06h00 - 17h30 và 22h30 - 24h00 từ thứ hai đến thứ bảy, 06h00 - 24h00 ngày chủ nhật; giờ thấp điểm áp dụng cho tất cả các ngày là 00h00 - 06h00."
+}

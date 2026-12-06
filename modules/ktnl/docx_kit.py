@@ -1,0 +1,607 @@
+# -*- coding: utf-8 -*-
+"""
+Hạ tầng dựng Word cho báo cáo KTNL.
+
+Mọi nội dung được dựng bằng python-docx trên nền `static/ktnl-template/base.docx`
+(giữ nguyên style, font và khổ trang của báo cáo mẫu). Caption dùng trường SEQ
+theo từng chương nên số bảng/hình tự cập nhật khi Word cập nhật trường.
+"""
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass, field
+from typing import Iterable, Sequence
+
+from docx import Document
+from docx.enum.table import WD_TABLE_ALIGNMENT
+from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK
+from docx.oxml.ns import qn
+from docx.shared import Cm, Emu, Pt
+from docx.table import Table, _Cell
+
+from modules.ktnl.vnnum import MISSING, is_num, norm_text, vn_num
+
+# ── Hằng số hình thức, lấy từ báo cáo mẫu ──
+BASE_DOCX = os.path.join("static", "ktnl-template", "base.docx")
+
+CONTENT_WIDTH_CM = 16.64          # 11907 - 1526 - 950
+CONTENT_WIDTH_CM_LANDSCAPE = 26.92  # 16840 - 862 - 720 dxa
+FIG_WIDTH_SINGLE_CM = 15.5
+FIG_WIDTH_PAIR_CM = 7.9
+HEADER_SHADE = "D9D9D9"
+
+# Cỡ chữ trong mọi bảng số liệu. Bảng dùng để chứa ảnh (bảng ảo) không áp dụng.
+CELL_FONT_PT = 12.0
+
+# Bảng từ ngần này cột trở lên mới tự chuyển sang trang ngang. Với cỡ chữ 12 và
+# lề trong ô đã thu hẹp, bảng 9 cột vẫn vừa trang dọc nên ngưỡng đặt cao hơn;
+# bảng nào cần trang ngang thì đặt TableSpec.landscape = True.
+WIDE_TABLE_COLS = 11
+GROUP_SHADE = "F2F2F2"
+
+S_BODY = "Đoạn văn"
+S_REMARK = "Đoạn văn nhận xét"
+S_TABLE_CAPTION = "caption"
+S_FIGURE_CAPTION = "Danh mục hình"
+S_CELL = "Chu trong bang"
+S_CELL_IMG = "Hinh-trong-bang"
+S_TABLE = "Table Grid"
+S_SUBHEAD = "Đoạn văn"           # mục con a./b./c. của giải pháp: gạch chân, không phải Heading
+
+
+# ══════════════════════ XML trợ giúp ══════════════════════
+
+def _el(tag: str, **attrs):
+    """Tạo một phần tử XML trong không gian tên w."""
+    from docx.oxml import OxmlElement
+    e = OxmlElement(tag)
+    for k, v in attrs.items():
+        e.set(qn("w:" + k), str(v))
+    return e
+
+
+def _runs_field(paragraph, instr: str, cached: str = "1"):
+    """
+    Chèn một trường Word (SEQ, REF, TOC...) vào đoạn văn dưới dạng ba run.
+
+    Args:
+        paragraph: Đoạn văn đích.
+        instr: Nội dung lệnh của trường, ví dụ ' SEQ Bảng_5. \\* ARABIC '.
+        cached: Giá trị hiển thị tạm trước khi Word cập nhật trường.
+    """
+    r1 = paragraph.add_run()
+    r1._r.append(_el("w:fldChar", fldCharType="begin"))
+    r2 = paragraph.add_run()
+    it = _el("w:instrText")
+    it.set(qn("xml:space"), "preserve")
+    it.text = instr
+    r2._r.append(it)
+    r3 = paragraph.add_run()
+    r3._r.append(_el("w:fldChar", fldCharType="separate"))
+    r4 = paragraph.add_run(cached)
+    r4._r.insert(0, _el("w:rPr"))
+    r4._r[0].append(_el("w:noProof"))
+    r5 = paragraph.add_run()
+    r5._r.append(_el("w:fldChar", fldCharType="end"))
+
+
+def _shade(cell: _Cell, hexcolor: str):
+    """Tô nền một ô bảng."""
+    tc_pr = cell._tc.get_or_add_tcPr()
+    tc_pr.append(_el("w:shd", val="clear", color="auto", fill=hexcolor))
+
+
+def _no_split(row):
+    """Không cho một hàng bị tách sang hai trang."""
+    tr_pr = row._tr.get_or_add_trPr()
+    tr_pr.append(_el("w:cantSplit", val="true"))
+
+
+def _cell_margins(table: Table, left: int = 30, right: int = 30):
+    """Thu hẹp lề trong ô để số nhiều chữ số có thêm chỗ."""
+    tbl_pr = table._tbl.tblPr
+    for old in tbl_pr.findall(qn("w:tblCellMar")):
+        tbl_pr.remove(old)
+    mar = _el("w:tblCellMar")
+    for tag, w in (("w:top", 20), ("w:left", left), ("w:bottom", 20), ("w:right", right)):
+        mar.append(_el(tag, w=w, type="dxa"))
+    tbl_pr.append(mar)
+
+
+def _repeat_header(row):
+    """Đánh dấu một hàng là hàng tiêu đề lặp lại ở mỗi trang."""
+    tr_pr = row._tr.get_or_add_trPr()
+    tr_pr.append(_el("w:tblHeader", val="true"))
+
+
+def _vcenter(cell: _Cell):
+    """Căn giữa theo chiều dọc trong ô."""
+    tc_pr = cell._tc.get_or_add_tcPr()
+    tc_pr.append(_el("w:vAlign", val="center"))
+
+
+CONTENT_WIDTH_DXA = 9431          # 11907 - 1526 - 950
+CONTENT_WIDTH_DXA_LANDSCAPE = 15258   # 16840 - 862 - 720
+
+# Khổ trang dọc và ngang, lấy đúng thông số của báo cáo mẫu.
+PAGE_PORTRAIT = dict(w=11907, h=16840, orient=None,
+                     top=864, right=950, bottom=720, left=1526,
+                     header=864, footer=720)
+PAGE_LANDSCAPE = dict(w=16840, h=11907, orient="landscape",
+                      top=1009, right=720, bottom=720, left=862,
+                      header=862, footer=720)
+
+
+def _sect_pr(page: dict):
+    """Dựng phần tử sectPr cho một khổ trang."""
+    sect = _el("w:sectPr")
+    pg = _el("w:pgSz", w=page["w"], h=page["h"], code=9)
+    if page["orient"]:
+        pg.set(qn("w:orient"), page["orient"])
+    sect.append(pg)
+    sect.append(_el("w:pgMar", top=page["top"], right=page["right"],
+                    bottom=page["bottom"], left=page["left"],
+                    header=page["header"], footer=page["footer"], gutter=0))
+    sect.append(_el("w:cols", space=708))
+    sect.append(_el("w:docGrid", linePitch=360))
+    return sect
+
+
+def _table_fixed_width(table: Table, total_dxa: int = CONTENT_WIDTH_DXA):
+    """
+    Đặt bảng theo bề rộng cố định bằng vùng nội dung.
+
+    Phải dùng bố cục cố định thì Word mới tôn trọng bề rộng từng cột đã khai báo;
+    nếu để tự co giãn, cột chứa văn bản dài sẽ bị bóp lại rất hẹp.
+    """
+    tbl_pr = table._tbl.tblPr
+    for tag in ("w:tblW", "w:tblLayout"):
+        for old in tbl_pr.findall(qn(tag)):
+            tbl_pr.remove(old)
+    tbl_pr.append(_el("w:tblW", w=total_dxa, type="dxa"))
+    tbl_pr.append(_el("w:tblLayout", type="fixed"))
+
+
+def _set_grid(table: Table, widths_dxa: list[int]):
+    """Ghi bề rộng từng cột vào lưới bảng."""
+    grid = table._tbl.find(qn("w:tblGrid"))
+    if grid is None:
+        return
+    for i, col in enumerate(grid.findall(qn("w:gridCol"))):
+        if i < len(widths_dxa):
+            col.set(qn("w:w"), str(widths_dxa[i]))
+
+
+def _set_cell_text(cell: _Cell, text: str, *, bold=False, italic=False,
+                   align=WD_ALIGN_PARAGRAPH.CENTER, style=S_CELL, size_pt=None):
+    """Ghi nội dung vào một ô bảng theo style chuẩn của báo cáo."""
+    cell.text = ""
+    p = cell.paragraphs[0]
+    try:
+        p.style = style
+    except KeyError:
+        pass
+    p.alignment = align
+    lines = str(text).split("\n")
+    for i, line in enumerate(lines):
+        if i:
+            p.add_run().add_break()
+        r = p.add_run(line)
+        r.bold = bold
+        r.italic = italic
+        if size_pt:
+            r.font.size = Pt(size_pt)
+    _vcenter(cell)
+
+
+# ══════════════════════ Đặc tả bảng ══════════════════════
+
+@dataclass
+class C:
+    """Một ô trong bảng: nội dung, số cột/hàng gộp và cách trình bày."""
+    t: str = ""
+    cs: int = 1                 # colspan
+    rs: int = 1                 # rowspan
+    bold: bool = False
+    italic: bool = False
+    align: str = "center"       # center | left | right
+    shade: str | None = None
+
+    @staticmethod
+    def of(v) -> "C":
+        """Chuyển một giá trị bất kỳ thành ô."""
+        return v if isinstance(v, C) else C(t="" if v is None else str(v))
+
+
+_ALIGN = {
+    "center": WD_ALIGN_PARAGRAPH.CENTER,
+    "left": WD_ALIGN_PARAGRAPH.LEFT,
+    "right": WD_ALIGN_PARAGRAPH.RIGHT,
+    "justify": WD_ALIGN_PARAGRAPH.JUSTIFY,
+}
+
+
+@dataclass
+class TableSpec:
+    """
+    Đặc tả một bảng cần dựng.
+
+    Attributes:
+        header: Các hàng tiêu đề; mỗi hàng là danh sách ô (có thể gộp cột/hàng).
+        rows: Các hàng dữ liệu.
+        ncols: Số cột của lưới; để None thì tự suy từ hàng tiêu đề.
+        widths: Trọng số bề rộng từng cột; để None thì chia đều.
+        caption: Tiêu đề bảng (không gồm chữ "Bảng N.").
+    """
+    header: list[list] = field(default_factory=list)
+    rows: list[list] = field(default_factory=list)
+    ncols: int | None = None
+    widths: Sequence[float] | None = None
+    caption: str = ""
+    landscape: bool | None = None     # None: tự quyết theo số cột
+
+    def grid_cols(self) -> int:
+        """Số cột của lưới bảng."""
+        if self.ncols:
+            return self.ncols
+        best = 0
+        for hr in self.header:
+            best = max(best, sum(C.of(c).cs for c in hr))
+        for r in self.rows:
+            best = max(best, sum(C.of(c).cs for c in r))
+        return best
+
+
+# ══════════════════════ Bộ dựng tài liệu ══════════════════════
+
+class DocBuilder:
+    """
+    Bộ dựng một phần báo cáo Word.
+
+    Giữ số chương để sinh trường SEQ đúng dãy đánh số, và đếm số caption đã
+    sinh để bước lắp ghép biết chương nào thực sự có bảng/hình.
+    """
+
+    def __init__(self, chapter: int, base_path: str = BASE_DOCX):
+        self.chapter = int(chapter)
+        self.doc = Document(base_path)
+        self.n_tables = 0
+        self.n_figures = 0
+        self._bookmark_id = 9000
+        self._landscape = False
+        # đếm caption theo từng chương để ghi sẵn số vào trường SEQ: file mở ra
+        # đã đúng số thứ tự trong phần này, F9 chỉ cần khi ghép vào báo cáo lớn
+        self._seq: dict[tuple[str, int], int] = {}
+
+    # ── khổ trang ──
+    @property
+    def content_width_dxa(self) -> int:
+        """Bề rộng vùng nội dung hiện tại, theo đơn vị dxa."""
+        return CONTENT_WIDTH_DXA_LANDSCAPE if self._landscape else CONTENT_WIDTH_DXA
+
+    def _close_section(self, page: dict):
+        """Kết thúc phần hiện tại bằng một sectPr gắn vào đoạn văn cuối cùng."""
+        body = self.doc.element.body
+        children = [el for el in body.iterchildren() if el.tag != qn("w:sectPr")]
+        last = children[-1] if children else None
+        reuse = last is not None and last.tag == qn("w:p")
+        if reuse:
+            p_pr_existing = last.find(qn("w:pPr"))
+            # đoạn đã mang dấu ngắt phần của lần trước thì không dùng lại,
+            # nếu không phần vừa mở sẽ bị ghi đè
+            if p_pr_existing is not None and p_pr_existing.find(qn("w:sectPr")) is not None:
+                reuse = False
+        if not reuse:
+            # sectPr chỉ gắn được vào đoạn văn, nên thêm một đoạn trống làm mốc
+            last = self.doc.add_paragraph()._p
+        p_pr = last.find(qn("w:pPr"))
+        if p_pr is None:
+            p_pr = _el("w:pPr")
+            last.insert(0, p_pr)
+        p_pr.append(_sect_pr(page))
+
+    def begin_landscape(self):
+        """Chuyển sang trang ngang cho phần nội dung tiếp theo."""
+        if self._landscape:
+            return
+        self._close_section(PAGE_PORTRAIT)
+        self._landscape = True
+
+    def end_landscape(self):
+        """Kết thúc phần trang ngang và quay lại trang dọc."""
+        if not self._landscape:
+            return
+        self._close_section(PAGE_LANDSCAPE)
+        self._landscape = False
+
+    # ── đoạn văn ──
+    def para(self, text: str = "", style: str = S_BODY, *, bold=False, italic=False,
+             align=None, underline=False, highlight=False):
+        """Thêm một đoạn văn. highlight=True tô nền vàng để người dùng rà soát."""
+        p = self.doc.add_paragraph()
+        try:
+            p.style = style
+        except KeyError:
+            p.style = "Normal"
+        if align:
+            p.alignment = _ALIGN[align]
+        for i, line in enumerate(str(text).split("\n")):
+            if i:
+                p.add_run().add_break()
+            r = p.add_run(line)
+            r.bold = bold
+            r.italic = italic
+            r.underline = underline
+            if highlight:
+                r.font.highlight_color = 7  # vàng
+        return p
+
+    def remark(self, text: str):
+        """Thêm một đoạn nhận xét."""
+        return self.para(text, style=S_REMARK)
+
+    def bullets(self, items: Iterable[str], *, highlight: bool = False):
+        """Thêm danh sách gạch đầu dòng dưới dạng đoạn văn có dấu gạch."""
+        for it in items:
+            if norm_text(it):
+                self.para("- " + norm_text(it), highlight=highlight)
+
+    def heading(self, text: str, level: int = 2, numbered_text: str | None = None):
+        """Thêm tiêu đề mục. numbered_text cho phép tự đánh số, ví dụ '5.4.1.'."""
+        p = self.doc.add_paragraph()
+        try:
+            p.style = f"heading {level}"
+        except KeyError:
+            p.style = "Normal"
+        p.add_run((numbered_text + " " if numbered_text else "") + norm_text(text))
+        return p
+
+    def subhead(self, text: str):
+        """Mục con a./b./c./d. trong một giải pháp: in đậm nghiêng như báo cáo mẫu."""
+        return self.para(text, style=S_SUBHEAD, bold=True, italic=True)
+
+    def note(self, text: str, *, label: str = "Nhận xét:"):
+        """
+        Đoạn nhận xét kiểu báo cáo mẫu: nhãn 'Nhận xét:' in đậm nghiêng rồi nội dung.
+
+        Bỏ qua khi nội dung rỗng.
+        """
+        text = norm_text(text)
+        if not text:
+            return None
+        p = self.doc.add_paragraph()
+        try:
+            p.style = S_BODY
+        except KeyError:
+            p.style = "Normal"
+        r = p.add_run(label + " ")
+        r.bold = True
+        r.italic = True
+        p.add_run(text)
+        return p
+
+    def italic_paras(self, texts: Iterable[str]):
+        """Các đoạn văn in nghiêng (phần diễn giải chuẩn)."""
+        for t in texts:
+            if norm_text(t):
+                self.para(t, italic=True)
+
+    def _seq_next(self, kind: str) -> str:
+        key = (kind, self.chapter)
+        self._seq[key] = self._seq.get(key, 0) + 1
+        return str(self._seq[key])
+
+    def page_break(self):
+        """Ngắt trang."""
+        self.doc.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
+
+    def placeholder(self, text: str):
+        """Khung nhắc người dùng bổ sung nội dung thủ công."""
+        p = self.para(f"[{norm_text(text)}]", italic=True, align="center")
+        for r in p.runs:
+            r.font.highlight_color = 7  # vàng
+        return p
+
+    # ── caption ──
+    def _next_bookmark(self) -> int:
+        self._bookmark_id += 1
+        return self._bookmark_id
+
+    def table_caption(self, title: str, cached: str | None = None):
+        """
+        Caption bảng: 'Bảng <chương>.' + trường SEQ + '. <tiêu đề>'.
+
+        Caption nằm phía trên bảng, đúng như báo cáo mẫu.
+        """
+        self.n_tables += 1
+        cached = cached or self._seq_next("Bảng")
+        p = self.doc.add_paragraph()
+        try:
+            p.style = S_TABLE_CAPTION
+        except KeyError:
+            p.style = "Normal"
+        bid = self._next_bookmark()
+        p._p.append(_el("w:bookmarkStart", id=bid, name=f"_Toc90{bid}"))
+        p.add_run(f"Bảng {self.chapter}.")
+        _runs_field(p, f" SEQ Bảng_{self.chapter}. \\* ARABIC ", cached)
+        p.add_run(". " + norm_text(title))
+        p._p.append(_el("w:bookmarkEnd", id=bid))
+        return p
+
+    def figure_caption(self, title: str, cached: str | None = None):
+        """Caption hình: 'Hình <chương>.' + trường SEQ + '. <tiêu đề>', nằm dưới ảnh."""
+        self.n_figures += 1
+        cached = cached or self._seq_next("Hình")
+        p = self.doc.add_paragraph()
+        try:
+            p.style = S_FIGURE_CAPTION
+        except KeyError:
+            p.style = "Normal"
+        bid = self._next_bookmark()
+        p._p.append(_el("w:bookmarkStart", id=bid, name=f"_Toc91{bid}"))
+        p.add_run(f"Hình {self.chapter}.")
+        _runs_field(p, f" SEQ Hình_{self.chapter}. \\* ARABIC ", cached)
+        p.add_run(". " + norm_text(title))
+        p._p.append(_el("w:bookmarkEnd", id=bid))
+        return p
+
+    # ── bảng ──
+    def table(self, spec: TableSpec, *, caption: bool = True, header_shade: bool = True):
+        """
+        Dựng một bảng từ đặc tả, kèm caption phía trên.
+
+        Hàng tiêu đề được tô nền xám và lặp lại ở mỗi trang như báo cáo mẫu.
+        """
+        ncols = spec.grid_cols()
+        nrows = len(spec.header) + len(spec.rows)
+        if ncols == 0 or nrows == 0:
+            return None
+
+        want_landscape = (ncols >= WIDE_TABLE_COLS) if spec.landscape is None \
+            else bool(spec.landscape)
+        opened = False
+        if want_landscape and not self._landscape:
+            self.begin_landscape()
+            opened = True
+
+        if caption and spec.caption:
+            self.table_caption(spec.caption)
+
+        t = self.doc.add_table(rows=nrows, cols=ncols)
+        try:
+            t.style = S_TABLE
+        except KeyError:
+            pass
+        t.alignment = WD_TABLE_ALIGNMENT.CENTER
+        t.autofit = False
+        page_width = self.content_width_dxa
+        _table_fixed_width(t, page_width)
+        weights = list(spec.widths) if spec.widths else [1.0] * ncols
+        weights = (weights + [1.0] * ncols)[:ncols]
+        total_w = float(sum(weights)) or 1.0
+        col_dxa = [max(560, int(page_width * w / total_w)) for w in weights]
+        _set_grid(t, col_dxa)
+
+        size_pt = CELL_FONT_PT
+        taken = [[False] * ncols for _ in range(nrows)]
+        all_rows = [(r, True) for r in spec.header] + [(r, False) for r in spec.rows]
+
+        for ri, (row_cells, is_head) in enumerate(all_rows):
+            ci = 0
+            for raw in row_cells:
+                c = C.of(raw)
+                while ci < ncols and taken[ri][ci]:
+                    ci += 1
+                if ci >= ncols:
+                    break
+                cs = max(1, min(c.cs, ncols - ci))
+                rs = max(1, min(c.rs, nrows - ri))
+                cell = t.cell(ri, ci)
+                if cs > 1 or rs > 1:
+                    cell = cell.merge(t.cell(ri + rs - 1, ci + cs - 1))
+                for rr in range(ri, ri + rs):
+                    for cc in range(ci, ci + cs):
+                        taken[rr][cc] = True
+                _set_cell_text(
+                    cell, c.t,
+                    bold=c.bold or is_head,
+                    italic=c.italic,
+                    align=_ALIGN[c.align],
+                    size_pt=size_pt,
+                )
+                sh = c.shade or (HEADER_SHADE if is_head else None)
+                if sh and (header_shade or not is_head):
+                    _shade(cell, sh)
+                ci += cs
+
+        for ri in range(len(spec.header)):
+            _repeat_header(t.rows[ri])
+        for row in t.rows:
+            _no_split(row)
+        _cell_margins(t)
+
+        for ci, dxa in enumerate(col_dxa):
+            width = Emu(int(dxa * 635))          # 1 dxa = 1/20 pt = 635 EMU
+            for ri in range(nrows):
+                try:
+                    t.cell(ri, ci).width = width
+                except IndexError:
+                    break
+        if opened:
+            self.end_landscape()
+        return t
+
+    # ── hình ──
+    def figure(self, images: Sequence[str], caption: str, *, layout: str | None = None):
+        """
+        Chèn một khối hình: ảnh nằm trong bảng một hàng, caption phía dưới.
+
+        Args:
+            images: Danh sách đường dẫn ảnh (1 ảnh = bố cục đơn, 2 ảnh = cạnh nhau).
+            caption: Tiêu đề hình.
+            layout: 'single' hoặc 'pair'; để None thì tự chọn theo số ảnh.
+        """
+        imgs = [p for p in images if p and os.path.exists(p)]
+        if not imgs:
+            self.placeholder(f"Chèn ảnh: {norm_text(caption)}")
+            self.figure_caption(caption)
+            return None
+        if layout is None:
+            layout = "pair" if len(imgs) >= 2 else "single"
+        n = 2 if layout == "pair" else 1
+        full = CONTENT_WIDTH_CM_LANDSCAPE if self._landscape else CONTENT_WIDTH_CM
+        width = Cm(min(FIG_WIDTH_PAIR_CM, full / 2 - 0.3) if n == 2
+                   else min(FIG_WIDTH_SINGLE_CM, full - 0.5))
+
+        t = self.doc.add_table(rows=1, cols=min(n, len(imgs)))
+        t.alignment = WD_TABLE_ALIGNMENT.CENTER
+        t.autofit = True
+        for i, path in enumerate(imgs[:n]):
+            cell = t.cell(0, i)
+            cell.text = ""
+            p = cell.paragraphs[0]
+            try:
+                p.style = S_CELL_IMG
+            except KeyError:
+                pass
+            p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            p.add_run().add_picture(path, width=width)
+        self.figure_caption(caption)
+        return t
+
+    def photo_slots(self, captions: Sequence[str], *, layout: str = "pair"):
+        """Sinh khung ảnh trống để người dùng tự dán ảnh, caption vẫn tự đánh số."""
+        for cap in captions:
+            self.placeholder(f"Chèn ảnh: {norm_text(cap)}")
+            self.figure_caption(cap)
+
+    # ── lưu ──
+    def save(self, path: str) -> str:
+        """Lưu tài liệu, tự đóng phần trang ngang nếu còn đang mở."""
+        self.end_landscape()
+        os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+        self.doc.save(path)
+        return path
+
+
+# ══════════════════════ Helper dựng ô số ══════════════════════
+
+def num_cell(value, decimals: int = 0, *, missing: str = MISSING, align: str = "center") -> C:
+    """Tạo ô chứa một số đã định dạng kiểu Việt Nam."""
+    return C(t=vn_num(value, decimals, missing), align=align)
+
+
+def text_cell(value, *, align: str = "left", bold: bool = False) -> C:
+    """Tạo ô chứa chữ."""
+    return C(t=norm_text(value), align=align, bold=bold)
+
+
+def group_row(label: str, ncols: int) -> list:
+    """Hàng nhóm trong bảng kỹ thuật: ô TT trống, nhãn nhóm in đậm chiếm phần còn lại."""
+    return [C(t=""), C(t=norm_text(label), cs=ncols - 1, bold=True, align="left", shade=GROUP_SHADE)]
+
+
+def sum_or_none(values) -> float | None:
+    """Cộng các giá trị là số; trả về None nếu không có giá trị nào."""
+    nums = [v for v in values if is_num(v)]
+    return float(sum(nums)) if nums else None

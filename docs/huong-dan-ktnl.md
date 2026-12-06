@@ -1,0 +1,459 @@
+# Hướng dẫn module KTNL - Báo cáo kiểm toán năng lượng
+
+Module `ktnl` sinh hai phần Word của báo cáo kiểm toán năng lượng, **kèm file Excel
+tính toán** cho từng phần, từ hai file Excel đang dùng:
+
+- **Dữ liệu năng lượng (DLNL)**: mục nguyên liệu/sản phẩm, giá năng lượng, tiêu thụ
+  từng dạng năng lượng, quy đổi TOE, nước, chi phí, suất tiêu hao, đường cơ sở.
+- **Giải pháp tiết kiệm năng lượng (GP-TKNL)**: danh sách giải pháp, nội dung chi tiết
+  từng giải pháp, kết luận và kiến nghị phân theo nhóm I/II/III.
+
+Giao diện: tab **Kiểm toán năng lượng** trên dashboard, hoặc mở trực tiếp
+`http://localhost:5525/ktnl`.
+
+---
+
+## 1. Cấu trúc code
+
+```
+modules/ktnl/
+├── ktnl_api.py        Blueprint Flask: /api/ktnl/...
+├── vnnum.py           Định dạng số kiểu Việt Nam, chuẩn hoá chuỗi
+├── docx_kit.py        Bộ dựng Word: bảng, hình, caption SEQ, style
+├── loader_dlnl.py     Đọc file Excel dữ liệu năng lượng
+├── loader_gp.py       Đọc file Excel giải pháp
+├── calc.py            Đường cơ sở, tỷ trọng, tổng hợp theo kỳ
+├── finance.py         NPV, IRR, B/C, thời gian hoàn vốn
+├── charts.py          Vẽ biểu đồ bằng matplotlib
+├── remarks.py         Mẫu câu nhận xét
+├── gen_dlnl.py        Sinh Word phần dữ liệu năng lượng
+├── gen_gp.py          Sinh Word phần giải pháp (có chọn giải pháp, đánh số lại)
+├── catalog.py         Danh mục giải pháp thư viện, ghép tên giải pháp với mẫu
+├── narrative.py       Nội dung mô tả hiện trạng/đề xuất của thư viện, ghi vào Word
+├── word_post.py       Cập nhật trường, mục lục và xuất PDF bằng Word COM
+├── xlsx_kit.py        Bộ dựng Excel: kiểu ô đầu vào/công thức/đối chiếu, tiêu đề bảng
+├── xlsx_dlnl.py       Sinh Excel tính toán phần dữ liệu năng lượng
+└── xlsx_gp.py         Sinh Excel tính toán phần giải pháp (dòng tiền, NPV, IRR, B/C)
+
+static/ktnl-template/base.docx   File nền chứa style và khổ trang của báo cáo
+static/ktnl-template/gp_catalog.json    Danh mục giải pháp (tools/build_catalog.py)
+static/ktnl-template/gp_narrative.json  Mô tả hiện trạng/đề xuất (tools/build_narratives.py)
+static/js/ktnl_handler.js        Giao diện phía trình duyệt
+templates/components/workspaces/ktnl.html
+```
+
+Phụ thuộc thêm so với các module khác: `matplotlib` (đã thêm vào `requirements.txt`).
+
+---
+
+## 2. API
+
+| Endpoint | Phương thức | Mô tả |
+| --- | --- | --- |
+| `/api/ktnl/health` | GET | Kiểm tra module, file nền và Word COM |
+| `/api/ktnl/inspect` | POST | Đọc thử file Excel, trả tóm tắt và cảnh báo |
+| `/api/ktnl/generate-dlnl` | POST | Sinh phần dữ liệu năng lượng: ZIP gồm Word + Excel tính toán |
+| `/api/ktnl/generate-gp` | POST | Sinh phần giải pháp: ZIP gồm Word + Excel tính toán |
+| `/api/ktnl/generate-all` | POST | Sinh cả hai phần, trả về một ZIP gồm 2 file Word và 2 file Excel |
+
+Tham số form chính:
+
+| Tên | Mặc định | Ý nghĩa |
+| --- | --- | --- |
+| `file` / `dlnl` / `gp` | - | File Excel tải lên |
+| `kind` | `dlnl` | Loại file khi gọi `/inspect`: `dlnl` hoặc `gp` |
+| `chapter_material` | 3 | Chương chứa mục nguyên liệu, sản phẩm |
+| `chapter_energy` | 5 | Chương chứa các mục năng lượng |
+| `chapter` | 7 | Chương chứa các giải pháp |
+| `include_summary` | 1 | Sinh kèm bảng tổng hợp cho chương mở đầu |
+| `photo_slots` | 0 | Số khung ảnh trống sinh cho mỗi giải pháp |
+| `slots` | - | File ZIP chứa nội dung hiện trạng/đề xuất |
+| `base_year_toe` | - | Tổng tiêu thụ năng lượng năm cơ sở (TOE) dùng cho kết luận |
+| `update_fields` | 0 | Dùng Word cập nhật trường và mục lục sau khi sinh |
+| `with_excel` | 1 | Kèm file Excel tính toán; `0` thì `/generate-dlnl` và `/generate-gp` trả về riêng file Word |
+| `sec_term` | `muc_su_dung` | Thuật ngữ mục 5.5: `muc_su_dung` (Mức sử dụng năng lượng, báo cáo từ 2026) hoặc `suat_tieu_hao` (Suất tiêu hao, các năm trước) |
+| `include_tariff` | 1 | Chèn bảng biểu giá điện EVN và ghi chú khung giờ vào mục Giá năng lượng |
+
+---
+
+## 3. File Excel đầu vào
+
+### 3.1. Dữ liệu năng lượng
+
+Giữ nguyên biểu mẫu hiện tại. Bộ đọc định vị theo nhãn trong ô chứ không theo số
+dòng cố định, nên thêm hoặc bớt dòng vẫn đọc được.
+
+| Sheet | Nội dung được đọc |
+| --- | --- |
+| `01-Information` | Hệ số nhiệt trị, CO₂, TOE, số ngày hoạt động |
+| `02-Materials` | Danh mục nguyên liệu và lượng tiêu thụ theo kỳ |
+| `04-Product` | Sản lượng theo tháng và danh mục sản phẩm |
+| `06-3 Prices` | Điện ba giá theo tháng: lượng và chi phí từng khung giờ |
+| `07-Energy` | Tiêu thụ từng dạng năng lượng, TOE, giá, chi phí, tổng hợp |
+| `09-Consumption rate` | Suất tiêu hao từng dạng năng lượng |
+| `10-Baseline` | Dữ liệu dựng đường cơ sở |
+
+Yêu cầu:
+
+- Nhãn kỳ ghi dạng `Năm 2025` hoặc `01-08/2026`, `T1-T8/2026`. Các cách viết khác
+  nhau của cùng một kỳ được quy về một nhãn chuẩn.
+- Tháng chưa có số liệu để trống hoặc ghi `-`; công cụ tự hiển thị dấu gạch ngang
+  và chỉ cộng các tháng có số liệu.
+- Đường cơ sở lấy đúng các cặp điểm có cả sản lượng và năng lượng, giống cách Excel
+  vẽ đường xu thế trên đồ thị phân tán. Muốn loại một tháng khỏi đường cơ sở thì xoá
+  giá trị năng lượng của tháng đó trong sheet `10-Baseline`.
+
+### 3.2. Giải pháp tiết kiệm năng lượng
+
+| Sheet | Nội dung được đọc |
+| --- | --- |
+| `Thong tin chung` | Giá điện, lượng tiêu thụ năm cơ sở, hệ số quy đổi |
+| `Tong hop` | Danh sách giải pháp, nhóm, tiết kiệm, đầu tư, hoàn vốn, tiến độ |
+| Mỗi sheet giải pháp | Bảng thông số kỹ thuật, bảng chi phí đầu tư, bảng chỉ tiêu kinh tế |
+
+Yêu cầu:
+
+- Tên sheet giải pháp bắt đầu bằng số thứ tự, ví dụ `4-BT MNK`, `7 - Thay dây curoa`.
+  Số này dùng để ghép sheet với dòng tương ứng trong `Tong hop`.
+- Cột đầu tiên bên trái bảng tổng hợp là **nhóm** (1, 2, 3), dùng cho mục kiến nghị
+  Nhóm I/II/III. Giải pháp chưa phân nhóm sẽ bị cảnh báo.
+- Bảng trong sheet giải pháp nhận dạng theo tên cột: `TT`, `THÔNG SỐ`, `ĐƠN VỊ`,
+  `GIÁ TRỊ` cho bảng kỹ thuật và kinh tế; `THIẾT BỊ`, `SỐ LƯỢNG`, `ĐƠN GIÁ`,
+  `THÀNH TIỀN` cho bảng chi phí. Cột phụ như `CÔNG THỨC`, `KÝ HIỆU`, `GHI CHÚ`
+  được bỏ qua khi đưa vào Word.
+- Hàng nhãn nhóm (`Thông tin vận hành`, `Thông tin hiện trạng`…) nhận biết bằng việc
+  không có số thứ tự và không có đơn vị.
+- Bảng dòng tiền chi tiết cuối sheet không được đưa vào báo cáo.
+
+---
+
+## 3A. Thư viện giải pháp mẫu
+
+Module kèm một danh mục giải pháp dựng sẵn từ thư viện Excel của phòng kỹ thuật
+(thư mục `04 - GP TKNL`), lưu ở `static/ktnl-template/gp_catalog.json`:
+**67 giải pháp Excel thuộc 9 nhóm** (cộng 7 giải pháp chỉ có file mô tả), tổng cộng 1.174 thông số trong đó 502 thông số cần
+khảo sát nhập tay.
+
+| Nhóm | Mã | Số giải pháp |
+| --- | --- | --- |
+| Hệ thống khí nén | `khi-nen` | 12 |
+| Hệ thống bơm | `bom` | 12 |
+| Quạt và máy thổi khí | `quat` | 5 |
+| Hệ thống nhiệt | `nhiet` | 11 |
+| Hệ thống lạnh và điều hòa | `lanh` | 7 |
+| Hệ thống chiếu sáng | `chieu-sang` | 2 |
+| Hệ thống điện | `dien` | 6 |
+| Năng lượng mặt trời | `nlmt` | 2 |
+| Giải pháp khác | `khac` | 10 |
+
+Mỗi mục trong danh mục ghi: tên giải pháp, nhóm, danh sách thông số theo từng khối
+(kèm đơn vị, giá trị mẫu và đánh dấu thông số nào phải nhập tay, thông số nào Excel
+tự tính), hạng mục đầu tư thường có, tuổi thọ và hệ số chiết khấu mặc định, đường
+dẫn tới file mẫu trong thư viện.
+
+### Dựng lại danh mục khi thư viện thay đổi
+
+```
+python tools/build_catalog.py "<đường dẫn thư mục 04 - GP TKNL>" static/ktnl-template/gp_catalog.json
+```
+
+Script tự nhận dạng sheet tính toán trong từng file mẫu, bỏ qua sheet dữ liệu chung
+và sheet tổng hợp. Thông số nào trong ô là công thức thì được coi là giá trị tính ra;
+ô hằng số là thông số cần nhập.
+
+### Ghép giải pháp của dự án với thư viện
+
+Khi đọc file giải pháp của một dự án, công cụ ghép tên từng giải pháp với danh mục
+theo tỷ lệ từ khoá trùng nhau, có cộng điểm khi nhóm đoán từ tên khớp với nhóm của
+mục. Kết quả ghép được dùng để:
+
+- Điền sẵn cột **Vị trí thực hiện** trong Bảng 7.1 nếu file Excel chưa ghi.
+- Ghi nguồn tham khảo vào khung nhắc nội dung, ví dụ
+  `[Mô tả hiện trạng của giải pháp số 4 — tham khảo thư viện: 01 - Compressed air systems/08 - BT cho 1 MNK]`,
+  để kiểm toán viên mở đúng file mẫu mà lấy nội dung.
+- Hiển thị trong bảng kiểm tra dữ liệu, kèm cảnh báo *chưa chắc* khi điểm ghép thấp.
+
+Tắt tính năng này bằng tham số `use_catalog=0` khi gọi `/api/ktnl/generate-gp`.
+
+### API
+
+| Endpoint | Mô tả |
+| --- | --- |
+| `GET /api/ktnl/catalog?q=&category=` | Tra cứu danh mục theo từ khoá và nhóm |
+| `GET /api/ktnl/catalog/<id>` | Chi tiết một giải pháp mẫu: thông số cần khảo sát, đoạn mô tả mẫu |
+| `POST /api/ktnl/match` | Ghép một danh sách tên giải pháp với danh mục |
+
+### 3B. Mô tả hiện trạng và đề xuất lấy từ thư viện
+
+Các file `.doc` mô tả giải pháp được chuyển sang `.md` (thư mục `04 - GP TKNL\MD-doc`)
+rồi trích thành `static/ktnl-template/gp_narrative.json`:
+
+```
+python tools/build_narratives.py "<đường dẫn MD-doc>" static/ktnl-template/gp_catalog.json static/ktnl-template/gp_narrative.json
+```
+
+- Chỉ lấy mục **a) Hiện trạng** và **b) Đề xuất giải pháp**. Bảng tính toán và chỉ tiêu kinh
+  tế do công cụ sinh từ file Excel của dự án nên không lấy từ file mô tả.
+- Giữ đoạn văn, gạch đầu dòng, tiêu đề phụ và bảng tra tham khảo (đánh số lại bằng trường SEQ).
+  **Không lấy ảnh** và bỏ caption ảnh. Công thức dạng ảnh được thay bằng khung nhắc
+  `[Chèn công thức: …]`.
+- 65 file khớp tên với giải pháp có Excel mẫu; 7 file mô tả không có Excel mẫu được thêm vào
+  danh mục với nhãn *chỉ có mô tả*. Ba file báo cáo đầy đủ (`03 - Tang cuong Cs tu nhien`,
+  `05 - Dung Biogas lam nhien lieu dot`, `10 - Duong dan khi nong ra ngoai mt`) được cắt đúng mục
+  giải pháp theo tên; riêng file 10 không chứa giải pháp cùng tên nên bị bỏ qua.
+  File `00 - BC KTNL`, `Mau.md` và file ghi *Chua xong* bị bỏ qua.
+- Giải pháp nào không tìm được mốc a)/b) thì lấy phần trước mục tính toán làm hiện trạng;
+  file không có mốc b) mà phần hiện trạng dài thì tự tách phần đề xuất, có ghi chú trong
+  cờ cảnh báo của mục đó.
+
+**Độ tin cậy khi ghép.** Nội dung chỉ tự điền khi điểm ghép từ **0,55** trở lên (tên giải pháp
+trong Excel so với tên sheet và tên trong file mô tả). Dưới ngưỡng, giao diện để *không dùng*
+và liệt kê các mẫu gần nhất để bạn chọn tay; chèn nhầm nội dung tệ hơn để trống.
+
+**Nội dung thư viện viết cho công trình khác**, có số liệu và tên thiết bị riêng. Mặc định công
+cụ tô nền vàng toàn bộ chữ lấy từ thư viện để rà soát; bỏ tích *Tô vàng…* nếu không muốn.
+Thứ tự ưu tiên cho mỗi mục: file bạn soạn (`gpN_hien_trang.md`, `gpN_de_xuat.md`, N là số thứ tự
+trong file Excel) → mô tả thư viện → khung nhắc trống.
+
+### 3C. Chọn giải pháp đưa vào báo cáo
+
+Thẻ **2. Chọn giải pháp đưa vào báo cáo** tự nạp danh sách khi chọn file Excel GP.
+
+- Tick hoặc bỏ tick từng giải pháp; mũi tên ↑ ↓ đổi thứ tự; các nút chọn nhanh theo nhóm I/II/III.
+- Số thứ tự trong báo cáo, Bảng tổng hợp, Bảng phân nhóm, tổng đầu tư và tiềm năng tiết kiệm
+  tính lại theo các giải pháp đã chọn. Dòng tổng ở đầu thẻ cập nhật ngay khi tick.
+- Mỗi giải pháp có ô chọn mẫu mô tả: *Tự động*, *Không dùng*, hoặc một trong các mẫu gần nhất.
+- **+ Thêm** ở thẻ thư viện đưa một giải pháp thư viện vào cuối danh sách. Giải pháp này chưa có
+  số liệu nên chỉ có phần mô tả, mục tính toán để khung nhắc; nó không vào tổng và không vào
+  phần kiến nghị theo nhóm. Có thể sinh báo cáo chỉ gồm giải pháp thư viện, không cần file Excel.
+
+Tham số gọi API `POST /api/ktnl/generate-gp`:
+
+| Trường | Ý nghĩa |
+| --- | --- |
+| `selection` | JSON, ví dụ `[{"src":"excel","index":3,"narr":null},{"src":"library","id":"nlmt-02---dien-mt"}]`. `narr`: null tự chọn, `""` không dùng mẫu, hoặc khoá mẫu. Bỏ trường này để đưa toàn bộ giải pháp trong Excel. |
+| `use_library_text` | `1` (mặc định) tự điền hiện trạng và đề xuất từ thư viện |
+| `highlight_library` | `1` (mặc định) tô vàng nội dung lấy từ thư viện |
+
+---
+
+## 3D. File Excel tính toán
+
+Mỗi phần Word đi kèm một file `... - Tinh toan.xlsx` dựng bằng công thức, để kiểm toán viên
+soát lại số liệu và sửa trực tiếp. Quy ước màu ô:
+
+| Màu nền | Ý nghĩa |
+| --- | --- |
+| Vàng nhạt | Số liệu đầu vào chép từ file Excel gốc, sửa được |
+| Trắng | Công thức, tự tính lại khi đầu vào đổi |
+| Xanh nhạt | Số trong file gốc để đối chiếu, không tham gia tính toán |
+
+**Excel dữ liệu năng lượng**
+
+| Sheet | Nội dung |
+| --- | --- |
+| Tổng quan | Thông tin chung, tổng điện, TOE, chi phí, sản lượng theo kỳ (liên kết), cảnh báo |
+| Hệ số | Hệ số TOE, khối lượng riêng, CO₂; hệ số quy đổi k theo đơn vị (kWh, MWh, lít, kg, tấn, m³) |
+| Điện 3 giá | Từng kỳ: tổng kWh, tổng chi phí, giá bình quân, tỷ trọng ba khung giờ |
+| Năng lượng | Lượng và chi phí từng dạng năng lượng, nước theo tháng; giá bình quân; so với kỳ trước (kỳ dở dang so cùng tháng) |
+| TOE | TOE từng dạng = lượng × k, tổng theo tháng, cột *File gốc* và *Chênh lệch* |
+| Chi phí - Giá | Chi phí theo kỳ, cơ cấu chi phí, giá bình quân tính lại so với file gốc |
+| Sản phẩm | Sản lượng theo tháng, nguyên liệu, sản phẩm |
+| Suất tiêu hao | Suất tiêu hao = năng lượng / sản lượng (tự nhận hệ số nhân như 1.000), trung bình kỳ theo đúng cách file gốc tính |
+| Đường cơ sở | `SLOPE`, `INTERCEPT`, `RSQ` trên dữ liệu tháng, đồ thị phân tán có đường xu thế |
+
+**Excel giải pháp tiết kiệm năng lượng** — theo đúng danh sách, thứ tự và số thứ tự đã chọn cho Word:
+
+| Sheet | Nội dung |
+| --- | --- |
+| Thông tin | Giá điện, hệ số TOE/CO₂ của điện, giả định kinh tế (2% vận hành, tăng 10%/năm, tiết kiệm tăng 5%/năm), TOE năm cơ sở |
+| Tổng hợp | Mỗi giải pháp một dòng, liên kết tới sheet giải pháp (bấm để mở); tổng tiết kiệm, đầu tư, hoàn vốn, tỷ lệ tiết kiệm so với năm cơ sở |
+| Nhóm | Tổng hợp nhóm I/II/III bằng `COUNTIF`/`SUMIF` |
+| GP01, GP02… | Bảng thông số kỹ thuật; bảng chi phí đầu tư (thành tiền = số lượng × đơn giá, tổng `SUM`); thông số kinh tế; dòng tiền 20 năm (năm vượt tuổi thọ tự bằng 0); NPV, IRR, B/C, hoàn vốn giản đơn và có chiết khấu |
+
+Tiết kiệm chi phí, TOE và CO₂ là công thức theo điện tiết kiệm × giá điện / hệ số khi số liệu
+gốc khớp quy tắc đó; ngược lại giữ nguyên giá trị gốc làm đầu vào. Giải pháp thêm từ thư viện
+chưa có số liệu nên chỉ có một dòng trong *Tổng hợp*.
+
+Khi file gốc ghi thời gian hoàn vốn bằng **năm** dưới nhãn *tháng* (ví dụ 3,49 thay vì 41,9),
+sheet giải pháp có dòng ghi chú đỏ và cảnh báo trong sheet *Thông tin*.
+
+Đã đối chiếu bằng cách mở trong Excel và tính lại trên 4 dự án (Daerim, JC Vina, IDI, Jasan):
+không có ô lỗi; TOE tính lại lệch file gốc dưới 10⁻¹¹; đường cơ sở trùng với kết quả công cụ;
+NPV, IRR, B/C, hoàn vốn khớp bảng tính gốc.
+
+---
+
+## 4. Quy ước tính toán
+
+### 4.1. Đường cơ sở
+
+Hồi quy tuyến tính `y = a.x + c` theo phương pháp bình phương nhỏ nhất, trên các cặp
+(sản lượng, năng lượng) có đủ hai giá trị. Kết quả khớp với đường xu thế Excel vẽ
+trên đồ thị phân tán.
+
+### 4.2. Phân tích kinh tế
+
+Lấy đúng quy ước của bảng tính Excel hiện dùng:
+
+- Chi phí vận hành năm đầu bằng 2% vốn đầu tư, tăng 10% mỗi năm.
+- Tiết kiệm chi phí tăng bình quân 5% mỗi năm.
+- Hệ số chiết khấu và vòng đời tính toán đọc từ bảng chỉ tiêu kinh tế của từng giải
+  pháp; mặc định 10% và 6 năm.
+- Thời gian hoàn vốn giản đơn không trừ chi phí vận hành.
+- Thời gian hoàn vốn chiết khấu nội suy tuyến tính trên dòng NPV cộng dồn.
+- NPV, IRR và B/C lấy tại năm cuối của vòng đời tính toán.
+
+Công cụ tính lại các chỉ tiêu này và đối chiếu với số trong Excel; chênh lệch quá 1%
+sẽ xuất hiện trong danh sách cảnh báo.
+
+---
+
+## 5. Caption, đánh số và mục lục
+
+Caption bảng và hình dùng trường `SEQ` riêng cho từng chương, giống báo cáo mẫu:
+
+```
+Bảng 5.{ SEQ Bảng_5. \* ARABIC }. <tiêu đề>
+Hình 5.{ SEQ Hình_5. \* ARABIC }. <tiêu đề>
+```
+
+Công cụ ghi sẵn số thứ tự vào từng trường nên mở file là thấy đúng `Bảng 5.1`,
+`Bảng 5.2`… mà không cần cập nhật. Khi ghép phần sinh ra vào báo cáo đầy đủ, số sẽ
+đánh lại theo vị trí mới sau khi cập nhật trường:
+
+- Bật tuỳ chọn *Cập nhật trường và mục lục bằng Word* trên giao diện (cần Microsoft
+  Word trên máy).
+- Hoặc mở file trong Word, nhấn `Ctrl + A` rồi `F9`.
+
+Caption bảng nằm phía trên bảng, caption hình nằm dưới hình, đúng như báo cáo mẫu.
+
+---
+
+## 6. Nội dung viết tay và ảnh
+
+Phần mô tả hiện trạng và đề xuất của từng giải pháp do kiểm toán viên viết. Có ba cách,
+theo thứ tự ưu tiên khi trùng nhau:
+
+1. Soạn trước thành file văn bản và nén thành ZIP (cách bên dưới); N là số thứ tự giải pháp
+   **trong file Excel**, không đổi khi bạn tick chọn lại hay đổi thứ tự trong báo cáo.
+2. Để công cụ tự điền từ thư viện mô tả (mục 3B), tô vàng để rà soát.
+3. Khi không có cả hai, công cụ chèn khung nhắc `[Mô tả hiện trạng của giải pháp số N]` để điền trong Word.
+
+Cách soạn file ZIP:
+
+```
+gp1_hien_trang.md
+gp1_de_xuat.md
+gp2_hien_trang.md
+...
+```
+
+Dòng bắt đầu bằng `-` được chuyển thành gạch đầu dòng; các đoạn cách nhau bằng một
+dòng trống.
+
+Ảnh hiện trường **không được sinh tự động**. Nếu đặt *Khung ảnh trống mỗi giải pháp*
+lớn hơn 0, công cụ chèn sẵn khung trống kèm caption có đánh số tự động để dán ảnh vào;
+số hình vẫn liền mạch sau khi dán.
+
+---
+
+## 7. Hình thức bảng và hình
+
+- Khổ A4, lề và font lấy từ `base.docx` (trích từ báo cáo mẫu). Bề rộng vùng nội dung
+  16,64 cm.
+- Bảng rộng hết vùng nội dung, bố cục cột cố định, hàng tiêu đề nền xám `D9D9D9` và
+  lặp lại ở mỗi trang. Một hàng không bị tách sang hai trang.
+- **Cỡ chữ trong mọi bảng số liệu là 12**, đúng như báo cáo mẫu. Bảng chỉ dùng để
+  chứa ảnh (bảng ảo) theo style `Hinh-trong-bang`, không áp dụng cỡ chữ này.
+- Lề trong ô thu hẹp còn 30 dxa để số nhiều chữ số vừa một dòng ở cỡ chữ 12.
+- Bảng từ 11 cột trở lên tự chuyển sang **trang ngang**; ngưỡng đặt ở
+  `docx_kit.WIDE_TABLE_COLS`. Bảng 1.1 và bảng tiến độ luôn nằm trang ngang.
+- Hình đặt trong bảng một hàng; hai hình cạnh nhau rộng 7,9 cm, hình đơn rộng 15,5 cm.
+- Số hiển thị theo kiểu Việt Nam: dấu chấm ngăn hàng nghìn, dấu phẩy thập phân, giá
+  trị thiếu ghi `-`.
+
+### Biểu đồ
+
+Biểu đồ vẽ theo đúng hình thức của báo cáo mẫu:
+
+- Nền vùng vẽ xám nhạt, lưới ngang, viền đen mảnh quanh vùng vẽ.
+- Chữ dùng font chân cùng hệ với báo cáo; kích thước hình tính bằng inch đúng bằng
+  bề rộng sẽ chèn vào Word nên cỡ chữ khai báo chính là cỡ chữ trên trang in
+  (nhãn 11,5pt, số trên trục 10,5pt).
+- Nhãn trục đứng hai dòng: tên in đậm, đơn vị in nghiêng trong ngoặc.
+  Nhãn trục ngang đặt ở cuối trục.
+- Chú giải nằm ngang phía trên vùng vẽ, không khung.
+- Bảng màu Office cổ điển: xanh `#4F81BD`, đỏ `#C0504D`, xanh lá `#9BBB59`,
+  tím `#8064A2`.
+- Đơn vị tự đổi cho dễ đọc: điện vượt 100.000 kWh thì biểu đồ hiển thị theo MWh.
+- Biểu đồ tròn có bóng đổ và phần trăm in trắng bên trong; nhãn kỳ đặt ở góc trên
+  bên phải. Hiệu ứng khối ba chiều của Excel không được tái tạo.
+
+---
+
+## 8. Cảnh báo thường gặp
+
+| Cảnh báo | Cách xử lý |
+| --- | --- |
+| Tổng điện ba giá lệch quá 0,5% so với bảng tiêu thụ điện | Soát lại sheet `06-3 Prices` và `07-Energy` |
+| Thiếu số liệu TOE theo tháng | Kiểm tra khối TOE trong sheet `07-Energy` |
+| Sheet 07-Energy/04-Product không theo mẫu mới… | File theo mẫu cũ: điện được cộng từ ba khung giờ ở `06-3 Prices`, nhiên liệu khác và sản lượng lấy từ bảng suất tiêu hao, TOE tính bằng lượng tiêu thụ × hệ số quy đổi. Nên soát lại các bảng tiêu thụ trong file Word |
+| Không đọc được bảng suất tiêu hao / đường cơ sở | Kiểm tra tên sheet và dòng tiêu đề |
+| Giải pháp chưa được phân nhóm | Điền cột nhóm (1/2/3) bên trái bảng tổng hợp |
+| Thời gian hoàn vốn trong Excel lệch so với tính lại | Soát lại vốn đầu tư và tiết kiệm chi phí trong sheet giải pháp |
+
+---
+
+## 8A. Bố cục và câu chữ theo báo cáo mẫu
+
+Bố cục, tên mục, tên bảng và câu dẫn bám theo các báo cáo mẫu trong
+`temp/BC-Mau` (đặc biệt báo cáo Daerim 2026).
+
+**Phần dữ liệu năng lượng**
+
+| Mục | Nội dung sinh ra |
+| --- | --- |
+| 3.2. Chế độ vận hành và tình hình sản xuất | Bảng giờ vận hành; nguyên liệu (bảng + biểu đồ); tổng sản lượng theo tháng (bảng + biểu đồ); sản lượng từng loại sản phẩm |
+| 5.3. Giá năng lượng | Biểu giá điện EVN từ năm đầu giai đoạn (`static/ktnl-template/evn_tariff.json`), ghi chú khung giờ; bảng giá trung bình |
+| 5.4. Dữ liệu tiêu thụ năng lượng | 5.4.1 Tình hình tiêu thụ điện (bảng ba giá từng năm, bảng tổng hợp đổi sang MWh khi số lớn, biểu đồ, tỷ trọng ba khung giờ cho mọi kỳ); 5.4.x từng nhiên liệu; Tổng hợp TOE kèm *Bảng quy đổi các dạng năng lượng sang đơn vị quy chuẩn* (TOE và %); nước; chi phí năng lượng và nước |
+| 5.5. Mức sử dụng năng lượng và đường cơ sở năng lượng | Công thức, bảng mức sử dụng có dòng TB, biểu đồ; đường cơ sở từng dạng năng lượng, bảng phương trình và các đoạn giải thích hệ số a, c, R² |
+
+Caption dùng cụm `giai đoạn 2023 - 08/2026`, câu văn dùng `8 tháng đầu năm 2026`.
+Mỗi bảng/hình có một đoạn **_Nhận xét:_** dựng từ số liệu: xu thế qua các năm,
+so sánh cùng kỳ cho năm chưa đủ 12 tháng, tháng cao/thấp nhất, cơ cấu khung giờ,
+cơ cấu chi phí, mức sử dụng năng lượng và độ tin cậy của đường cơ sở.
+
+Biểu giá điện EVN mới ban hành thì thêm một dòng vào `evn_tariff.json`
+(`from`, `decision`, `voltage`, `bt`, `td`, `cd`, `year`).
+
+**Phần giải pháp**
+
+| Mục | Nội dung sinh ra |
+| --- | --- |
+| 1.2. Tóm tắt tiềm năng tiết kiệm năng lượng được phát hiện và đề xuất | Đoạn dẫn chuẩn, *Bảng 1.1. Tiềm năng tiết kiệm năng lượng và ước tính chi phí đầu tư* (mọi số một chữ số thập phân, ô hoàn vốn dòng Tổng để trống) |
+| 1.3. Đánh giá khả năng triển khai dự án | Đoạn văn chuẩn |
+| 1.4. Đề xuất kế hoạch thực hiện | Bảng kế hoạch theo giai đoạn khai báo trong Excel; chưa khai báo thì chia Ngắn hạn / Trung hạn / Dài hạn theo nhóm I/II/III |
+| 7.1. Danh sách các giải pháp tiết kiệm năng lượng | Bảng TT / Giải pháp / Vị trí |
+| 7.2. Phân tích các giải pháp tiết kiệm năng lượng (TKNL) | `7.2.N. Giải pháp TKNL số N: “tên”` với các mục a. Hiện trạng, b. Đề xuất giải pháp, c. Tính toán tiềm năng tiết kiệm của giải pháp (*Bảng tính kỹ thuật của giải pháp “tên”*), d. Sơ bộ phân tích tính khả thi đầu tư cho giải pháp (*Ước tính chi phí đầu tư giải pháp “tên”* và *Tóm tắt kết quả tính toán kinh tế giải pháp “tên”*) |
+| 7.3. Kết luận và kiến nghị | Kết luận theo tổng TOE năm cơ sở; kiến nghị viết theo dòng nghiêng `- Nhóm I: Giải pháp 1: …; Giải pháp 2: …` kèm đoạn đánh giá và tổng đầu tư, tiết kiệm của nhóm |
+
+Giải pháp quản lý (không có bảng tính) dùng mục d. *Ước tính chi phí đầu tư*; giải pháp
+có bảng tính nhưng thiếu bảng chi phí dùng mục gộp *a. Hiện trạng và đề xuất giải pháp*.
+
+---
+
+## 9. Đối chiếu với báo cáo mẫu
+
+Bộ sinh đã được đối chiếu với báo cáo Daerim 2026:
+
+- Bảng quy đổi TOE khớp từng ô với bảng tương ứng trong báo cáo đã phát hành.
+- Đường cơ sở điện: `y = 1,8876x + 438.809`, R² = 0,7039 — trùng với bản in.
+- Chỉ tiêu kinh tế của các giải pháp trùng tới bốn chữ số thập phân với bảng tính Excel.
+
+Hai điểm lệch đã biết, do bản báo cáo gốc:
+
+- Mục kết luận của bản in ghi tổng tiêu thụ năm 2025 là 2.362,9 TOE, đây là phần
+  **chỉ riêng điện**. Bản sinh ra dùng tổng điện và dầu DO là 2.412,4 TOE.
+- Hệ số tự do của đường cơ sở TOE trong bản in là 69,168; tính trên dữ liệu hiện tại
+  của file Excel được 69,386, do dữ liệu đã thay đổi sau khi báo cáo được gửi đi.
