@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import math
+import re
 import unicodedata
 from decimal import Decimal, ROUND_HALF_UP
 
@@ -139,3 +140,30 @@ def period_phrase(label: str) -> str:
     if s.lower().startswith("năm "):
         return "năm " + s[4:]
     return "kỳ " + s
+
+
+_NUMERIC_TEXT = re.compile(r"^[+\-−]?\s*\d[\d\s.,]*%?$")
+TEXT_NUM_LIMIT = 10
+
+
+def looks_numeric_text(v) -> bool:
+    """Chuỗi trông như số (chữ số, . , khoảng trắng, dấu trừ đầu, có thể kèm % cuối)."""
+    if not isinstance(v, str):
+        return False
+    s = norm_text(v)
+    return bool(s) and bool(_NUMERIC_TEXT.match(s))
+
+
+def text_num_warnings(found: dict, limit: int = TEXT_NUM_LIMIT) -> list[str]:
+    """
+    Tạo cảnh báo cho các ô số bị nhập dạng chữ.
+
+    Args:
+        found: {(tên sheet, toạ độ ô): chuỗi gốc} theo thứ tự gặp.
+        limit: Số ô tối đa được nêu tên.
+    """
+    out = [f"{sheet}!{coord}: '{raw}' là chữ, không phải số — đã bỏ qua. Hãy nhập số thuần."
+           for (sheet, coord), raw in list(found.items())[:limit]]
+    if len(found) > limit:
+        out.append(f"… và {len(found) - limit} ô khác là chữ, không phải số — đã bỏ qua.")
+    return out

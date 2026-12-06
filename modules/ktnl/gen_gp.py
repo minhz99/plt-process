@@ -257,7 +257,7 @@ def generate_gp(gp_path: str | None, out_path: str, *, base_docx: str = BASE_DOC
     Returns:
         dict: Thông tin kết quả gồm số bảng, số hình, cảnh báo và đường dẫn file.
     """
-    data = load_gp(gp_path) if gp_path else GpData()
+    data = load_gp(gp_path, strict=True) if gp_path else GpData()
     apply_selection(data, selection, catalog_path)
     photo_slots = photo_slots if photo_slots is not None else {}
     matches = _match_catalog(data, catalog_path) if use_catalog else {}

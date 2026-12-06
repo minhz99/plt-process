@@ -308,7 +308,7 @@ def generate_dlnl(dlnl_path: str, out_path: str, *, base_docx: str = BASE_DOCX,
     Returns:
         dict: Thông tin kết quả gồm số bảng, số hình, cảnh báo và đường dẫn file.
     """
-    data = load_dlnl(dlnl_path)
+    data = load_dlnl(dlnl_path, strict=True)
     figdir = workdir or tempfile.mkdtemp(prefix="ktnl_fig_")
     term = SEC_TERMS.get(sec_term, sec_term if sec_term else SEC_TERMS["muc_su_dung"])
     b = DocBuilder(chapter_material, base_docx)

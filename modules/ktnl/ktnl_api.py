@@ -16,6 +16,7 @@ import tempfile
 import zipfile
 from datetime import datetime
 
+import openpyxl
 from flask import Blueprint, jsonify, request, send_file
 
 from modules.ktnl import catalog, narrative, sankey, word_post, xlsx_template
@@ -41,14 +42,29 @@ def _safe_name(name: str) -> str:
     return "".join(keep).strip() or "bao-cao"
 
 
-def _save_upload(file_storage, workdir: str) -> str:
-    """Lưu file người dùng tải lên vào thư mục tạm và trả về đường dẫn."""
+def _check_xlsx(path: str, display_name: str) -> None:
+    """Raise ValueError tiếng Việt nếu file không phải workbook .xlsx/.xlsm đọc được."""
+    name = os.path.basename(norm_text(display_name)) or "không tên"
+    msg = (f"File '{name}' không phải file Excel .xlsx hợp lệ. "
+           "Hãy mở bằng Excel và lưu lại dạng .xlsx.")
+    if not zipfile.is_zipfile(path):
+        raise ValueError(msg)
+    try:
+        wb = openpyxl.load_workbook(path, read_only=True)
+        wb.close()
+    except Exception as exc:                      # noqa: BLE001
+        raise ValueError(msg) from exc
+
+
+def _save_upload(file_storage, workdir: str, stem: str = "input") -> str:
+    """Lưu file người dùng tải lên vào thư mục tạm, kiểm tra là .xlsx hợp lệ, trả về đường dẫn."""
     ext = os.path.splitext(file_storage.filename or "")[1].lower()
     if ext not in ALLOWED_EXT:
         raise ValueError(f"Định dạng {ext or 'không rõ'} không được hỗ trợ. "
                          "Vui lòng chọn file .xlsx hoặc .xlsm.")
-    path = os.path.join(workdir, "input" + ext)
+    path = os.path.join(workdir, stem + ext)
     file_storage.save(path)
+    _check_xlsx(path, file_storage.filename)
     return path
 
 
@@ -475,6 +491,8 @@ def generate_all():
         lib_only = bool(selection) and f_gp is None and all(x["src"] == "library" for x in selection)
         if f_dlnl is None and f_gp is None and not lib_only:
             return jsonify({"error": "Vui lòng chọn ít nhất một file Excel."}), 400
+        p_dlnl = _save_upload(f_dlnl, workdir, "dlnl") if f_dlnl else None
+        p_gp = _save_upload(f_gp, workdir, "gp") if f_gp else None
         outputs: list[tuple[str, str]] = []
         excels: list[tuple[str, str]] = []
         with_excel = _with_excel()
@@ -483,9 +501,8 @@ def generate_all():
         base_label = request.form.get("base_year_label") or None
 
         if f_dlnl is not None:
-            p = os.path.join(workdir, "dlnl" + os.path.splitext(f_dlnl.filename)[1].lower())
-            f_dlnl.save(p)
-            data = load_dlnl(p)
+            p = p_dlnl
+            data = load_dlnl(p, strict=True)
             company = company or data.company
             if data.base_period and base_toe is None:
                 vals = [v for m in data.base_period.months
@@ -502,10 +519,7 @@ def generate_all():
                 excels.append((xlsx, stem + " - Tinh toan.xlsx"))
 
         if f_gp is not None or lib_only:
-            p = None
-            if f_gp is not None:
-                p = os.path.join(workdir, "gp" + os.path.splitext(f_gp.filename)[1].lower())
-                f_gp.save(p)
+            p = p_gp
             out = os.path.join(workdir, "gp.docx")
             xlsx = os.path.join(workdir, "gp.xlsx") if with_excel else None
             info = generate_gp(p, out, base_docx=BASE_DOCX, xlsx_out=xlsx,

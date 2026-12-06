@@ -1,0 +1,278 @@
+"""Nghiệm thu KTNL: kiểm tra đầu vào chặt hơn (TC1-TC15 của kế hoạch)."""
+from __future__ import annotations
+
+import io
+import json
+import zipfile
+
+import pytest
+from flask import Flask
+from openpyxl import Workbook, load_workbook
+
+from modules.ktnl import catalog, loader_dlnl, loader_gp
+from modules.ktnl.ktnl_api import ktnl_bp
+from modules.ktnl.loader_dlnl import load_dlnl
+from modules.ktnl.loader_gp import load_gp
+from modules.ktnl.vnnum import looks_numeric_text, text_num_warnings
+from modules.ktnl.xlsx_template import write_dlnl_template, write_gp_template
+
+EN = "07-Energy"
+
+
+@pytest.fixture(scope="module")
+def dlnl_file(tmp_path_factory):
+    p = str(tmp_path_factory.mktemp("iv") / "dlnl.xlsx")
+    write_dlnl_template(p)
+    return p
+
+
+@pytest.fixture(scope="module")
+def gp_file(tmp_path_factory):
+    p = str(tmp_path_factory.mktemp("iv") / "gp.xlsx")
+    write_gp_template(p)
+    return p
+
+
+@pytest.fixture()
+def client():
+    app = Flask(__name__)
+    app.register_blueprint(ktnl_bp, url_prefix="/api/ktnl")
+    return app.test_client()
+
+
+def _up(path, name=None):
+    with open(path, "rb") as f:
+        return io.BytesIO(f.read()), name or path.rsplit("/", 1)[-1]
+
+
+def _post(client, ep, files=None, form=None):
+    data = dict(form or {})
+    for field, (buf, name) in (files or {}).items():
+        data[field] = (buf, name)
+    return client.post("/api/ktnl/" + ep, data=data, content_type="multipart/form-data")
+
+
+def _mod(src, dst, edits, sheet=EN):
+    wb = load_workbook(src)
+    ws = wb[sheet]
+    for coord, v in edits.items():
+        ws[coord] = v
+    wb.save(dst)
+    return dst
+
+
+# ---------- TC1-TC3: nhầm file ----------
+def test_tc1_generate_dlnl_with_gp_file(client, gp_file):
+    r = _post(client, "generate-dlnl", {"dlnl": _up(gp_file)})
+    assert r.status_code == 400
+    assert r.get_json()["error"] == loader_dlnl.ERR_NO_PERIOD
+
+
+def test_tc2_generate_gp_with_dlnl_file(client, dlnl_file):
+    r = _post(client, "generate-gp", {"gp": _up(dlnl_file)})
+    assert r.status_code == 400
+    assert r.get_json()["error"] == loader_gp.ERR_NO_SUMMARY
+
+
+def test_tc3_generate_all_swapped(client, dlnl_file, gp_file):
+    r = _post(client, "generate-all", {"dlnl": _up(gp_file), "gp": _up(dlnl_file)})
+    assert r.status_code == 400
+    assert r.get_json()["error"] in (loader_dlnl.ERR_NO_PERIOD, loader_gp.ERR_NO_SUMMARY)
+
+
+def test_tc3_generate_all_only_dlnl_slot_wrong(client, gp_file):
+    r = _post(client, "generate-all", {"dlnl": _up(gp_file)})
+    assert r.status_code == 400
+    assert r.get_json()["error"] == loader_dlnl.ERR_NO_PERIOD
+
+
+def test_tc3_generate_all_only_gp_slot_wrong(client, dlnl_file):
+    r = _post(client, "generate-all", {"gp": _up(dlnl_file)})
+    assert r.status_code == 400
+    assert r.get_json()["error"] == loader_gp.ERR_NO_SUMMARY
+
+
+# ---------- TC4: GP không có giải pháp ----------
+def _gp_no_solutions(src, dst):
+    wb = load_workbook(src)
+    ws = wb["Tong hop"]
+    for r in range(5, 5 + 12):
+        for c in range(1, 10):
+            ws.cell(r, c).value = None
+    for n in wb.sheetnames:
+        if n[:1].isdigit():
+            del wb[n]
+    wb.save(dst)
+    return dst
+
+
+def test_tc4_gp_no_solutions(gp_file, tmp_path):
+    p = _gp_no_solutions(gp_file, str(tmp_path / "e.xlsx"))
+    with pytest.raises(ValueError) as ei:
+        load_gp(p, strict=True)
+    assert str(ei.value) == loader_gp.ERR_NO_SOLUTION
+    g = load_gp(p, strict=False)
+    assert not g.solutions
+    assert any("Không đọc được giải pháp nào." in w for w in g.warnings)
+
+
+def test_tc4_strict_missing_summary_sheet(dlnl_file):
+    with pytest.raises(ValueError) as ei:
+        load_gp(dlnl_file, strict=True)
+    assert str(ei.value) == loader_gp.ERR_NO_SUMMARY
+
+
+# ---------- TC5: lib_only ----------
+def _lib_selection():
+    cat = catalog.load_catalog()
+    sols = cat.get("solutions") or []
+    if not sols:
+        pytest.skip("catalog rỗng")
+    return json.dumps([{"src": "library", "id": sols[0]["id"]}])
+
+
+def test_tc5_lib_only_generate_gp(client):
+    r = _post(client, "generate-gp", form={"selection": _lib_selection()})
+    assert r.status_code == 200, r.get_data(as_text=True)[:300]
+
+
+def test_tc5_lib_only_generate_all(client):
+    r = _post(client, "generate-all", form={"selection": _lib_selection()})
+    assert r.status_code == 200, r.get_data(as_text=True)[:300]
+    assert zipfile.is_zipfile(io.BytesIO(r.data))
+
+
+# ---------- TC6: đúng file ----------
+def test_tc6_valid_files(client, dlnl_file, gp_file):
+    assert _post(client, "generate-dlnl", {"dlnl": _up(dlnl_file)}).status_code == 200
+    assert _post(client, "generate-gp", {"gp": _up(gp_file)}).status_code == 200
+    r = _post(client, "generate-all", {"dlnl": _up(dlnl_file), "gp": _up(gp_file)})
+    assert r.status_code == 200
+    assert zipfile.is_zipfile(io.BytesIO(r.data))
+
+
+# ---------- TC7 + TC14: inspect ----------
+def test_tc7_inspect_wrong_files_still_200(client, dlnl_file, gp_file):
+    r = _post(client, "inspect", {"file": _up(gp_file)}, {"kind": "dlnl"})
+    assert r.status_code == 200
+    assert any("Không đọc được kỳ số liệu nào." in w for w in r.get_json()["warnings"])
+    r = _post(client, "inspect", {"file": _up(dlnl_file)}, {"kind": "gp"})
+    assert r.status_code == 200
+    assert any("Không tìm thấy sheet tổng hợp giải pháp." in w for w in r.get_json()["warnings"])
+
+
+# ---------- TC8: không phải xlsx ----------
+def _bad_files(dlnl_file):
+    raw = open(dlnl_file, "rb").read()
+    return [("x.xlsx", b"a,b,c\n1,2,3\n"), ("x.xls", bytes(range(256)) * 4),
+            ("x.xlsx", raw[: len(raw) // 2])]
+
+
+@pytest.mark.parametrize("idx", [0, 1, 2])
+@pytest.mark.parametrize("ep,field,form", [
+    ("generate-dlnl", "dlnl", None), ("generate-gp", "gp", None),
+    ("generate-all", "dlnl", None), ("generate-all", "gp", None),
+    ("inspect", "file", {"kind": "dlnl"}), ("inspect", "file", {"kind": "gp"}),
+    ("sankey", "file", None)])
+def test_tc8_not_xlsx(client, dlnl_file, idx, ep, field, form):
+    name, content = _bad_files(dlnl_file)[idx]
+    r = _post(client, ep, {field: (io.BytesIO(content), name)}, form)
+    assert r.status_code == 400
+    err = r.get_json()["error"]
+    assert err.startswith("File '")
+    assert "không phải file Excel .xlsx hợp lệ" in err
+    assert "zip" not in err.lower()
+
+
+# ---------- TC9 ----------
+def test_tc9_unsupported_extension_generate_all(client):
+    r = _post(client, "generate-all", {"dlnl": (io.BytesIO(b"a,b\n"), "x.csv")})
+    assert r.status_code == 400
+    assert "không được hỗ trợ" in r.get_json()["error"]
+
+
+# ---------- TC10-TC12 ----------
+def test_tc10_text_number_dlnl(dlnl_file, tmp_path):
+    p = _mod(dlnl_file, str(tmp_path / "a.xlsx"), {"B5": "138.510"})
+    d = load_dlnl(p)
+    assert f"{EN}!B5: '138.510' là chữ, không phải số — đã bỏ qua. Hãy nhập số thuần." in d.warnings
+    assert d.fuel("Điện").qty[("Năm 2024", 1)] is None
+
+
+def test_tc11_warning_cap(dlnl_file, tmp_path):
+    cells = {f"B{r}": f"{r}.500" for r in range(5, 17)}
+    cells["D5"] = "1 234,5"
+    p = _mod(dlnl_file, str(tmp_path / "b.xlsx"), cells)
+    d = load_dlnl(p)
+    cw = [w for w in d.warnings if "là chữ, không phải số" in w]
+    assert len([w for w in cw if w.startswith(EN + "!")]) == 10
+    assert cw.count("… và 3 ô khác là chữ, không phải số — đã bỏ qua.") == 1
+    assert len(cw) == 11
+    assert len(set(cw)) == len(cw)
+
+
+def test_tc11_boundary_exactly_limit_and_helper():
+    found = {("S", f"A{i}"): "1" for i in range(10)}
+    out = text_num_warnings(found)
+    assert len(out) == 10 and not any(w.startswith("…") for w in out)
+    found[("S", "A11")] = "2"
+    out = text_num_warnings(found)
+    assert len(out) == 11 and out[-1] == "… và 1 ô khác là chữ, không phải số — đã bỏ qua."
+    assert text_num_warnings({}) == []
+
+
+@pytest.mark.parametrize("s", ["138.510", "259,567", "1 234,5", "-12", "−3,5", "15%", "12,5 %",
+                               "2025", "1 234"])
+def test_tc12_looks_numeric_true(s):
+    assert looks_numeric_text(s) is True
+
+
+@pytest.mark.parametrize("s", ["Năm 2025", "01 - 08/2026", "kWh", "-", "x", "10 năm", "", "  ",
+                               5, 1.5, None])
+def test_tc12_looks_numeric_false(s):
+    assert looks_numeric_text(s) is False
+
+
+def test_tc12_label_text_in_numeric_cell_no_warning(dlnl_file, tmp_path):
+    p = _mod(dlnl_file, str(tmp_path / "c.xlsx"), {"B5": "không có"})
+    d = load_dlnl(p)
+    assert not any("là chữ, không phải số" in w for w in d.warnings)
+    assert d.fuel("Điện").qty[("Năm 2024", 1)] is None
+
+
+# ---------- TC13 ----------
+def test_tc13_text_number_gp_summary(gp_file, tmp_path):
+    p = _mod(gp_file, str(tmp_path / "g.xlsx"), {"D5": "259,567"}, sheet="Tong hop")
+    g = load_gp(p)
+    assert "Tong hop!D5: '259,567' là chữ, không phải số — đã bỏ qua. Hãy nhập số thuần." in g.warnings
+    assert g.solutions[0].save_elec_kwh is None
+
+
+def test_tc13_text_number_gp_block(gp_file, tmp_path):
+    p = _mod(gp_file, str(tmp_path / "g2.xlsx"), {"D6": "125,5"}, sheet="1-BT MNK")
+    g = load_gp(p)
+    assert "1-BT MNK!D6: '125,5' là chữ, không phải số — đã bỏ qua. Hãy nhập số thuần." in g.warnings
+
+
+def test_tc13_label_text_gp_no_warning(gp_file, tmp_path):
+    p = _mod(gp_file, str(tmp_path / "g3.xlsx"), {"D5": "không có"}, sheet="Tong hop")
+    g = load_gp(p)
+    assert not any("là chữ, không phải số" in w for w in g.warnings)
+
+
+# ---------- TC14 ----------
+def test_tc14_inspect_shows_text_warnings(client, dlnl_file, gp_file, tmp_path):
+    d = _mod(dlnl_file, str(tmp_path / "d.xlsx"), {"B5": "138.510"})
+    r = _post(client, "inspect", {"file": _up(d, "d.xlsx")}, {"kind": "dlnl"})
+    assert r.status_code == 200
+    assert any("138.510" in w and "là chữ" in w for w in r.get_json()["warnings"])
+    g = _mod(gp_file, str(tmp_path / "g.xlsx"), {"D5": "259,567"}, sheet="Tong hop")
+    r = _post(client, "inspect", {"file": _up(g, "g.xlsx")}, {"kind": "gp"})
+    assert r.status_code == 200
+    assert any("259,567" in w and "là chữ" in w for w in r.get_json()["warnings"])
+
+
+# ---------- TC15 ----------
+def test_tc15_templates_clean(dlnl_file, gp_file):
+    assert load_dlnl(dlnl_file).warnings == []
+    assert load_gp(gp_file).warnings == []
