@@ -1,0 +1,436 @@
+{
+ "commit": "057bdcf",
+ "struct_keys": [
+  "groups",
+  "capex",
+  "lifetime",
+  "discount",
+  "n_params",
+  "n_inputs",
+  "sheet",
+  "file",
+  "category",
+  "category_name"
+ ],
+ "categories": [
+  {
+   "id": "khi-nen",
+   "name": "Hệ thống khí nén",
+   "count": 12
+  },
+  {
+   "id": "bom",
+   "name": "Hệ thống bơm",
+   "count": 12
+  },
+  {
+   "id": "quat",
+   "name": "Quạt và máy thổi khí",
+   "count": 5
+  },
+  {
+   "id": "nhiet",
+   "name": "Hệ thống nhiệt",
+   "count": 11
+  },
+  {
+   "id": "lanh",
+   "name": "Hệ thống lạnh và điều hòa",
+   "count": 7
+  },
+  {
+   "id": "chieu-sang",
+   "name": "Hệ thống chiếu sáng",
+   "count": 2
+  },
+  {
+   "id": "dien",
+   "name": "Hệ thống điện",
+   "count": 6
+  },
+  {
+   "id": "nlmt",
+   "name": "Năng lượng mặt trời",
+   "count": 2
+  },
+  {
+   "id": "khac",
+   "name": "Giải pháp khác",
+   "count": 10
+  }
+ ],
+ "catalog": {
+  "bom-07---bt-cum-5-bom": {
+   "name": "Lắp biến tần cho hai bơm và bộ điều khiển chung cho cụm bơm giải nhiệt Chiller V2 M2CWPR-U101~U111",
+   "title": "Lắp biến tần cho hai bơm và bộ điều khiển chung cho cụm bơm giải nhiệt Chiller V2 M2CWPR-U101~U111",
+   "struct_sha256": "4e25ef92f710d928f16a76ac06ba8e916296efc67709416c2168b39bb38e8204"
+  },
+  "bom-01---bt-2-bom-giai-nhiet--chia-mua-dong---mua-he": {
+   "name": "Lắp biến tần cho động cơ bơm nước tuần hoàn - Cooling Water Pump",
+   "title": "Lắp hai biến tần cho hai động cơ bơm nước tuần hoàn (Cooling Water Pump)",
+   "struct_sha256": "a74ea11cf9f7fda18244ed5b60b18c665dcacf692583397fda6aca6094c29732"
+  },
+  "bom-07---bt-cum-3-bom": {
+   "name": "Lắp biến tần và bộ điều khiển chung cho cụm bơm nước giải nhiệt Chiller 1, 2, 6",
+   "title": "Lắp biến tần và bộ điều khiển chung cho cụm bơm nước giải nhiệt Chiller 1, 2, 6",
+   "struct_sha256": "61a01d5b3d7b2ca1c8579547c97614f4b460ced3687e817db7d3bbb96d6c63d2"
+  },
+  "bom-07---bt-cum-2-bom": {
+   "name": "Lắp biến tần và bộ điều khiển chung cho cụm bơm nước giải nhiệt bình ngưng Chiller",
+   "title": "Lắp biến tần và bộ điều khiển chung cho cụm bơm nước giải nhiệt bình ngưng Chiller",
+   "struct_sha256": "0f1e8a96d68c8443b6d6c3547adf49e40dede85118a01e816be23824cd698f5e"
+  },
+  "bom-07---bt-cum-4-bom": {
+   "name": "Lắp biến tần và bộ điều khiển chung cho cụm bơm nước giải nhiệt dầu làm mát gối trục động cơ",
+   "title": "Lắp biến tần và bộ điều khiển chung cho cụm bơm nước giải nhiệt dầu làm mát gối trục động cơ",
+   "struct_sha256": "481cdff5645227b5513893ca56eb39c0cd24b69333b123abecf492f69e0cc0c9"
+  },
+  "bom-06---bt-bom--van-dieu-tiet": {
+   "name": "Lắp biến tần điều khiển cho động cơ bơm nước số 7",
+   "title": "Lắp biến tần điều khiển cho động cơ bơm nước lạnh số 7",
+   "struct_sha256": "f227017ee1b89e297a05c116801fcbebc22616fe28556b06ae4cc18e26116578"
+  },
+  "bom-03---bdk-cho-cum-bom-da-co-bt--nhieu-bom-hd-tan-so-thap-": {
+   "name": "Lắp bộ điều khiển chung cho cụm bơm đã có biến tần",
+   "title": "Lắp bộ điều khiển chung cho trạm bơm cấp II Nhà máy nước Cầu Đỏ",
+   "struct_sha256": "32ad1c3b32ec88c04f7c5288ad59fbcfff11d84b43a819f041cfc32111b81683"
+  },
+  "bom-09---bt-bom-dau-thuy-luc": {
+   "name": "Lắp đặt biến tần cho động cơ bơm dầu máy các máy đùn ép nhôm",
+   "title": "Lắp biến tần cho bơm dầu thủy lựccác máy đùn ép nhôm",
+   "struct_sha256": "697f6153ffe404c836a28570de7a71cc4215f473cbf11cc61cdb5c40510b9cc8"
+  },
+  "bom-08---bt-bom--chia-tai": {
+   "name": "Lắp đặt biến tần cho động cơ bơm nước lạnh Chiller (Công suất định mức 55 kW)",
+   "title": "Lắp đặt biến tần cho động cơ bơm nước lạnh Chiller (Công suất định mức 55 kW)",
+   "struct_sha256": "04a7b091de02e1e6e1606e5088c3dbe307faa2fcbb6cbd943441db8fa590fecf"
+  },
+  "bom-02---thay-dong-co--dc-cu-hs-thap": {
+   "name": "Thay thế động cơ cũ hiệu suất thấp bằng động cơ hiệu suất cao",
+   "title": "Thay thế động cơ bơm cấp I hệ cũ (cấp nước cho Nhà máy nước Sân Bay), hiệu suất thấp bằng động cơ mới hiệu suất cao",
+   "struct_sha256": "da6c72d71e03b8f0e5be63b8fbb6fa1a5c99fb9d8f803e23ea72500df50516be"
+  },
+  "bom-05---thay-dong-co-phu-hop-voi-nang-suat": {
+   "name": "Thay động cơ phù hợp với năng suất khai thác tại các giếng",
+   "title": "Thay động cơ phù hợp với năng suất khai thác tại các giếng",
+   "struct_sha256": "ef12bf99dbf356289dca56b11b3e9e0127b62f9f3e392e97ead990392f26e0b0"
+  },
+  "bom-04---bdk-cho-bom-gn-da-co-bt--khong-dieu-chinh-tan-so": {
+   "name": "Tích hợp điều khiển linh động các bơm giải nhiệt (Cooling Water Pump) của Chiller xưởng PA",
+   "title": "Tích hợp điều khiển linh động cho các bơm giải nhiệt (Cooling Water Pump) của Chiller xưởng PA",
+   "struct_sha256": "faf69d21d0a48218f443f8cb5230c67a5d1949f384b890f3a2b0c24ee52ba593"
+  },
+  "chieu-sang-03---tang-cuong-cs-tu-nhien": {
+   "name": "Cải tạo hệ thống chiếu sáng - mở rộng diện tích tấm tận dụng sáng tại xưởng DCC",
+   "title": "Cải tạo hệ thống chiếu sáng - mở rộng diện tích tấm tận dụng sáng tại xưởng DCC",
+   "struct_sha256": "4c6c10d89b08be7ba7eea684b8de473d6a35a427204c977b674d3f06de35fb69"
+  },
+  "chieu-sang-02---thay-huynh-quang-t8-sang-led-t8--truc-tiep": {
+   "name": "Thay thế dần đèn huỳnh quang T8 bằng đèn LED T8 tiết kiệm điện",
+   "title": "Thay thế dần đèn huỳnh quang T8 bằng đèn LED T8",
+   "struct_sha256": "2a0998acc4660178346fb78f185d81f1ec6fe411547aaba1e8225c78640a6ad2"
+  },
+  "dien-04---cai-tao-tram-dien": {
+   "name": "Cải tạo hệ thống phòng điện, tủ điện trong khu vực sản xuất nhằm tăng hiệu suất thiết bị đồng thời đảm bảo an toàn công nhân vận hành và an toàn thiết bị",
+   "title": "Cải tạo hệ thống phòng điện, tủ điện trong khu vực sản xuất nhằm tăng hiệu suất thiết bị đồng thời đảm bảo an toàn công nhân vận hành và an toàn thiết bị",
+   "struct_sha256": "4f007b9f43668f7f13fe0d38a6ceb623fcb77f066a659cedaa31f987e6fa4c9b"
+  },
+  "dien-02---bu-cosphi": {
+   "name": "Lắp đặt hệ thống tự động bù công suất phản kháng",
+   "title": "Lắp đặt hệ thống tự động bù công suất phản kháng tại Nhà máy Bắc Hội",
+   "struct_sha256": "0aa28d65e9bddeaa5178a30ed211ba14adf4f0c1e10a7901bc266e9987e17f81"
+  },
+  "dien-01---khu-hai-3-vi-tri": {
+   "name": "Nâng cao chất lượng điện năng, giảm tổn thất do sóng hài tại máy biến áp 1.1, 3.1, 4.2",
+   "title": "Nâng cao chất lượng điện năng, giảm tổn thất do sóng hài tại máy biến áp 1.1, 3.1, 4.2",
+   "struct_sha256": "e2ba26ff1aa16776c983d019b04b3ad0c7c652301bd195d7cd410a1db1a6ba90"
+  },
+  "dien-01---khu-hai-2-vi-tri": {
+   "name": "Nâng cao chất lượng điện năng, giảm tổn thất do sóng hài tại tủ cấp điện bơm nước lạnh, bơm nước giải nhiệt hệ thống Chiller",
+   "title": "Nâng cao chất lượng điện năng, giảm tổn thất do sóng hài tại tủ cấp điện bơm nước lạnh, bơm nước giải nhiệt hệ thống Chiller",
+   "struct_sha256": "a175ef91385f6df44fdc7d19715b1bba5d6c476acc1d756fab245cba3b461087"
+  },
+  "dien-01---khu-hai-1-vi-tri": {
+   "name": "Nâng cao chất lượng điện năng, giảm tổn thất do sóng hài, tính điển hình tại tủ cấp điện cho quạt làm mát Clinker: FA07",
+   "title": "Nâng cao chất lượng điện năng, giảm tổn thất do sóng hài, tính điển hình tại tủ cấp điện cho quạt làm mát Clinker: FA07",
+   "struct_sha256": "6058a498ec7ad1bf7ac3d874c8b71acd566f07d7b9e12e8045fd58c198493aae"
+  },
+  "dien-03---bms": {
+   "name": "Xây dựng hệ thống quản lý tòa nhà BMS",
+   "title": "Xây dựng hệ thống quản lý tòa nhà BMS",
+   "struct_sha256": "965de7fe90ed4e90ae119fedd8a12684deb7357b0cab1212033bc693990d8a67"
+  },
+  "khac-03---phim-dan-cach-nhiet": {
+   "name": "Dùng phim dán kính giảm nhiệt và ánh sáng cho cửa kính các khu văn phòng",
+   "title": "Dùng phim dán kính giảm nhiệt và ánh sáng cho cửa kính các khu văn phòng",
+   "struct_sha256": "322fb4237d9d163d1e5eec0bc2d524dad54c8d474796333b14e28f580c9812a5"
+  },
+  "khac-12---giam-sat-oxy": {
+   "name": "Giám sát liên tục khí dư (O2, CO, CO2) thông qua hệ thống điều khiển nhằm điều chỉnh tối ưu lưu lượng gió cấp, nhiên liệu cho hệ thống các lò đốt",
+   "title": "Giám sát liên tục khí dư (O2, CO, CO2) thông qua hệ thống điều khiển nhằm điều chỉnh tối ưu lưu lượng gió cấp, nhiên liệu cho hệ thống các lò đốt",
+   "struct_sha256": "48958d13ef39bf578541f84a455c41676cf26d89b66b6b3d586772f878691976"
+  },
+  "khac-01---he-thong-hho-cho-xe-van-tai": {
+   "name": "Lắp hệ thống HHO cho xe vận tải nhằm giảm tiêu hao nhiên liệu",
+   "title": "Lắp hệ thống tiết kiệm nhiên liệu động cơ Diesel sử dụng khí điện phân HHO cho đội xe vận tải của Công ty",
+   "struct_sha256": "a3099ec83b288c90a8e413ceb82be715c32959fd1baa92b5bbf8f552c8e33712"
+  },
+  "khac-04---dung-biogas-phat-dien": {
+   "name": "Sử dụng nguồn Biogas sẵn có để phát điện cho 1 trại cụm 2",
+   "title": "Sử dụng nguồn Biogas sẵn có để phát điện cho 1 trại cụm 2/ đun nước nóng/ sấy thức ăn",
+   "struct_sha256": "47fb6126af514d8e57ee0f93a6567ec48dd477a3a18aed4d23641295c803bd95"
+  },
+  "khac-05---dung-biogas-lam-nhien-lieu-dot": {
+   "name": "Sử dụng nguồn Biogas sẵn có để đun nước nóng / sấy thức ăn",
+   "title": "Sử dụng nguồn Biogas sẵn có để phát điện cho 1 trại cụm 2/ đun nước nóng/ sấy thức ăn",
+   "struct_sha256": "948af120485b172a3a69ca65236b35845488c2d99c68bdaa6718473ceb86d282"
+  },
+  "khac-10---thay-dong-co-hs-cao-hon": {
+   "name": "Thay thế động cơ bơm cấp II cũ, hiệu suất thấp (bơm 5P01 - Yên Phụ) bằng động cơ mới hiệu suất cao",
+   "title": "Thay thế động cơ bơm cấp II cũ, hiệu suất thấp (bơm 5P01 - Yên Phụ) bằng động cơ mới hiệu suất cao",
+   "struct_sha256": "bccfe4a164e4a4be5e0cc32598e1be9e679d73dd0e89e6d71d8649805d510e5a"
+  },
+  "khac-thay-dong-co": {
+   "name": "Thay thế động cơ bơm giải nhiệt cũ, hiệu suất thấp bằng động cơ mới hiệu suất cao",
+   "title": "Thay thế động cơ bơm giải nhiệt cũ, hiệu suất thấp bằng động cơ mới hiệu suất cao",
+   "struct_sha256": "4c9a33f51d1f4fba919d1b6e905d627e0f12ad774b1ddca954bb937cd0df8067"
+  },
+  "khac-11---thay-dong-co-phu-hop-voi-nang-suat": {
+   "name": "Thay động cơ phù hợp với năng suất khai thác tại các giếng",
+   "title": "Thay động cơ phù hợp với năng suất khai thác tại các giếng",
+   "struct_sha256": "74e8c727ea7960ec5641cf9c5e969000cd22cc92d0d229bc81746030f6a29e95"
+  },
+  "khac-02---bai-toan-van-tai": {
+   "name": "Tối ưu bài toán vận tải nhằm giảm tiêu thụ nhiên liệu",
+   "title": "Xây dựng mô hình bài toán vận tải tối ưu cho các đội xe vận tải của Công ty",
+   "struct_sha256": "6c1aa7c2089826aebcbc6f50352277b3dd77b6a929ebb67df083688746ba41ef"
+  },
+  "khac-07---toi-uu-kh-san-xuat": {
+   "name": "Xây dựng tối ưu kế hoạch sản xuất nhằm thực hiện vận hành các thiết bị điện công suất lớn vào giờ thấp điểm để giảm chi phí điện năng tiêu thụ trong giờ cao điểm",
+   "title": "Xây dựng tối ưu kế hoạch sản xuất nhằm thực hiện vận hành các thiết bị điện công suất lớn vào giờ thấp điểm để giảm chi phí điện năng tiêu thụ trong giờ cao điểm",
+   "struct_sha256": "b049c68d6fdd4442fd6ad30ab312cd252f5d496a407bffef85f605926aa3f263"
+  },
+  "khi-nen-03---gia-nhiet-khi-nen": {
+   "name": "Gia nhiệt khí nén, cắt giảm tiêu thụ điện, tăng hiệu suất máy nén",
+   "title": "Gia nhiệt khí nén, cắt giảm tiêu thụ điện, tăng hiệu suất máy nén",
+   "struct_sha256": "1f66058290f9e165047dd091a758ad3145d2212fcd43c402d84d7f8dfb813b5e"
+  },
+  "khi-nen-02---bdk-cho-cum-mnk-da-co-bt": {
+   "name": "Lắp BDK trung tâm cho các máy nén khí",
+   "title": "Lắp bộ điều khiển chung cho các máy nén khí",
+   "struct_sha256": "4672c322628f5f86f942e58669325b3770eabe06d5a52923e9556e513df9c4e1"
+  },
+  "khi-nen-04---1-bt-cho-cum-may-da-co-bdk": {
+   "name": "Lắp biến tần cho một máy nén khí kết hợp bộ điều khiển sẵn có điều khiển chung cho trạm khí nén",
+   "title": "Lắp biến tần cho một máy nén khí kết hợp bộ điều khiển sẵn có điều khiển chung cho trạm khí nén",
+   "struct_sha256": "19400984f2aa45febc112d8f4dc4174def0a877a98be82cbaa13242a59f64540"
+  },
+  "khi-nen-05---bt---bdk-cho-nhieu-mnk": {
+   "name": "Lắp biến tần cho một máy nén khí kết hợp bộ điều khiển sẵn có điều khiển chung cho trạm khí nén",
+   "title": "Lắp biến tần cho một máy nén khí kết hợp bộ điều khiển sẵn có điều khiển chung cho trạm khí nén",
+   "struct_sha256": "17c7e8784498b23587e1259ab67bcdd67fe0c58b0723cf89b4866ad4e45de0b9"
+  },
+  "khi-nen-08---bt-cho-1-mnk": {
+   "name": "Lắp biến tần điều khiển cho máy nén khí trạm số 3 cấp cho xưởng C",
+   "title": "Lắp biến tần điều khiển cho máy nén khí trạm số 3 cấp cho xưởng C",
+   "struct_sha256": "af55219127033ff6e7b1349d6cbc14e62cb32602269998f0ce2c5e13d20a5aa7"
+  },
+  "khi-nen-09---tang-cuong-giai-nhiet-dau-mnk": {
+   "name": "Lắp bộ làm mát dầu máy nén khí bằng nước cho cụm 3 máy nén khí tại trạm khí nén số 1",
+   "title": "Lắp bộ làm mát dầu máy nén khí bằng nước cho cụm 3 máy nén khí tại trạm khí nén số 1",
+   "struct_sha256": "68cca6c5beadc406868b74c66ab9e0c80e927c96ebab8394d763f65ab449bfc7"
+  },
+  "khi-nen-giai-nhiet-dau-mnk": {
+   "name": "Lắp bộ điều khiển tích hợp 1 biến tần điều khiển chung cho các máy nén khí tại trạm khí nén số 1",
+   "title": "Lắp bộ làm mát dầu máy nén khí bằng nước cho cụm 3 máy nén khí tại trạm khí nén số 1",
+   "struct_sha256": "3b9f40f6ae5c055be1cb1ee36a5f9c10a18362501cb55a01778281f2bf9da113"
+  },
+  "khi-nen-05---bt-bdk-cho-cum-2-mnk": {
+   "name": "Lắp bộ điều khiển tích hợp 1 biến tần điều khiển chung cho trạm khí nén",
+   "title": "Lắp bộ điều khiển tích hợp 1 biến tần điều khiển chung cho các máy nén khí",
+   "struct_sha256": "4cc7b2ca1faf17b0d10ffec76bbe4ef5ec1e16d19f2e46c4f91b609876c292bc"
+  },
+  "khi-nen-10---duong-dan-khi-nong-ra-ngoai-mt": {
+   "name": "Lắp đường dẫn khí nóng ra ngoài môi trường cho máy nén khí",
+   "title": "",
+   "struct_sha256": "7336ece471fad7e7d3e0a38119a6d151d38fbe985aaf69a22ab4374a262b2566"
+  },
+  "khi-nen-06---phan-chia-ap-suat-mnk": {
+   "name": "Phân phối khu vực sử dụng khí nén theo mức áp suất",
+   "title": "Phân chia khu vực sử dụng khí nén theo mức áp suất",
+   "struct_sha256": "16e6c739e7c29cf4a2dd70631210857412098f33a0f2da96b78824dfb5be292e"
+  },
+  "khi-nen-01---khac-phuc-ro-ri-khi-nen": {
+   "name": "Tăng cường kiểm tra và khắc phục rò rỉ khí nén",
+   "title": "Tăng cường kiểm tra và khắc phục rò rỉ khí nén",
+   "struct_sha256": "8000c09e7f2250c7cc8371485a669ef814a07242bc9aeb1c397529bf113fc6e0"
+  },
+  "khi-nen-07---vs-bo-loc-dau-hut-mnk": {
+   "name": "Tăng cường kiểm tra và khắc phục rò rỉ khí nén",
+   "title": "Tăng cường vệ sinh bộ lọc tại cửa hút máy nén khí",
+   "struct_sha256": "b0fc0cb7b159e45071a60d5e00b0bd44b369217bf39e293df504fa8f016d1a07"
+  },
+  "lanh-gp-boc-bao-on-cho-kho-lanh": {
+   "name": "Bọc bảo ôn cho hệ thống đường ống và kho lạnh",
+   "title": "",
+   "struct_sha256": "d5df4a0c5de31706bda4d34da38cf7fe84e5ed99884a74fef0892e3bc0fbe7bf"
+  },
+  "lanh-06---thay-dan-ngung-chiller": {
+   "name": "Cải tạo Chiller - Thay thế dàn trao đổi nhiệt bình ngưng tụ Chiller",
+   "title": "Cải tạo Chiller - Thay thế dàn trao đổi nhiệt bình ngưng tụ Chiller",
+   "struct_sha256": "62b1ccae99c0aca6c9f313a8c2311d8b24635e8f93ebe40f1c81736818dd5a0f"
+  },
+  "lanh-02---beone": {
+   "name": "Lắp bộ BeOne tiết kiệm điện cho hệ thống điều hòa thường công suất thấp",
+   "title": "Lắp bộ BeOne tiết kiệm điện cho hệ thống điều hòa thường công suất thấp",
+   "struct_sha256": "52ec08c9a3651c452955ef0b7e04b8eb3b9d51557fe4796769a3e92d2853404e"
+  },
+  "lanh-04---thong-gio-tram-dien": {
+   "name": "Lắp đặt ống gió thải từ các AHU cấp khí vào Trạm biến áp (Tháo bỏ hệ thống quạt thông gió trạm biến áp)",
+   "title": "Lắp đặt ống gió thải từ các AHU cấp khí vào Trạm biến áp",
+   "struct_sha256": "78dc9d8637d4a674afbe51194c26c57c28ebc7baf10d77ccd1af9949a1b8a2f9"
+  },
+  "lanh-07---tich-lanh": {
+   "name": "Sử dụng bể tích lạnh để giảm chi phí điện năng.",
+   "title": "Sử dụng bể tích lạnh để giảm chi phí điện năng",
+   "struct_sha256": "cec4f157150c310ecb95e7307b6873dfe6b8f190381cca39eb9fd7b5797c87cc"
+  },
+  "lanh-05---thay-tgn": {
+   "name": "Thay thế tháp giải nhiệt cho hệ thống Chiller",
+   "title": "Thay thế tháp giải nhiệt cho hệ thống Chiller",
+   "struct_sha256": "6f79a90ff44fd1621d7d54223522a30438794d4582fed0fde5c10f920faf27eb"
+  },
+  "lanh-03---tang-cuong-giai-nhiet-dan-nong-dh": {
+   "name": "Tăng cường giải nhiệt dàn nóng điều hòa và Chiller",
+   "title": "Tăng cường hiệu quả giải nhiệt dàn nóng điều hòa và Chiller",
+   "struct_sha256": "461156eee4fa6779f08aa6662b97909694f5af8e3c402ecf6289c674a165820f"
+  },
+  "nhiet-03---chuyen-doi-nguon-nhiet---sd-bom-nhiet---dien-tro": {
+   "name": "Chuyển đổi nguồn cấp nhiệt cho máy sấy sản phẩm",
+   "title": "Chuyển đổi nguồn cấp nhiệt cho máy sấy sản phẩm",
+   "struct_sha256": "409bbecdbd5ab99a5583df587c97500d4a171b03d6bc3e2c9041a67eb662216a"
+  },
+  "nhiet-09---lap-bt-cho-bom-cap-de-giam-ap-suat-hoi": {
+   "name": "Lắp biến tần cho bơm cấp nước kết hợp bộ điều khiển cho bơm quạt hệ thống lò hơi",
+   "title": "Lắp biến tần cho bơm cấp nước để ổn định, giảm áp suất hơi cài đặt",
+   "struct_sha256": "e6f00a690e7a17e077006caf6fc670adc9cad0edf7958ae4db6bc0c6bbf3bce3"
+  },
+  "nhiet-07---thu-hoi-nuoc-ngung": {
+   "name": "Lắp đặt bơm và tuyến ống thu hồi nước ngưng cho nồi hơi",
+   "title": "Lắp đặt bơm và tuyến ống thu hồi nước ngưng cho nồi hơi",
+   "struct_sha256": "d620b5aa6ef51cade31ced0ddc84655e019b977cbd26a2f643d59d7fb4597a6a"
+  },
+  "nhiet-01---bhn": {
+   "name": "Lắp đặt bộ hâm nước tận dụng nhiệt từ khói thải lò hơi",
+   "title": "Lắp đặt bộ hâm nước tận dụng nhiệt khói thải lò hơi",
+   "struct_sha256": "758c1b0b7f38c6185fb226926029a155ee8f59f52517fb1d1501e362148a857c"
+  },
+  "nhiet-06---chat-tro-chay": {
+   "name": "Sử dụng chế phẩm sinh học E-plus trộn với nhiên liệu tăng hiệu quả quá trình cháy",
+   "title": "Sử dụng chế phẩm sinh học E-plus trộn với nhiên liệu tăng hiệu quả quá trình cháy",
+   "struct_sha256": "6f35d03e4eacb4e71527657437917dd08f1db4ea00728c0da4f9a428439326d2"
+  },
+  "nhiet-11---eplus---che-pham-sinh-hoc": {
+   "name": "Sử dụng chế phẩm sinh học E-plus trộn với nhiên liệu tăng hiệu quả quá trình cháy",
+   "title": "Sử dụng chế phẩm sinh học E-plus trộn với nhiên liệu tăng hiệu quả quá trình cháy",
+   "struct_sha256": "fdc0f0c5ee664a7ff6bdbfcf6278bdd0c29f07dc91c786b87ea92b62d4968572"
+  },
+  "nhiet-02---xplate---than---xi-mang": {
+   "name": "Sử dụng tấm XPLATE nâng cao hiệu suất cháy cho lò nung",
+   "title": "Sử dụng tấm XPLATE nâng cao hiệu suất cháy cho lò nung",
+   "struct_sha256": "230bd3a8541a2e670499414ad93fd3eaaa8832c42dc307c605262d093b876e38"
+  },
+  "nhiet-02---xplate---cng---gach-men": {
+   "name": "Sử dụng tấm XPLATE nâng cao hiệu suất cháy cho lò đốt, lò nung",
+   "title": "Sử dụng tấm XPLATE nâng cao hiệu suất cháy cho lò đốt, lò nung",
+   "struct_sha256": "4bc2c14e4fef284fcba3fe5dd178b0ae807d374e753ba19a548981dd63d088df"
+  },
+  "nhiet-08---boc-bao-on-van---nl-khi": {
+   "name": "Tăng cường bọc bảo ôn cho hệ thống hơi: Bọc bảo ôn các van tại vị trí ống góp hơi",
+   "title": "Tăng cường bọc bảo ôn cho hệ thống hơi: Bọc bảo ôn các van tại vị trí ống góp hơi",
+   "struct_sha256": "de8dc980378ca41b6fa651645f379462c1e08e629d75810541084a952971a191"
+  },
+  "nhiet-gp-tan-dung-nhiet-khoi-thai--ver03---31-07-2015---tuye": {
+   "name": "Tận dụng nhiệt khói thải lò hơi để gia nhiệt nước cấp",
+   "title": "",
+   "struct_sha256": "dc53ec95eea1cc1a200267b40e3d7434650ed63332ec32d049ce25d1ecda497a"
+  },
+  "nhiet-05---tan-dung-nhiet-thai-de-phat-dien---xi-mang": {
+   "name": "Tận dụng nhiệt thải của khói lò nung clinker và không khí thải ra từ quá trình làm mát clinker để sản xuất điện",
+   "title": "Tận dụng nhiệt thải của khói lò nung clinker và không khí thải ra từ quá trình làm mát clinker để sản xuất điện",
+   "struct_sha256": "713d3149a18da00256d9f5cb5ab1d9794eb17b120ff140620c7aaedf92b7ebb1"
+  },
+  "nlmt-02---dien-mt": {
+   "name": "Sử dụng năng lượng mặt trời cho khu vực chiếu sáng của tòa nhà",
+   "title": "Sử dụng năng lượng mặt trời cho khu vực chiếu sáng công cộng của tòa nhà",
+   "struct_sha256": "c1bffc77d7193987656b98c1f0e72b286bde59df7c116ce94a889b61d0f28ec4"
+  },
+  "nlmt-01---binh-nuoc-nong-nlmt": {
+   "name": "Sử dụng năng lượng sạch (bình gia nhiệt nước nóng năng lượng mặt trời) nhằm tăng cường quảng bá thương hiệu",
+   "title": "Sử dụng năng lượng sạch (bình gia nhiệt nước nóng năng lượng mặt trời) nhằm tăng cường quảng bá thương hiệu",
+   "struct_sha256": "5965db2bb716fd68ed7616510727f33b459d9de23e3727738f1c1ee8ace8eb46"
+  },
+  "quat-02---bt-quat--canh-chan": {
+   "name": "Lắp biến tần điều khiển động cơ quạt hút khí thải số 1",
+   "title": "Lắp biến tần điều khiển động cơ quạt hút khí thải số 1",
+   "struct_sha256": "540b872ca9af08ff45fe13ea35183c70df2ea6d1f138434d80093b8c30ab61b0"
+  },
+  "quat-01---lap-bdk-on-off-quat-tgn": {
+   "name": "Lắp bộ điều khiển quạt tháp giải nhiệt theo phụ tải và nhiệt độ môi trường",
+   "title": "Lắp bộ điều khiển quạt tháp giải nhiệt theo phụ tải và nhiệt độ môi trường",
+   "struct_sha256": "777283c9c8538955ccec5952624bde2ffda6767e3d271f57da897a4a5371a3cc"
+  },
+  "quat-03---bt-so-sanh-voi-khop-noi-thuy-luc--canh-chan": {
+   "name": "Lắp hai biến tần điều khiển hai động cơ quạt gió cấp 1 - Primary Air Fan",
+   "title": "Lắp hai biến tần hoặc hai bộ khớp nối thủy lực điều khiển hai động cơ quạt gió cấp 1 (Primary Air Fan)",
+   "struct_sha256": "e2e5ea72830984c680c1f8eeb1064b5a37f9953500a8a4087f8911994c002d76"
+  },
+  "quat-04---bt-quat--chia-tai": {
+   "name": "Lắp đặt biến tần cho động cơ Quạt gió thải AHU4",
+   "title": "Lắp đặt biến tần cho động cơ Quạt gió thải AHU4",
+   "struct_sha256": "c424cd6644912df73ed4ca3bb1a79a9c33db47fb473a43f1f5dcb96fb754d071"
+  },
+  "quat-05---ec-fan": {
+   "name": "Sử dụng động cơ EC fan thay thế quạt cấp gió của AHU Hyper 2.8",
+   "title": "Sử dụng động cơ EC fan thay thế quạt cấp gió của AHU Hyper 2.8",
+   "struct_sha256": "9ed0269c150473c02c74e2b18eb97f7ae3d3fb856ce33c47ef0c874a7f142891"
+  }
+ },
+ "narrative_only": {
+  "md-01---thay-huynh-quang-t8-sang-led-t8--su-dung-mo-phong": {
+   "name": "Cải tạo hệ thống chiếu sáng - Thay thế dần đèn huỳnh quang T8 bằng đèn LED T8",
+   "title": "Cải tạo hệ thống chiếu sáng - Thay thế dần đèn huỳnh quang T8 bằng đèn LED T8",
+   "category": "chieu-sang"
+  },
+  "md-01--bom-phun-am": {
+   "name": "Tăng cường phun ẩm giải nhiệt dàn nóng điều hòa vào mùa nóng",
+   "title": "Tăng cường phun ẩm giải nhiệt dàn nóng điều hòa vào mùa nóng",
+   "category": "lanh"
+  },
+  "md-04---sd-bom-nhiet-dun-nuoc-nong---thay-cho-lo-dau-do": {
+   "name": "Sử dụng bơm nhiệt để cấp nước nóng cho khu vực khách sạn",
+   "title": "Sử dụng bơm nhiệt để cấp nước nóng cho khu vực khách sạn",
+   "category": "bom"
+  },
+  "md-06---phoi-hop-cap-than-tu-dong": {
+   "name": "Lắp đặt hệ thống phân tích than trực tuyến để phối hợp tối ưu tỉ lệ hòa trộn than và điều chỉnh tỷ lệ tối ưu giữa các cấp gió",
+   "title": "Lắp đặt hệ thống phân tích than trực tuyến để phối hợp tối ưu tỉ lệ hòa trộn than và điều chỉnh tỷ lệ tối ưu giữa các cấp gió",
+   "category": "khac"
+  },
+  "md-09---thay-gia-nhiet-dien-tro---dien-tu": {
+   "name": "Nâng cấp công nghệ, thay thế thiết bị gia nhiệt điện trở bằng thiết bị gia nhiệt điện từ của các máy đùn (khi có chiến lược mở rộng quy mô sản xuất hoặc cải tiến công nghệ lớn",
+   "title": "Nâng cấp công nghệ, thay thế thiết bị gia nhiệt điện trở bằng thiết bị gia nhiệt điện từ của các máy đùn (khi có chiến lược mở rộng quy mô sản xuất hoặc cải tiến công nghệ lớn",
+   "category": "nhiet"
+  },
+  "md-10---su-dung-dien-tro-dun-nc-nong-vao-gio-thap-diem-thay-the-cho-lo-dau": {
+   "name": "Lắp đặt hệ thống đun nước nóng bằng điện thay thế cho thiết bị đun dầu và chạy vào những thời gian thấp điểm",
+   "title": "Lắp đặt hệ thống đun nước nóng bằng điện thay thế cho thiết bị đun dầu và chạy vào những thời gian thấp điểm",
+   "category": "khac"
+  },
+  "md-su-dung-solar-tube": {
+   "name": "Lắp đặt hệ thống chiếu sáng sử dụng ánh sáng tự nhiên – Solar Tube",
+   "title": "Lắp đặt hệ thống chiếu sáng sử dụng ánh sáng tự nhiên – Solar Tube",
+   "category": "chieu-sang"
+  }
+ }
+}
