@@ -235,6 +235,7 @@ Cột Excel được đọc:
 - `cos_phi`: cột cos phi.
 - `p`: cột P.
 - `tdd`: cột TDD.
+Ô nào thiếu số liệu (trống/không đọc được) hiển thị dấu `—`, kể cả cột TDD.
 
 Code hiện tại đưa tất cả dòng Excel vào Bảng 6.3, không lọc theo `type`.
 
