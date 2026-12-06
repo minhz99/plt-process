@@ -45,3 +45,6 @@ dist/
 evnspc_session.json
 *.zip
 /agent
+
+# Claude Code (cấu hình riêng từng máy)
+.claude/settings.local.json
