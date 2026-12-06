@@ -40,7 +40,12 @@ def _render_all(samples, tmp_path) -> dict[str, dict]:
                 thd_max=gw._parse_float_field(p.get("thd")),
                 tdd_max=gw._parse_float_field(p.get("tdd")),
             ),
-            "table6": gw._t6_auto_nhan_xet(p.get("delta_i"), p.get("cos_phi"), p.get("tdd")),
+            "table6": gw._t6_auto_nhan_xet(
+                p.get("delta_i"), p.get("cos_phi"), p.get("tdd"),
+                name=dev["name"], kind=dev["kind"], p_kw=p.get("p"), pdm=p.get("pdm"),
+                u_min=p.get("u_min"), u_max=p.get("u_max"),
+                delta_u=p.get("delta_u"), thd=p.get("thd"),
+            ),
         }
     return out
 

@@ -26,6 +26,7 @@ import os
 import re
 import unicodedata
 import zipfile
+from dataclasses import dataclass
 from pathlib import Path
 from shutil import copy2
 from tempfile import TemporaryDirectory
@@ -106,7 +107,7 @@ _V_DEV_LIMIT_PCT = 5.0
 _PF_LIMIT = 0.9
 _THDV_LIMIT_PCT = 8.0
 _TDD_LIMIT_PCT = 12.0
-# Điện áp danh định cho cột đánh giá lệch % U12: -5% ≤ δ ≤ +5% (so với 400 V), không lấy từ Excel/metadata.
+# Điện áp danh định cho cột đánh giá lệch % U12: δU trong khoảng ±5% (so với 400 V), không lấy từ Excel/metadata.
 _MBA_NOMINAL_VOLTAGE_V = 400.0
 # Biến động dòng (INPS min/max/avg) — cùng ý tưởng với analyse_kew.CONFIG defaults.
 _I_SPREAD_STABLE_PCT = 15.0
@@ -906,66 +907,224 @@ def _pf_phrase(cos_phi: float | None, kind: str = "device") -> str:
             return "trung bình (dưới 0,8)"
         return "thấp (dưới 0,8)"
 
-def _compose_short_remark_for_table(
+# ──────────────────────────────────────────────────────────────────────────────
+# Đánh giá chất lượng điện dùng chung cho nhận xét đầy đủ / ngắn / Bảng 6.3
+# ──────────────────────────────────────────────────────────────────────────────
+
+_DI_LIMIT_PCT = 10.0          # ΔI
+_LOAD_LIMIT_PCT = 100.0       # quá tải
+_TDD_12_CATS = ("vsd_compressor", "vfd_inverter", "general_compressor", "chiller_hvac",
+                "ups_datacenter", "solar_inverter", "welding_furnace")
+_TDD_NONLINEAR_CATS = ("vsd_compressor", "vfd_inverter", "servo_sewing", "lighting",
+                       "chiller_hvac", "welding_furnace")
+_DI_TOLERANT_CATS = ("servo_sewing", "lighting", "building_commercial")
+_PQ_ORDER = ("du_dev", "delta_u", "delta_i", "thd", "tdd", "overload")
+_PQ_LABELS: dict[str, tuple[str, str]] = {   # (nhãn nhận xét ngắn, nhãn Bảng 6.3)
+    "du_dev":   ("độ lệch điện áp δU vượt ngưỡng cho phép", "Độ lệch điện áp δU vượt ngưỡng cho phép"),
+    "delta_u":  ("độ lệch pha điện áp cao",                 "Độ lệch pha điện áp cao"),
+    "delta_i":  ("độ lệch pha dòng điện cao",               "Độ lệch pha dòng điện cao"),
+    "thd":      ("sóng hài điện áp ở mức cao",              "Tổng biến dạng sóng hài điện áp cao"),
+    "tdd":      ("sóng hài dòng điện ở mức cao",            "Tổng biến dạng sóng hài dòng điện cao"),
+    "overload": ("vận hành quá tải",                        "Vận hành quá tải"),
+}
+
+
+@dataclass(frozen=True)
+class _PQAssessment:
+    cat: str
+    is_mba: bool
+    vref: float
+    du_lo: float | None
+    du_hi: float | None
+    delta_u: float | None
+    delta_i: float | None
+    thd: float | None
+    tdd: float | None
+    p_kw: float | None
+    cos_phi: float | None
+    pdm: float | None
+    tdd_lim: float
+    load_pct: float | None
+    load_basis: str | None          # "P" (thiết bị), "S" (MBA có cosφ), "P_as_S" (MBA thiếu cosφ)
+    s_kva: float | None
+    violations: tuple[str, ...]     # theo thứ tự _PQ_ORDER (dùng cho nhận xét ngắn / Bảng 6.3)
+    full_violations: tuple[str, ...]  # tập con dùng cho nhận xét đầy đủ (bỏ quá tải; MBA bỏ THD/TDD)
+    loi_dem: int
+    quality: str                    # "tốt" | "tương đối tốt" | "chưa thực sự tốt"
+
+    def bad(self, key: str) -> bool:
+        return key in self.violations
+
+
+def _cmp_op(v: float, lim: float) -> str:
+    """Dấu so sánh dùng trong câu chữ: '<', '≤' (đúng bằng ngưỡng) hoặc '>'."""
+    v = round(v, 2)  # khớp số chữ số hiển thị (2 chữ số cho %)
+    if v < lim:
+        return _LT
+    if v == lim:
+        return "≤"
+    return _GT
+
+
+def _join_vi(items: list[str]) -> str:
+    """Nối danh sách kiểu tiếng Việt: 'A', 'A và B', 'A, B và C'."""
+    if len(items) <= 1:
+        return "".join(items)
+    return ", ".join(items[:-1]) + " và " + items[-1]
+
+
+def _assess_power_quality(
     *,
     name: str,
-    kind: str = "device",
-    cos_phi: float | None = None,
-    u_min: float | None = None,
-    u_max: float | None = None,
-    delta_u: float | None = None,
-    delta_i: float | None = None,
-    p_kw: float | None = None,
-    pdm_kva: float | None = None,
-    thd_max: float | None = None,
-    tdd_max: float | None = None,
-) -> str:
-    """Sinh nhận xét ngắn gọn, định tính (KHÔNG kèm số liệu chi tiết) dành riêng cho Bảng 6.3 / Bảng tổng hợp."""
-    cat = _detect_equipment_category(name, kind=kind)
-    if kind == "mba" or cat == "mba":
+    kind: str | None,
+    raw_kind: str | None = None,
+    u_min: object = None,
+    u_max: object = None,
+    nominal_voltage: object = None,
+    delta_u: object = None,
+    delta_i: object = None,
+    p_kw: object = None,
+    cos_phi: object = None,
+    thd_max: object = None,
+    tdd_max: object = None,
+    pdm: object = None,
+) -> _PQAssessment:
+    """Đánh giá chung: ngưỡng, so sánh, xử lý thiếu số liệu, cách tính tải.
+
+    Thiếu số liệu thì không coi là vi phạm. cosφ không bao giờ là vi phạm
+    (chỉ dùng quy đổi S của MBA).
+    """
+    f_umin, f_umax = _parse_float_field(u_min), _parse_float_field(u_max)
+    f_du, f_di = _parse_float_field(delta_u), _parse_float_field(delta_i)
+    f_thd, f_tdd = _parse_float_field(thd_max), _parse_float_field(tdd_max)
+    f_p, f_pdm = _parse_float_field(p_kw), _parse_float_field(pdm)
+    f_cos = _parse_pf_field(cos_phi)
+    f_nom = _parse_float_field(nominal_voltage)
+    # Làm tròn đúng số chữ số hiển thị (2 chữ số cho %) để chữ và kết luận khớp nhau
+    f_du, f_di, f_thd, f_tdd = (
+        None if x is None else round(x, 2) for x in (f_du, f_di, f_thd, f_tdd)
+    )
+    if f_p is not None:
+        f_p = abs(f_p)
+    if f_cos is not None:
+        f_cos = abs(f_cos)
+
+    cat = _detect_equipment_category(name, kind=raw_kind or kind)
+    is_mba = (_norm_kind(kind) == "mba") or kind == "mba" or cat == "mba"
+
+    if f_nom is not None and f_nom > 0:
+        vref = float(f_nom)
+    elif is_mba:
+        vref = _MBA_NOMINAL_VOLTAGE_V
+    else:
+        vref = _infer_nominal_voltage(f_umin, f_umax, default=_MBA_NOMINAL_VOLTAGE_V)
+
+    du_lo = du_hi = None
+    if f_umin is not None and f_umax is not None and vref > 0:
+        du_lo = round((f_umin - vref) / vref * 100.0, 2)
+        du_hi = round((f_umax - vref) / vref * 100.0, 2)
+
+    if is_mba:
         tdd_lim = _TDD_LIMIT_PCT
-    elif p_kw is not None:
-        tdd_lim = 12.0 if p_kw > 50.0 else 20.0
-    elif cat in ("vsd_compressor", "vfd_inverter", "general_compressor"):
+    elif f_p is not None:
+        tdd_lim = 12.0 if f_p > 50.0 else 20.0
+    elif cat in _TDD_12_CATS:
         tdd_lim = 12.0
     else:
         tdd_lim = 20.0
 
-    di_bad = (delta_i is not None and delta_i > 10.0)
-    du_bad = (delta_u is not None and delta_u > 5.0)
-    tdd_bad = (tdd_max is not None and tdd_max > tdd_lim)
-    thd_bad = (thd_max is not None and thd_max > 8.0)
-
-    overload_bad = False
-    if pdm_kva is not None and pdm_kva > 0 and p_kw is not None:
-        if cos_phi is not None and abs(cos_phi) > 0.01:
-            _pct_val = (p_kw / abs(cos_phi)) / pdm_kva * 100.0
+    load_pct = load_basis = s_kva = None
+    if f_p is not None and f_pdm is not None and f_pdm > 0:
+        if not is_mba:
+            load_pct, load_basis = f_p / f_pdm * 100.0, "P"
+        elif f_cos is not None and f_cos > 0.01:
+            s_kva = f_p / f_cos
+            load_pct, load_basis = s_kva / f_pdm * 100.0, "S"
         else:
-            _pct_val = (p_kw / pdm_kva) * 100.0
-        if _pct_val > 100.0:
-            overload_bad = True
+            s_kva = f_p
+            load_pct, load_basis = s_kva / f_pdm * 100.0, "P_as_S"
 
-    bad_reasons: list[str] = []
-    if overload_bad:
-        bad_reasons.append("vận hành quá tải")
+    bad: dict[str, bool] = {}
+    pts = 0
+    # δU
+    if du_lo is not None and du_hi is not None and (du_lo < -_V_DEV_LIMIT_PCT or du_hi > _V_DEV_LIMIT_PCT):
+        bad["du_dev"] = True
+        pts += 2 if (du_lo < -10.0 or du_hi > 10.0) else 1
+    # ΔU
+    if f_du is not None and f_du > _V_DEV_LIMIT_PCT:
+        bad["delta_u"] = True
+        pts += 2
+    # ΔI
+    if f_di is not None and f_di > _DI_LIMIT_PCT:
+        bad["delta_i"] = True
+        di_high = 25.0 if cat in _DI_TOLERANT_CATS else 20.0
+        pts += 2 if f_di > di_high else 1
+    # Sóng hài (MBA vẫn bị nêu ở nhận xét ngắn/Bảng 6.3 nhưng không tính điểm)
+    if f_thd is not None and f_thd > _THDV_LIMIT_PCT:
+        bad["thd"] = True
+        if not is_mba:
+            pts += 2 if f_thd > 12.0 else 1
+    if f_tdd is not None and f_tdd > tdd_lim:
+        bad["tdd"] = True
+        if not is_mba:
+            mult = 2.5 if cat in _TDD_NONLINEAR_CATS else 2.0
+            pts += 2 if f_tdd > mult * tdd_lim else 1
+    # Quá tải: chỉ nêu ở nhận xét ngắn/Bảng 6.3, không tính điểm, không vào nhận xét đầy đủ
+    if load_pct is not None and load_pct > _LOAD_LIMIT_PCT:
+        bad["overload"] = True
+
+    violations = tuple(k for k in _PQ_ORDER if bad.get(k))
+    full_violations = tuple(
+        k for k in violations
+        if k != "overload" and not (is_mba and k in ("thd", "tdd"))
+    )
+    if not full_violations:
+        quality = "tốt"
+    elif pts <= 4:
+        quality = "tương đối tốt"
+    else:
+        quality = "chưa thực sự tốt"
+
+    return _PQAssessment(
+        cat=cat, is_mba=is_mba, vref=vref, du_lo=du_lo, du_hi=du_hi,
+        delta_u=f_du, delta_i=f_di, thd=f_thd, tdd=f_tdd,
+        p_kw=f_p, cos_phi=f_cos, pdm=f_pdm, tdd_lim=tdd_lim,
+        load_pct=load_pct, load_basis=load_basis, s_kva=s_kva,
+        violations=violations, full_violations=full_violations,
+        loi_dem=pts, quality=quality,
+    )
+
+
+def _compose_short_remark_for_table(
+    *,
+    name: str,
+    kind: str = "device",
+    cos_phi: object = None,
+    u_min: object = None,
+    u_max: object = None,
+    delta_u: object = None,
+    delta_i: object = None,
+    p_kw: object = None,
+    pdm_kva: object = None,
+    thd_max: object = None,
+    tdd_max: object = None,
+    raw_kind: str | None = None,
+    nominal_voltage: object = None,
+) -> str:
+    """Sinh nhận xét ngắn gọn, định tính (KHÔNG kèm số liệu chi tiết) dành riêng cho Bảng tổng hợp."""
+    a = _assess_power_quality(
+        name=name, kind=kind, raw_kind=raw_kind,
+        u_min=u_min, u_max=u_max, nominal_voltage=nominal_voltage,
+        delta_u=delta_u, delta_i=delta_i, p_kw=p_kw, cos_phi=cos_phi,
+        thd_max=thd_max, tdd_max=tdd_max, pdm=pdm_kva,
+    )
     # Đã loại bỏ hoàn toàn nhận xét về cos phi thấp theo yêu cầu
-    if di_bad:
-        bad_reasons.append("độ lệch pha dòng điện cao")
-    if du_bad:
-        bad_reasons.append("độ lệch pha điện áp vượt chuẩn")
-    if tdd_bad:
-        bad_reasons.append("sóng hài dòng điện ở mức cao")
-    if thd_bad:
-        bad_reasons.append("sóng hài điện áp ở mức cao")
-
-    if not bad_reasons:
+    if not a.violations:
         return "Đạt tiêu chuẩn, vận hành ổn định."
-
-    if len(bad_reasons) == 1:
-        return f"Chất lượng điện tương đối tốt; ghi nhận {bad_reasons[0]}."
-
-    reasons_str = "; ".join(bad_reasons)
-    return f"Chất lượng điện chưa đạt tối ưu: {reasons_str}."
+    names = [_PQ_LABELS[k][0] for k in a.violations]
+    if a.quality == "chưa thực sự tốt":
+        return f"Chất lượng điện chưa đạt tối ưu: {'; '.join(names)}."
+    return f"Chất lượng điện tương đối tốt; ghi nhận {_join_vi(names)}."
 
 
 def _compose_remarks_from_excel_fields(
@@ -1002,12 +1161,17 @@ def _compose_remarks_from_excel_fields(
     cat = _detect_equipment_category(name, kind=raw_kind or kind)
     is_servo = (cat == "servo_sewing") or (_norm_kind(kind) in ("servo", "4servo"))
 
-    if nominal_voltage is not None and nominal_voltage > 0:
-        vref = float(nominal_voltage)
-    elif kind == "mba" or cat == "mba":
-        vref = _MBA_NOMINAL_VOLTAGE_V
-    else:
-        vref = _infer_nominal_voltage(u_min, u_max, default=_MBA_NOMINAL_VOLTAGE_V)
+    a = _assess_power_quality(
+        name=name, kind=kind, raw_kind=raw_kind,
+        u_min=u_min, u_max=u_max, nominal_voltage=nominal_voltage,
+        delta_u=delta_u, delta_i=delta_i, p_kw=p_kw, cos_phi=cos_phi,
+        thd_max=thd_max, tdd_max=tdd_max, pdm=pdm_kva,
+    )
+    vref = a.vref
+    du_lo, du_hi = a.du_lo, a.du_hi
+    tdd_lim = a.tdd_lim
+    quality = a.quality
+    is_mba = a.is_mba
 
     # ── Định dạng helper ─────────────────────────────────────────────────
     def _pct(v: float | None, d: int = 2) -> str:
@@ -1019,100 +1183,18 @@ def _compose_remarks_from_excel_fields(
     def _volt(v: float | None, d: int = 1) -> str:
         return "—" if v is None else f"{v:.{d}f}".replace(".", ",")
 
-    # ── δU lệch so với điện áp danh định (từ u_min / u_max) ─────────────
-    du_lo: float | None = None
-    du_hi: float | None = None
-    if u_min is not None and u_max is not None and vref > 0:
-        du_lo = (u_min - vref) / vref * 100.0
-        du_hi = (u_max - vref) / vref * 100.0
-
-    # ── Thuật toán "Cờ báo lỗi" (Loi_Dem) nâng cấp tối đa (Domain-aware Weighted Severity) ──
-    if kind == "mba" or cat == "mba":
-        tdd_lim = _TDD_LIMIT_PCT
-    elif p_kw is not None:
-        tdd_lim = 12.0 if p_kw > 50.0 else 20.0
-    elif cat in ("vsd_compressor", "vfd_inverter", "general_compressor", "chiller_hvac", "ups_datacenter", "solar_inverter", "welding_furnace"):
-        tdd_lim = 12.0
-    else:
-        tdd_lim = 20.0
-
-    loi_dem = 0
-
-    # 1. Hệ số công suất cosφ (Trọng số thích ứng theo loại phụ tải)
-    if cos_phi is not None:
-        abs_p = abs(cos_phi)
-        pf_thresh = 0.90 if (kind == "mba" or cat == "mba") else 0.80
-        if abs_p < 0.70:
-            loi_dem += 2
-        elif abs_p < pf_thresh:
-            loi_dem += 1
-
-    # 2. Độ lệch điện áp δU (Trọng số 1 cho vượt ±5%, 2 cho vượt ±10%)
-    if du_lo is not None and du_hi is not None:
-        if du_lo < -10.0 or du_hi > 10.0:
-            loi_dem += 2
-        elif du_lo < -_V_DEV_LIMIT_PCT or du_hi > _V_DEV_LIMIT_PCT:  # ±5%
-            loi_dem += 1
-
-    # 3. Mất cân bằng dòng điện ΔI (Dung sai linh hoạt cho Servo / 1pha / Chiếu sáng)
-    if delta_i is not None:
-        di_lim_mid = 15.0 if cat in ("servo_sewing", "lighting", "building_1pha") else 10.0
-        di_lim_high = 25.0 if cat in ("servo_sewing", "lighting", "building_1pha") else 20.0
-        if delta_i > di_lim_high:
-            loi_dem += 2
-        elif delta_i > di_lim_mid:
-            loi_dem += 1
-
-    # 4. Sóng hài điện áp & dòng điện (Dung sai cho các phụ tải phi tuyến VSD, VFD, Servo, Lighting...)
-    if kind != "mba" and cat != "mba":
-        if thd_max is not None:
-            if thd_max > 12.0:
-                loi_dem += 2
-            elif thd_max > _THDV_LIMIT_PCT:  # 8.0%
-                loi_dem += 1
-
-        if tdd_max is not None:
-            mult_high = 2.5 if cat in ("vsd_compressor", "vfd_inverter", "servo_sewing", "lighting", "chiller_hvac", "welding_furnace") else 2.0
-            mult_mid = 1.5 if cat in ("vsd_compressor", "vfd_inverter", "servo_sewing", "lighting", "chiller_hvac", "welding_furnace") else 1.0
-            if tdd_max > mult_high * tdd_lim:
-                loi_dem += 2
-            elif tdd_max > mult_mid * tdd_lim:
-                loi_dem += 1
-
-    # 5. Mất cân bằng điện áp ΔU (Lỗi nghiêm trọng)
-    if delta_u is not None:
-        if delta_u > _V_DEV_LIMIT_PCT:  # > 5.0%
-            loi_dem += 2
-        elif delta_u > 3.0:
-            loi_dem += 1
-
-    # 6. Mức mang tải quá tải % Pđm
-    if pdm_kva is not None and pdm_kva > 0 and p_kw is not None:
-        _calc_load_pct = (p_kw / abs(cos_phi)) / pdm_kva * 100.0 if (cos_phi is not None and abs(cos_phi) > 0.01) else (p_kw / pdm_kva) * 100.0
-        if _calc_load_pct > 120.0:
-            loi_dem += 2
-        elif _calc_load_pct > 105.0:
-            loi_dem += 1
-
-    # ── Đánh giá chất lượng tổng quan (3 mức: "tốt", "tương đối tốt", "chưa thực sự tốt") ──
-    if loi_dem <= 2:
-        quality = "tốt"
-    elif loi_dem <= 4:
-        quality = "tương đối tốt"
-    else:
-        quality = "chưa thực sự tốt"
-
     # ── Câu Hệ số công suất ───────────────────────────────────────────────
     pf_txt = _pf_phrase(cos_phi, kind=kind)
 
     # ── Câu Độ lệch pha ΔU / ΔI (Mẫu 1) ─────────────────────────────────
-    du_num = float(delta_u) if delta_u is not None else None
-    di_num = float(delta_i) if delta_i is not None else None
-    du_pass = du_num is not None and du_num <= _V_DEV_LIMIT_PCT
-    di_pass = di_num is not None and di_num <= 10.0
+    du_num, di_num = a.delta_u, a.delta_i
+    du_pass = du_num is not None and not a.bad("delta_u")
+    di_pass = di_num is not None and not a.bad("delta_i")
     du_s, di_s = _pct(du_num), _pct(di_num)
+    du_op = _cmp_op(du_num, 5.0) if du_num is not None else _LT
+    di_op = _cmp_op(di_num, _DI_LIMIT_PCT) if di_num is not None else _LT
 
-    _unb_both_ok_vals = f"ΔU = {du_s}% {_LT} 5,0% {_AMP} ΔI = {di_s}% {_LT} 10,0%"
+    _unb_both_ok_vals = f"ΔU = {du_s}% {du_op} 5,0% {_AMP} ΔI = {di_s}% {di_op} 10,0%"
     _unb_both_ok_templates = remark_templates.get_unb_both_ok_templates(_unb_both_ok_vals)
 
     if du_num is None and di_num is None:
@@ -1120,23 +1202,23 @@ def _compose_remarks_from_excel_fields(
     elif du_num is None:
         unbalance_sent = (
             f"Độ lệch pha dòng điện ở mức {'thấp' if di_pass else 'cao'} "
-            f"(ΔI = {di_s}% {_LT if di_pass else _GT} 10,0%)."
+            f"(ΔI = {di_s}% {di_op if di_pass else _GT} 10,0%)."
         )
     elif di_num is None:
         unbalance_sent = (
             f"Độ lệch pha điện áp ở mức {'thấp' if du_pass else 'cao'} "
-            f"(ΔU = {du_s}% {_LT if du_pass else _GT} 5,0%)."
+            f"(ΔU = {du_s}% {du_op if du_pass else _GT} 5,0%)."
         )
     elif du_pass and di_pass:
         unbalance_sent = _pick_tpl(_unb_both_ok_templates, "unb_ok")
     elif du_pass and not di_pass:
         unbalance_sent = (
-            f"Độ lệch pha điện áp ở mức thấp (ΔU = {du_s}% {_LT} 5,0%); "
+            f"Độ lệch pha điện áp ở mức thấp (ΔU = {du_s}% {du_op} 5,0%); "
             f"tuy nhiên, độ lệch pha dòng điện vượt mức cho phép (ΔI = {di_s}% {_GT} 10,0%)."
         )
     elif not du_pass and di_pass:
         unbalance_sent = (
-            f"Độ lệch dòng điện ở mức thấp (ΔI = {di_s}% {_LT} 10,0%); "
+            f"Độ lệch pha dòng điện ở mức thấp (ΔI = {di_s}% {di_op} 10,0%); "
             f"tuy nhiên, độ lệch pha điện áp vượt mức cho phép (ΔU = {du_s}% {_GT} 5,0%)."
         )
     else:
@@ -1145,183 +1227,166 @@ def _compose_remarks_from_excel_fields(
             f"(ΔU = {du_s}% {_GT} 5,0% {_AMP} ΔI = {di_s}% {_GT} 10,0%)."
         )
 
-    # ── Câu Sóng hài THD / TDD (Mẫu 2) ──────────────────────────────────
+    # ── Câu Sóng hài THD / TDD (Mẫu 2) — thiếu số liệu thì không nêu ─────
     lim_s = _pct(tdd_lim, 1)
-    th_s = _pct(thd_max)
-    td_s = "100,0" if tdd_max is None else _pct(tdd_max)
-    
-    thd_ok = thd_max is not None and thd_max <= _THDV_LIMIT_PCT
-    tdd_ok = tdd_max is not None and tdd_max <= tdd_lim
+    th_s = _pct(a.thd)
+    td_s = _pct(a.tdd)
 
-    if tdd_max is None:
-        tdd_ok = False
+    thd_ok = a.thd is not None and not a.bad("thd")
+    tdd_ok = a.tdd is not None and not a.bad("tdd")
+    th_op = _cmp_op(a.thd, _THDV_LIMIT_PCT) if a.thd is not None else _LT
+    td_op = _cmp_op(a.tdd, tdd_lim) if a.tdd is not None else _LT
 
-    _harm_ok_vals = f"THDmax = {th_s}% {_LT} 8,0% {_AMP} TDDmax = {td_s}% {_LT} {lim_s}%"
+    _harm_ok_vals = f"THDmax = {th_s}% {th_op} 8,0% {_AMP} TDDmax = {td_s}% {td_op} {lim_s}%"
     _harm_both_ok_templates = remark_templates.get_harm_both_ok_templates(_harm_ok_vals)
 
-    if thd_max is None:
+    if a.thd is None and a.tdd is None:
+        harm_sent = ""
+    elif a.thd is None:
         if tdd_ok:
-            harm_sent = f"Tổng biến dạng sóng hài dòng điện ở mức cho phép (TDDmax = {td_s}% {_LT} {lim_s}%)."
+            harm_sent = f"Tổng biến dạng sóng hài dòng điện ở mức cho phép (TDDmax = {td_s}% {td_op} {lim_s}%)."
         else:
-            harm_sent = f"Tổng biến dạng sóng hài dòng điện vượt mức cho phép (TDDmax {_GT} 100%)."
+            harm_sent = f"Tổng biến dạng sóng hài dòng điện vượt mức cho phép (TDDmax = {td_s}% {_GT} {lim_s}%)."
+    elif a.tdd is None:
+        if thd_ok:
+            harm_sent = f"Tổng biến dạng sóng hài điện áp ở mức cho phép (THDmax = {th_s}% {th_op} 8,0%)."
+        else:
+            harm_sent = f"Tổng biến dạng sóng hài điện áp vượt mức cho phép (THDmax = {th_s}% {_GT} 8,0%)."
+    elif thd_ok and tdd_ok:
+        harm_sent = _pick_tpl(_harm_both_ok_templates, "harm_ok")
+    elif thd_ok and not tdd_ok:
+        harm_sent = (
+            f"Tổng biến dạng sóng hài điện áp ở mức cho phép (THDmax = {th_s}% {th_op} 8,0%); "
+            f"tuy nhiên, tổng biến dạng sóng hài dòng điện vượt mức cho phép "
+            f"(TDDmax = {td_s}% {_GT} {lim_s}%)."
+        )
+    elif not thd_ok and tdd_ok:
+        harm_sent = (
+            f"Tổng biến dạng sóng hài dòng điện ở mức cho phép (TDDmax = {td_s}% {td_op} {lim_s}%); "
+            f"tuy nhiên, tổng biến dạng sóng hài điện áp vượt mức cho phép "
+            f"(THDmax = {th_s}% {_GT} 8,0%)."
+        )
     else:
-        if thd_ok and tdd_ok:
-            harm_sent = _pick_tpl(_harm_both_ok_templates, "harm_ok")
-        elif thd_ok and not tdd_ok:
-            if tdd_max is None:
-                harm_sent = (
-                    f"Tổng biến dạng sóng hài điện áp ở mức cho phép (THDmax = {th_s}% {_LT} 8,0%); "
-                    f"tuy nhiên, tổng biến dạng sóng hài dòng điện vượt mức cho phép (TDDmax {_GT} 100%)."
-                )
-            else:
-                harm_sent = (
-                    f"Tổng biến dạng sóng hài điện áp ở mức cho phép (THDmax = {th_s}% {_LT} 8,0%); "
-                    f"tuy nhiên, tổng biến dạng sóng hài dòng điện vượt mức cho phép "
-                    f"(TDDmax = {td_s}% {_GT} {lim_s}%)."
-                )
-        elif not thd_ok and tdd_ok:
-            harm_sent = (
-                f"Tổng biến dạng sóng hài dòng điện ở mức cho phép (TDDmax = {td_s}% {_LT} {lim_s}%); "
-                f"tuy nhiên, tổng biến dạng sóng hài điện áp vượt mức cho phép "
-                f"(THDmax = {th_s}% {_GT} 8,0%)."
-            )
-        else:
-            if tdd_max is None:
-                harm_sent = (
-                    f"Tổng biến dạng sóng hài điện áp và tổng biến dạng sóng hài dòng điện "
-                    f"đều vượt mức cho phép (THDmax = {th_s}% {_GT} 8,0% {_AMP} TDDmax {_GT} 100%)."
-                )
-            else:
-                harm_sent = (
-                    f"Tổng biến dạng sóng hài điện áp và tổng biến dạng sóng hài dòng điện "
-                    f"đều vượt mức cho phép (THDmax = {th_s}% {_GT} 8,0% {_AMP} TDDmax = {td_s}% {_GT} {lim_s}%)."
-                )
+        harm_sent = (
+            f"Tổng biến dạng sóng hài điện áp và tổng biến dạng sóng hài dòng điện "
+            f"đều vượt mức cho phép (THDmax = {th_s}% {_GT} 8,0% {_AMP} TDDmax = {td_s}% {_GT} {lim_s}%)."
+        )
 
     # ── Gộp câu nếu có nhiều thông số vượt mức ───────────────────────────
     params_info = []
     if du_num is not None:
-        params_info.append({"name": "độ lệch pha điện áp", "val": f"ΔU = {du_s}%", "is_bad": not du_pass, "op": _GT if not du_pass else _LT, "lim": "5,0%"})
+        params_info.append({"name": "độ lệch pha điện áp", "val": f"ΔU = {du_s}%", "is_bad": not du_pass, "op": _GT if not du_pass else du_op, "lim": "5,0%"})
     if di_num is not None:
-        params_info.append({"name": "độ lệch pha dòng điện", "val": f"ΔI = {di_s}%", "is_bad": not di_pass, "op": _GT if not di_pass else _LT, "lim": "10,0%"})
-    if thd_max is not None:
-        params_info.append({"name": "tổng biến dạng sóng hài điện áp", "val": f"THDmax = {th_s}%", "is_bad": not thd_ok, "op": _GT if not thd_ok else _LT, "lim": "8,0%"})
-    if True:
-        params_info.append({"name": "tổng biến dạng sóng hài dòng điện", "val": f"TDDmax = {td_s}%", "is_bad": not tdd_ok, "op": _GT if not tdd_ok else _LT, "lim": f"{lim_s}%"})
+        params_info.append({"name": "độ lệch pha dòng điện", "val": f"ΔI = {di_s}%", "is_bad": not di_pass, "op": _GT if not di_pass else di_op, "lim": "10,0%"})
+    if a.thd is not None:
+        params_info.append({"name": "tổng biến dạng sóng hài điện áp", "val": f"THDmax = {th_s}%", "is_bad": not thd_ok, "op": _GT if not thd_ok else th_op, "lim": "8,0%"})
+    if a.tdd is not None:
+        params_info.append({"name": "tổng biến dạng sóng hài dòng điện", "val": f"TDDmax = {td_s}%", "is_bad": not tdd_ok, "op": _GT if not tdd_ok else td_op, "lim": f"{lim_s}%"})
 
     bad_params = [p for p in params_info if p["is_bad"]]
     good_params = [p for p in params_info if not p["is_bad"]]
 
     if len(bad_params) > 1:
-        def _join_names(names: list[str]) -> str:
-            if not names: return ""
-            if len(names) == 1: return names[0]
-            return ", ".join(names[:-1]) + " và " + names[-1]
-
         def _join_vals(items: list[dict]) -> str:
-            parts = []
-            for item in items:
-                if "lớn hơn 100" in item["val"]:
-                    parts.append(f"TDDmax {_GT} 100%")
-                else:
-                    parts.append(f"{item['val']} {item['op']} {item['lim']}")
-            return "; ".join(parts)
+            return "; ".join(f"{item['val']} {item['op']} {item['lim']}" for item in items)
 
         if len(good_params) > 0:
-            good_names = _join_names([p["name"] for p in good_params])
+            good_names = _join_vi([p["name"] for p in good_params])
             good_names = good_names[0].upper() + good_names[1:]
             good_vals = _join_vals(good_params)
-            bad_names = _join_names([p["name"] for p in bad_params])
+            bad_names = _join_vi([p["name"] for p in bad_params])
             bad_vals = _join_vals(bad_params)
-            
+
             combined_sent = f"{good_names} ở mức cho phép ({good_vals}); tuy nhiên, {bad_names} vượt mức cho phép ({bad_vals})."
         else:
-            bad_names = _join_names([p["name"] for p in bad_params])
+            bad_names = _join_vi([p["name"] for p in bad_params])
             bad_names = bad_names[0].upper() + bad_names[1:]
             bad_vals = _join_vals(bad_params)
             combined_sent = f"{bad_names} đều vượt mức cho phép ({bad_vals})."
-            
+
         unbalance_sent = combined_sent
         harm_sent = ""
 
-    # ── Câu nguyên nhân theo nhóm phụ tải đặc thù ─────────────
+    # ── Câu nguyên nhân theo nhóm phụ tải đặc thù (chỉ khi thực sự vượt ngưỡng) ──
+    tdd_bad = a.bad("tdd")
+    di_bad = a.bad("delta_i")
     cause_sent = ""
 
     if is_repeat_category:
         cause_sent = ""
+    elif is_mba:
+        if di_bad:
+            _causes = remark_templates.get_cause_mba_unb_templates(di_s)
+            cause_sent = _pick_tpl(_causes, "cause_mba_unb")
     elif cat == "vfd_inverter":
-        if not tdd_ok:
+        if tdd_bad:
             _causes = remark_templates.get_cause_vfd_templates(td_s, lim_s)
             cause_sent = _pick_tpl(_causes, "cause_vfd")
-        elif not di_pass:
+        elif di_bad:
             cause_sent = f"Độ lệch pha dòng điện ở mức cao (ΔI = {di_s}% > 10,0%) có thể do sự phân bổ tải không đồng đều giữa các pha nguồn cấp."
 
     elif cat == "vsd_compressor":
-        if not tdd_ok:
+        if tdd_bad:
             _causes = remark_templates.get_cause_vsd_templates(td_s, lim_s)
             cause_sent = _pick_tpl(_causes, "cause_vsd")
 
     elif cat == "servo_sewing":
-        if not di_pass and not tdd_ok:
+        if di_bad and tdd_bad:
             _causes = remark_templates.get_cause_servo_both_templates(di_s, td_s, lim_s)
             cause_sent = _pick_tpl(_causes, "cause_servo_both")
-        elif not di_pass:
+        elif di_bad:
             _causes = remark_templates.get_cause_servo_unb_templates(di_s)
             cause_sent = _pick_tpl(_causes, "cause_servo_unb")
-        elif not tdd_ok:
+        elif tdd_bad:
             _causes = remark_templates.get_cause_servo_harm_templates(td_s, lim_s)
             cause_sent = _pick_tpl(_causes, "cause_servo_harm")
 
     elif cat == "lighting":
-        if not tdd_ok and not di_pass:
+        if tdd_bad and di_bad:
             _causes = remark_templates.get_cause_lighting_both_templates(di_s, td_s, lim_s)
             cause_sent = _pick_tpl(_causes, "cause_lighting_both")
-        elif not tdd_ok:
+        elif tdd_bad:
             _causes = remark_templates.get_cause_lighting_harm_templates(td_s, lim_s)
             cause_sent = _pick_tpl(_causes, "cause_lighting_harm")
-        elif not di_pass:
+        elif di_bad:
             _causes = remark_templates.get_cause_lighting_unb_templates(di_s)
             cause_sent = _pick_tpl(_causes, "cause_lighting_unb")
 
     elif cat == "chiller_hvac":
-        if not tdd_ok:
+        if tdd_bad:
             _causes = remark_templates.get_cause_chiller_templates(td_s, lim_s)
             cause_sent = _pick_tpl(_causes, "cause_chiller")
-        elif not di_pass:
+        elif di_bad:
             cause_sent = f"Độ lệch pha dòng điện ở mức cao (ΔI = {di_s}% > 10,0%) có thể do sự phân bổ tải không đồng đều giữa các cụm máy nén Chiller và quạt AHU."
 
     elif cat == "ups_datacenter":
-        if not tdd_ok:
+        if tdd_bad:
             _causes = remark_templates.get_cause_ups_templates(td_s, lim_s)
             cause_sent = _pick_tpl(_causes, "cause_ups")
-        elif not di_pass:
-            cause_sent = f"Độ lệch pha dòng điện ở mức cao (ΔI = {di_s}% > 10,0%) xuất phát từ việc đấu nối phụ tải 1 pha của phòng máy chủ chưa thật sự cân đối."
+        elif di_bad:
+            cause_sent = f"Độ lệch pha dòng điện ở mức cao (ΔI = {di_s}% > 10,0%) có thể xuất phát từ việc đấu nối phụ tải 1 pha của phòng máy chủ chưa thật sự cân đối."
 
     elif cat == "solar_inverter":
-        if not tdd_ok:
+        if tdd_bad:
             _causes = remark_templates.get_cause_solar_templates(td_s, lim_s)
             cause_sent = _pick_tpl(_causes, "cause_solar")
 
     elif cat == "welding_furnace":
-        if not di_pass and not tdd_ok:
+        if di_bad and tdd_bad:
             _causes = remark_templates.get_cause_welding_both_templates(di_s, td_s, lim_s)
             cause_sent = _pick_tpl(_causes, "cause_welding_both")
-        elif not di_pass:
+        elif di_bad:
             _causes = remark_templates.get_cause_welding_unb_templates(di_s)
             cause_sent = _pick_tpl(_causes, "cause_welding_unb")
-        elif not tdd_ok:
+        elif tdd_bad:
             _causes = remark_templates.get_cause_welding_harm_templates(td_s, lim_s)
             cause_sent = _pick_tpl(_causes, "cause_welding_harm")
 
-    elif kind == "mba" or cat == "mba":
-        if not di_pass:
-            _causes = remark_templates.get_cause_mba_unb_templates(di_s)
-            cause_sent = _pick_tpl(_causes, "cause_mba_unb")
-
     else:
-        if not tdd_ok:
+        if tdd_bad:
             _causes = remark_templates.get_cause_gen_harm_templates()
             cause_sent = _pick_tpl(_causes, "cause_gen_harm")
-        elif not di_pass:
+        elif di_bad:
             cause_sent = "Nguyên nhân hình thành độ lệch pha cao có thể do sự phân bổ pha cũng như sự hoạt động không đồng đều của các thiết bị điện."
 
     # ── MBA: format mới ──────────────────────────────────────────────────────
@@ -1337,35 +1402,40 @@ def _compose_remarks_from_excel_fields(
             mba_wave_sent = f"Biểu đồ dòng điện tiêu thụ tại thời điểm đo kiểm {wave}."
         mba_parts.append(mba_wave_sent)
 
-        # Chất lượng điện + ΔU/ΔI + cosφ
-        du_level = "thấp" if (du_num is not None and du_num <= _V_DEV_LIMIT_PCT) else "cao"
+        # Chất lượng điện + ΔU/ΔI + cosφ (chỉ nêu chỉ số có số liệu)
+        du_level = ("thấp" if du_pass else "cao") if du_num is not None else None
         di_level = ("thấp" if di_pass else "cao") if di_num is not None else None
 
-        if di_level is not None and di_level == du_level:
-            unbalance_part = f"độ lệch pha điện áp và dòng điện đều ở mức {du_level}"
-            di_separate = False
-        else:
+        if du_level is not None and di_level is not None:
+            if du_level == di_level:
+                unbalance_part = f"độ lệch pha điện áp và dòng điện đều ở mức {du_level}"
+            else:
+                unbalance_part = (
+                    f"độ lệch pha điện áp ở mức {du_level}, độ lệch pha dòng điện ở mức {di_level}"
+                )
+        elif du_level is not None:
             unbalance_part = f"độ lệch pha điện áp ở mức {du_level}"
-            di_separate = di_level is not None
+        elif di_level is not None:
+            unbalance_part = f"độ lệch pha dòng điện ở mức {di_level}"
+        else:
+            unbalance_part = ""
 
         mba_openings = remark_templates.get_mba_openings(name_mid, quality)
         chosen_mba_opening = _pick_tpl(mba_openings, "opening_mba")
 
         abs_pf = abs(cos_phi) if cos_phi is not None else 0.0
+        head_bits = [chosen_mba_opening]
+        if unbalance_part:
+            head_bits.append(unbalance_part)
         if abs_pf >= 0.9:
             _pf_mba_tpl = remark_templates.get_pf_mba_templates(pf_txt, abs_pf)
-            chosen_pf_mba = _pick_tpl(_pf_mba_tpl, "pf_mba")
-            quality_sent = (
-                f"{chosen_mba_opening}, "
-                f"{unbalance_part}, "
-                f"{chosen_pf_mba}."
-            )
-        else:
-            quality_sent = (
-                f"{chosen_mba_opening}, "
-                f"{unbalance_part}."
-            )
+            head_bits.append(_pick_tpl(_pf_mba_tpl, "pf_mba"))
+        quality_sent = ", ".join(head_bits) + "."
         mba_parts.append(quality_sent)
+
+        if a.bad("du_dev"):
+            _mba_vbad = remark_templates.get_mba_volt_bad_templates(_pct(du_lo), _pct(du_hi))
+            mba_parts.append(_pick_tpl(_mba_vbad, "volt_mba_bad"))
 
         if cause_sent:
             mba_parts.append(cause_sent)
@@ -1379,14 +1449,14 @@ def _compose_remarks_from_excel_fields(
     umin_s, umax_s = _volt(u_min), _volt(u_max)
     dlo_s, dhi_s = _pct(du_lo), _pct(du_hi)
     if du_lo is not None and du_hi is not None:
-        both_in = abs(du_lo) <= _V_DEV_LIMIT_PCT and abs(du_hi) <= _V_DEV_LIMIT_PCT
+        both_in = not a.bad("du_dev")
         _vdict_ok = remark_templates.get_volt_verdict_ok_templates()
         _vdict_bad = remark_templates.get_volt_verdict_bad_templates()
         verdict = _pick_tpl(_vdict_ok if both_in else _vdict_bad, "volt_verdict")
         _volt_tpl = remark_templates.get_volt_templates(umin_s, umax_s, dlo_s, dhi_s, verdict)
         volt_sent = _pick_tpl(_volt_tpl, "volt_sent")
     elif u_min is not None and u_max is not None:
-        volt_sent = f"Điện áp dao động từ {umin_s} ÷ {umax_s} V."
+        volt_sent = f"Điện áp dao động từ {umin_s} đến {umax_s} V."
     else:
         volt_sent = ""
 
@@ -3244,52 +3314,40 @@ _T6_DELTA_I_HIGH = 10.0
 _T6_TDD_HIGH = 12.0
 
 
-def _t6_auto_nhan_xet(delta_I: object, cos_phi: object, tdd: object) -> str:
-    """Tự động sinh đoạn văn nhận xét cho bảng tổng hợp Table 6 (Bảng 6.3).
+def _t6_auto_nhan_xet(
+    delta_I: object,
+    cos_phi: object,
+    tdd: object,
+    *,
+    name: str = "",
+    kind: object = None,
+    p_kw: object = None,
+    pdm: object = None,
+    u_min: object = None,
+    u_max: object = None,
+    delta_u: object = None,
+    thd: object = None,
+    nominal_voltage: object = None,
+) -> str:
+    """Tự động sinh nhận xét cho bảng tổng hợp Table 6 (Bảng 6.3).
 
-    Args:
-        delta_I: Giá trị độ lệch pha dòng điện.
-        cos_phi: Giá trị hệ số công suất.
-        tdd: Giá trị sóng hài dòng điện TDD.
+    Dùng chung hàm đánh giá `_assess_power_quality` với nhận xét Word và nhận xét ngắn.
+    Thiếu số liệu thì không nêu; cosφ chỉ dùng để quy đổi S của MBA, không thành nhận xét.
 
     Returns:
-        str: Câu nhận xét tổng hợp ("Vận hành ổn định" hoặc các lỗi vi phạm).
+        str: "Thiết bị vận hành ổn định" hoặc danh sách chỉ tiêu vi phạm.
     """
-    vi_pham: list[str] = []
-
-    def _to_float(v: object) -> float | None:
-        if v is None:
-            return None
-        try:
-            import pandas as _pd
-            if isinstance(v, float) and _pd.isna(v):
-                return None
-        except Exception:
-            pass
-        try:
-            return float(str(v).strip().replace(",", "."))
-        except (ValueError, TypeError):
-            return None
-
-    val_cos = _to_float(cos_phi)
-    val_di = _to_float(delta_I)
-    val_tdd = _to_float(tdd)
-
-    # Nếu không có dữ liệu sóng hài → mặc định là vượt mức (TDD > 100%)
-    tdd_missing = (val_tdd is None)
-    tdd_bad = tdd_missing or (val_tdd is not None and val_tdd >= _T6_TDD_HIGH)
-
-    # Đã loại bỏ hoàn toàn nhận xét về hệ số cos phi thấp theo yêu cầu
-    if val_di is not None and val_di >= _T6_DELTA_I_HIGH:
-        vi_pham.append("Độ lệch pha dòng điện cao")
-    if tdd_bad:
-        vi_pham.append("Tổng biến dạng sóng hài dòng điện cao")
-
-    if not vi_pham:
+    a = _assess_power_quality(
+        name=name, kind=_norm_kind(kind) if kind is not None else None,
+        raw_kind=str(kind) if kind is not None else None,
+        u_min=u_min, u_max=u_max, nominal_voltage=nominal_voltage,
+        delta_u=delta_u, delta_i=delta_I, p_kw=p_kw, cos_phi=cos_phi,
+        thd_max=thd, tdd_max=tdd, pdm=pdm,
+    )
+    if not a.violations:
         return "Thiết bị vận hành ổn định"
-    # Áp dụng quy tắc không viết hoa giữa câu: chỉ phần tử đầu giữ hoa,
-    # các phần tử tiếp theo chuyển chữ đầu sang thường (trừ tên viết tắt thiết bị).
-    return _join_mid_sentence(vi_pham)
+    # Chỉ phần tử đầu giữ hoa, các phần tử sau hạ chữ đầu (trừ tên viết tắt).
+    return _join_mid_sentence([_PQ_LABELS[k][1] for k in a.violations])
 
 
 def _t6_fmt(v: object, decimals: int = 2) -> str:
@@ -3376,6 +3434,15 @@ def generate_table6_docx(
                 thiet_bi.get("delta_I"),
                 thiet_bi.get("cos_phi"),
                 thiet_bi.get("tdd"),
+                name=_strip_s_prefix(_nfc(str(thiet_bi.get("ten") or "").strip())),
+                kind=thiet_bi.get("kind"),
+                p_kw=thiet_bi.get("P"),
+                pdm=thiet_bi.get("pdm"),
+                u_min=thiet_bi.get("u_min"),
+                u_max=thiet_bi.get("u_max"),
+                delta_u=thiet_bi.get("delta_u"),
+                thd=thiet_bi.get("thd"),
+                nominal_voltage=thiet_bi.get("nominal_voltage"),
             )
         else:
             nhan_xet = _clean_low_cosphi_remark(nhan_xet)
@@ -3545,6 +3612,13 @@ def generate_table6_from_zip(
                                 "cos_phi": _cv("cos_phi"),
                                 "P":       _cv("p"),
                                 "tdd":     _cv("tdd"),
+                                "kind":    _cv("type"),
+                                "pdm":     _cv("pdm"),
+                                "u_min":   _cv("u_min"),
+                                "u_max":   _cv("u_max"),
+                                "delta_u": _cv("delta_u"),
+                                "thd":     _cv("thd"),
+                                "nominal_voltage": _cv("nominal_voltage"),
                             }))
 
                         rows.sort(key=lambda x: x[0])
