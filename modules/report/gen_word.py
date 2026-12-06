@@ -3453,8 +3453,7 @@ def generate_table6_docx(
             "delta_I":  _t6_fmt(thiet_bi.get("delta_I"), 1),
             "cos_phi":  _t6_fmt(thiet_bi.get("cos_phi"), 3),
             "P":        _t6_fmt(thiet_bi.get("P"), 0),
-            # TDD: nếu không có dữ liệu hiển thị "> 100%" thay vì "—"
-            "tdd":      _t6_fmt(thiet_bi.get("tdd"), 2) if thiet_bi.get("tdd") is not None else "> 100%",
+            "tdd":      _t6_fmt(thiet_bi.get("tdd"), 2),
             "nhan_xet": nhan_xet,
         })
 

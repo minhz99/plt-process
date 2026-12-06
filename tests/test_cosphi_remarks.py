@@ -151,5 +151,37 @@ def test_table6_docx_has_no_low_pf_remark(tmp_path):
     flat = "\n".join(" | ".join(r) for r in rows)
     assert "Máy nén khí 1" in flat and "S0001" not in flat   # bỏ tiền tố Sxxxx
     assert "Thiết bị vận hành ổn định" in flat
-    assert "> 100%" in flat                                   # TDD thiếu
+    assert "> 100%" not in flat                               # TDD thiếu -> "—"
+    row = next(r for r in rows if any("Chuyền may" in c for c in r))
+    assert "—" in row
     assert not LOW_PF_RE.search(flat), flat
+
+
+def _t6_rows(tmp_path, tdd_values):
+    docx = pytest.importorskip("docx")
+    devs = [
+        {"ten": f"TB{i}", "I": 10, "delta_I": 3, "cos_phi": 0.95, "P": 5, "tdd": v}
+        for i, v in enumerate(tdd_values)
+    ]
+    out = gw.generate_table6_docx(devs, tmp_path / "t6b.docx")
+    doc = docx.Document(str(out))
+    rows = [[c.text.strip() for c in r.cells] for t in doc.tables for r in t.rows]
+    return [next(r for r in rows if any(f"TB{i}" in c for c in r)) for i in range(len(devs))]
+
+
+@pytest.mark.parametrize("v", [None, "", "  ", float("nan")])
+def test_table6_tdd_missing_shows_dash(tmp_path, v):
+    (row,) = _t6_rows(tmp_path, [v])
+    assert "—" in row
+    assert "> 100%" not in " ".join(row)
+
+
+@pytest.mark.parametrize("v, text", [(8, "8,00"), (0, "0,00")])
+def test_table6_tdd_present_values(tmp_path, v, text):
+    (row,) = _t6_rows(tmp_path, [v])
+    assert text in row
+
+
+@pytest.mark.parametrize("v", [None, "", " ", float("nan")])
+def test_t6_fmt_missing_is_dash(v):
+    assert gw._t6_fmt(v, 2) == "—"
