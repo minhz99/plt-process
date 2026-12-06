@@ -34,7 +34,10 @@ def test_rounding_boundary_not_violation(over):
 @pytest.mark.parametrize("over", ROUND_BAD)
 def test_rounding_just_over_violates(over):
     assert short(**over) != SHORT_OK
-    assert t6(**over) != STABLE
+    if "thd" in over or "tdd" in over:
+        assert t6(**over) == STABLE   # Bảng 6.3 không nêu sóng hài
+    else:
+        assert t6(**over) != STABLE
     f = full(**over)
     assert "mức tương đối tốt" in f or "chưa thực sự tốt" in f
 

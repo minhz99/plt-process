@@ -3312,6 +3312,17 @@ _T6_COSPHI_LOW = 0.75
 _T6_COSPHI_MID = 0.85
 _T6_DELTA_I_HIGH = 10.0
 _T6_TDD_HIGH = 12.0
+_T6_EXCLUDED_VIOLATIONS = ("thd", "tdd")  # Bảng 6.3 không nêu sóng hài (yêu cầu chủ dự án)
+
+_T6_HARMONIC_RE = re.compile(
+    r"(?:,\s*|;\s*|\s+và\s+)?"
+    r"(?:ghi nhận\s+)?(?:mức độ\s+)?(?:tổng\s+)?(?:độ\s+)?(?:biến dạng\s+)?"
+    r"(?:sóng hài|THD\s*/\s*TDD|THD\w*|TDD\w*)"
+    r"(?:(?!\s+và\s+(?!dòng điện|điện áp))[^;,.\n])*?"
+    r"(?:(?<!không )(?:vượt|quá|cao)|lớn|chưa đạt|không đạt)"
+    r"(?:(?!\s+và\s)[^;,.\n])*",
+    re.IGNORECASE,
+)
 
 
 def _t6_auto_nhan_xet(
@@ -3333,6 +3344,7 @@ def _t6_auto_nhan_xet(
 
     Dùng chung hàm đánh giá `_assess_power_quality` với nhận xét Word và nhận xét ngắn.
     Thiếu số liệu thì không nêu; cosφ chỉ dùng để quy đổi S của MBA, không thành nhận xét.
+    Bảng 6.3 không nêu cosφ thấp và sóng hài cao (THD/TDD) -> bỏ khỏi nhận xét.
 
     Returns:
         str: "Thiết bị vận hành ổn định" hoặc danh sách chỉ tiêu vi phạm.
@@ -3344,10 +3356,11 @@ def _t6_auto_nhan_xet(
         delta_u=delta_u, delta_i=delta_I, p_kw=p_kw, cos_phi=cos_phi,
         thd_max=thd, tdd_max=tdd, pdm=pdm,
     )
-    if not a.violations:
+    keys = [k for k in a.violations if k not in _T6_EXCLUDED_VIOLATIONS]
+    if not keys:
         return "Thiết bị vận hành ổn định"
     # Chỉ phần tử đầu giữ hoa, các phần tử sau hạ chữ đầu (trừ tên viết tắt).
-    return _join_mid_sentence([_PQ_LABELS[k][1] for k in a.violations])
+    return _join_mid_sentence([_PQ_LABELS[k][1] for k in keys])
 
 
 def _t6_fmt(v: object, decimals: int = 2) -> str:
@@ -3379,8 +3392,22 @@ def _t6_fmt(v: object, decimals: int = 2) -> str:
     return f"{x:.{decimals}f}".replace(".", ",")
 
 
+def _t6_tdd_cell(v: object) -> str:
+    """Ô TDD của Bảng 6.3: thiếu số liệu (None/NaN/chuỗi rỗng) -> "> 100%"; số thật -> _t6_fmt(v, 2)."""
+    if v is None:
+        return "> 100%"
+    if isinstance(v, float) and v != v:
+        return "> 100%"
+    if isinstance(v, str) and not v.strip():
+        return "> 100%"
+    return _t6_fmt(v, 2)
+
+
 def _clean_low_cosphi_remark(text: str) -> str:
-    """Loại bỏ hoàn toàn các nhận xét về cos phi thấp khỏi chuỗi nhận xét nếu có."""
+    """Loại các cụm nói cosφ thấp và sóng hài cao (THD/TDD) khỏi nhận xét nhập tay của Bảng 6.3.
+
+    Rỗng sau khi lọc -> "Thiết bị vận hành ổn định".
+    """
     if not text:
         return text
     cleaned = re.sub(
@@ -3395,9 +3422,13 @@ def _clean_low_cosphi_remark(text: str) -> str:
         cleaned,
         flags=re.IGNORECASE,
     )
+    cleaned = _T6_HARMONIC_RE.sub("", cleaned)
+    cleaned = re.sub(r"[;,]\s*[;,]", "; ", cleaned)
     cleaned = re.sub(r"^[;,\.\s]+", "", cleaned)
     cleaned = re.sub(r"[;,\.\s]+$", "", cleaned)
-    cleaned = re.sub(r"[;,]\s*[;,]", "; ", cleaned)
+    cleaned = re.sub(r"^\s*và\s+", "", cleaned, flags=re.IGNORECASE)
+    cleaned = re.sub(r"\s+và\s*$", "", cleaned, flags=re.IGNORECASE)
+    cleaned = re.sub(r"\s{2,}", " ", cleaned)
     cleaned = cleaned.strip()
     if not cleaned:
         return "Thiết bị vận hành ổn định"
@@ -3453,7 +3484,7 @@ def generate_table6_docx(
             "delta_I":  _t6_fmt(thiet_bi.get("delta_I"), 1),
             "cos_phi":  _t6_fmt(thiet_bi.get("cos_phi"), 3),
             "P":        _t6_fmt(thiet_bi.get("P"), 0),
-            "tdd":      _t6_fmt(thiet_bi.get("tdd"), 2),
+            "tdd":      _t6_tdd_cell(thiet_bi.get("tdd")),
             "nhan_xet": nhan_xet,
         })
 

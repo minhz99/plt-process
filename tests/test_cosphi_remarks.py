@@ -128,7 +128,19 @@ def test_table6_auto_remark_ignores_pf(delta_i, cos_phi, tdd, expected):
         ("Hệ số cosφ thấp, độ lệch pha dòng điện cao", "Độ lệch pha dòng điện cao"),
         ("Độ lệch pha dòng điện cao và cos phi chưa đạt", "Độ lệch pha dòng điện cao"),
         ("cosφ thấp", "Thiết bị vận hành ổn định"),
-        ("Sóng hài dòng điện cao", "Sóng hài dòng điện cao"),
+        ("Sóng hài dòng điện cao", "Thiết bị vận hành ổn định"),
+        ("Độ lệch pha dòng điện cao, tổng biến dạng sóng hài dòng điện cao", "Độ lệch pha dòng điện cao"),
+        ("Tổng biến dạng sóng hài điện áp cao", "Thiết bị vận hành ổn định"),
+        ("Sóng hài điện áp ở mức cao và độ lệch pha dòng điện cao", "Độ lệch pha dòng điện cao"),
+        ("THD/TDD vượt ngưỡng cho phép", "Thiết bị vận hành ổn định"),
+        ("TDD vượt ngưỡng; vận hành quá tải", "Vận hành quá tải"),
+        ("Hệ số cosφ thấp, sóng hài dòng điện cao", "Thiết bị vận hành ổn định"),
+        ("Sóng hài điện áp và dòng điện cao", "Thiết bị vận hành ổn định"),
+        # biên: không được lọc nhầm
+        ("Sóng hài nằm trong ngưỡng cho phép", "Sóng hài nằm trong ngưỡng cho phép"),
+        ("Sóng hài không vượt ngưỡng cho phép", "Sóng hài không vượt ngưỡng cho phép"),
+        ("Độ lệch pha dòng điện cao", "Độ lệch pha dòng điện cao"),
+        ("Vận hành quá tải", "Vận hành quá tải"),
     ],
 )
 def test_clean_low_cosphi_remark(manual, expected):
@@ -151,9 +163,9 @@ def test_table6_docx_has_no_low_pf_remark(tmp_path):
     flat = "\n".join(" | ".join(r) for r in rows)
     assert "Máy nén khí 1" in flat and "S0001" not in flat   # bỏ tiền tố Sxxxx
     assert "Thiết bị vận hành ổn định" in flat
-    assert "> 100%" not in flat                               # TDD thiếu -> "—"
+    assert "> 100%" in flat                                   # TDD thiếu -> "> 100%"
     row = next(r for r in rows if any("Chuyền may" in c for c in r))
-    assert "—" in row
+    assert "> 100%" in row
     assert not LOW_PF_RE.search(flat), flat
 
 
@@ -170,13 +182,47 @@ def _t6_rows(tmp_path, tdd_values):
 
 
 @pytest.mark.parametrize("v", [None, "", "  ", float("nan")])
-def test_table6_tdd_missing_shows_dash(tmp_path, v):
+def test_table6_tdd_missing_shows_gt100(tmp_path, v):
     (row,) = _t6_rows(tmp_path, [v])
-    assert "—" in row
-    assert "> 100%" not in " ".join(row)
+    assert "> 100%" in row
+    assert "—" not in row   # các ô khác đủ số liệu
 
 
-@pytest.mark.parametrize("v, text", [(8, "8,00"), (0, "0,00")])
+def test_table6_other_missing_cells_show_dash(tmp_path):
+    docx = pytest.importorskip("docx")
+    out = gw.generate_table6_docx(
+        [{"ten": "TBX", "I": None, "delta_I": "", "cos_phi": None, "P": None, "tdd": 5}],
+        tmp_path / "t6c.docx",
+    )
+    rows = [[c.text.strip() for c in r.cells] for t in docx.Document(str(out)).tables for r in t.rows]
+    row = next(r for r in rows if any("TBX" in c for c in r))
+    assert row.count("—") >= 3
+    assert "> 100%" not in row
+
+
+def test_t6_tdd_cell_direct():
+    assert gw._t6_tdd_cell(None) == "> 100%"
+    assert gw._t6_tdd_cell("") == "> 100%"
+    assert gw._t6_tdd_cell(float("nan")) == "> 100%"
+
+
+def test_table6_manual_remark_filters_pf_and_harmonics(tmp_path):
+    docx = pytest.importorskip("docx")
+    out = gw.generate_table6_docx(
+        [{"ten": "TBM", "I": 10, "delta_I": 3, "cos_phi": 0.6, "P": 5, "tdd": 5,
+          "nhan_xet": "Hệ số cosφ thấp, độ lệch pha dòng điện cao, tổng biến dạng sóng hài dòng điện cao"}],
+        tmp_path / "t6d.docx",
+    )
+    rows = [[c.text.strip() for c in r.cells] for t in docx.Document(str(out)).tables for r in t.rows]
+    row = next(r for r in rows if any("TBM" in c for c in r))
+    remark = row[-1]
+    assert remark == "Độ lệch pha dòng điện cao"
+    for bad in ("cos", "sóng hài", "thd", "tdd"):
+        assert bad not in remark.lower()
+    assert not LOW_PF_RE.search("\n".join(" | ".join(r) for r in rows))
+
+
+@pytest.mark.parametrize("v, text", [(8, "8,00"), (0, "0,00"), ("8,5", "8,50")])
 def test_table6_tdd_present_values(tmp_path, v, text):
     (row,) = _t6_rows(tmp_path, [v])
     assert text in row
@@ -185,3 +231,11 @@ def test_table6_tdd_present_values(tmp_path, v, text):
 @pytest.mark.parametrize("v", [None, "", " ", float("nan")])
 def test_t6_fmt_missing_is_dash(v):
     assert gw._t6_fmt(v, 2) == "—"
+
+
+@pytest.mark.parametrize("args, expected", [
+    ((4, 0.9, 21), "Thiết bị vận hành ổn định"),
+    ((25, 0.5, 35), "Độ lệch pha dòng điện cao"),
+])
+def test_table6_auto_remark_excludes_harmonics(args, expected):
+    assert gw._t6_auto_nhan_xet(*args) == expected
