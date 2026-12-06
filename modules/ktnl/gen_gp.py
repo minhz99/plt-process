@@ -334,8 +334,8 @@ def apply_selection(data: GpData, selection: list[dict] | None,
             if e is None:
                 data.warnings.append(f"Bỏ qua giải pháp thư viện '{item.get('id')}': không còn trong danh mục.")
                 continue
-            # tên mục thư viện đặt theo công trình mẫu: bỏ mã, số hiệu thiết bị
-            s = Solution(index=0, name=localize.generic_name(e["name"]), library_only=True,
+            # tên trong danh mục đã bỏ mã, số hiệu thiết bị của công trình mẫu
+            s = Solution(index=0, name=e["name"], library_only=True,
                          entry_id=e["id"], narr=item.get("narr"))
             s.location = catalog.location_for(e, e["name"])
             chosen.append(s)

@@ -16,7 +16,7 @@ import unicodedata
 from dataclasses import dataclass, field
 from functools import lru_cache
 
-from modules.ktnl import narrative
+from modules.ktnl import localize, narrative
 
 CATALOG_PATH = os.path.join("static", "ktnl-template", "gp_catalog.json")
 
@@ -112,6 +112,10 @@ def load_catalog(path: str = CATALOG_PATH) -> dict:
         rec = titles.get(e.get("narrative") or "")
         # tên giải pháp trong file mô tả thường sát cách gọi của báo cáo hơn tên sheet Excel
         e["_ttokens"] = tokens(rec.get("title", "")) if rec and not e.get("narrative_only") else set()
+        # tên trong thư viện đặt theo công trình mẫu (mã, số hiệu thiết bị, tên xưởng):
+        # hiển thị và đưa vào báo cáo tên trung tính, giữ tên gốc để tra cứu
+        e["source_name"] = e.get("name", "")
+        e["name"] = localize.generic_name(e["source_name"])
     return data
 
 
@@ -174,7 +178,7 @@ def search(query: str = "", category: str = "", limit: int = 200,
         if not q:
             out.append((0.0, e))
             continue
-        hay = no_accent(e.get("name", "") + " " + e.get("file", ""))
+        hay = no_accent(e.get("source_name", "") + " " + e.get("file", ""))
         score = 0.0
         if q in hay:
             score += 1.0
