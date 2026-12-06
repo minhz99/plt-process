@@ -18,7 +18,7 @@ def get_unb_both_ok_templates(unb_both_ok_vals: str) -> list[str]:
         f"Độ lệch pha điện áp và dòng điện đều đáp ứng ngưỡng khuyến cáo ({unb_both_ok_vals}).",
         f"Độ lệch pha điện áp, dòng điện đều ở mức thấp ({unb_both_ok_vals}).",
         f"Mức độ mất cân bằng điện áp và dòng điện giữa các pha đều nằm trong phạm vi cho phép ({unb_both_ok_vals}).",
-        f"Hệ thống duy trì sự cân bằng tốt giữa các pha, độ lệch điện áp và dòng điện đều thấp ({unb_both_ok_vals}).",
+        f"Hệ thống duy trì sự cân bằng tốt giữa các pha, độ lệch pha điện áp và dòng điện đều thấp ({unb_both_ok_vals}).",
         f"Kết quả đo kiểm cho thấy độ lệch pha điện áp và dòng điện đều nằm trong giới hạn cho phép ({unb_both_ok_vals}).",
         f"Mức độ mất cân bằng pha của cả điện áp và dòng điện đều được kiểm soát tốt ({unb_both_ok_vals}).",
         f"Hệ thống duy trì độ đối xứng pha tốt, độ lệch pha điện áp và dòng điện đều ở mức thấp ({unb_both_ok_vals}).",
@@ -49,7 +49,7 @@ def get_cause_vfd_templates(td_s: str, lim_s: str) -> list[str]:
     return [
         "Sóng hài dòng điện tăng cao do hệ thống sử dụng bộ biến tần điều khiển tốc độ động cơ.",
         "Sóng hài dòng điện ở mức cao là đặc tính kỹ thuật đặc trưng của biến tần khi điều khiển tốc độ động cơ.",
-        "Nguyên nhân sóng hài dòng điện cao xuất phát từ biến tần sử dụng trong hệ thống.",
+        "Nguyên nhân sóng hài dòng điện cao có thể xuất phát từ biến tần sử dụng trong hệ thống.",
         "Biến tần sử dụng mạch chỉnh lưu tạo ra các thành phần sóng hài làm dòng điện biến dạng.",
         "Sóng hài dòng điện là đặc tính kỹ thuật phổ biến khi hệ thống sử dụng biến tần để điều khiển tốc độ.",
     ]
@@ -58,11 +58,11 @@ def get_cause_vfd_templates(td_s: str, lim_s: str) -> list[str]:
 def get_cause_vsd_templates(td_s: str, lim_s: str) -> list[str]:
     """Mẫu câu nguyên nhân sóng hài cho nhóm Máy nén khí VSD."""
     return [
-        "Nguyên nhân sóng hài dòng điện xuất phát từ bộ biến tần VSD tích hợp trong máy nén khí.",
+        "Nguyên nhân sóng hài dòng điện có thể xuất phát từ bộ biến tần VSD tích hợp trong máy nén khí.",
         "Khối biến tần VSD của máy nén khí sinh ra sóng hài dòng điện trong quá trình điều chỉnh tốc độ motor.",
         "Sóng hài dòng điện tăng cao là đặc tính kỹ thuật phổ biến ở các hệ thống máy nén khí sử dụng biến tần VSD.",
         "Bộ biến tần VSD tích hợp trong máy nén khí tạo ra sóng hài dòng điện do nguyên lý chuyển mạch tần số.",
-        "Đặc tính vận hành của máy nén khí biến tần, khi bộ điều khiển VSD điều chỉnh liên tục tốc độ động cơ là nguyên nhân chính phát sinh sóng hài dòng điện.",
+        "Đặc tính vận hành của máy nén khí biến tần, khi bộ điều khiển VSD điều chỉnh liên tục tốc độ động cơ có thể là nguyên nhân chính phát sinh sóng hài dòng điện.",
     ]
 
 
@@ -71,7 +71,7 @@ def get_cause_servo_both_templates(di_s: str, td_s: str, lim_s: str) -> list[str
     return [
         "Độ lệch pha dòng điện và sóng hài tăng cao do phân bổ các tải 1 pha chưa đều, kết hợp với các bộ điều khiển servo phát sinh sóng hài.",
         "Mất cân bằng dòng giữa các pha và sóng hài dòng điện xuất phát từ đặc tính đóng ngắt không đồng bộ của các động cơ servo trong thiết bị.",
-        "Nguyên nhân đồng thời gây lệch pha và sóng hài tăng cao là do số lượng lớn động cơ servo hoạt động độc lập, không đồng bộ về thời điểm khởi động và tải.",
+        "Nguyên nhân đồng thời gây lệch pha và sóng hài tăng cao có thể là do số lượng lớn động cơ servo hoạt động độc lập, không đồng bộ về thời điểm khởi động và tải.",
     ]
 
 
@@ -81,7 +81,7 @@ def get_cause_servo_unb_templates(di_s: str) -> list[str]:
         "Độ lệch pha dòng điện do phân bổ số lượng thiết bị giữa các pha chưa thật sự cân bằng hoặc thao tác sử dụng thiết bị diễn ra không đồng bộ.",
         "Mất cân bằng dòng điện giữa các pha xuất phát từ việc bố trí phụ tải đơn pha trên các nhánh chưa đồng đều.",
         "Hiện tượng mất cân bằng pha dòng điện là hệ quả của việc các thiết bị 1 pha được phân bổ không đều giữa 3 pha.",
-        "Nguyên nhân lệch pha dòng điện xuất phát từ việc các thiết bị đơn pha phân bổ chưa cân đối trên 3 pha lưới điện.",
+        "Nguyên nhân lệch pha dòng điện có thể xuất phát từ việc các thiết bị đơn pha phân bổ chưa cân đối trên 3 pha lưới điện.",
         "Độ lệch pha dòng điện chủ yếu do số lượng thiết bị hoạt động không đều giữa các pha tại thời điểm khảo sát.",
     ]
 
@@ -90,9 +90,9 @@ def get_cause_servo_harm_templates(td_s: str, lim_s: str) -> list[str]:
     """Mẫu câu nguyên nhân sóng hài cho nhóm Máy may Servo."""
     return [
         "Các bộ điều khiển động cơ servo trong thiết bị phát sinh sóng hài dòng điện đặc trưng.",
-        "Các khối nguồn và biến tần nhỏ trong thiết bị đóng ngắt liên tục là nguyên nhân tạo ra sóng hài dòng điện.",
+        "Các khối nguồn và biến tần nhỏ trong thiết bị đóng ngắt liên tục có thể là nguyên nhân tạo ra sóng hài dòng điện.",
         "Hàng loạt động cơ servo vận hành đồng thời với tần suất đóng ngắt cao tích lũy sóng hài dòng điện lên lưới điện cấp cho thiết bị.",
-        "Bộ nguồn xung tích hợp trong bộ điều khiển servo là nguyên nhân chính phát sinh sóng hài dòng điện.",
+        "Bộ nguồn xung tích hợp trong bộ điều khiển servo có thể là nguyên nhân chính phát sinh sóng hài dòng điện.",
     ]
 
 
@@ -111,7 +111,7 @@ def get_cause_lighting_harm_templates(td_s: str, lim_s: str) -> list[str]:
         "Tổng biến dạng sóng hài dòng điện xuất phát từ đặc tính của bộ nguồn xung như LED driver hoặc ballast điện tử trong hệ thống chiếu sáng.",
         "Sóng hài dòng điện tăng cao do LED driver trong hệ thống chiếu sáng sinh ra thành phần sóng hài bậc lẻ.",
         "LED driver sử dụng mạch chỉnh lưu tích hợp tụ lọc, tạo ra dòng điện có dạng xung nhọn với hàm lượng sóng hài dòng điện bậc 3, 5, 7 cao.",
-        "Nguyên nhân sóng hài dòng điện cao là do LED driver trong hệ thống chiếu sáng phát sinh các thành phần sóng hài đặc trưng.",
+        "Nguyên nhân sóng hài dòng điện cao có thể là do LED driver trong hệ thống chiếu sáng phát sinh các thành phần sóng hài đặc trưng.",
     ]
 
 
@@ -121,7 +121,7 @@ def get_cause_lighting_unb_templates(di_s: str) -> list[str]:
         "Độ lệch pha dòng điện do phụ tải chiếu sáng phân bổ chưa đồng đều giữa các tầng hoặc các khu vực.",
         "Hiện tượng mất cân bằng dòng điện xuất phát từ việc đấu nối các nhánh đèn 1 pha chưa thật sự cân đối giữa 3 pha.",
         "Mất cân bằng dòng điện giữa các pha do các nhánh đèn chiếu sáng đơn pha được phân bổ không đều theo khu vực hoặc theo tầng.",
-        "Nguyên nhân lệch pha dòng điện do các hồi dây chiếu sáng đơn pha phân bổ không đồng đều trên 3 pha.",
+        "Nguyên nhân lệch pha dòng điện có thể do các hồi dây chiếu sáng đơn pha phân bổ không đồng đều trên 3 pha.",
     ]
 
 
@@ -131,16 +131,16 @@ def get_cause_mba_unb_templates(di_s: str) -> list[str]:
         "Độ lệch pha dòng điện tại máy biến áp ở mức cao, tạo ra dòng điện chạy trên dây trung tính MBA và giảm hiệu suất truyền tải.",
         "Mất cân bằng dòng điện giữa các pha phía hạ áp máy biến áp do phân bổ phụ tải hạ nguồn chưa đồng đều.",
         "Phụ tải phía hạ áp máy biến áp phân bổ chưa cân bằng giữa các pha, dẫn đến mất cân bằng dòng điện và gây phát nóng cuộn dây.",
-        "Sự chênh lệch phụ tải giữa các pha hạ áp của máy biến áp là nguyên nhân chính gây ra mất cân bằng dòng điện.",
+        "Sự chênh lệch phụ tải giữa các pha hạ áp của máy biến áp có thể là nguyên nhân chính gây ra mất cân bằng dòng điện.",
     ]
 
 
 def get_cause_inv_templates() -> list[str]:
     """Mẫu câu nguyên nhân sóng hài chung cho thiết bị có từ khóa biến tần."""
     return [
-        "Nguyên nhân hình thành sóng hài cao xuất phát từ việc sử dụng biến tần.",
+        "Nguyên nhân hình thành sóng hài cao có thể xuất phát từ việc sử dụng biến tần.",
         "Sóng hài dòng điện cao là đặc tính kỹ thuật của thiết bị điều khiển bằng biến tần.",
-        "Quá trình chuyển mạch tần số cao của biến tần là nguồn gốc chính tạo ra các thành phần sóng hài trong dòng điện.",
+        "Quá trình chuyển mạch tần số cao của biến tần có thể là nguồn gốc chính tạo ra các thành phần sóng hài trong dòng điện.",
         "Sóng hài dòng điện là hệ quả từ công nghệ điều khiển biến tần dựa trên linh kiện bán dẫn công suất.",
     ]
 
@@ -148,7 +148,7 @@ def get_cause_inv_templates() -> list[str]:
 def get_cause_gen_harm_templates() -> list[str]:
     """Mẫu câu nguyên nhân sóng hài chung cho thiết bị sử dụng biến tần hoặc nguồn xung."""
     return [
-        "Nguyên nhân sóng hài dòng điện cao xuất phát từ biến tần hoặc bộ nguồn xung tích hợp trong hệ thống.",
+        "Nguyên nhân sóng hài dòng điện cao có thể xuất phát từ biến tần hoặc bộ nguồn xung tích hợp trong hệ thống.",
         "Sóng hài dòng điện tăng cao là đặc tính kỹ thuật của hệ thống sử dụng biến tần hoặc bộ nguồn chuyển mạch.",
         "Sóng hài dòng điện phát sinh do hệ thống sử dụng biến tần hoặc nguồn xung trong quá trình vận hành.",
     ]
@@ -159,7 +159,7 @@ def get_cause_chiller_templates(td_s: str, lim_s: str) -> list[str]:
     return [
         "Sóng hài dòng điện xuất phát từ các bộ biến tần điều tốc tích hợp trong cụm máy nén Chiller và bơm nước lạnh.",
         "Mức độ sóng hài dòng điện do đặc tính biến đổi tần số liên tục của biến tần Chiller nhằm duy trì nhiệt độ nước lạnh ổn định.",
-        "Khối chỉnh lưu bán dẫn trong biến tần điều khiển cụm Chiller/HVAC là nguồn phát sinh chính gây ra sóng hài dòng điện.",
+        "Khối chỉnh lưu bán dẫn trong biến tần điều khiển cụm Chiller/HVAC có thể là nguồn phát sinh chính gây ra sóng hài dòng điện.",
     ]
 
 
@@ -177,7 +177,7 @@ def get_cause_solar_templates(td_s: str, lim_s: str) -> list[str]:
     return [
         "Sóng hài dòng điện do đặc tính đóng ngắt tần số cao của bộ Inverter hòa lưới, đặc biệt khi hệ thống vận hành ở dải công suất phát nhẹ.",
         "Sóng hài dòng điện xuất phát từ quá trình biến đổi điện một chiều (DC) từ pin mặt trời sang điện xoay chiều (AC) của Inverter hòa lưới.",
-        "Nguyên nhân sóng hài dòng điện cao là do bộ Inverter hòa lưới Điện mặt trời tạo ra thành phần sóng hài trong quá trình chuyển đổi điện.",
+        "Nguyên nhân sóng hài dòng điện cao có thể là do bộ Inverter hòa lưới Điện mặt trời tạo ra thành phần sóng hài trong quá trình chuyển đổi điện.",
     ]
 
 
@@ -201,7 +201,7 @@ def get_cause_welding_harm_templates(td_s: str, lim_s: str) -> list[str]:
     """Mẫu câu nguyên nhân sóng hài cho nhóm Máy hàn / Lò công nghiệp."""
     return [
         "Bộ nguồn chỉnh lưu inverter trong máy hàn/lò phát sinh sóng hài dòng điện ở mức cao.",
-        "Đặc tính đóng ngắt dòng điện lớn với chu kỳ ngắn của máy hàn inverter là nguồn gốc chính tích tụ sóng hài dòng điện.",
+        "Đặc tính đóng ngắt dòng điện lớn với chu kỳ ngắn của máy hàn inverter có thể là nguồn gốc chính tích tụ sóng hài dòng điện.",
     ]
 
 
@@ -247,7 +247,7 @@ def get_wave_mba_map(wave: str) -> dict[str, list[str]]:
             "Biểu đồ dòng điện của máy biến áp tương đối ổn định với các khoảng tăng/giảm nhẹ tùy theo chu kỳ vận hành của nhà máy.",
         ],
         "dao động liên tục quanh ngưỡng nhất định": [
-            "Biểu đồ dòng điện tiêu thụ phía hạ áp máy biến áp dao động liên tục quanh ngưỡng định vị trong suốt thời gian đo kiểm.",
+            "Biểu đồ dòng điện tiêu thụ phía hạ áp máy biến áp dao động liên tục quanh một ngưỡng nhất định trong suốt thời gian đo kiểm.",
             "Đồ thị dòng điện đo được tại máy biến áp dao động đều đặn xung quanh mức tải trung bình cố định.",
             "Dòng điện tải máy biến áp biến thiên liên tục quanh một ngưỡng xác định, phản ánh phản hồi tự động của hệ thống phụ tải.",
         ],
@@ -273,8 +273,8 @@ def get_mba_openings(name_mid: str, quality: str) -> list[str]:
         f"Chất lượng điện đo tại {name_mid} ở mức {quality}",
         f"Dữ liệu đo kiểm cho thấy {name_mid} có chất lượng điện ở mức {quality}",
         f"Nhìn chung, nguồn điện cấp cho {name_mid} có chất lượng {quality}",
-        f"Chất lượng dòng điện đo được tại {name_mid} ở mức {quality}",
-        f"Kết quả đo kiểm cho thấy nguồn điện cấp cho {name_mid} ở mức {quality}",
+        f"Chất lượng điện năng đo được tại {name_mid} ở mức {quality}",
+        f"Kết quả đo kiểm cho thấy chất lượng nguồn điện cấp cho {name_mid} ở mức {quality}",
         f"Tổng hợp kết quả đo kiểm tại {name_mid} cho thấy chất lượng điện đạt mức {quality}",
     ]
 
@@ -307,40 +307,40 @@ def get_mba_closing_templates() -> list[str]:
 def get_volt_verdict_ok_templates() -> list[str]:
     """Cụm từ kết luận điện áp đạt tiêu chuẩn cho thiết bị."""
     return [
-        "đạt tiêu chuẩn (-5,0% ≤ δ ≤ 5,0%)",
-        "thuộc ngưỡng tiêu chuẩn điện áp (-5% ≤ δ ≤ 5%)",
-        "nằm trong ngưỡng tiêu chuẩn dao động điện áp (-5% ≤ δ ≤ 5%)",
-        "hiện nằm trong ngưỡng tiêu chuẩn (-5,0% ≤ δ ≤ 5,0%)",
-        "đáp ứng yêu cầu chất lượng điện áp theo tiêu chuẩn (-5% ≤ δ ≤ 5%)",
-        "kiểm soát tốt trong phạm vi biến động cho phép (-5,0% ≤ δ ≤ 5,0%)",
-        "phù hợp với quy định về dao động điện áp (-5% ≤ δ ≤ 5%)",
-        "đáp ứng đầy đủ ngưỡng tiêu chuẩn cho phép (-5,0% ≤ δ ≤ 5,0%)",
+        "đạt tiêu chuẩn (-5,0% ≤ δU ≤ 5,0%)",
+        "nằm trong phạm vi tiêu chuẩn điện áp (-5,0% ≤ δU ≤ 5,0%)",
+        "nằm trong ngưỡng tiêu chuẩn dao động điện áp (-5,0% ≤ δU ≤ 5,0%)",
+        "nằm trong ngưỡng tiêu chuẩn (-5,0% ≤ δU ≤ 5,0%)",
+        "đáp ứng yêu cầu chất lượng điện áp theo tiêu chuẩn (-5,0% ≤ δU ≤ 5,0%)",
+        "được kiểm soát tốt trong phạm vi cho phép (-5,0% ≤ δU ≤ 5,0%)",
+        "phù hợp với quy định về dao động điện áp (-5,0% ≤ δU ≤ 5,0%)",
+        "đáp ứng ngưỡng tiêu chuẩn cho phép (-5,0% ≤ δU ≤ 5,0%)",
     ]
 
 
 def get_volt_verdict_bad_templates() -> list[str]:
     """Cụm từ kết luận điện áp vượt tiêu chuẩn cho thiết bị."""
     return [
-        "chưa đáp ứng tiêu chuẩn điện áp (-5% ≤ δ ≤ 5%)",
-        "nằm ngoài ngưỡng tiêu chuẩn (-5,0% ≤ δ ≤ 5,0%)",
-        "chưa đáp ứng yêu cầu chất lượng điện áp (vượt giới hạn ±5,0%)",
-        "dao động vượt ngưỡng tiêu chuẩn điện áp (-5% ≤ δ ≤ 5%)",
-        "vượt ra ngoài dải khuyến cáo về dao động điện áp (-5% ≤ δ ≤ 5%)",
-        "chưa phù hợp với ngưỡng tiêu chuẩn quy định (-5,0% ≤ δ ≤ 5,0%)",
+        "chưa đáp ứng tiêu chuẩn điện áp (-5,0% ≤ δU ≤ 5,0%)",
+        "nằm ngoài ngưỡng tiêu chuẩn (-5,0% ≤ δU ≤ 5,0%)",
+        "chưa đáp ứng yêu cầu chất lượng điện áp (-5,0% ≤ δU ≤ 5,0%)",
+        "vượt ngưỡng tiêu chuẩn dao động điện áp (-5,0% ≤ δU ≤ 5,0%)",
+        "vượt ra ngoài phạm vi cho phép về dao động điện áp (-5,0% ≤ δU ≤ 5,0%)",
+        "chưa phù hợp với ngưỡng tiêu chuẩn quy định (-5,0% ≤ δU ≤ 5,0%)",
     ]
 
 
 def get_volt_templates(umin_s: str, umax_s: str, dlo_s: str, dhi_s: str, verdict: str) -> list[str]:
-    """Mẫu câu điện áp và độ lệch chuẩn δU cho thiết bị."""
+    """Mẫu câu điện áp và độ lệch điện áp δU cho thiết bị."""
     return [
-        f"Điện áp dao động từ {umin_s} ÷ {umax_s} V, độ lệch chuẩn của điện áp δU (= {dlo_s}% ÷ {dhi_s}%), {verdict}.",
-        f"Điện áp đo được nằm trong khoảng {umin_s} - {umax_s} V với độ lệch chuẩn của điện áp δU (= {dlo_s}% ÷ {dhi_s}%) {verdict}.",
-        f"Điện áp nguồn cấp dao động từ {umin_s} ÷ {umax_s} V, độ lệch chuẩn của điện áp δU (= {dlo_s}% ÷ {dhi_s}%), {verdict}.",
-        f"Thông số điện áp dao động từ {umin_s} - {umax_s} V, độ lệch chuẩn của điện áp δU (= {dlo_s}% ÷ {dhi_s}%) {verdict}.",
-        f"Điện áp cấp nguồn ghi nhận trong khoảng {umin_s} ÷ {umax_s} V, δU = {dlo_s}% ÷ {dhi_s}%, {verdict}.",
-        f"Kết quả đo cho thấy điện áp biến động trong khoảng {umin_s} – {umax_s} V (δU = {dlo_s}% ÷ {dhi_s}%), {verdict}.",
-        f"Kết quả đo kiểm ghi nhận điện áp trong khoảng {umin_s} ÷ {umax_s} V, với độ lệch chuẩn δU (= {dlo_s}% ÷ {dhi_s}%) {verdict}.",
-        f"Điện áp cấp cho thiết bị dao động trong khoảng {umin_s} - {umax_s} V, độ lệch chuẩn δU (= {dlo_s}% ÷ {dhi_s}%) {verdict}.",
+        f"Điện áp dao động từ {umin_s} đến {umax_s} V, độ lệch điện áp δU = {dlo_s}% ÷ {dhi_s}%, {verdict}.",
+        f"Điện áp đo được nằm trong khoảng {umin_s} ÷ {umax_s} V, độ lệch điện áp δU = {dlo_s}% ÷ {dhi_s}%, {verdict}.",
+        f"Điện áp nguồn cấp dao động từ {umin_s} đến {umax_s} V, độ lệch điện áp δU = {dlo_s}% ÷ {dhi_s}%, {verdict}.",
+        f"Thông số điện áp dao động trong khoảng {umin_s} ÷ {umax_s} V, độ lệch điện áp δU = {dlo_s}% ÷ {dhi_s}%, {verdict}.",
+        f"Điện áp cấp nguồn ghi nhận trong khoảng {umin_s} ÷ {umax_s} V, độ lệch điện áp δU = {dlo_s}% ÷ {dhi_s}%, {verdict}.",
+        f"Kết quả đo cho thấy điện áp biến động trong khoảng {umin_s} ÷ {umax_s} V (δU = {dlo_s}% ÷ {dhi_s}%), {verdict}.",
+        f"Kết quả đo kiểm ghi nhận điện áp trong khoảng {umin_s} ÷ {umax_s} V, độ lệch điện áp δU = {dlo_s}% ÷ {dhi_s}%, {verdict}.",
+        f"Điện áp cấp cho thiết bị dao động trong khoảng {umin_s} ÷ {umax_s} V, độ lệch điện áp δU = {dlo_s}% ÷ {dhi_s}%, {verdict}.",
     ]
 
 
@@ -358,7 +358,7 @@ def get_load_dev_templates(load_pct_dev: float, pct_s: str, p_str: str, pdm_str:
     """Mẫu câu công suất tiêu thụ & % mang tải cho thiết bị ngoài MBA."""
     if load_pct_dev < 50.0:
         return [
-            f"Công suất tức thời đạt mức {p_str} kW, đạt {pct_s}% công suất định mức Pđm = {pdm_str} kW, phụ tải vận hành ở mức tải nhẹ.",
+            f"Công suất tức thời đạt mức {p_str} kW, tương đương {pct_s}% công suất định mức Pđm = {pdm_str} kW, phụ tải vận hành ở mức tải nhẹ.",
             f"Công suất tiêu thụ của thiết bị đạt {p_str} kW, tương đương {pct_s}% công suất thiết kế (Pđm = {pdm_str} kW).",
             f"Công suất tức thời ghi nhận ở mức {p_str} kW, đạt khoảng {pct_s}% công suất định mức Pđm = {pdm_str} kW.",
             f"Phụ tải mang tải khoảng {pct_s}% so với công suất định mức (P = {p_str} kW / Pđm = {pdm_str} kW).",
@@ -368,7 +368,7 @@ def get_load_dev_templates(load_pct_dev: float, pct_s: str, p_str: str, pdm_str:
     elif load_pct_dev <= 90.0:
         return [
             f"Công suất tức thời đạt mức {p_str} kW (tương đương {pct_s}% công suất định mức Pđm = {pdm_str} kW).",
-            f"Công suất tiêu thụ của thiết bị đạt {p_str} kW, đạt {pct_s}% công suất thiết kế.",
+            f"Công suất tiêu thụ của thiết bị đạt {p_str} kW, tương đương {pct_s}% công suất thiết kế.",
             f"Công suất tiêu thụ thực tế đạt {p_str} kW (bằng {pct_s}% Pđm = {pdm_str} kW).",
             f"Phụ tải vận hành ở mức tải hợp lý, công suất tức thời đạt {p_str} kW ({pct_s}% Pđm).",
             f"Công suất tiêu thụ đạt {p_str} kW (tương đương {pct_s}% Pđm = {pdm_str} kW), thiết bị vận hành ổn định.",
@@ -376,7 +376,7 @@ def get_load_dev_templates(load_pct_dev: float, pct_s: str, p_str: str, pdm_str:
     elif load_pct_dev <= 100.0:
         return [
             f"Công suất tức thời đạt mức {p_str} kW, tương đương {pct_s}% công suất định mức (Pđm = {pdm_str} kW), phụ tải vận hành gần đầy tải.",
-            f"Công suất tiêu thụ của thiết bị đạt {p_str} kW, đạt {pct_s}% công suất thiết kế (Pđm = {pdm_str} kW).",
+            f"Công suất tiêu thụ của thiết bị đạt {p_str} kW, tương đương {pct_s}% công suất thiết kế (Pđm = {pdm_str} kW).",
             f"Công suất tiêu thụ thực tế đạt {p_str} kW, bằng {pct_s}% công suất danh định.",
             f"Mức tải cao ghi nhận công suất tức thời đạt {p_str} kW, tương đương {pct_s}% Pđm.",
         ]
@@ -393,7 +393,7 @@ def get_device_openings(name_mid: str, quality: str) -> list[str]:
         f"Chất lượng điện cấp cho {name_mid} ở mức {quality}.",
         f"Dữ liệu đo kiểm cho thấy {name_mid} hoạt động với chất lượng điện ở mức {quality}.",
         f"Nhìn chung, nguồn điện cấp cho {name_mid} có chất lượng {quality}.",
-        f"Chất lượng dòng điện đo được tại nguồn cấp cho {name_mid} ở mức {quality}.",
+        f"Chất lượng điện năng đo được tại nguồn cấp cho {name_mid} ở mức {quality}.",
         f"Kết quả đo kiểm cho thấy chất lượng điện cấp cho {name_mid} ở mức {quality}.",
         f"Qua đo kiểm, chất lượng điện cấp cho {name_mid} ở mức {quality}.",
         f"Tại thời điểm khảo sát, {name_mid} vận hành với chất lượng điện ở mức {quality}.",
@@ -554,7 +554,7 @@ def get_wave_dev_by_category(cat: str, wave: str) -> list[str]:
             "Biểu đồ dòng điện tiêu thụ tại thiết bị biến đổi liên tục trong thời gian đo kiểm.",
             "Đồ thị dòng điện đo được tại thiết bị có sự biến đổi liên tục.",
             "Biểu đồ dòng điện tiêu thụ biến đổi liên tục trong thời gian đo kiểm.",
-            "Dòng điện tiêu thụ biến đổi liên tục"
+            "Dòng điện tiêu thụ biến đổi liên tục trong suốt thời gian khảo sát.",
             "Đồ thị dòng điện cho thấy thiết bị hoạt động với đặc tính tải biến đổi liên tục trong thời gian đo kiểm.",
             "Dòng điện tiêu thụ dao động thường xuyên trong suốt quá trình khảo sát.",
             "Công suất tiêu thụ tức thời biến đổi liên tục theo thời gian thực, đặc trưng cho nhóm phụ tải động.",
@@ -579,7 +579,7 @@ def get_wave_dev_by_category(cat: str, wave: str) -> list[str]:
             "Biểu đồ dòng điện của thiết bị biến thiên liên tục xung quanh mức tải trung bình cố định.",
             "Dòng điện tiêu thụ duy trì trạng thái dao động liên tục quanh điểm cài đặt vận hành của hệ thống.",
             "Đồ thị dòng điện đo được dao động ổn định quanh một ngưỡng dòng điện xác định.",
-            "Công suất tiêu thụ tức thời dao động đều đặn xung quanh một ngưỡng giá trị định vị cố định.",
+            "Công suất tiêu thụ tức thời dao động đều đặn xung quanh một ngưỡng giá trị nhất định.",
         ],
         "dao động liên tục với biên độ lớn": [
             "Biểu đồ dòng điện tiêu thụ dao động liên tục với biên độ lớn trong suốt thời gian đo kiểm.",
@@ -670,3 +670,25 @@ def get_wave_dev_by_category(cat: str, wave: str) -> list[str]:
         return _wave_dev_map[_wave_key_dev]
     return [f"Biểu đồ dòng điện tiêu thụ {wave} trong thời gian đo kiểm."]
 
+
+# ── 6. MẪU CÂU QUÁ TẢI / δU CỦA MBA (dùng chung logic đánh giá) ─────────────
+
+def get_overload_dev_templates(p_str: str, pdm_str: str) -> list[str]:
+    """Mẫu câu thiết bị vận hành quá tải (P so với Pđm, đơn vị kW)."""
+    return [
+        f"Công suất tác dụng đo được (P = {p_str} kW) vượt công suất định mức của thiết bị (Pđm = {pdm_str} kW), thiết bị đang vận hành quá tải.",
+    ]
+
+
+def get_overload_mba_templates(load_str: str, sdm_str: str) -> list[str]:
+    """Mẫu câu máy biến áp vận hành quá tải (S so với Sđm, đơn vị kVA)."""
+    return [
+        f"Phụ tải của máy biến áp ({load_str}) vượt công suất định mức (Sđm = {sdm_str} kVA), máy biến áp đang vận hành quá tải.",
+    ]
+
+
+def get_mba_volt_bad_templates(dlo_s: str, dhi_s: str) -> list[str]:
+    """Mẫu câu độ lệch điện áp δU của MBA nằm ngoài ngưỡng tiêu chuẩn."""
+    return [
+        f"Độ lệch điện áp δU = {dlo_s}% ÷ {dhi_s}% nằm ngoài ngưỡng tiêu chuẩn (-5,0% ≤ δU ≤ 5,0%).",
+    ]

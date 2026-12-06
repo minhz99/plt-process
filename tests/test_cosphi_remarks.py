@@ -115,7 +115,7 @@ def test_low_pf_does_not_change_short_table_remark():
         (5, 0.5, 5, "Thiết bị vận hành ổn định"),
         (5, "0,3", 5, "Thiết bị vận hành ổn định"),
         (25, 0.5, 5, "Độ lệch pha dòng điện cao"),
-        (5, 0.95, None, "Tổng biến dạng sóng hài dòng điện cao"),  # thiếu TDD → coi là cao
+        (5, 0.95, None, "Thiết bị vận hành ổn định"),  # thiếu TDD → không kết luận vi phạm
     ],
 )
 def test_table6_auto_remark_ignores_pf(delta_i, cos_phi, tdd, expected):

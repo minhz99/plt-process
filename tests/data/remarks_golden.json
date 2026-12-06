@@ -1,27 +1,27 @@
 {
   "mba_400v_good": {
-    "remark": "Dòng điện tải phía hạ áp máy biến áp duy trì ổn định trong suốt thời gian khảo sát. Chất lượng dòng điện đo được tại MBA T1 - 1600kVA ở mức tốt, độ lệch pha điện áp và dòng điện đều ở mức thấp, giá trị hệ số công suất tại thời điểm khảo sát ở mức cao. Dưới đây là bảng tổng hợp thông số hoạt động của máy biến áp:",
+    "remark": "Dòng điện tải phía hạ áp máy biến áp duy trì ổn định trong suốt thời gian khảo sát. Chất lượng điện năng đo được tại MBA T1 - 1600kVA ở mức tốt, độ lệch pha điện áp và dòng điện đều ở mức thấp, giá trị hệ số công suất tại thời điểm khảo sát ở mức cao. Dưới đây là bảng tổng hợp thông số hoạt động của máy biến áp:",
     "short": "Đạt tiêu chuẩn, vận hành ổn định.",
     "table6": "Thiết bị vận hành ổn định"
   },
   "compressor_400v_cos_085": {
-    "remark": "Chất lượng điện đo tại máy nén khí 1 ở mức tốt. Dòng điện tiêu thụ không có biến động đáng kể trong suốt thời gian khảo sát. Hệ số công suất cosφ ở mức cao (trên 0,8). Điện áp cấp cho thiết bị dao động trong khoảng 380,0 - 395,0 V, độ lệch chuẩn δU (= -5,00% ÷ -1,25%) kiểm soát tốt trong phạm vi biến động cho phép (-5,0% ≤ δ ≤ 5,0%). Độ lệch pha điện áp và dòng điện đều ở mức cho phép (ΔU = 1,20% < 5,0% & ΔI = 4,50% < 10,0%). Tổng biến dạng sóng hài điện áp và dòng điện nằm trong ngưỡng cho phép (THDmax = 3,00% < 8,0% & TDDmax = 8,00% < 20,0%).",
+    "remark": "Chất lượng điện đo tại máy nén khí 1 ở mức tốt. Dòng điện tiêu thụ không có biến động đáng kể trong suốt thời gian khảo sát. Hệ số công suất cosφ ở mức cao (trên 0,8). Điện áp cấp cho thiết bị dao động trong khoảng 380,0 ÷ 395,0 V, độ lệch điện áp δU = -5,00% ÷ -1,25%, được kiểm soát tốt trong phạm vi cho phép (-5,0% ≤ δU ≤ 5,0%). Độ lệch pha điện áp và dòng điện đều ở mức cho phép (ΔU = 1,20% < 5,0% & ΔI = 4,50% < 10,0%). Tổng biến dạng sóng hài điện áp và dòng điện nằm trong ngưỡng cho phép (THDmax = 3,00% < 8,0% & TDDmax = 8,00% < 20,0%).",
     "short": "Đạt tiêu chuẩn, vận hành ổn định.",
     "table6": "Thiết bị vận hành ổn định"
   },
   "compressor_400v_cos_low": {
-    "remark": "Chất lượng điện cấp cho máy nén khí 2 ở mức tương đối tốt. Biểu đồ dòng điện cấp cho thiết bị duy trì ổn định trong suốt quá trình khảo sát. Kết quả đo kiểm ghi nhận điện áp trong khoảng 380,0 ÷ 395,0 V, với độ lệch chuẩn δU (= -5,00% ÷ -1,25%) nằm trong ngưỡng tiêu chuẩn dao động điện áp (-5% ≤ δ ≤ 5%). Hệ thống duy trì độ đối xứng pha tốt, độ lệch pha điện áp và dòng điện đều ở mức thấp (ΔU = 1,20% < 5,0% & ΔI = 4,50% < 10,0%). Mức độ biến dạng sóng hài điện áp và dòng điện được kiểm soát tốt (THDmax = 3,00% < 8,0% & TDDmax = 8,00% < 20,0%).",
-    "short": "Chất lượng điện tương đối tốt; ghi nhận vận hành quá tải.",
+    "remark": "Chất lượng điện cấp cho máy nén khí 2 ở mức tốt. Biểu đồ dòng điện cấp cho thiết bị duy trì ổn định trong suốt quá trình khảo sát. Kết quả đo kiểm ghi nhận điện áp trong khoảng 380,0 ÷ 395,0 V, độ lệch điện áp δU = -5,00% ÷ -1,25%, nằm trong ngưỡng tiêu chuẩn dao động điện áp (-5,0% ≤ δU ≤ 5,0%). Hệ thống duy trì độ đối xứng pha tốt, độ lệch pha điện áp và dòng điện đều ở mức thấp (ΔU = 1,20% < 5,0% & ΔI = 4,50% < 10,0%). Mức độ biến dạng sóng hài điện áp và dòng điện được kiểm soát tốt (THDmax = 3,00% < 8,0% & TDDmax = 8,00% < 20,0%).",
+    "short": "Đạt tiêu chuẩn, vận hành ổn định.",
     "table6": "Thiết bị vận hành ổn định"
   },
   "sewing_220v_cos_permille": {
-    "remark": "Theo số liệu đo kiểm, chất lượng điện áp và dòng điện cấp cho chuyền may số 3 ở mức tốt. Biểu đồ dòng điện tiêu thụ có sự dao động nhẹ trong thời gian đo kiểm. Hệ số cosφ ghi nhận ở mức tốt (trên 0,9), thiết bị sử dụng hiệu quả công suất điện năng. Kết quả đo cho thấy điện áp biến động trong khoảng 214,5 – 229,8 V (δU = -2,50% ÷ 4,45%), đáp ứng yêu cầu chất lượng điện áp theo tiêu chuẩn (-5% ≤ δ ≤ 5%). Độ lệch pha điện áp và tổng biến dạng sóng hài điện áp ở mức cho phép (ΔU = 1,10% < 5,0%; THDmax = 4,40% < 8,0%); tuy nhiên, độ lệch pha dòng điện và tổng biến dạng sóng hài dòng điện vượt mức cho phép (ΔI = 18,40% > 10,0%; TDDmax = 35,20% > 20,0%). Nguyên nhân sóng hài dòng điện cao xuất phát từ biến tần hoặc bộ nguồn xung tích hợp trong hệ thống.",
-    "short": "Chất lượng điện chưa đạt tối ưu: độ lệch pha dòng điện cao; sóng hài dòng điện ở mức cao.",
+    "remark": "Theo số liệu đo kiểm, chất lượng điện áp và dòng điện cấp cho chuyền may số 3 ở mức tương đối tốt. Biểu đồ dòng điện tiêu thụ có sự dao động nhẹ trong thời gian đo kiểm. Hệ số cosφ ghi nhận ở mức tốt (trên 0,9), thiết bị sử dụng hiệu quả công suất điện năng. Kết quả đo cho thấy điện áp biến động trong khoảng 214,5 ÷ 229,8 V (δU = -2,50% ÷ 4,45%), đáp ứng yêu cầu chất lượng điện áp theo tiêu chuẩn (-5,0% ≤ δU ≤ 5,0%). Độ lệch pha điện áp và tổng biến dạng sóng hài điện áp ở mức cho phép (ΔU = 1,10% < 5,0%; THDmax = 4,40% < 8,0%); tuy nhiên, độ lệch pha dòng điện và tổng biến dạng sóng hài dòng điện vượt mức cho phép (ΔI = 18,40% > 10,0%; TDDmax = 35,20% > 20,0%). Nguyên nhân sóng hài dòng điện cao có thể xuất phát từ biến tần hoặc bộ nguồn xung tích hợp trong hệ thống.",
+    "short": "Chất lượng điện tương đối tốt; ghi nhận độ lệch pha dòng điện cao và sóng hài dòng điện ở mức cao.",
     "table6": "Độ lệch pha dòng điện cao, tổng biến dạng sóng hài dòng điện cao"
   },
   "control_110v_negative_ct": {
-    "remark": "Tại thời điểm khảo sát, tủ điều khiển 110V vận hành với chất lượng điện ở mức tốt. Công suất tiêu thụ tức thời tại thiết bị duy trì ở mức ổn định, không xuất hiện biến động đột biến trong thời gian khảo sát. Hệ số công suất đo được ở mức tốt (trên 0,9). Điện áp nguồn cấp dao động từ 104,0 ÷ 118,0 V, độ lệch chuẩn của điện áp δU (= -5,45% ÷ 7,27%), chưa phù hợp với ngưỡng tiêu chuẩn quy định (-5,0% ≤ δ ≤ 5,0%). Độ lệch pha điện áp và dòng điện đều ở mức thấp (ΔU = 2,00% < 5,0% & ΔI = 9,00% < 10,0%). Tổng biến dạng sóng hài dòng điện ở mức cho phép (TDDmax = 14,00% < 20,0%); tuy nhiên, tổng biến dạng sóng hài điện áp vượt mức cho phép (THDmax = 9,50% > 8,0%).",
-    "short": "Chất lượng điện tương đối tốt; ghi nhận sóng hài điện áp ở mức cao.",
-    "table6": "Tổng biến dạng sóng hài dòng điện cao"
+    "remark": "Tại thời điểm khảo sát, tủ điều khiển 110V vận hành với chất lượng điện ở mức tương đối tốt. Công suất tiêu thụ tức thời tại thiết bị duy trì ở mức ổn định, không xuất hiện biến động đột biến trong thời gian khảo sát. Hệ số công suất đo được ở mức tốt (trên 0,9). Điện áp nguồn cấp dao động từ 104,0 đến 118,0 V, độ lệch điện áp δU = -5,45% ÷ 7,27%, chưa phù hợp với ngưỡng tiêu chuẩn quy định (-5,0% ≤ δU ≤ 5,0%). Độ lệch pha điện áp và dòng điện đều ở mức thấp (ΔU = 2,00% < 5,0% & ΔI = 9,00% < 10,0%). Tổng biến dạng sóng hài dòng điện ở mức cho phép (TDDmax = 14,00% < 20,0%); tuy nhiên, tổng biến dạng sóng hài điện áp vượt mức cho phép (THDmax = 9,50% > 8,0%).",
+    "short": "Chất lượng điện tương đối tốt; ghi nhận độ lệch điện áp δU vượt ngưỡng cho phép và sóng hài điện áp ở mức cao.",
+    "table6": "Độ lệch điện áp δU vượt ngưỡng cho phép, tổng biến dạng sóng hài điện áp cao"
   }
 }

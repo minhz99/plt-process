@@ -240,8 +240,9 @@ Code hiện tại đưa tất cả dòng Excel vào Bảng 6.3, không lọc the
 
 Nhận xét tự động (đã loại bỏ nhận xét cosφ thấp):
 
-- `delta_i >= 10`: "Độ lệch pha dòng điện cao".
-- `tdd >= 12`: "Tổng biến dạng sóng hài dòng điện cao".
+- Dùng chung bộ ngưỡng với nhận xét Word (hàm `_assess_power_quality`): δU ngoài ±5%, ΔU > 5%, ΔI > 10%, THD > 8%; TDD > 20% (12% khi P > 50 kW hoặc nhóm biến tần/VSD/...; MBA: TDD > 12%). Nhận xét Word đầy đủ của MBA không đánh giá sóng hài. Quá tải P/Pđm > 100% (MBA: S/Sđm, S = P/cosφ).
+- Thiếu số liệu thì không nêu; không nhận xét cosφ (cosφ chỉ dùng để quy đổi S của MBA).
+- Nếu Excel có `type`, `pdm`, `u_min`, `u_max`, `delta_u`, `thd`, `nominal_voltage` thì được dùng cho nhận xét (không hiển thị thêm cột).
 - Nếu không có vi phạm: "Thiết bị vận hành ổn định".
 
 Template sử dụng: `static/word-template/table6.docx`.
