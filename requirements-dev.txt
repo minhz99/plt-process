@@ -5,3 +5,19 @@ docxtpl>=0.20.2
 docxcompose>=2.2.0
 openpyxl>=3.1.5
 pandas>=2.2.0
+# Web (tests dùng Flask test client; test_pdf_split import app.py)
+Flask>=3.1.3
+Werkzeug>=3.0.0
+# Báo cáo KTNL: biểu đồ, Sankey
+matplotlib>=3.8.0
+lxml>=5.0.0
+# PDF (test_pdf_split): pdfplumber kéo theo pypdfium2, pdfminer.six
+pypdf>=5.0.0
+pdfplumber>=0.11.0
+# Ảnh/số học dùng trong pdf_api, image_api, ocr_engine
+Pillow>=10.0.0
+numpy>=1.26.0
+# app.py import mọi blueprint: video_api import cv2 + pytesseract, qr_api import qrcode ở cấp module
+opencv-python-headless>=4.8.0.76
+pytesseract>=0.3.10
+qrcode[pil]>=8.0
