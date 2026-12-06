@@ -1,6 +1,15 @@
 <script>
 
 /* ── GLOBAL TOOL SWITCHING ── */
+/* Ở mobile, thanh công cụ cuộn ngang: đưa nút đang chọn vào giữa tầm nhìn. */
+function revealActiveToolTab(btn) {
+    const tabs = document.getElementById('tool-tabs');
+    if (!tabs || !btn || tabs.scrollWidth <= tabs.clientWidth + 1) return;
+    const r = btn.getBoundingClientRect();
+    const c = tabs.getBoundingClientRect();
+    tabs.scrollLeft += (r.left - c.left) - (c.width - r.width) / 2;
+}
+
 function switchTool(toolId, updateUrl = true) {
     const allowedTools = ['kew', 'img', 'excel', 'pdf', 'video', 'chart', 'ocr', 'compress', 'qr', 'translate', 'ktnl'];
     const activeTool = allowedTools.includes(toolId) ? toolId : 'kew';
@@ -9,7 +18,10 @@ function switchTool(toolId, updateUrl = true) {
         el.style.display = 'none';
         el.classList.remove('active');
     });
-    document.querySelectorAll('#tool-tabs .tool-tab').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('#tool-tabs .tool-tab').forEach(el => {
+        el.classList.remove('active');
+        el.setAttribute('aria-selected', 'false');
+    });
 
     const workspace = document.getElementById('workspace-' + activeTool);
     if (workspace) {
@@ -21,7 +33,11 @@ function switchTool(toolId, updateUrl = true) {
     }
 
     const btn = document.getElementById('btn-tool-' + activeTool);
-    if (btn) btn.classList.add('active');
+    if (btn) {
+        btn.classList.add('active');
+        btn.setAttribute('aria-selected', 'true');
+        revealActiveToolTab(btn);
+    }
 
     localStorage.setItem('plt_active_tool', activeTool);
 
