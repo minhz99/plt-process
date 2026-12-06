@@ -44,3 +44,6 @@ dist/
 *.xlsx
 evnspc_session.json
 *.zip
+
+# Claude Code (cấu hình riêng từng máy)
+.claude/settings.local.json
