@@ -44,3 +44,4 @@ dist/
 *.xlsx
 evnspc_session.json
 *.zip
+/agent
