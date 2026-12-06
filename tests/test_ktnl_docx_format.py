@@ -200,3 +200,137 @@ def test_tc5_unknown_tag_rejected():
     with pytest.raises(ValueError):
         _set_tbl_pr_child(pr, _el("w:foo"))
     assert [c.tag for c in pr] == before
+
+
+# ---- Thứ tự w:tcPr (TC1-TC5 của kế hoạch tcPr) ----
+from modules.ktnl.docx_kit import (TC_PR_ORDER, C, _set_tc_pr_child, _shade,  # noqa: E402
+                                   _vcenter, group_row)
+
+_TC_RANK = {qn(t): i for i, t in enumerate(TC_PR_ORDER)}
+
+
+def _names(tc_pr):
+    return [c.tag.split("}")[1] for c in tc_pr]
+
+
+def _check_tcpr(tc_pr):
+    tags = [c.tag for c in tc_pr]
+    assert all(t in _TC_RANK for t in tags), _names(tc_pr)
+    assert len(tags) == len(set(tags)), _names(tc_pr)
+    ranks = [_TC_RANK[t] for t in tags]
+    assert ranks == sorted(ranks), _names(tc_pr)
+    return _names(tc_pr)
+
+
+def _check_doc_tcprs(doc):
+    pairs = 0
+    for pr in doc.element.body.findall(".//" + qn("w:tc") + "/" + qn("w:tcPr")):
+        n = _check_tcpr(pr)
+        if "shd" in n and "vAlign" in n:
+            assert n.index("shd") < n.index("vAlign")
+            pairs += 1
+        if "shd" in n:
+            for e in ("tcW", "gridSpan", "vMerge"):
+                if e in n:
+                    assert n.index(e) < n.index("shd")
+    assert pairs > 0
+
+
+def test_tcpr_tc1_dlnl_order(dlnl_doc):
+    _check_doc_tcprs(dlnl_doc)
+
+
+def test_tcpr_tc1_gp_order(gp_doc):
+    _check_doc_tcprs(gp_doc)
+
+
+def _build_tc2(header_shade=True):
+    b = DocBuilder(1, BASE_DOCX)
+    b.table(TableSpec(header=[[C("A", rs=2), C("B", cs=2)], [C("b1"), C("b2")]],
+                      rows=[["1", "2", "3"], group_row("Nhóm", 3)], caption="t"),
+            header_shade=header_shade)
+    return b.doc.element.body.findall(qn("w:tbl"))[-1]
+
+
+def _tcs_by_text(tbl):
+    out = {}
+    for tc in tbl.iter(qn("w:tc")):
+        txt = "".join(t.text or "" for t in tc.iter(qn("w:t")))
+        out.setdefault(txt, []).append(tc)
+    return out
+
+
+def test_tcpr_tc2_merge_and_shade_order():
+    tbl = _build_tc2()
+    for pr in tbl.iter(qn("w:tcPr")):
+        _check_tcpr(pr)
+    cells = _tcs_by_text(tbl)
+    nb = _names(cells["B"][0].find(qn("w:tcPr")))
+    assert nb.index("gridSpan") < nb.index("shd") < nb.index("vAlign")
+    pa = cells["A"][0].find(qn("w:tcPr"))
+    na = _names(pa)
+    assert na.index("vMerge") < na.index("shd") < na.index("vAlign")
+    assert pa.find(qn("w:vMerge")).get(qn("w:val")) == "restart"
+    pg = cells["Nhóm"][0].find(qn("w:tcPr"))
+    ng = _names(pg)
+    assert pg.find(qn("w:shd")).get(qn("w:fill")) == "F2F2F2"
+    assert ng.index("shd") < ng.index("vAlign")
+
+
+def test_tcpr_tc3_display_preserved():
+    tbl = _build_tc2()
+    cells = _tcs_by_text(tbl)
+    for txt in ("A", "B", "b1", "b2", "1", "2", "3", "Nhóm"):
+        pr = cells[txt][0].find(qn("w:tcPr"))
+        va = pr.findall(qn("w:vAlign"))
+        assert len(va) == 1 and va[0].get(qn("w:val")) == "center", txt
+    for txt in ("A", "B", "b1", "b2"):
+        shd = cells[txt][0].find(qn("w:tcPr")).findall(qn("w:shd"))
+        assert len(shd) == 1, txt
+        assert shd[0].get(qn("w:val")) == "clear"
+        assert shd[0].get(qn("w:color")) == "auto"
+        assert shd[0].get(qn("w:fill")) == "D9D9D9"
+    for txt in ("1", "2", "3"):
+        assert cells[txt][0].find(qn("w:tcPr")).find(qn("w:shd")) is None, txt
+
+
+def test_tcpr_tc3_no_header_shade():
+    tbl = _build_tc2(header_shade=False)
+    cells = _tcs_by_text(tbl)
+    for txt in ("A", "B", "b1", "b2"):
+        pr = cells[txt][0].find(qn("w:tcPr"))
+        assert pr.find(qn("w:shd")) is None, txt
+        va = pr.findall(qn("w:vAlign"))
+        assert len(va) == 1 and va[0].get(qn("w:val")) == "center"
+
+
+def test_tcpr_tc4_repeat_and_reverse_calls():
+    from docx.shared import Emu
+    b = DocBuilder(1, BASE_DOCX)
+    t = b.doc.add_table(rows=1, cols=1)
+    cell = t.cell(0, 0)
+    cell.width = Emu(635 * 2000)
+    _shade(cell, "FF0000")
+    _vcenter(cell)
+    _shade(cell, "00FF00")
+    _vcenter(cell)
+    pr = cell._tc.tcPr
+    n = _check_tcpr(pr)
+    assert n.count("shd") == 1 and n.count("vAlign") == 1
+    assert pr.find(qn("w:shd")).get(qn("w:fill")) == "00FF00"
+    assert n.index("shd") < n.index("vAlign")
+    assert n[0] == "tcW"
+
+
+def test_tcpr_tc5_unknown_tag_rejected():
+    b = DocBuilder(1, BASE_DOCX)
+    t = b.doc.add_table(rows=1, cols=1)
+    cell = t.cell(0, 0)
+    _shade(cell, "FF0000")
+    _vcenter(cell)
+    pr = cell._tc.tcPr
+    before = [c.tag for c in pr]
+    for tag in ("w:foo", "w:tblLayout"):
+        with pytest.raises(ValueError):
+            _set_tc_pr_child(pr, _el(tag))
+        assert [c.tag for c in pr] == before

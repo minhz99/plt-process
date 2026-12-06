@@ -87,8 +87,10 @@ def _runs_field(paragraph, instr: str, cached: str = "1"):
 
 def _shade(cell: _Cell, hexcolor: str):
     """Tô nền một ô bảng."""
-    tc_pr = cell._tc.get_or_add_tcPr()
-    tc_pr.append(_el("w:shd", val="clear", color="auto", fill=hexcolor))
+    _set_tc_pr_child(
+        cell._tc.get_or_add_tcPr(),
+        _el("w:shd", val="clear", color="auto", fill=hexcolor),
+    )
 
 
 def _no_split(row):
@@ -107,6 +109,29 @@ TBL_PR_ORDER = (
 _TBL_PR_RANK = {qn(t): i for i, t in enumerate(TBL_PR_ORDER)}
 
 
+def _set_ordered_child(parent, el, rank: dict, what: str):
+    """
+    Xoá mọi con cùng tag với `el` trong `parent`, rồi chèn `el` vào trước con đầu tiên có
+    rank lớn hơn; không có thì append. Con có tag lạ (không có trong rank) thì bỏ qua,
+    không dùng làm mốc.
+
+    Raises:
+        ValueError: tag của `el` không có trong `rank` (kiểm tra TRƯỚC khi xoá gì).
+    """
+    if el.tag not in rank:
+        raise ValueError(f"Tag không thuộc {what}: {el.tag}")
+    for old in parent.findall(el.tag):
+        parent.remove(old)
+    el_rank = rank[el.tag]
+    for child in parent:
+        r = rank.get(child.tag)
+        if r is not None and r > el_rank:
+            child.addprevious(el)
+            return el
+    parent.append(el)
+    return el
+
+
 def _set_tbl_pr_child(tbl_pr, el):
     """
     Đặt một phần tử con của w:tblPr: xoá mọi phần tử cùng tag rồi chèn `el` đúng vị trí
@@ -115,18 +140,27 @@ def _set_tbl_pr_child(tbl_pr, el):
     Raises:
         ValueError: tag của `el` không thuộc TBL_PR_ORDER.
     """
-    if el.tag not in _TBL_PR_RANK:
-        raise ValueError(f"Tag không thuộc w:tblPr: {el.tag}")
-    for old in tbl_pr.findall(el.tag):
-        tbl_pr.remove(old)
-    rank = _TBL_PR_RANK[el.tag]
-    for child in tbl_pr:
-        r = _TBL_PR_RANK.get(child.tag)
-        if r is not None and r > rank:
-            child.addprevious(el)
-            return el
-    tbl_pr.append(el)
-    return el
+    return _set_ordered_child(tbl_pr, el, _TBL_PR_RANK, "w:tblPr")
+
+
+# Thứ tự phần tử con của w:tcPr theo schema CT_TcPr (ECMA-376 §17.4.70)
+TC_PR_ORDER = (
+    "w:cnfStyle", "w:tcW", "w:gridSpan", "w:hMerge", "w:vMerge", "w:tcBorders",
+    "w:shd", "w:noWrap", "w:tcMar", "w:textDirection", "w:tcFitText", "w:vAlign",
+    "w:hideMark", "w:headers", "w:cellIns", "w:cellDel", "w:cellMerge", "w:tcPrChange",
+)
+_TC_PR_RANK = {qn(t): i for i, t in enumerate(TC_PR_ORDER)}
+
+
+def _set_tc_pr_child(tc_pr, el):
+    """
+    Đặt một phần tử con của w:tcPr: xoá mọi phần tử cùng tag rồi chèn `el` đúng vị trí
+    theo TC_PR_ORDER, để Word mở tài liệu không báo lỗi.
+
+    Raises:
+        ValueError: tag của `el` không thuộc TC_PR_ORDER.
+    """
+    return _set_ordered_child(tc_pr, el, _TC_PR_RANK, "w:tcPr")
 
 
 def _cell_margins(table: Table, left: int = 30, right: int = 30):
@@ -146,8 +180,7 @@ def _repeat_header(row):
 
 def _vcenter(cell: _Cell):
     """Căn giữa theo chiều dọc trong ô."""
-    tc_pr = cell._tc.get_or_add_tcPr()
-    tc_pr.append(_el("w:vAlign", val="center"))
+    _set_tc_pr_child(cell._tc.get_or_add_tcPr(), _el("w:vAlign", val="center"))
 
 
 CONTENT_WIDTH_DXA = 9431          # 11907 - 1526 - 950
