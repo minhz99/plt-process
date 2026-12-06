@@ -12,6 +12,11 @@ function ktnlEsc(s) {
     { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
+/** Chuỗi làm tham số JS trong thuộc tính onclick="...": JSON hoá rồi thoát HTML. */
+function ktnlJsArg(s) {
+  return ktnlEsc(JSON.stringify(String(s == null ? '' : s)));
+}
+
 /** Rút gọn chuỗi dài để hiển thị trong ô chọn. */
 function ktnlCut(s, n) {
   s = String(s || '');
@@ -61,7 +66,7 @@ function ktnlReset() {
 function ktnlSay(msg, isError) {
   const el = document.getElementById('ktnl_progress');
   if (!el) return;
-  el.innerHTML = msg || '';
+  el.textContent = msg || '';
   el.style.color = isError ? '#d9534f' : 'var(--text-muted)';
 }
 
@@ -73,7 +78,7 @@ function ktnlWarnBlock(warnings) {
   return '<div style="margin-top:10px; padding:10px; border-radius:6px; '
     + 'background:rgba(217,83,79,0.08); border:1px solid rgba(217,83,79,0.35);">'
     + '<b>Cảnh báo (' + warnings.length + ')</b><ul style="margin:6px 0 0 18px;">'
-    + warnings.map(w => '<li>' + w + '</li>').join('') + '</ul></div>';
+    + warnings.map(w => '<li>' + ktnlEsc(w) + '</li>').join('') + '</ul></div>';
 }
 
 /** Dựng bảng HTML đơn giản. */
@@ -112,17 +117,17 @@ async function ktnlInspect(kind) {
 
 /** Hiển thị tóm tắt file dữ liệu năng lượng. */
 function ktnlRenderDlnl(d) {
-  let html = '<div><b>Công ty:</b> ' + (d.company || '-')
-    + ' &nbsp;·&nbsp; <b>Năm cơ sở:</b> ' + (d.base_period || '-')
-    + ' &nbsp;·&nbsp; <b>Số điểm đường cơ sở:</b> ' + d.baseline_points + '</div>';
+  let html = '<div><b>Công ty:</b> ' + ktnlEsc(d.company || '-')
+    + ' &nbsp;·&nbsp; <b>Năm cơ sở:</b> ' + ktnlEsc(d.base_period || '-')
+    + ' &nbsp;·&nbsp; <b>Số điểm đường cơ sở:</b> ' + ktnlEsc(d.baseline_points) + '</div>';
   const periods = d.periods.map(p => p.label);
-  const rows = d.fuels.map(s => [s.name + (s.unit ? ' (' + s.unit + ')' : '')]
+  const rows = d.fuels.map(s => [ktnlEsc(s.name) + (s.unit ? ' (' + ktnlEsc(s.unit) + ')' : '')]
     .concat(periods.map(p => ktnlNum(s.totals[p], 0))));
   rows.push(['<b>Quy đổi TOE</b>'].concat(periods.map(p => '<b>' + ktnlNum(d.toe[p], 1) + '</b>')));
-  html += ktnlTable(['Dạng năng lượng'].concat(periods), rows);
-  html += '<div style="margin-top:8px;"><b>Sản phẩm:</b> ' + (d.products.join(', ') || '-')
-    + '<br><b>Nguyên liệu:</b> ' + (d.materials.join(', ') || '-')
-    + '<br><b>Suất tiêu hao:</b> ' + (d.sec.join(', ') || '-') + '</div>';
+  html += ktnlTable(['Dạng năng lượng'].concat(periods.map(p => ktnlEsc(p))), rows);
+  html += '<div style="margin-top:8px;"><b>Sản phẩm:</b> ' + ktnlEsc(d.products.join(', ') || '-')
+    + '<br><b>Nguyên liệu:</b> ' + ktnlEsc(d.materials.join(', ') || '-')
+    + '<br><b>Suất tiêu hao:</b> ' + ktnlEsc(d.sec.join(', ') || '-') + '</div>';
   return html + ktnlWarnBlock(d.warnings);
 }
 
@@ -130,21 +135,21 @@ function ktnlRenderDlnl(d) {
 function ktnlRenderGp(d) {
   const nhom = { 1: 'I', 2: 'II', 3: 'III' };
   const rows = d.solutions.map(s => [
-    s.index, s.name,
-    s.group ? 'Nhóm ' + (nhom[s.group] || s.group) : '-',
+    ktnlEsc(s.index), ktnlEsc(s.name),
+    s.group ? 'Nhóm ' + ktnlEsc(nhom[s.group] || s.group) : '-',
     ktnlNum(s.invest, 2), ktnlNum(s.save_cost, 2),
     ktnlNum(s.payback_months, 1),
-    s.location || '-',
+    ktnlEsc(s.location || '-'),
     s.catalog
       ? '<span style="color:' + (s.catalog_ok ? 'var(--text)' : '#b08b2e') + ';">'
-        + s.catalog.name + (s.catalog_ok ? '' : ' (chưa chắc)') + '</span>'
+        + ktnlEsc(s.catalog.name) + (s.catalog_ok ? '' : ' (chưa chắc)') + '</span>'
       : '<span style="color:var(--text-muted);">không có mẫu</span>'
   ]);
   const t = d.totals || {};
   rows.push(['', '<b>Tổng</b>', '',
     '<b>' + ktnlNum(t.invest, 2) + '</b>', '<b>' + ktnlNum(t.save_cost, 2) + '</b>',
     '', '', '']);
-  let html = '<div><b>Công ty:</b> ' + (d.company || '-')
+  let html = '<div><b>Công ty:</b> ' + ktnlEsc(d.company || '-')
     + ' &nbsp;·&nbsp; <b>Giá điện:</b> ' + ktnlNum(d.elec_price, 0) + ' VNĐ/kWh'
     + ' &nbsp;·&nbsp; <b>Số giải pháp:</b> ' + d.solutions.length + '</div>';
   html += ktnlTable(['TT', 'Giải pháp', 'Nhóm', 'Đầu tư<br>(tr.VNĐ)',
@@ -252,7 +257,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const status = document.getElementById('ktnl_status');
   if (!status) return;
   fetch('/api/ktnl/health').then(r => r.json()).then(d => {
-    const parts = ['Module ktnl v' + d.version];
+    const parts = ['Module ktnl v' + ktnlEsc(d.version)];
     parts.push(d.base_docx ? 'mẫu Word: có' : 'mẫu Word: THIẾU base.docx');
     parts.push(d.word_com ? 'Word COM: sẵn sàng' : 'Word COM: không có');
     status.innerHTML = parts.join('<br>');
@@ -285,7 +290,7 @@ async function ktnlCatalogSearch() {
     if (chips) {
       chips.innerHTML = (d.categories || []).map(c =>
         '<button class="btn-small ' + (ktnlCatCategory === c.id ? 'btn-primary' : 'btn-outline')
-        + '" onclick="ktnlCatalogPick(\'' + c.id + '\')">' + c.name + ' (' + c.count + ')</button>'
+        + '" onclick="ktnlCatalogPick(' + ktnlJsArg(c.id) + ')">' + ktnlEsc(c.name) + ' (' + ktnlEsc(c.count) + ')</button>'
       ).join('');
     }
     const count = document.getElementById('ktnl_cat_count');
@@ -306,12 +311,12 @@ async function ktnlCatalogSearch() {
       if (e.lifetime) meta.push('tuổi thọ ' + e.lifetime + ' năm');
       return '<div style="display:flex; gap:8px; align-items:flex-start; padding:7px 9px; '
         + 'border-bottom:1px solid var(--border);">'
-        + '<div onclick="ktnlCatalogDetail(\'' + ktnlEsc(e.id) + '\')" style="flex:1; cursor:pointer;">'
+        + '<div onclick="ktnlCatalogDetail(' + ktnlJsArg(e.id) + ')" style="flex:1; cursor:pointer;">'
         + '<div style="font-weight:600;">' + ktnlEsc(e.name) + '</div>'
         + '<div style="font-size:0.76rem; color:var(--text-muted);">' + ktnlEsc(meta.join(' · '))
         + '</div></div>'
         + '<button class="btn-small ' + (added ? 'btn-outline' : 'btn-primary') + '" '
-        + (added ? 'disabled' : '') + ' onclick="ktnlSelAddLibrary(\'' + ktnlEsc(e.id) + '\')">'
+        + (added ? 'disabled' : '') + ' onclick="ktnlSelAddLibrary(' + ktnlJsArg(e.id) + ')">'
         + (added ? 'Đã thêm' : '+ Thêm') + '</button></div>';
     }).join('');
   } catch (err) {
@@ -331,15 +336,15 @@ async function ktnlCatalogDetail(id) {
     let html = '<div style="display:flex; gap:8px; justify-content:space-between; align-items:flex-start;">'
       + '<div style="font-weight:600; margin-bottom:4px;">' + ktnlEsc(e.name) + '</div>'
       + '<button class="btn-small ' + (added ? 'btn-outline' : 'btn-primary') + '" '
-      + (added ? 'disabled' : '') + ' onclick="ktnlSelAddLibrary(\'' + ktnlEsc(e.id) + '\')">'
+      + (added ? 'disabled' : '') + ' onclick="ktnlSelAddLibrary(' + ktnlJsArg(e.id) + ')">'
       + (added ? 'Đã thêm' : '+ Thêm vào báo cáo') + '</button></div>'
       + '<div style="font-size:0.78rem; color:var(--text-muted); margin-bottom:8px;">'
       + ktnlEsc(e.category_name) + ' · vị trí gợi ý: ' + ktnlEsc(e.location)
-      + (e.lifetime ? ' · tuổi thọ ' + e.lifetime + ' năm' : '') + '</div>';
+      + (e.lifetime ? ' · tuổi thọ ' + ktnlEsc(e.lifetime) + ' năm' : '') + '</div>';
     if (e.narrative_info) {
       const n = e.narrative_info, pv = e.narrative_preview || {};
       html += '<div style="font-weight:600; margin-top:6px;">Mô tả mẫu ('
-        + (n.words_hien_trang + n.words_de_xuat) + ' từ)</div>';
+        + ktnlEsc(n.words_hien_trang + n.words_de_xuat) + ' từ)</div>';
       if (pv.hien_trang) {
         html += '<div style="margin-top:4px;"><i>Hiện trạng:</i> ' + ktnlEsc(ktnlCut(pv.hien_trang, 320)) + '</div>';
       }
@@ -461,7 +466,7 @@ function ktnlNarrSelect(i, it) {
     + '<option value="none"' + (it.narr === 'none' ? ' selected' : '') + '>Không dùng mô tả mẫu</option>';
   opts.forEach(o => {
     h += '<option value="' + ktnlEsc(o.key) + '"' + (it.narr === o.key ? ' selected' : '') + '>'
-      + ktnlEsc(ktnlCut(o.title, 60)) + ' (' + o.words + ' từ)</option>';
+      + ktnlEsc(ktnlCut(o.title, 60)) + ' (' + ktnlEsc(o.words) + ' từ)</option>';
   });
   return h + '</select>';
 }
@@ -505,7 +510,7 @@ function ktnlRenderSel() {
       + ' onchange="ktnlSelToggle(' + i + ', this.checked)"></td>'
       + '<td style="' + td + ' text-align:center;">' + (pos || '–') + '</td>'
       + '<td style="' + td + '">' + nameCell + '</td>'
-      + '<td style="' + td + '">' + (isLib ? '–' : (x.group ? 'Nhóm ' + (nhom[x.group] || x.group) : '–')) + '</td>'
+      + '<td style="' + td + '">' + (isLib ? '–' : (x.group ? 'Nhóm ' + ktnlEsc(nhom[x.group] || x.group) : '–')) + '</td>'
       + '<td style="' + td + ' text-align:right;">' + (isLib ? '–' : ktnlNum(x.invest, 1)) + '</td>'
       + '<td style="' + td + ' text-align:right;">' + (isLib ? '–' : ktnlNum(x.save_cost, 1)) + '</td>'
       + '<td style="' + td + '">' + narrCell + '</td>'
