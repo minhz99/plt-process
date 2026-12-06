@@ -97,15 +97,45 @@ def _no_split(row):
     tr_pr.append(_el("w:cantSplit", val="true"))
 
 
+# Thứ tự phần tử con của w:tblPr theo schema CT_TblPr (ECMA-376 §17.4.60)
+TBL_PR_ORDER = (
+    "w:tblStyle", "w:tblpPr", "w:tblOverlap", "w:bidiVisual",
+    "w:tblStyleRowBandSize", "w:tblStyleColBandSize", "w:tblW", "w:jc",
+    "w:tblCellSpacing", "w:tblInd", "w:tblBorders", "w:shd", "w:tblLayout",
+    "w:tblCellMar", "w:tblLook", "w:tblCaption", "w:tblDescription", "w:tblPrChange",
+)
+_TBL_PR_RANK = {qn(t): i for i, t in enumerate(TBL_PR_ORDER)}
+
+
+def _set_tbl_pr_child(tbl_pr, el):
+    """
+    Đặt một phần tử con của w:tblPr: xoá mọi phần tử cùng tag rồi chèn `el` đúng vị trí
+    theo TBL_PR_ORDER, để Word mở tài liệu không báo lỗi.
+
+    Raises:
+        ValueError: tag của `el` không thuộc TBL_PR_ORDER.
+    """
+    if el.tag not in _TBL_PR_RANK:
+        raise ValueError(f"Tag không thuộc w:tblPr: {el.tag}")
+    for old in tbl_pr.findall(el.tag):
+        tbl_pr.remove(old)
+    rank = _TBL_PR_RANK[el.tag]
+    for child in tbl_pr:
+        r = _TBL_PR_RANK.get(child.tag)
+        if r is not None and r > rank:
+            child.addprevious(el)
+            return el
+    tbl_pr.append(el)
+    return el
+
+
 def _cell_margins(table: Table, left: int = 30, right: int = 30):
     """Thu hẹp lề trong ô để số nhiều chữ số có thêm chỗ."""
     tbl_pr = table._tbl.tblPr
-    for old in tbl_pr.findall(qn("w:tblCellMar")):
-        tbl_pr.remove(old)
     mar = _el("w:tblCellMar")
     for tag, w in (("w:top", 20), ("w:left", left), ("w:bottom", 20), ("w:right", right)):
         mar.append(_el(tag, w=w, type="dxa"))
-    tbl_pr.append(mar)
+    _set_tbl_pr_child(tbl_pr, mar)
 
 
 def _repeat_header(row):
@@ -155,11 +185,8 @@ def _table_fixed_width(table: Table, total_dxa: int = CONTENT_WIDTH_DXA):
     nếu để tự co giãn, cột chứa văn bản dài sẽ bị bóp lại rất hẹp.
     """
     tbl_pr = table._tbl.tblPr
-    for tag in ("w:tblW", "w:tblLayout"):
-        for old in tbl_pr.findall(qn(tag)):
-            tbl_pr.remove(old)
-    tbl_pr.append(_el("w:tblW", w=total_dxa, type="dxa"))
-    tbl_pr.append(_el("w:tblLayout", type="fixed"))
+    _set_tbl_pr_child(tbl_pr, _el("w:tblW", w=total_dxa, type="dxa"))
+    _set_tbl_pr_child(tbl_pr, _el("w:tblLayout", type="fixed"))
 
 
 def _set_grid(table: Table, widths_dxa: list[int]):
@@ -175,12 +202,10 @@ def _set_grid(table: Table, widths_dxa: list[int]):
 def _borderless(table: Table):
     """Bỏ mọi đường viền của bảng (w:tblBorders với các cạnh đều nil)."""
     tbl_pr = table._tbl.tblPr
-    for old in tbl_pr.findall(qn("w:tblBorders")):
-        tbl_pr.remove(old)
     borders = _el("w:tblBorders")
     for side in ("top", "left", "bottom", "right", "insideH", "insideV"):
         borders.append(_el("w:" + side, val="nil"))
-    tbl_pr.append(borders)
+    _set_tbl_pr_child(tbl_pr, borders)
 
 
 def _set_cell_text(cell: _Cell, text: str, *, bold=False, italic=False,

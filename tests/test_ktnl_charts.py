@@ -139,3 +139,25 @@ def test_tc12_font(tmp_path):
         pytest.skip("Không có Times New Roman")
     charts.bars_by_period(str(tmp_path), "f", ["a"], [1])
     assert "Times New Roman" in matplotlib.rcParams["font.family"]
+
+
+# TC9 (khung pies_by_period, kiểm trực tiếp qua Figure.savefig)
+def test_tc9_pies_by_period_frame(tmp_path, monkeypatch):
+    from matplotlib.colors import same_color
+    from matplotlib.figure import Figure
+    calls = []
+    orig = Figure.savefig
+
+    def spy(self, *a, **kw):
+        calls.append((self, kw))
+        return orig(self, *a, **kw)
+
+    monkeypatch.setattr(Figure, "savefig", spy)
+    path = charts.pies_by_period(str(tmp_path), "pf", ["Năm 2024", "Năm 2025"],
+                                 [[1, 2, 3], [2, 2, 2]], ["bt", "cd", "td"])
+    assert os.path.exists(path)
+    assert len(calls) == 1
+    fig, kw = calls[0]
+    assert same_color(kw["edgecolor"], charts.FRAME_COLOR)
+    assert fig.patch.get_linewidth() > 0
+    assert same_color(fig.patch.get_edgecolor(), charts.FRAME_COLOR)

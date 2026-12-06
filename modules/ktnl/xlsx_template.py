@@ -18,8 +18,7 @@ from modules.ktnl.xlsx_kit import BORDER, FILL_HEAD, FILL_INPUT, FONT_NAME
 # ══════════════════════ Hằng số ví dụ ══════════════════════
 
 GUIDE_SHEET = "Hướng dẫn"
-COMPANY_DLNL = "CÔNG TY TNHH ABC (VÍ DỤ)"
-COMPANY_GP = "CÔNG TY TNHH ABC (VÍ DỤ)"
+COMPANY = "CÔNG TY TNHH ABC (VÍ DỤ)"
 
 PERIODS = [("Năm 2024", 12, 0.94), ("Năm 2025", 12, 1.00), ("01-08/2026", 8, 1.05)]
 MONTHS = list(range(1, 13))
@@ -173,7 +172,7 @@ def _sum(vals) -> float:
 def _dlnl_information(wb: Workbook):
     ws = wb.create_sheet("01-Information")
     ws.sheet_view.showGridLines = False
-    _txt(ws, 1, 1, COMPANY_DLNL, bold=True, size=14)
+    _txt(ws, 1, 1, COMPANY, bold=True, size=14)
     sections = [
         ("Nhiệt trị", [("Điện", "kcal/kWh", 860, FMT_INT),
                        ("Dầu DO", "kcal/kg", 10200, FMT_INT)]),
@@ -540,7 +539,7 @@ def write_dlnl_template(path: str) -> str:
 def _gp_info(wb: Workbook):
     ws = wb.create_sheet("Thong tin chung")
     ws.sheet_view.showGridLines = False
-    _txt(ws, 1, 1, COMPANY_GP, bold=True, size=14)
+    _txt(ws, 1, 1, COMPANY, bold=True, size=14)
     sections = [
         ("Giá năng lượng", "VNĐ/kWh", ELEC_PRICE, FMT_INT),
         ("Lượng tiêu thụ năng lượng năm cơ sở", "kWh", 1800000, FMT_INT),
@@ -561,15 +560,15 @@ def _gp_info(wb: Workbook):
 def _gp_solutions() -> list[dict]:
     """Hai giải pháp ví dụ, số liệu tự khớp nhau."""
     out = []
-    for idx, group, name, kwh, invest, phase in (
-            (1, 3, "Lắp biến tần cho máy nén khí", 120000, 250.0, 5),
-            (2, 1, "Tắt thiết bị khi không sử dụng", 20000, 5.0, 4)):
+    for idx, group, name, kwh, invest in (
+            (1, 3, "Lắp biến tần cho máy nén khí", 120000, 250.0),
+            (2, 1, "Tắt thiết bị khi không sử dụng", 20000, 5.0)):
         save = kwh * ELEC_PRICE / 1e6
         out.append({"index": idx, "group": group, "name": name, "kwh": kwh,
                     "toe": round(kwh * TOE_ELEC, 3),
                     "co2": round(kwh * CO2_ELEC / 1000, 3),
                     "invest": invest, "save": save,
-                    "payback": round(invest / save * 12, 2), "phase": phase})
+                    "payback": round(invest / save * 12, 2)})
     return out
 
 

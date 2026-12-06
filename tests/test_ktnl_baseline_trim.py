@@ -168,3 +168,68 @@ def test_note_text_for_excluded():
     r = regress_trimmed(xs, ys, "T", labels=[("Năm 2024", i + 1) for i in range(12)])
     t = baseline_trim_note(r)
     assert t.startswith("Ghi chú:") and "tháng 6/2024" in t
+
+
+# TC8
+def test_tc8_re_module_level():
+    import inspect
+    from modules.ktnl import remarks
+    assert "import re" not in inspect.getsource(remarks.baseline_trim_note)
+    assert hasattr(remarks, "re")
+
+
+# TC7
+def test_tc7_fmt_by_scale():
+    from modules.ktnl.xlsx_dlnl import _fmt_by_scale
+    from modules.ktnl.xlsx_kit import FMT_3, FMT_INT
+    assert _fmt_by_scale([]) == FMT_3
+    assert _fmt_by_scale([999.9, None]) == FMT_3
+    assert _fmt_by_scale([1000]) == FMT_INT
+    assert _fmt_by_scale([-1000]) == FMT_INT
+    assert _fmt_by_scale([12.5, 1500]) == FMT_INT
+
+
+def test_tc7_excluded_table_formats(tmp_path):
+    src = _data(tmp_path, _spike)
+    xl = str(tmp_path / "o.xlsx")
+    generate_dlnl(src, str(tmp_path / "o.docx"), workdir=str(tmp_path / "w"), xlsx_out=xl)
+    ws = load_workbook(xl)["Đường cơ sở"]
+    hdr = next(r for r in ws.iter_rows() if r[0].value == "Loại năng lượng")
+    idx = {c.value: i for i, c in enumerate(hdr) if c.value}
+    toe_rows = [r for r in ws.iter_rows(min_row=hdr[0].row + 1)
+                if r[0].value and "TOE" in str(r[0].value).upper()]
+    assert toe_rows
+    r = next(x for x in toe_rows if x[idx["Giá trị gốc"]].value == 5000)
+    assert r[idx["Giá trị gốc"]].number_format == "#,##0.000"
+    assert r[idx["Phần dư"]].number_format == "#,##0.000"
+    assert r[idx["Sản lượng"]].number_format == "#,##0"
+    for x in ws.iter_rows(min_row=hdr[0].row + 1):
+        if x[0].value and "Điện" in str(x[0].value):
+            assert x[idx["Giá trị gốc"]].number_format == "#,##0"
+
+
+# TC6
+def test_tc6_match_by_index_not_label(tmp_path):
+    def mut(wb):
+        ws = wb["10-Baseline"]
+        ws.cell(row=16, column=1).value = None
+        ws.cell(row=28, column=1).value = None
+        ws.cell(row=10, column=4).value = 5000
+    src = _data(tmp_path, mut)
+    xl = str(tmp_path / "o.xlsx")
+    info = generate_dlnl(src, str(tmp_path / "o.docx"), workdir=str(tmp_path / "w"),
+                         xlsx_out=xl)
+    b = next(x for x in info["baselines"] if "TOE" in x["name"].upper())
+    exc = {e["index"] for e in b["excluded"]}
+    assert 6 in exc
+    ws = load_workbook(xl)["Đường cơ sở"]
+    hdr = next(r for r in ws.iter_rows() if r[0].value == "Kỳ")
+    toe_i = next(i for i, c in enumerate(hdr) if c.value and "TOE" in str(c.value).upper())
+    data = [r for r in ws.iter_rows(min_row=hdr[0].row + 1, max_row=hdr[0].row + 32)]
+    assert len(data) == 32
+    vals = [r[toe_i].value for r in data]
+    assert sum(v is None for v in vals) == len(exc)
+    assert vals[6] is None
+    for k in (18, 30):
+        if k not in exc:
+            assert vals[k] is not None

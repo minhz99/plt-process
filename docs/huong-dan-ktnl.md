@@ -106,7 +106,7 @@ Yêu cầu:
   và chỉ cộng các tháng có số liệu.
 - Đường cơ sở lấy đúng các cặp điểm có cả sản lượng và năng lượng, giống cách Excel
   vẽ đường xu thế trên đồ thị phân tán. Muốn loại một tháng khỏi đường cơ sở thì xoá
-  giá trị năng lượng của tháng đó trong sheet `10-Baseline`. Ngoài ra công thức tự loại
+  giá trị năng lượng của tháng đó trong sheet `10-Baseline`. Ngoài ra công cụ tự loại
   điểm khi R² thấp, xem mục 4.1.
 
 ### File mẫu

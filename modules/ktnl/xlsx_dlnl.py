@@ -686,6 +686,12 @@ def _write_sec(sh: Sheet, data: DlnlData, notes: list[str]):
 
 # ══════════════════════ Đường cơ sở ══════════════════════
 
+def _fmt_by_scale(values) -> str:
+    """FMT_INT nếu giá trị tuyệt đối lớn nhất (trong các số) ≥ 1000, ngược lại FMT_3."""
+    nums = [abs(v) for v in values if is_num(v)]
+    return FMT_INT if nums and max(nums) >= 1000 else FMT_3
+
+
 def _write_baseline(sh: Sheet, data: DlnlData, regs):
     sh.title_line("ĐƯỜNG CƠ SỞ NĂNG LƯỢNG")
     sh.note("Hồi quy tuyến tính y = a·x + c theo bình phương nhỏ nhất (SLOPE, INTERCEPT, RSQ), "
@@ -739,14 +745,14 @@ def _write_baseline(sh: Sheet, data: DlnlData, regs):
     for i, y in enumerate(ys):
         sh.head(data_hdr, 4 + i, y)
     sh.ws.row_dimensions[data_hdr].height = 30
+    exc_idx = [{e.get("index") for e in rg.excluded} for rg in regs]
     for k, row in enumerate(rows):
         rr = first + k
         sh.put(rr, 1, row.get("period") or "", align="center")
         sh.put(rr, 2, row.get("month"), align="center")
         sh.inp(rr, x_col, row.get(x_name), FMT_INT)
         for i, y in enumerate(ys):
-            key = (row.get("period"), row.get("month"))
-            if any((e.get("period"), e.get("month")) == key for e in regs[i].excluded):
+            if k in exc_idx[i]:
                 sh.put(rr, 4 + i, None, fmt=FMT_INT, fill=FILL_INPUT)
             else:
                 sh.inp(rr, 4 + i, row.get(y), FMT_INT)
@@ -776,13 +782,15 @@ def _write_baseline(sh: Sheet, data: DlnlData, regs):
             sh.head(hr, i, h)
         rr = hr + 1
         for rg in regs:
+            x_fmt = _fmt_by_scale(rg.xs)
+            y_fmt = _fmt_by_scale(rg.ys)
             for e in rg.excluded:
                 sh.put(rr, 1, rg.name)
                 sh.put(rr, 2, e.get("period") or "", align="center")
                 sh.put(rr, 3, e.get("month"), align="center")
-                sh.chk(rr, 4, e.get("x"), FMT_INT)
-                sh.chk(rr, 5, e.get("y"), FMT_INT)
-                sh.chk(rr, 6, e.get("residual"), FMT_INT)
+                sh.chk(rr, 4, e.get("x"), x_fmt)
+                sh.chk(rr, 5, e.get("y"), y_fmt)
+                sh.chk(rr, 6, e.get("residual"), y_fmt)
                 rr += 1
         sh.row = rr + 1
     sh.widths(14, 8, 16, *([16] * max(len(ys), 7)))
