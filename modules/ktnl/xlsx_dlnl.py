@@ -29,7 +29,7 @@ from openpyxl.styles import Font
 
 from modules.ktnl import calc
 from modules.ktnl.loader_dlnl import MONTHS, TIERS, TIER_LABELS, DlnlData, Period, load_dlnl
-from modules.ktnl.vnnum import clean_unit, is_num, norm_text
+from modules.ktnl.vnnum import auto_decimals, clean_unit, is_num, norm_text
 from modules.ktnl.xlsx_kit import (FILL_INPUT, FMT_1, FMT_3, FMT_4, FMT_INT, FMT_PCT, FMT_PCT2, FONT_NAME, Sheet,
                                    add_sheet, addr, close_enough, col, new_workbook,
                                    sheet_ref, sum_or_blank)
@@ -618,6 +618,8 @@ def _write_sec(sh: Sheet, data: DlnlData, notes: list[str]):
         scale = _rate_scale(blk)
         mode = _avg_mode(blk, data, scale)
         runit = clean_unit(blk.rate_unit)
+        d = max(3, auto_decimals(list(blk.rate.values()) + list(blk.avg.values())))
+        fmt_rate = "#,##0." + "0" * d
         sh.caption(f"Suất tiêu hao {blk.fuel}" + (f" ({runit})" if runit else ""))
         sh.note(f"Suất tiêu hao = năng lượng / sản lượng"
                 + (f" × {scale:,.0f}".replace(",", ".") if scale != 1 else "")
@@ -647,7 +649,7 @@ def _write_sec(sh: Sheet, data: DlnlData, notes: list[str]):
                 sh.inp(rr, c0 + 1, blk.product.get((p.label, m)), FMT_INT)
                 e, q = addr(rr, c0), addr(rr, c0 + 1)
                 mul = f"*{scale:g}" if scale != 1 else ""
-                sh.fx(rr, c0 + 2, f'=IF(AND(N({e})>0,N({q})>0),{e}/{q}{mul},"")', FMT_3)
+                sh.fx(rr, c0 + 2, f'=IF(AND(N({e})>0,N({q})>0),{e}/{q}{mul},"")', fmt_rate)
         last = first + 11
         avg = last + 1
         src = avg + 1
@@ -668,10 +670,10 @@ def _write_sec(sh: Sheet, data: DlnlData, notes: list[str]):
                      f'SUMPRODUCT(--ISNUMBER({rng(rc)}),{rng(qc)}){mul},"")')
             else:
                 f = f'=IFERROR(AVERAGE({rng(rc)}),"")'
-            sh.fx(avg, c0 + 2, f, FMT_3, bold=True)
+            sh.fx(avg, c0 + 2, f, fmt_rate, bold=True)
             sh.put(src, c0, None)
             sh.put(src, c0 + 1, None)
-            sh.chk(src, c0 + 2, blk.avg.get(p.label), FMT_3)
+            sh.chk(src, c0 + 2, blk.avg.get(p.label), fmt_rate)
             sh.put(chg, c0, None)
             sh.put(chg, c0 + 1, None)
             if j:
