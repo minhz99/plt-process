@@ -530,3 +530,41 @@ function ktnlRenderSel() {
 }
 
 document.addEventListener('DOMContentLoaded', () => { ktnlCatalogSearch(); ktnlRenderSel(); });
+
+/* ── Biểu đồ Sankey ── */
+let ktnlSankeyUrl = null;
+
+/** Gửi file bảng luồng lên API, hiện ảnh Sankey và tải về. */
+async function ktnlSankey() {
+  const input = document.getElementById('ktnl_sankey_input');
+  const msg = document.getElementById('ktnl_sankey_msg');
+  const img = document.getElementById('ktnl_sankey_img');
+  const say = (t, err) => { msg.textContent = t; msg.style.color = err ? 'var(--danger, #c0392b)' : 'var(--text-muted)'; };
+  const f = input.files && input.files[0];
+  if (!f) { say('Chưa chọn file Excel bảng luồng.', true); return; }
+  const fd = new FormData();
+  fd.append('file', f);
+  fd.append('title', document.getElementById('ktnl_sankey_title').value || '');
+  fd.append('legend', document.getElementById('ktnl_sankey_legend').checked ? '1' : '0');
+  say('Đang vẽ Sankey…');
+  try {
+    const res = await fetch('/api/ktnl/sankey', { method: 'POST', body: fd });
+    if (!res.ok) {
+      let m = 'Lỗi ' + res.status;
+      try { m = (await res.json()).error || m; } catch (e) { /* không phải JSON */ }
+      say(m, true); return;
+    }
+    const blob = await res.blob();
+    if (ktnlSankeyUrl) URL.revokeObjectURL(ktnlSankeyUrl);
+    ktnlSankeyUrl = URL.createObjectURL(blob);
+    img.src = ktnlSankeyUrl;
+    img.style.display = 'block';
+    const name = 'Sankey - ' + f.name.replace(/\.[^.]+$/, '') + '.png';
+    const a = document.createElement('a');
+    a.href = ktnlSankeyUrl; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    say('Đã vẽ xong: ' + name);
+  } catch (err) {
+    say('Lỗi kết nối: ' + err.message, true);
+  }
+}

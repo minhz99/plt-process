@@ -25,6 +25,7 @@ modules/ktnl/
 ├── calc.py            Đường cơ sở, tỷ trọng, tổng hợp theo kỳ
 ├── finance.py         NPV, IRR, B/C, thời gian hoàn vốn
 ├── charts.py          Vẽ biểu đồ bằng matplotlib
+├── sankey.py          Vẽ Sankey (bản Python của excel-macros/modSankey.bas)
 ├── remarks.py         Mẫu câu nhận xét
 ├── gen_dlnl.py        Sinh Word phần dữ liệu năng lượng
 ├── gen_gp.py          Sinh Word phần giải pháp (có chọn giải pháp, đánh số lại)
@@ -55,6 +56,8 @@ Phụ thuộc thêm so với các module khác: `matplotlib` (đã thêm vào `r
 | `/api/ktnl/generate-dlnl` | POST | Sinh phần dữ liệu năng lượng: ZIP gồm Word + Excel tính toán |
 | `/api/ktnl/generate-gp` | POST | Sinh phần giải pháp: ZIP gồm Word + Excel tính toán |
 | `/api/ktnl/generate-all` | POST | Sinh cả hai phần, trả về một ZIP gồm 2 file Word và 2 file Excel |
+| `/api/ktnl/sankey` | POST | Vẽ Sankey từ Excel bảng luồng, trả PNG (xem `huong-dan-sankey.md`) |
+| `/api/ktnl/sankey-template` | GET | Tải file Excel mẫu cho Sankey |
 
 Tham số form chính:
 
