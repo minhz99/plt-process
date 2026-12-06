@@ -117,6 +117,8 @@
       box-shadow: var(--elev-shadow);
     }
 
+    .tool-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
     /* ── Header ── */
     header {
       background: var(--header-bg);
@@ -916,7 +918,34 @@
         width: 100% !important;
         border-right: none !important;
         border-bottom: 1px solid var(--border);
+        padding: 0.75rem 1rem !important;
       }
+
+      .app-sidebar .sidebar-tagline { display: none; }
+      .app-sidebar hr { display: none; }
+      .app-sidebar .sidebar-theme { margin-bottom: 0 !important; }
+
+      #tool-tabs.tool-tabs {
+        flex-direction: row !important;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        gap: 6px;
+        margin-bottom: 0.5rem !important;
+        padding-bottom: 4px;
+        scroll-snap-type: x proximity;
+        -webkit-overflow-scrolling: touch;
+      }
+
+      #tool-tabs .tool-tab {
+        width: auto;
+        flex: 0 0 auto;
+        white-space: nowrap;
+        padding: 8px 12px;
+        font-size: 0.82rem;
+        scroll-snap-align: start;
+      }
+
+      #tool-tabs .tool-tab:hover { transform: none; }
 
       .charts-grid {
         grid-template-columns: 1fr;
@@ -985,8 +1014,9 @@
     }
   
 
-  /* ── EXCEL MODULE STYLES (SCOPED) ── */
-        #workspace-excel {
+  /* ── EXCEL + KTNL MODULE STYLES (SCOPED) ── */
+        #workspace-excel,
+        #workspace-ktnl {
             --excel-primary: var(--accent);
             --excel-primary-dark: #2563eb;
             --excel-primary-soft: rgba(59, 130, 246, 0.12);
@@ -1007,7 +1037,8 @@
             position: relative;
         }
 
-        #workspace-excel .main-wrapper {
+        #workspace-excel .main-wrapper,
+        #workspace-ktnl .main-wrapper {
             max-width: 1080px;
             width: 100%;
             margin: 0 auto;
@@ -1016,7 +1047,8 @@
             gap: 1rem;
         }
 
-        #workspace-excel .card {
+        #workspace-excel .card,
+        #workspace-ktnl .card {
             background: linear-gradient(145deg, var(--excel-surface), var(--excel-card-secondary));
             padding: 1.5rem;
             border-radius: 16px;
@@ -1025,14 +1057,16 @@
             transition: transform 0.2s ease, box-shadow 0.2s ease;
         }
 
-        #workspace-excel .excel-hero {
+        #workspace-excel .excel-hero,
+        #workspace-ktnl .excel-hero {
             background: linear-gradient(135deg, rgba(59, 130, 246, 0.15) 0%, rgba(139, 92, 246, 0.1) 100%);
             border-color: rgba(59, 130, 246, 0.3);
             position: relative;
             overflow: hidden;
         }
 
-        #workspace-excel .excel-hero::after {
+        #workspace-excel .excel-hero::after,
+        #workspace-ktnl .excel-hero::after {
             content: '';
             position: absolute;
             top: -50%;
@@ -1043,7 +1077,8 @@
             pointer-events: none;
         }
 
-        #workspace-excel .excel-hero-sub {
+        #workspace-excel .excel-hero-sub,
+        #workspace-ktnl .excel-hero-sub {
             color: var(--excel-text-muted);
             line-height: 1.65;
             font-size: 0.86rem;
@@ -1052,13 +1087,16 @@
         }
 
         #workspace-excel h2,
-        #workspace-excel h3 {
+        #workspace-excel h3,
+        #workspace-ktnl h2,
+        #workspace-ktnl h3 {
             color: var(--excel-text);
             margin-top: 0;
             font-weight: 600;
         }
 
-        #workspace-excel .excel-heading {
+        #workspace-excel .excel-heading,
+        #workspace-ktnl .excel-heading {
             font-size: 1.18rem;
             letter-spacing: 0.04em;
             margin-bottom: 1rem;
@@ -1066,7 +1104,8 @@
             color: var(--excel-text);
         }
 
-        #workspace-excel h3 {
+        #workspace-excel h3,
+        #workspace-ktnl h3 {
             font-size: 0.95rem;
             margin-bottom: 0.9rem;
             padding-bottom: 0.6rem;
@@ -1076,19 +1115,22 @@
             color: var(--excel-text-muted);
         }
 
-        #workspace-excel .excel-step-title {
+        #workspace-excel .excel-step-title,
+        #workspace-ktnl .excel-step-title {
             color: var(--excel-text);
             border-bottom-style: dashed;
             letter-spacing: 0.06em;
         }
 
-        #workspace-excel .form-row {
+        #workspace-excel .form-row,
+        #workspace-ktnl .form-row {
             display: flex;
             gap: 14px;
             margin-bottom: 16px;
         }
 
-        #workspace-excel .form-col {
+        #workspace-excel .form-col,
+        #workspace-ktnl .form-col {
             flex: 1;
         }
 
@@ -1110,7 +1152,12 @@
         #workspace-excel input[type="number"],
         #workspace-excel select,
         #workspace-excel textarea,
-        #workspace-excel input[type="file"] {
+        #workspace-excel input[type="file"],
+        #workspace-ktnl input[type="text"],
+        #workspace-ktnl input[type="number"],
+        #workspace-ktnl select,
+        #workspace-ktnl textarea,
+        #workspace-ktnl input[type="file"] {
             width: 100%;
             padding: 10px 14px;
             border: 1px solid var(--excel-border);
@@ -1126,7 +1173,11 @@
         #workspace-excel input[type="text"]:focus,
         #workspace-excel input[type="number"]:focus,
         #workspace-excel select:focus,
-        #workspace-excel textarea:focus {
+        #workspace-excel textarea:focus,
+        #workspace-ktnl input[type="text"]:focus,
+        #workspace-ktnl input[type="number"]:focus,
+        #workspace-ktnl select:focus,
+        #workspace-ktnl textarea:focus {
             border-color: var(--excel-primary);
             outline: none;
             box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.16);
@@ -1139,7 +1190,8 @@
             line-height: 1.5;
         }
 
-        #workspace-excel button {
+        #workspace-excel button,
+        #workspace-ktnl button {
             padding: 10px 22px;
             background: linear-gradient(135deg, var(--accent), var(--accent2));
             color: white;
@@ -1157,13 +1209,15 @@
             box-shadow: 0 4px 15px rgba(59, 130, 246, 0.2);
         }
 
-        #workspace-excel button:hover {
+        #workspace-excel button:hover,
+        #workspace-ktnl button:hover {
             transform: translateY(-2px);
             box-shadow: 0 8px 25px rgba(59, 130, 246, 0.35);
             filter: brightness(1.1);
         }
 
-        #workspace-excel button:active {
+        #workspace-excel button:active,
+        #workspace-ktnl button:active {
             transform: translateY(0);
             box-shadow: 0 4px 10px rgba(59, 130, 246, 0.2);
         }
@@ -1173,20 +1227,23 @@
             margin-top: 6px;
         }
 
-        #workspace-excel .btn-outline {
+        #workspace-excel .btn-outline,
+        #workspace-ktnl .btn-outline {
             background: transparent;
             border: 1px solid var(--excel-primary);
             color: var(--state-success-text);
             box-shadow: none;
         }
 
-        #workspace-excel .btn-outline:hover {
+        #workspace-excel .btn-outline:hover,
+        #workspace-ktnl .btn-outline:hover {
             background: var(--excel-primary-soft);
             color: var(--state-success-strong);
             box-shadow: none;
         }
 
-        #workspace-excel .btn-small {
+        #workspace-excel .btn-small,
+        #workspace-ktnl .btn-small {
             padding: 7px 12px;
             font-size: 0.78rem;
             border-radius: 8px;
@@ -1435,15 +1492,18 @@
         }
 
         @media (max-width: 900px) {
-            #workspace-excel {
+            #workspace-excel,
+            #workspace-ktnl {
                 padding: 1rem 0.75rem 2rem;
             }
 
-            #workspace-excel .card {
+            #workspace-excel .card,
+            #workspace-ktnl .card {
                 padding: 1rem;
             }
 
-            #workspace-excel .form-row {
+            #workspace-excel .form-row,
+            #workspace-ktnl .form-row {
                 flex-direction: column;
                 gap: 10px;
             }
@@ -1463,3 +1523,23 @@
                 margin-left: 0;
             }
         }
+
+/* ── KTNL: bổ sung riêng ── */
+#workspace-ktnl .form-col > label,
+#workspace-ktnl .ktnl-field-label { display:block; margin-bottom:6px; font-weight:600; color:var(--text-muted); }
+#workspace-ktnl label select { width:auto; }
+#workspace-ktnl a.btn-small { display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  font-weight:600; line-height:1.5; text-decoration:none; white-space:nowrap; transition:all 0.2s ease; }
+#workspace-ktnl a.btn-small:hover { text-decoration:none; }
+#workspace-ktnl button:disabled { opacity:0.5; cursor:not-allowed; transform:none; filter:none; box-shadow:none; }
+#workspace-ktnl .file-drop-zone { transition:border-color 0.2s ease, background-color 0.2s ease; }
+#workspace-ktnl .file-drop-zone:hover { border-color:var(--accent) !important; }
+#workspace-ktnl .ktnl-inline-row input[type="text"],
+#workspace-ktnl .ktnl-inline-row input[type="file"] { width:auto; flex:1 1 220px; }
+#workspace-ktnl button:focus-visible,
+#workspace-ktnl a.btn-small:focus-visible,
+#workspace-ktnl .file-drop-zone:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+@media (max-width: 900px) {
+  #workspace-ktnl #ktnl_cat_detail { border-left:none !important; padding-left:0 !important;
+    border-top:1px solid var(--border); padding-top:10px; }
+}
