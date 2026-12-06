@@ -46,7 +46,10 @@ def vn_num(value, decimals: int = 0, missing: str = MISSING) -> str:
     """
     if not is_num(value):
         return missing
-    s = f"{half_up(value, decimals):,.{decimals}f}"
+    r = half_up(value, decimals)
+    if r == 0:  # bắt cả -0.0
+        r = 0.0
+    s = f"{r:,.{decimals}f}"
     return s.replace(",", "\x00").replace(".", ",").replace("\x00", ".")
 
 
