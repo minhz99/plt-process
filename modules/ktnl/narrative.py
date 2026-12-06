@@ -7,8 +7,9 @@ Dữ liệu được trích sẵn từ các file mô tả của phòng kỹ thu�
 Module này nạp dữ liệu, tra theo mã giải pháp trong danh mục và ghi các khối
 nội dung vào tài liệu Word.
 
-Nội dung thư viện được viết cho một công trình cụ thể, nên khi chèn vào báo cáo
-mới có thể tô nền vàng để kiểm toán viên rà soát và sửa số liệu, tên thiết bị.
+Nội dung thư viện được viết cho một công trình cụ thể; `localize.py` thay tên
+giải pháp, tên công ty và bỏ chi tiết của công trình mẫu trước khi ghi. Có thể
+tô nền vàng để kiểm toán viên rà soát.
 """
 from __future__ import annotations
 

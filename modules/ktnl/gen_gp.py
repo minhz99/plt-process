@@ -13,7 +13,7 @@ from __future__ import annotations
 import os
 import re
 
-from modules.ktnl import catalog, finance, narrative
+from modules.ktnl import catalog, finance, localize, narrative
 from modules.ktnl.docx_kit import (BASE_DOCX, C, DocBuilder, TableSpec, num_cell,
                                    text_cell)
 from modules.ktnl.loader_gp import GROUP_NAME, Block, GpData, Solution, load_gp
@@ -334,8 +334,9 @@ def apply_selection(data: GpData, selection: list[dict] | None,
             if e is None:
                 data.warnings.append(f"Bỏ qua giải pháp thư viện '{item.get('id')}': không còn trong danh mục.")
                 continue
-            s = Solution(index=0, name=e["name"], library_only=True, entry_id=e["id"],
-                         narr=item.get("narr"))
+            # tên mục thư viện đặt theo công trình mẫu: bỏ mã, số hiệu thiết bị
+            s = Solution(index=0, name=localize.generic_name(e["name"]), library_only=True,
+                         entry_id=e["id"], narr=item.get("narr"))
             s.location = catalog.location_for(e, e["name"])
             chosen.append(s)
     for i, s in enumerate(chosen, 1):
@@ -491,16 +492,21 @@ def _write_detail_sections(b: DocBuilder, data: GpData, no: str,
         merged = s.kind == "C"
         b.heading(f"Giải pháp TKNL số {s.index}: {_quote(s.name)}", 3, f"{no}.{s.index}.")
 
+        ctx = _localize_ctx(data, s, rec)
+
         b.subhead(SUB_HT_DX if merged else SUB_HT)
         user_ht = _read_slot(slots_dir, f"gp{slot_no}_hien_trang")
         if user_ht:
             _write_slot(b, user_ht, "")
+        elif rec:
+            # hiện trạng mẫu là của công trình khác: chỉ giữ câu nguyên lý,
+            # thông số lấy từ bảng tính của chính giải pháp này
+            blocks = localize.current_state(rec["hien_trang"], ctx)
+            if merged:
+                blocks += localize.localize(rec["de_xuat"], ctx)
+            narrative.write_blocks(b, blocks, highlight=highlight)
         else:
-            blocks = (narrative.merged(rec) if merged else rec["hien_trang"]) if rec else []
-            if blocks:
-                narrative.write_blocks(b, blocks, highlight=highlight)
-            else:
-                b.placeholder(_slot_hint(m, s.index, "Mô tả hiện trạng"))
+            b.placeholder(_slot_hint(m, s.index, "Mô tả hiện trạng"))
         _write_photos(b, photo_slots, slot_no, f"Hiện trạng giải pháp số {s.index}")
 
         if not merged:
@@ -509,7 +515,8 @@ def _write_detail_sections(b: DocBuilder, data: GpData, no: str,
             if user_dx:
                 _write_slot(b, user_dx, "")
             elif rec and rec["de_xuat"]:
-                narrative.write_blocks(b, rec["de_xuat"], highlight=highlight)
+                narrative.write_blocks(b, localize.localize(rec["de_xuat"], ctx),
+                                       highlight=highlight)
             else:
                 b.para("Với hiện trạng trên, đề xuất Công ty nên thực hiện giải pháp: "
                        f"{_quote(s.name)}.")
@@ -526,6 +533,14 @@ def _write_detail_sections(b: DocBuilder, data: GpData, no: str,
         else:
             b.subhead(f"{next(letters)}. {SUB_FEAS}")
             _write_feasibility(b, s)
+
+
+def _localize_ctx(data: GpData, s: Solution, rec: dict | None) -> localize.Context:
+    """Thông tin của báo cáo để thay vào nội dung mẫu của thư viện."""
+    return localize.Context(
+        name=norm_text(s.name), company=_company(data), location=s.location or "",
+        title=norm_text((rec or {}).get("title") or ""), index=s.index,
+        facts=localize.facts_from_tech(s.block("tech")))
 
 
 def _write_photos(b: DocBuilder, photo_slots, slot_no: int, default_caption: str):

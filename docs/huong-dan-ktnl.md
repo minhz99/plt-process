@@ -213,8 +213,21 @@ python tools/build_narratives.py "<đường dẫn MD-doc>" static/ktnl-template
 trong Excel so với tên sheet và tên trong file mô tả). Dưới ngưỡng, giao diện để *không dùng*
 và liệt kê các mẫu gần nhất để bạn chọn tay; chèn nhầm nội dung tệ hơn để trống.
 
-**Nội dung thư viện viết cho công trình khác**, có số liệu và tên thiết bị riêng. Mặc định công
-cụ tô nền vàng toàn bộ chữ lấy từ thư viện để rà soát; bỏ tích *Tô vàng…* nếu không muốn.
+**Nội dung thư viện viết cho công trình khác**, có số liệu và tên thiết bị riêng, nên trước khi
+chèn công cụ đưa về báo cáo đang sinh (`modules/ktnl/localize.py`):
+
+- Tên giải pháp mẫu (trong ngoặc kép) được thay bằng tên giải pháp của báo cáo; "Công ty TNHH/Cổ
+  phần …" thay bằng tên công ty của báo cáo.
+- Câu còn dính mã thiết bị (M2CWPR-U101, AHU13…), danh sách số hiệu ("Chiller 01, 02, 06", "trạm
+  số 3") hoặc tên công trình (danh sách `SITE_NAMES`) bị bỏ; bảng số liệu của công trình mẫu
+  thành khung nhắc.
+- **Hiện trạng**: mở đầu bằng thông số vận hành lấy từ nhóm đầu của bảng tính kỹ thuật của chính
+  giải pháp, sau đó chỉ giữ các câu nguyên lý không có số liệu của mẫu, cuối cùng là khung nhắc
+  bổ sung danh sách thiết bị và kết quả đo thực tế.
+
+Khi dựng lại thư viện có thêm tên công trình mới, bổ sung vào `SITE_NAMES`; test
+`tests/test_ktnl_localize.py` báo các tên còn sót. Mặc định công cụ vẫn tô nền vàng chữ lấy từ
+thư viện để rà soát; bỏ tích *Tô vàng…* nếu không muốn.
 Thứ tự ưu tiên cho mỗi mục: file bạn soạn (`gpN_hien_trang.md`, `gpN_de_xuat.md`, N là số thứ tự
 trong file Excel) → mô tả thư viện → khung nhắc trống.
 
