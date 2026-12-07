@@ -174,32 +174,13 @@ def test_clear_tc1_checkbox_html(html):
     assert "checked" not in tag
     assert 'onchange="toggleTimestampClear()"' in tag
     assert "Xoá thời gian" in html[ts_start:]
+    assert "Xoá thời gian (chèn Wi-Fi/Bluetooth)" in html
     assert re.search(r'<button[^>]*id="ei-ts-now"[^>]*onclick="fillTimestampNow\(\)"'
                      r'|<button[^>]*onclick="fillTimestampNow\(\)"[^>]*id="ei-ts-now"', html)
 
 
 def test_clear_tc1_checkbox_outside_param_box(param_box):
     assert "ei-ts-clear" not in param_box
-
-
-@needs_node
-@pytest.mark.parametrize("n,expected_len", [(3, 3), (1, 1), (0, 0)])
-def test_clear_tc3_node_plan(n, expected_len, js):
-    code = (_extract_function(js, "buildClearedTimestampPlan") + "\n"
-            + f"console.log(JSON.stringify(buildClearedTimestampPlan({n})));")
-    r = subprocess.run(["node", "-e", code], capture_output=True, text=True, encoding="utf-8")
-    assert r.returncode == 0, r.stderr
-    assert json.loads(r.stdout) == ["__/__/____ __:__:__"] * expected_len
-
-
-@needs_node
-@pytest.mark.parametrize("bad", ["-2", "abc", "", "null"])
-def test_clear_tc3_node_plan_bad_count(bad, js):
-    code = (_extract_function(js, "buildClearedTimestampPlan") + "\n"
-            + f"console.log(JSON.stringify(buildClearedTimestampPlan({json.dumps(bad)})));")
-    r = subprocess.run(["node", "-e", code], capture_output=True, text=True, encoding="utf-8")
-    assert r.returncode == 0, r.stderr
-    assert json.loads(r.stdout) == []
 
 
 def test_clear_tc4_toggle_static(js):
@@ -209,8 +190,43 @@ def test_clear_tc4_toggle_static(js):
 
 
 def test_clear_tc5_submit_branch(js):
-    body = _extract_function(js, "submitEditImages") if "function submitEditImages(" in js \
-        else js[js.index("submitEditImages"):]
+    body = _extract_function(js, "submitEditImages")
     assert "getElementById('ei-ts-clear')" in body
-    assert "buildClearedTimestampPlan(" in body
-    assert body.index("buildClearedTimestampPlan(") < body.index("parseTimestampInput(")
+    assert "applyTimestampServerSide(blob, '', true)" in body
+    assert "buildClearedTimestampPlan" not in body
+    assert "buildClearedTimestampPlan" not in js
+    assert "__/__/____" not in js
+
+
+def test_clear_label_new_text(html):
+    assert "Xoá thời gian (chèn Wi-Fi/Bluetooth)" in html
+
+
+_APPLY_TS_HARNESS = """
+const calls = [];
+class FormData { constructor(){ this.entries = []; } append(k, v){ this.entries.push([k, typeof v === 'string' ? v : 'BLOB']); } }
+class File {}
+async function fetch(url, opts){ calls.push({url, entries: opts.body.entries}); return {ok: true, blob: async () => 'B'}; }
+async %s
+(async () => {
+  const r1 = await applyTimestampServerSide({}, %s, %s);
+  const r2 = await applyTimestampServerSide({}, '19/05/2026 16:20:53');
+  console.log(JSON.stringify({calls, r1, r2}));
+})();
+"""
+
+
+@needs_node
+def test_clear_node_apply_timestamp_form(js):
+    code = _APPLY_TS_HARNESS % (_extract_function(js, "applyTimestampServerSide"), "''", "true")
+    r = subprocess.run(["node", "-e", code], capture_output=True, text=True, encoding="utf-8")
+    assert r.returncode == 0, r.stderr
+    out = json.loads(r.stdout)
+    c1, c2 = out["calls"]
+    assert c1["url"] == "/api/image/apply-timestamp"
+    assert c1["entries"] == [["file", "BLOB"], ["clear", "1"]]
+    assert not any(k == "timestamp" for k, _ in c1["entries"])
+    assert c2["url"] == "/api/image/apply-timestamp"
+    assert ["timestamp", "19/05/2026 16:20:53"] in c2["entries"]
+    assert not any(k == "clear" for k, _ in c2["entries"])
+    assert out["r1"] == "B" and out["r2"] == "B"

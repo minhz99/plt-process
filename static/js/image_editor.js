@@ -120,7 +120,7 @@ let SLOT_MAPPING = [null, null, null, null, null, null]; // slot index → PENDI
       let timestampsForFiles = [];
       try {
         if (clearTs) {
-          timestampsForFiles = buildClearedTimestampPlan(selectedFiles.length);
+          timestampsForFiles = [];
         } else {
           const ts = parseTimestampInput(document.getElementById('ei-ts')?.value || '');
           const hasTimestamp = Boolean(ts.dd || ts.mo || ts.yyyy || ts.hh || ts.mi || ts.ss);
@@ -166,12 +166,14 @@ let SLOT_MAPPING = [null, null, null, null, null, null]; // slot index → PENDI
           let blob = await processImageServerSide(file, i, parameters, meterModel);
 
           // Bước 2: áp dụng timestamp (nếu có điền)
-          if (imageTimestamp) {
+          if (clearTs) {
+            blob = await applyTimestampServerSide(blob, '', true);
+          } else if (imageTimestamp) {
             blob = await applyTimestampServerSide(blob, imageTimestamp);
           }
 
           const url = URL.createObjectURL(blob);
-          const tsLabel = imageTimestamp
+          const tsLabel = (clearTs || imageTimestamp)
             ? `<div style="font-size:0.63rem; color:var(--text-muted); margin-top:3px; text-align:center;">⏱ ${clearTs ? 'Đã xoá thời gian' : imageTimestamp}</div>`
             : '';
 
@@ -264,12 +266,22 @@ async function processImageServerSide(file, screenIdx, params, meterModel) {
     return await response.blob();
 }
 
-/** Gửi blob (đã xử lý thông số) lên server để dán chữ số thời gian */
-async function applyTimestampServerSide(blobOrFile, timestamp) {
+/**
+ * Gửi blob (đã xử lý thông số) lên server để dán chữ số thời gian,
+ * hoặc (clear = true) xoá sạch vùng giờ và chèn icon Wi-Fi/Bluetooth.
+ * @param {Blob|File} blobOrFile
+ * @param {string} timestamp  dd/mm/yyyy hh:mm:ss (bỏ qua khi clear)
+ * @param {boolean} [clear=false]
+ */
+async function applyTimestampServerSide(blobOrFile, timestamp, clear = false) {
     const formData = new FormData();
     const fname = blobOrFile instanceof File ? blobOrFile.name : 'edited.bmp';
     formData.append('file', blobOrFile, fname);
-    formData.append('timestamp', timestamp);
+    if (clear) {
+        formData.append('clear', '1');
+    } else {
+        formData.append('timestamp', timestamp);
+    }
 
     const response = await fetch('/api/image/apply-timestamp', {
         method: 'POST',
@@ -300,13 +312,6 @@ function fillTimestampNow() {
     if (!el) return;
     el.value = `${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()} ` +
         `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
-}
-
-/** Kế hoạch timestamp khi tích "Xoá thời gian": mọi ảnh xoá trắng chữ số ngày giờ. */
-function buildClearedTimestampPlan(fileCount) {
-    const blank = '__/__/____ __:__:__';
-    const n = Math.max(0, parseInt(fileCount, 10) || 0);
-    return Array(n).fill(blank);
 }
 
 /** Bật/tắt ô thời gian, độ trễ và nút "Bây giờ" theo checkbox ei-ts-clear (giữ nguyên giá trị đã nhập). */
