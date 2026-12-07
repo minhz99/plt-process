@@ -48,3 +48,6 @@ evnspc_session.json
 
 # Claude Code (cấu hình riêng từng máy)
 .claude/settings.local.json
+
+# File tạm do test sinh ra (office_converter, ...)
+tests/temp/
