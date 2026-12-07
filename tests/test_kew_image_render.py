@@ -1,0 +1,451 @@
+"""Nghiệm thu sửa ảnh KEW 6315: 3 font chữ số, ô trống '_', thời gian, HTTP, fix_ct."""
+import io
+import json
+import os
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+from PIL import Image, ImageDraw
+
+from modules.image import image_api
+from modules.image.image_api import (
+    apply_text_to_image,
+    fix_ct_reversal_in_sd140_image,
+    get_digit_img,
+    _parse_timestamp_values,
+)
+from modules.image.kew6315_layout import SCREENS
+
+ROOT = Path(__file__).resolve().parent.parent
+KEW = ROOT / "tests" / "data" / "kew"
+STATIC = ROOT / "static"
+DIGITS = str(STATIC / "digits")
+DIGITS_B = str(STATIC / "digits-b")
+DIGITS_DEG = str(STATIC / "digits-deg")
+BLANK = (182, 218, 255)
+
+SCREEN_NAMES = ["SD140", "SD141", "SD142", "SD143", "SD144", "SD145"]
+
+SD140_VALUES = {
+    "V1": "396.3", "V2": "394.6", "V3": "394.1",
+    "A1": "4", "A2": "0", "A3": "5",
+    "P1": "0", "P2": "0", "P3": "0",
+    "Q1": "-1", "Q2": "0", "Q3": "-1",
+    "S1": "1", "S2": "0", "S3": "1",
+    "PF1": "-0.079", "PF2": "0.418", "PF3": "-0.001",
+    "P": "0", "freq": "50.17", "Q": "2", "S": "2", "PF": "0.055",
+}
+SD141_VALUES = {
+    "V1": "396.3", "Vdeg1": "-0.0", "V2": "394.6", "Vdeg2": "-120.2",
+    "V3": "394.1", "Vdeg3": "120.0",
+    "A1": "4", "Adeg1": "-18.8", "A2": "0", "Adeg2": "-18.8",
+    "A3": "5", "Adeg3": "-18.8",
+    "freq": "50.17", "V_unb": "0.2", "A_unb": "100.0",
+}
+SD142_VALUES = {"V1": "396.3", "V2": "394.6", "V3": "394.1"}
+SD144_VALUES = {
+    "V1": "396.3", "V2": "394.6", "V3": "394.1",
+    "THDV1": "1.33", "THDV2": "1.24", "THDV3": "1.26",
+}
+SD145_VALUES = {"A1": "4", "A2": "0", "A3": "5"}
+
+ROUNDTRIP = {
+    0: SD140_VALUES, 1: SD141_VALUES, 2: SD142_VALUES,
+    4: SD144_VALUES, 5: SD145_VALUES,
+}
+
+
+def _screen(idx):
+    return SCREENS[SCREEN_NAMES[idx]]
+
+
+def _overlay(idx, oid):
+    for o in _screen(idx)["overlays"]:
+        if o["id"] == oid:
+            return o
+    raise KeyError(oid)
+
+
+def _load(idx):
+    return Image.open(KEW / f"{SCREEN_NAMES[idx]}.bmp").convert("RGB")
+
+
+def _diff_count(a, b):
+    assert a.size == b.size
+    pa, pb = a.load(), b.load()
+    n = 0
+    for yy in range(a.height):
+        for xx in range(a.width):
+            r1, g1, b1 = pa[xx, yy]
+            r2, g2, b2 = pb[xx, yy]
+            if abs(r1 - r2) + abs(g1 - g2) + abs(b1 - b2) > 60:
+                n += 1
+    return n
+
+
+def _render(idx, oid, text):
+    img = _load(idx)
+    draw = ImageDraw.Draw(img)
+    apply_text_to_image(img, draw, _overlay(idx, oid), text, DIGITS)
+    return img
+
+
+def _crop_equal(a, b, x0, x1, y0, y1):
+    """Hai ảnh giống hệt nhau trong [x0..x1]x[y0..y1] (bao gồm hai đầu)."""
+    pa, pb = a.load(), b.load()
+    return all(pa[x, y] == pb[x, y] for x in range(x0, x1 + 1) for y in range(y0, y1 + 1))
+
+
+def _changed_pixels(a, b):
+    pa, pb = a.load(), b.load()
+    return {(x, y) for y in range(a.height) for x in range(a.width) if pa[x, y] != pb[x, y]}
+
+
+@pytest.fixture(scope="module")
+def client():
+    from app import app
+    app.config["TESTING"] = True
+    return app.test_client()
+
+
+def _post_process(client, idx, params, raw_params=None):
+    data = {
+        "file": (io.BytesIO((KEW / f"{SCREEN_NAMES[idx]}.bmp").read_bytes()), "x.bmp"),
+        "screenIdx": str(idx),
+        "parameters": raw_params if raw_params is not None else json.dumps(params),
+    }
+    return client.post("/api/image/process", data=data, content_type="multipart/form-data")
+
+
+def _post_ts(client, fields, with_file=True, idx=0):
+    data = dict(fields)
+    if with_file:
+        data["file"] = (io.BytesIO((KEW / f"{SCREEN_NAMES[idx]}.bmp").read_bytes()), "x.bmp")
+    return client.post("/api/image/apply-timestamp", data=data, content_type="multipart/form-data")
+
+
+# ── TC1 ───────────────────────────────────────────────────────────────────────
+_TC1 = [(idx, oid, val) for idx, vals in ROUNDTRIP.items() for oid, val in vals.items()]
+
+
+@pytest.mark.parametrize("idx,oid,val", _TC1, ids=[f"{SCREEN_NAMES[i]}-{o}" for i, o, _ in _TC1])
+def test_tc1_roundtrip_per_cell(idx, oid, val):
+    out = _render(idx, oid, val)
+    assert _diff_count(out, _load(idx)) == 0
+
+
+# ── TC2 ───────────────────────────────────────────────────────────────────────
+@pytest.mark.parametrize("idx", sorted(ROUNDTRIP))
+def test_tc2_http_roundtrip(client, idx):
+    resp = _post_process(client, idx, ROUNDTRIP[idx])
+    assert resp.status_code == 200
+    assert resp.mimetype == "image/bmp"
+    out = Image.open(io.BytesIO(resp.data)).convert("RGB")
+    assert out.size == (320, 240)
+    assert _diff_count(out, _load(idx)) == 0
+
+
+def test_tc2_http_sd140_alias_f(client):
+    params = dict(SD140_VALUES)
+    params["f"] = params.pop("freq")
+    resp = _post_process(client, 0, params)
+    assert resp.status_code == 200
+    out = Image.open(io.BytesIO(resp.data)).convert("RGB")
+    assert _diff_count(out, _load(0)) == 0
+
+
+# ── TC3 ───────────────────────────────────────────────────────────────────────
+def test_tc3_timestamp_roundtrip(client):
+    resp = _post_ts(client, {"timestamp": "19/05/2026 16:20:53"})
+    assert resp.status_code == 200
+    out = Image.open(io.BytesIO(resp.data)).convert("RGB")
+    assert out.size == (320, 240)
+    assert _diff_count(out, _load(0)) == 0
+
+
+# ── TC4 ───────────────────────────────────────────────────────────────────────
+def test_tc4_layout_sd140():
+    ovs = {o["id"]: o for o in _screen(0)["overlays"]}
+    assert all(o.get("font", "a") == "a" for o in ovs.values())
+    assert ovs["P"]["w_clear"] == 63 and ovs["PF"]["w_clear"] == 63
+    for k in ("PF1", "PF2", "PF3"):
+        assert ovs[k]["w_clear"] == 55
+    assert (ovs["V1"]["x"], ovs["V1"]["y"]) == (94, 54)
+    assert ovs["freq"]["alias"] == "f"
+    assert len(ovs) == 24
+
+
+def test_tc4_layout_sd141():
+    ovs = {o["id"]: o for o in _screen(1)["overlays"]}
+    for k in ("Vdeg1", "Vdeg2", "Vdeg3", "Adeg1", "Adeg2", "Adeg3"):
+        assert ovs[k]["font"] == "deg" and ovs[k]["w_clear"] == 42
+    for k, o in ovs.items():
+        if "deg" not in k:
+            assert o["font"] == "b", k
+    assert (ovs["Vdeg2"]["x"], ovs["Vdeg2"]["y"]) == (121, 52)
+    assert ovs["freq"]["alias"] == "f"
+    assert ovs["V_unb"]["alias"] == "V%"
+    assert ovs["A_unb"]["alias"] == "A%"
+
+
+@pytest.mark.parametrize("idx", [2, 3, 4, 5])
+def test_tc4_layout_font_b(idx):
+    assert _screen(idx)["overlays"]
+    assert all(o.get("font") == "b" for o in _screen(idx)["overlays"])
+
+
+def test_tc4_layout_positions_sd145():
+    ovs = {o["id"]: o for o in _screen(5)["overlays"]}
+    assert (ovs["THDA3"]["x"], ovs["THDA3"]["y"]) == (196, 63)
+
+
+# ── TC5 ───────────────────────────────────────────────────────────────────────
+_NAMES = [f"{c}{col}.bmp" for c in list("0123456789") + ["dot", "minus"] for col in "wg"]
+
+
+@pytest.mark.parametrize("folder,size", [("digits", (9, 15)), ("digits-b", (9, 15)), ("digits-deg", (7, 12))])
+def test_tc5_font_resources(folder, size):
+    d = STATIC / folder
+    assert len(_NAMES) == 24
+    for name in _NAMES:
+        p = d / name
+        assert p.is_file(), p
+        with Image.open(p) as im:
+            assert im.size == size, f"{p} {im.size}"
+        asset = ROOT / ".bangiao" / "assets" / folder / name
+        if asset.is_file():
+            assert asset.read_bytes() == p.read_bytes(), name
+
+
+def test_tc5_digits_ocr_untouched():
+    if shutil.which("git") is None:
+        pytest.skip("không có git")
+    out = subprocess.run(
+        ["git", "status", "--porcelain", "--", "static/digits-ocr"],
+        cwd=ROOT, capture_output=True, text=True,
+    )
+    assert out.returncode == 0
+    assert out.stdout.strip() == ""
+
+
+# ── TC6 ───────────────────────────────────────────────────────────────────────
+@pytest.mark.parametrize("order", [(DIGITS, DIGITS_B), (DIGITS_B, DIGITS)])
+def test_tc6_cache_per_font(order):
+    imgs = [get_digit_img("3", "w", d) for d in order]
+    assert all(i is not None for i in imgs)
+    assert imgs[0].tobytes() != imgs[1].tobytes()
+    # gọi lại sau khi cả hai đã vào cache vẫn không bị lẫn
+    again = [get_digit_img("3", "w", d) for d in order]
+    assert again[0].tobytes() == imgs[0].tobytes()
+    assert again[1].tobytes() == imgs[1].tobytes()
+
+
+# ── TC7 ───────────────────────────────────────────────────────────────────────
+def test_tc7_blank_whole_cell_sd140_v1():
+    orig = _load(0)
+    out = _render(0, "V1", "_")
+    x, y = 94, 54
+    bg = orig.getpixel((x - 49, y))
+    po = out.load()
+    for yy in range(y - 14, y + 1):
+        for xx in range(x - 49, x + 1):
+            assert po[xx, yy] == bg, (xx, yy)
+    changed = _changed_pixels(orig, out)
+    assert all(x - 49 <= cx <= x and y - 14 <= cy <= y for cx, cy in changed)
+
+
+def test_tc7_blank_whole_cell_sd141_vdeg2():
+    orig = _load(1)
+    out = _render(1, "Vdeg2", "___")
+    x, y = 121, 52
+    bg = orig.getpixel((x - 41, y))
+    po = out.load()
+    for yy in range(y - 11, y + 1):
+        for xx in range(x - 41, x + 1):
+            assert po[xx, yy] == bg, (xx, yy)
+    # hàng trên vùng xoá và cột nhãn "v" không đổi
+    assert _crop_equal(orig, out, 0, 319, y - 14, y - 12)
+    assert _crop_equal(orig, out, x - 44, x - 42, y - 14, y)
+    changed = _changed_pixels(orig, out)
+    assert all(x - 41 <= cx <= x and y - 11 <= cy <= y for cx, cy in changed)
+
+
+# ── TC8 ───────────────────────────────────────────────────────────────────────
+def _glyph_matches(out, name, x, y, k):
+    g = Image.open(STATIC / "digits" / name).convert("RGB")
+    left = x - 9 * k - 7
+    top = y - 14
+    for j in range(15):
+        for i in range(9):
+            if out.getpixel((left + i, top + j)) != g.getpixel((i, j)):
+                return False
+    return True
+
+
+@pytest.mark.parametrize("text", ["39_.1", "39 .1"])
+def test_tc8_blank_in_middle(text):
+    orig = _load(0)
+    out = _render(0, "V1", text)
+    x, y = 94, 54
+    bg = orig.getpixel((x - 49, y))
+    po = out.load()
+    for yy in range(y - 14, y + 1):
+        for xx in range(x - 25, x - 16):
+            assert po[xx, yy] == bg, (xx, yy)
+    assert _glyph_matches(out, "1w.bmp", x, y, 0)
+    assert _glyph_matches(out, "dotw.bmp", x, y, 1)
+    assert _glyph_matches(out, "9w.bmp", x, y, 3)
+    assert _glyph_matches(out, "3w.bmp", x, y, 4)
+
+
+def test_tc8_space_equals_underscore():
+    a = _render(0, "V1", "39_.1")
+    b = _render(0, "V1", "39 .1")
+    assert a.tobytes() == b.tobytes()
+
+
+# ── TC9 ───────────────────────────────────────────────────────────────────────
+def _glyph_b_at(out, name, left, y):
+    g = Image.open(STATIC / "digits-b" / name).convert("RGB")
+    top = y - 14
+    for j in range(15):
+        for i in range(9):
+            if out.getpixel((left + i, top + j)) != g.getpixel((i, j)):
+                return False
+    return True
+
+
+def test_tc9_anchor_len4():
+    out = _render(4, "THDV1", "1.33")
+    assert _glyph_b_at(out, "3g.bmp", 76 - 1 - 7, 63)
+
+
+def test_tc9_anchor_len6():
+    out = _render(4, "THDV1", "12.345")
+    assert _glyph_b_at(out, "5g.bmp", 76 + 1 - 7, 63)
+
+
+def test_tc9_anchor_len5_unchanged():
+    out = _render(4, "THDV1", "12.34")
+    assert _glyph_b_at(out, "4g.bmp", 76 - 7, 63)
+
+
+# ── TC10 ──────────────────────────────────────────────────────────────────────
+def test_tc10_label_not_cleared_vdeg():
+    orig = _load(1)
+    out = _render(1, "Vdeg2", "-120.2")
+    assert _crop_equal(orig, out, 77, 79, 52 - 14, 52)
+
+
+@pytest.mark.parametrize("oid,y", [("P", 153), ("PF", 201)])
+def test_tc10_label_not_cleared_sd140(oid, y):
+    orig = _load(0)
+    out = _render(0, oid, "123")
+    assert _crop_equal(orig, out, 30, 31, y - 14, y)
+
+
+# ── TC11 ──────────────────────────────────────────────────────────────────────
+@pytest.mark.parametrize("form,key,expected", [
+    ({"dd": "_"}, "dd", "__"),
+    ({"yyyy": "2_"}, "yyyy", "__2_"),
+    ({"dd": "5"}, "dd", "05"),
+    ({"dd": "__"}, "dd", "__"),
+    ({"dd": ""}, "dd", ""),
+    ({"dd": "nan"}, "dd", ""),
+])
+def test_tc11_parse_fields(form, key, expected):
+    assert _parse_timestamp_values(form)[key] == expected
+
+
+def test_tc11_parse_timestamp_string():
+    r = _parse_timestamp_values({"timestamp": "__/05/2026 16:20:53"})
+    assert r == {"dd": "__", "mo": "05", "yyyy": "2026", "hh": "16", "mi": "20", "ss": "53"}
+
+
+# ── TC12 ──────────────────────────────────────────────────────────────────────
+def test_tc12_time_blank_dd(client):
+    resp = _post_ts(client, {"dd": "__"})
+    assert resp.status_code == 200
+    out = Image.open(io.BytesIO(resp.data)).convert("RGB")
+    orig = _load(0)
+    po = out.load()
+    for yy in range(1, 10):
+        for xx in range(258, 270):
+            assert po[xx, yy] == BLANK, (xx, yy)
+    changed = _changed_pixels(orig, out)
+    assert all(258 <= cx <= 269 and 1 <= cy <= 9 for cx, cy in changed)
+
+
+def test_tc12_time_blank_ss_partial(client):
+    resp = _post_ts(client, {"ss": "5_"})
+    assert resp.status_code == 200
+    out = Image.open(io.BytesIO(resp.data)).convert("RGB")
+    orig = _load(0)
+    po = out.load()
+    for yy in range(11, 20):
+        for xx in range(306, 312):
+            assert po[xx, yy] == BLANK, (xx, yy)
+    # ô 300..305 khớp chữ số 5.png dán lên ảnh gốc
+    glyph = Image.open(STATIC / "time-digits" / "5.png").convert("RGBA")
+    expected = orig.convert("RGBA")
+    expected.paste(glyph, (300, 11), glyph.split()[3])
+    expected = expected.convert("RGB")
+    assert _crop_equal(out, expected, 300, 305, 11, 19)
+    # ngoài hai ô, không đổi
+    changed = _changed_pixels(orig, out)
+    assert all(300 <= cx <= 311 and 11 <= cy <= 19 for cx, cy in changed)
+
+
+# ── TC13 ──────────────────────────────────────────────────────────────────────
+@pytest.mark.parametrize("fields", [
+    {"timestamp": "abc"}, {"dd": "1a"}, {"yyyy": "20265"},
+])
+def test_tc13_timestamp_rejected(client, fields):
+    resp = _post_ts(client, fields)
+    assert resp.status_code == 400
+    assert "error" in resp.get_json()
+
+
+def test_tc13_timestamp_missing_file(client):
+    assert _post_ts(client, {"timestamp": "19/05/2026 16:20:53"}, with_file=False).status_code == 400
+
+
+def test_tc13_process_missing_file(client):
+    resp = client.post("/api/image/process", data={"screenIdx": "0", "parameters": "{}"},
+                       content_type="multipart/form-data")
+    assert resp.status_code == 400
+
+
+def test_tc13_process_bad_json(client):
+    assert _post_process(client, 0, None, raw_params="not json").status_code == 400
+
+
+def test_tc13_process_garbage_value_ok(client):
+    resp = _post_process(client, 0, {"V1": "abc"})
+    assert resp.status_code == 200
+
+
+# ── TC14 ──────────────────────────────────────────────────────────────────────
+def test_tc14_fix_ct_compat(tmp_path):
+    dst = tmp_path / "SD140.bmp"
+    shutil.copyfile(KEW / "SD140.bmp", dst)
+    res = fix_ct_reversal_in_sd140_image(str(dst))
+    assert isinstance(res, bool)
+    out = Image.open(dst).convert("RGB")
+    assert out.size == (320, 240)
+    orig = _load(0)
+    covered = set()
+    for o in _screen(0)["overlays"]:
+        if o["id"] in {"P1", "P2", "P3", "P", "Q1", "Q2", "Q3", "Q", "PF1", "PF2", "PF3", "PF"}:
+            wc = o.get("w_clear", 50)
+            for yy in range(o["y"] - 14, o["y"] + 1):
+                for xx in range(o["x"] - wc + 1, o["x"] + 2):
+                    covered.add((xx, yy))
+    changed = _changed_pixels(orig, out)
+    assert not (changed - covered)
+
+
+def test_tc14_import_organize_field_zip():
+    import modules.kew.organize_field_zip  # noqa: F401

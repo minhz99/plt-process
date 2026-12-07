@@ -71,351 +71,55 @@
       </div>
     </div>
 
-    <!-- Thông số đầu vào (Có sẵn) -->
-    <div class="chart-card" style="margin-bottom: 1.5rem; border: 1px dashed var(--accent);">
-      <h3 style="color: var(--accent); margin-bottom: 10px; display: flex; align-items: center; gap: 8px;">
-        ⚡ Thông số đầu vào (Có sẵn)
-      </h3>
-      <p style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 15px;">
-        Điền các thông số bạn đã biết vào đây (càng điền nhiều, kết quả tính toán càng chính xác).
-      </p>
-      <div
-        style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 15px;">
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">V1</label><input type="text" id="gen-V1"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">V2</label><input type="text" id="gen-V2"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">V3</label><input type="text" id="gen-V3"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">A1</label><input type="text" id="gen-A1"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">A2</label><input type="text" id="gen-A2"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">A3</label><input type="text" id="gen-A3"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">P1</label><input type="text" id="gen-P1"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">P2</label><input type="text" id="gen-P2"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">P3</label><input type="text" id="gen-P3"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">Q1</label><input type="text" id="gen-Q1"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">Q2</label><input type="text" id="gen-Q2"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">Q3</label><input type="text" id="gen-Q3"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">S1</label><input type="text" id="gen-S1"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">S2</label><input type="text" id="gen-S2"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">S3</label><input type="text" id="gen-S3"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">PF1</label><input type="text" id="gen-PF1"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">PF2</label><input type="text" id="gen-PF2"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">PF3</label><input type="text" id="gen-PF3"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">Vdeg1</label><input type="text" id="gen-Vdeg1"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">Vdeg2</label><input type="text" id="gen-Vdeg2"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">Vdeg3</label><input type="text" id="gen-Vdeg3"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">Adeg1</label><input type="text" id="gen-Adeg1"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">Adeg2</label><input type="text" id="gen-Adeg2"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">Adeg3</label><input type="text" id="gen-Adeg3"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">THDV1</label><input type="text" id="gen-THDV1"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">THDV2</label><input type="text" id="gen-THDV2"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">THDV3</label><input type="text" id="gen-THDV3"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">THDA1</label><input type="text" id="gen-THDA1"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">THDA2</label><input type="text" id="gen-THDA2"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">THDA3</label><input type="text" id="gen-THDA3"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">P</label><input type="text" id="gen-P"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">Q</label><input type="text" id="gen-Q"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">S</label><input type="text" id="gen-S"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">PF</label><input type="text" id="gen-PF"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">freq</label><input type="text" id="gen-freq"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">An</label><input type="text" id="gen-An"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">V_unb</label><input type="text" id="gen-V_unb"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">A_unb</label><input type="text" id="gen-A_unb"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-      </div>
-      <div style="display: flex; justify-content: flex-end; gap: 10px;">
-        <button type="button" onclick="generateAndFillParameters()"
-          style="background: var(--accent); color: white; border: none; padding: 8px 16px; border-radius: 6px; font-size: 0.8rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 5px;">
-          <span>Tính toán & Điền thông số ⬇️</span>
-        </button>
-      </div>
-      <div id="gen-error" style="color: var(--danger); font-size: 0.75rem; margin-top: 8px; display: none;"></div>
-    </div>
-
-    <!-- Thông số đưa vào ảnh -->
+    <!-- ══ Thông số đưa vào ảnh ══════════════════════════════════════ -->
+    <style>
+      #workspace-img #ei-param-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+      #workspace-img #ei-param-table th, #workspace-img #ei-param-table td { padding: 2px 3px; text-align: center; }
+      #workspace-img #ei-param-table th { font-weight: 600; color: var(--text-muted); white-space: nowrap; }
+      #workspace-img #ei-param-box input[type="text"] { width: 100%; box-sizing: border-box; padding: 4px; font-size: 0.8rem; background: var(--surface2); border: 1px solid var(--border); color: var(--text); border-radius: 4px; }
+      #workspace-img #ei-param-box input.ei-auto { font-style: italic; color: var(--accent); }
+      #workspace-img .ei-extra-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; font-size: 0.8rem; }
+      #workspace-img .ei-extra-row label { display: flex; align-items: center; gap: 6px; }
+      #workspace-img .ei-extra-row input[type="text"] { width: 80px; }
+      #workspace-img .ei-ts-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; font-size: 0.8rem; }
+      #workspace-img .ei-ts-row input { padding: 4px; font-size: 0.8rem; background: var(--surface2); border: 1px solid var(--border); color: var(--text); border-radius: 4px; }
+    </style>
     <div class="chart-card" style="margin-bottom: 1.5rem;">
-      <h3>📸 Thông số đưa vào ảnh (Ghi đè)</h3>
-      <p style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 15px;">
-        Các thông số dưới đây sẽ được in đè trực tiếp lên ảnh.
-      </p>
-      <div
-        style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 15px;">
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">V1</label><input type="text" id="ei-V1"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
+      <h3>Thông số đưa vào ảnh</h3>
+      <div id="ei-param-box">
+        <p style="font-size: 0.78rem; color: var(--text-muted); margin: 0 0 10px 0;">Để trống = giữ nguyên; gõ _ để xoá ký tự (ô trống)</p>
+        <div style="overflow-x: auto;">
+        <table id="ei-param-table">
+          <tr><th>Đại lượng</th><th>Pha 1</th><th>Pha 2</th><th>Pha 3</th><th>Tổng</th></tr>
+          <tr><th>V (V)</th><td><input type="text" id="ei-V1" autocomplete="off"></td><td><input type="text" id="ei-V2" autocomplete="off"></td><td><input type="text" id="ei-V3" autocomplete="off"></td><td></td></tr>
+          <tr><th>A (A)</th><td><input type="text" id="ei-A1" autocomplete="off"></td><td><input type="text" id="ei-A2" autocomplete="off"></td><td><input type="text" id="ei-A3" autocomplete="off"></td><td></td></tr>
+          <tr><th>P</th><td><input type="text" id="ei-P1" autocomplete="off"></td><td><input type="text" id="ei-P2" autocomplete="off"></td><td><input type="text" id="ei-P3" autocomplete="off"></td><td><input type="text" id="ei-P" autocomplete="off"></td></tr>
+          <tr><th>Q</th><td><input type="text" id="ei-Q1" autocomplete="off"></td><td><input type="text" id="ei-Q2" autocomplete="off"></td><td><input type="text" id="ei-Q3" autocomplete="off"></td><td><input type="text" id="ei-Q" autocomplete="off"></td></tr>
+          <tr><th>S</th><td><input type="text" id="ei-S1" autocomplete="off"></td><td><input type="text" id="ei-S2" autocomplete="off"></td><td><input type="text" id="ei-S3" autocomplete="off"></td><td><input type="text" id="ei-S" autocomplete="off"></td></tr>
+          <tr><th>PF</th><td><input type="text" id="ei-PF1" autocomplete="off"></td><td><input type="text" id="ei-PF2" autocomplete="off"></td><td><input type="text" id="ei-PF3" autocomplete="off"></td><td><input type="text" id="ei-PF" autocomplete="off"></td></tr>
+          <tr><th>Góc V (°)</th><td><input type="text" id="ei-Vdeg1" autocomplete="off"></td><td><input type="text" id="ei-Vdeg2" autocomplete="off"></td><td><input type="text" id="ei-Vdeg3" autocomplete="off"></td><td></td></tr>
+          <tr><th>Góc A (°)</th><td><input type="text" id="ei-Adeg1" autocomplete="off"></td><td><input type="text" id="ei-Adeg2" autocomplete="off"></td><td><input type="text" id="ei-Adeg3" autocomplete="off"></td><td></td></tr>
+          <tr><th>THD V (%)</th><td><input type="text" id="ei-THDV1" autocomplete="off"></td><td><input type="text" id="ei-THDV2" autocomplete="off"></td><td><input type="text" id="ei-THDV3" autocomplete="off"></td><td></td></tr>
+          <tr><th>THD A (%)</th><td><input type="text" id="ei-THDA1" autocomplete="off"></td><td><input type="text" id="ei-THDA2" autocomplete="off"></td><td><input type="text" id="ei-THDA3" autocomplete="off"></td><td></td></tr>
+        </table>
         </div>
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">V2</label><input type="text" id="ei-V2"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">V3</label><input type="text" id="ei-V3"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">A1</label><input type="text" id="ei-A1"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">A2</label><input type="text" id="ei-A2"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">A3</label><input type="text" id="ei-A3"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">P1</label><input type="text" id="ei-P1"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">P2</label><input type="text" id="ei-P2"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">P3</label><input type="text" id="ei-P3"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">Q1</label><input type="text" id="ei-Q1"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">Q2</label><input type="text" id="ei-Q2"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">Q3</label><input type="text" id="ei-Q3"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">S1</label><input type="text" id="ei-S1"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">S2</label><input type="text" id="ei-S2"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">S3</label><input type="text" id="ei-S3"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">PF1</label><input type="text" id="ei-PF1"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">PF2</label><input type="text" id="ei-PF2"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">PF3</label><input type="text" id="ei-PF3"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">Vdeg1</label><input type="text" id="ei-Vdeg1"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">Vdeg2</label><input type="text" id="ei-Vdeg2"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">Vdeg3</label><input type="text" id="ei-Vdeg3"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">Adeg1</label><input type="text" id="ei-Adeg1"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">Adeg2</label><input type="text" id="ei-Adeg2"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">Adeg3</label><input type="text" id="ei-Adeg3"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">THDV1</label><input type="text" id="ei-THDV1"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">THDV2</label><input type="text" id="ei-THDV2"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">THDV3</label><input type="text" id="ei-THDV3"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">THDA1</label><input type="text" id="ei-THDA1"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">THDA2</label><input type="text" id="ei-THDA2"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">THDA3</label><input type="text" id="ei-THDA3"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">P</label><input type="text" id="ei-P"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">Q</label><input type="text" id="ei-Q"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">S</label><input type="text" id="ei-S"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">PF</label><input type="text" id="ei-PF"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">freq</label><input type="text" id="ei-freq"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">An</label><input type="text" id="ei-An"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">V_unb</label><input type="text" id="ei-V_unb"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-        </div>
-        <div><label style="font-size:0.8rem; color:var(--text-muted)">A_unb</label><input type="text" id="ei-A_unb"
-            style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
+        <div class="ei-extra-row"><label>f (Hz) <input type="text" id="ei-freq" autocomplete="off"></label><label>An (A) <input type="text" id="ei-An" autocomplete="off"></label><label>V% <input type="text" id="ei-V_unb" autocomplete="off"></label><label>A% <input type="text" id="ei-A_unb" autocomplete="off"></label></div>
+        <div style="margin-top: 10px;">
+          <button type="button" onclick="generateAndFillParameters()"
+            style="background: var(--surface2); border: 1px solid var(--border); color: var(--text); padding: 6px 14px; border-radius: 8px; font-size: 0.8rem; cursor: pointer;">Tự tính ô trống</button>
+          <div id="ei-gen-error" style="color: var(--danger); font-size: 0.75rem; margin-top: 8px; display: none;"></div>
         </div>
       </div>
-
-      <div style="margin-top:1rem; padding-top:1rem; border-top:1px dashed var(--border);">
-        <h4 style="font-size:0.92rem; margin:0 0 0.5rem 0;">⏱️ Chỉnh sửa Thời gian</h4>
-        <p style="font-size:0.78rem; color:var(--text-muted); margin-bottom:1rem;">
-          Dán chữ số thời gian (<code>dd/mm/yyyy hh:mm:ss</code>) vào ảnh theo toạ độ định sẵn.
-          Để trống phần nào sẽ bỏ qua phần đó.
-        </p>
-
-        <!-- Quick datetime picker -->
-        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:1rem;">
-          <div>
-            <label style="font-size:0.8rem; color:var(--text-muted)">Chọn nhanh</label>
-            <input type="datetime-local" id="ei-ts-picker"
-              style="display:block; padding:6px 10px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:6px; font-size:0.85rem;"
-              oninput="fillTimestampFromPicker(this.value)" />
-          </div>
-          <button onclick="fillTimestampNow()"
-            style="margin-top:18px; background:var(--surface2); border:1px solid var(--border); color:var(--text); padding:6px 14px; border-radius:6px; font-size:0.78rem; cursor:pointer;">
-            🕛 Bây giờ
-          </button>
-        </div>
-
-        <!-- Individual digit fields -->
-        <div
-          style="display:grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap:10px; margin-bottom:1rem;">
-          <div>
-            <label style="font-size:0.8rem; color:var(--text-muted)">Ngày (dd)</label>
-            <input type="text" id="ei-ts-dd" maxlength="2" placeholder="dd"
-              style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px; font-size:1rem; letter-spacing:2px;" />
-          </div>
-          <div>
-            <label style="font-size:0.8rem; color:var(--text-muted)">Tháng (mm)</label>
-            <input type="text" id="ei-ts-mo" maxlength="2" placeholder="mm"
-              style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px; font-size:1rem; letter-spacing:2px;" />
-          </div>
-          <div>
-            <label style="font-size:0.8rem; color:var(--text-muted)">Năm (yyyy)</label>
-            <input type="text" id="ei-ts-yyyy" maxlength="4" placeholder="yyyy"
-              style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px; font-size:1rem; letter-spacing:2px;" />
-          </div>
-          <div>
-            <label style="font-size:0.8rem; color:var(--text-muted)">Giờ (hh)</label>
-            <input type="text" id="ei-ts-hh" maxlength="2" placeholder="hh"
-              style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px; font-size:1rem; letter-spacing:2px;" />
-          </div>
-          <div>
-            <label style="font-size:0.8rem; color:var(--text-muted)">Phút (mm)</label>
-            <input type="text" id="ei-ts-mi" maxlength="2" placeholder="mm"
-              style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px; font-size:1rem; letter-spacing:2px;" />
-          </div>
-          <div>
-            <label style="font-size:0.8rem; color:var(--text-muted)">Giây (ss)</label>
-            <input type="text" id="ei-ts-ss" maxlength="2" placeholder="ss"
-              style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px; font-size:1rem; letter-spacing:2px;" />
-          </div>
-        </div>
-
-        <div style="margin-top:0.35rem; padding-top:0.9rem; border-top:1px dashed var(--border);">
-          <h5 style="font-size:0.84rem; margin:0 0 0.5rem 0; color:var(--text-muted);">Độ trễ thời gian giữa các ảnh
-          </h5>
-          <div
-            style="display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap:10px; align-items:end;">
-            <div>
-              <label style="font-size:0.8rem; color:var(--text-muted)">m (giây)</label>
-              <input type="number" id="ei-ts-step-min" min="0" step="1" placeholder="m" value="0"
-                style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-            </div>
-            <div>
-              <label style="font-size:0.8rem; color:var(--text-muted)">n (giây)</label>
-              <input type="number" id="ei-ts-step-max" min="0" step="1" placeholder="n" value="0"
-                style="width:100%; padding:6px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;" />
-            </div>
-          </div>
-          <p style="font-size:0.74rem; color:var(--text-muted); margin:0.55rem 0 0 0;">
-            Ảnh 1 dùng đúng thời gian bạn nhập. Từ ảnh 2 trở đi sẽ tự động cộng trễ ngẫu nhiên trong khoảng
-            <code>m-n</code> giây.
-          </p>
-        </div>
+      <div class="ei-ts-row">
+        <span>Thời gian</span>
+        <input type="text" id="ei-ts" placeholder="dd/mm/yyyy hh:mm:ss" autocomplete="off" style="width: 190px;">
+        <button type="button" onclick="fillTimestampNow()"
+          style="background: var(--surface2); border: 1px solid var(--border); color: var(--text); padding: 4px 10px; border-radius: 6px; font-size: 0.8rem; cursor: pointer;">Bây giờ</button>
+        <span>Trễ giữa ảnh</span>
+        <input type="number" id="ei-ts-step-min" min="0" step="1" value="0" style="width: 60px;">
+        <span>–</span>
+        <input type="number" id="ei-ts-step-max" min="0" step="1" value="0" style="width: 60px;">
+        <span>giây</span>
       </div>
     </div>
 

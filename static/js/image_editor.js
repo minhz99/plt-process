@@ -8,6 +8,7 @@ let SLOT_MAPPING = [null, null, null, null, null, null]; // slot index → PENDI
     }
 
     document.getElementById('ei-bulk-upload-area').onclick = () => document.getElementById('ei-bulk-input').click();
+    document.getElementById('ei-param-box')?.addEventListener('input', e => e.target.classList?.remove('ei-auto'));
 
     /**
      * Xử lý khi kéo thả nhiều file vào vùng tải lên.
@@ -114,24 +115,19 @@ let SLOT_MAPPING = [null, null, null, null, null, null]; // slot index → PENDI
         }
       });
 
-      // Thu thập thời gian (nếu có điền bất kỳ trường nào)
-      const tsDD   = (document.getElementById('ei-ts-dd')  ?.value || '').trim();
-      const tsMo   = (document.getElementById('ei-ts-mo')  ?.value || '').trim();
-      const tsYYYY = (document.getElementById('ei-ts-yyyy')?.value || '').trim();
-      const tsHH   = (document.getElementById('ei-ts-hh')  ?.value || '').trim();
-      const tsMi   = (document.getElementById('ei-ts-mi')  ?.value || '').trim();
-      const tsSS   = (document.getElementById('ei-ts-ss')  ?.value || '').trim();
-      const hasTimestamp = Boolean(tsDD || tsMo || tsYYYY || tsHH || tsMi || tsSS);
+      // Thu thập thời gian (một ô ei-ts; được bỏ trống từng phần, _ = ô trống)
       let timestampsForFiles = [];
       try {
+        const ts = parseTimestampInput(document.getElementById('ei-ts')?.value || '');
+        const hasTimestamp = Boolean(ts.dd || ts.mo || ts.yyyy || ts.hh || ts.mi || ts.ss);
         timestampsForFiles = buildTimestampPlan({
           hasTimestamp,
-          tsDD,
-          tsMo,
-          tsYYYY,
-          tsHH,
-          tsMi,
-          tsSS,
+          tsDD: ts.dd,
+          tsMo: ts.mo,
+          tsYYYY: ts.yyyy,
+          tsHH: ts.hh,
+          tsMi: ts.mi,
+          tsSS: ts.ss,
           fileCount: selectedFiles.length
         });
       } catch (err) {
@@ -291,32 +287,32 @@ async function applyTimestampServerSide(blobOrFile, timestamp) {
 //  TIMESTAMP UI HELPERS
 // ════════════════════════════════════════════════════════════════════
 
-/** Điền thời gian hiện tại vào các ô nhập */
+/** Điền thời gian hiện tại vào ô ei-ts (dd/mm/yyyy hh:mm:ss) */
 function fillTimestampNow() {
     const now = new Date();
     const pad = n => String(n).padStart(2, '0');
-    document.getElementById('ei-ts-dd').value   = pad(now.getDate());
-    document.getElementById('ei-ts-mo').value   = pad(now.getMonth() + 1);
-    document.getElementById('ei-ts-yyyy').value = now.getFullYear();
-    document.getElementById('ei-ts-hh').value   = pad(now.getHours());
-    document.getElementById('ei-ts-mi').value   = pad(now.getMinutes());
-    document.getElementById('ei-ts-ss').value   = pad(now.getSeconds());
-    // Cập nhật picker
-    const pv = `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
-    document.getElementById('ei-ts-picker').value = pv;
+    const el = document.getElementById('ei-ts');
+    if (!el) return;
+    el.value = `${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()} ` +
+        `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
 }
 
-/** Đồng bộ từ datetime-local picker vào các ô riêng */
-function fillTimestampFromPicker(val) {
-    if (!val) return;
-    const [datePart, timePart] = val.split('T');
-    const [yyyy, mo, dd] = datePart.split('-');
-    const [hh, mi]       = timePart.split(':');
-    document.getElementById('ei-ts-dd').value   = dd;
-    document.getElementById('ei-ts-mo').value   = mo;
-    document.getElementById('ei-ts-yyyy').value = yyyy;
-    document.getElementById('ei-ts-hh').value   = hh;
-    document.getElementById('ei-ts-mi').value   = mi || '00';
+/**
+ * Phân tích chuỗi thời gian nhập vào ô ei-ts.
+ * Chấp nhận: rỗng; dd/mm/yyyy; hh:mm:ss; dd/mm/yyyy hh:mm:ss; từng phần được rỗng; chỉ [0-9_].
+ * @returns {{dd:string, mo:string, yyyy:string, hh:string, mi:string, ss:string}}
+ */
+function parseTimestampInput(raw) {
+    const m = String(raw || '').trim().match(
+        /^(?:([\d_]{0,2})\/([\d_]{0,2})\/([\d_]{0,4}))?\s*(?:([\d_]{0,2}):([\d_]{0,2}):([\d_]{0,2}))?$/
+    );
+    if (!m) {
+        throw new Error('Thời gian phải dạng dd/mm/yyyy hh:mm:ss (được bỏ trống từng phần, _ = ô trống).');
+    }
+    return {
+        dd: m[1] || '', mo: m[2] || '', yyyy: m[3] || '',
+        hh: m[4] || '', mi: m[5] || '', ss: m[6] || ''
+    };
 }
 
 function buildTimestampPlan(opts) {
@@ -398,7 +394,12 @@ function parseStrictTimestampDate(dd, mo, yyyy, hh, mi, ss) {
 }
 
 function formatTimestampString(dd, mo, yyyy, hh, mi, ss) {
-    return `${String(dd || '__').padStart(2, '0')}/${String(mo || '__').padStart(2, '0')}/${String(yyyy || '____').padStart(4, '0')} ${String(hh || '__').padStart(2, '0')}:${String(mi || '__').padStart(2, '0')}:${String(ss || '__').padStart(2, '0')}`;
+    const part = (v, len) => {
+        const t = String(v ?? '').trim();
+        if (t === '') return '';
+        return /^\d+$/.test(t) ? t.padStart(len, '0') : t;
+    };
+    return `${part(dd, 2)}/${part(mo, 2)}/${part(yyyy, 4)} ${part(hh, 2)}:${part(mi, 2)}:${part(ss, 2)}`;
 }
 
 function formatTimestampFromDate(d) {
@@ -420,7 +421,7 @@ function randomIntInclusive(min, max) {
  * Tự động tính toán và điền 38 thông số đo đạc từ 9 thông số cốt lõi mà không bị xung đột logic kỹ thuật.
  */
 function generateAndFillParameters() {
-    const errorEl = document.getElementById('gen-error');
+    const errorEl = document.getElementById('ei-gen-error');
     if (errorEl) {
         errorEl.style.display = 'none';
         errorEl.textContent = '';
@@ -434,29 +435,26 @@ function generateAndFillParameters() {
             'THDA1', 'THDA2', 'THDA3', 'P', 'Q', 'S', 'PF', 'freq', 'An', 'V_unb', 'A_unb'
         ];
 
+        // Ô do người dùng nhập = không rỗng và không có class ei-auto.
         let vals = {};
+        const isUserCell = {};
         fields.forEach(f => {
-            // Kiểm tra khung trên trước (gen-*)
-            const genEl = document.getElementById('gen-' + f);
-            if (genEl && genEl.value.trim() !== '') {
-                const num = parseFloat(genEl.value.replace(/,/g, '.'));
+            const el = document.getElementById('ei-' + f);
+            const raw = el ? el.value.trim() : '';
+            const user = raw !== '' && !el.classList.contains('ei-auto');
+            isUserCell[f] = user;
+            if (user) {
+                const num = parseFloat(raw.replace(/,/g, '.'));
                 vals[f] = isNaN(num) ? null : num;
             } else {
-                // Nếu khung trên trống, dùng khung dưới làm fallback (ei-*)
-                const eiEl = document.getElementById('ei-' + f);
-                if (eiEl && eiEl.value.trim() !== '') {
-                    const num = parseFloat(eiEl.value.replace(/,/g, '.'));
-                    vals[f] = isNaN(num) ? null : num;
-                } else {
-                    vals[f] = null;
-                }
+                vals[f] = null;
             }
         });
 
         // Đếm số thông số đã được cung cấp
         const numKnowns = Object.values(vals).filter(v => v !== null).length;
         if (numKnowns === 0) {
-            throw new Error("Vui lòng nhập ít nhất một thông số ở khung trên hoặc khung dưới để hệ thống thực hiện dự đoán.");
+            throw new Error("Vui lòng nhập ít nhất một thông số dạng số để hệ thống thực hiện tính toán.");
         }
 
         // Tự động phát hiện đơn vị công suất (kW/kVar/kVA vs W/Var/VA)
@@ -645,31 +643,25 @@ function generateAndFillParameters() {
             freq: 2, V_unb: 2, A_unb: 2
         };
 
-        // Điền lại vào các trường của form
+        // Chỉ điền vào ô rỗng hoặc ô đã tự điền (ei-auto); ô người dùng nhập giữ nguyên
         fields.forEach(f => {
+            if (isUserCell[f]) return;
             const el = document.getElementById('ei-' + f);
-            if (el) {
-                const dec = formattingMap[f] !== undefined ? formattingMap[f] : 2;
-                const val = (vals[f] !== null && !isNaN(vals[f])) ? vals[f] : 0;
-                el.value = val.toFixed(dec);
-            }
-        });
+            if (!el) return;
+            const dec = formattingMap[f] !== undefined ? formattingMap[f] : 2;
+            const val = (vals[f] !== null && !isNaN(vals[f])) ? vals[f] : 0;
+            el.value = val.toFixed(dec);
+            el.classList.add('ei-auto');
 
-        // Hiệu ứng nhấp nháy xanh nhẹ để người dùng nhận thấy dữ liệu đã đổi
-        fields.forEach(f => {
-            const el = document.getElementById('ei-' + f);
-            if (el) {
-                const oldTransition = el.style.transition;
-                const oldBg = el.style.background;
-                el.style.transition = 'background 0.3s ease';
-                el.style.background = 'rgba(46, 204, 113, 0.2)'; // Xanh lục nhạt
-                setTimeout(() => {
-                    el.style.background = oldBg;
-                    setTimeout(() => {
-                        el.style.transition = oldTransition;
-                    }, 300);
-                }, 800);
-            }
+            // Hiệu ứng nháy xanh nhẹ cho ô vừa được điền
+            const oldTransition = el.style.transition;
+            const oldBg = el.style.background;
+            el.style.transition = 'background 0.3s ease';
+            el.style.background = 'rgba(46, 204, 113, 0.2)';
+            setTimeout(() => {
+                el.style.background = oldBg;
+                setTimeout(() => { el.style.transition = oldTransition; }, 300);
+            }, 800);
         });
 
     } catch (err) {
