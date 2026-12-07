@@ -4,13 +4,14 @@ import uuid
 import json
 import zipfile
 import shutil
-import base64
+import struct
 import logging
+import tempfile
 import mimetypes
 from dataclasses import dataclass
 from pathlib import Path
 
-from flask import Blueprint, request, jsonify, send_file, current_app
+from flask import Blueprint, request, jsonify, send_file, current_app, Response
 from PIL import Image, ImageOps
 
 try:
@@ -33,8 +34,7 @@ OUTPUT_FORMATS = {
     'avif': {'id': 'avif', 'label': 'AVIF', 'ext': 'avif', 'mime': 'image/avif', 'pil': 'AVIF', 'alpha': True, 'lossy': True},
 }
 SOURCE_FORMAT_MAP = {'JPEG': 'jpg', 'MPO': 'jpg', 'PNG': 'png', 'WEBP': 'webp', 'AVIF': 'avif'}
-MAX_ITEMS = 100
-ZIP_MAX_TOTAL_BYTES = 300 * 1024 * 1024
+ZIP_MAX_ENTRY_BYTES = 256 * 1024 * 1024
 
 _JUNK_NAMES = {'.DS_Store', 'Thumbs.db'}
 
@@ -61,6 +61,8 @@ def normalize_format(value, default='jpg'):
     if value is None or str(value).strip() == '':
         return default
     v = str(value).strip().lower().lstrip('.')
+    if v in ('original', 'auto'):
+        return 'original'
     if v == 'jpeg':
         v = 'jpg'
     if v not in OUTPUT_FORMATS:
@@ -126,6 +128,12 @@ def convert_image(data, filename, opts):
         raise ValueError("Không đọc được ảnh (tệp hỏng hoặc không phải ảnh)")
 
     src_fmt = SOURCE_FORMAT_MAP.get(img.format)
+    fmt = opts.fmt
+    if fmt == 'original':
+        if src_fmt and (src_fmt != 'avif' or _avif_supported()):
+            fmt = src_fmt
+        else:
+            fmt = 'jpg'
     had_exif = bool(img.info.get('exif'))
     icc = img.info.get('icc_profile')
 
@@ -146,7 +154,6 @@ def convert_image(data, filename, opts):
 
     exif_bytes = img.info.get('exif')
     has_alpha = img.mode in ('RGBA', 'LA', 'PA', 'RGBa', 'La') or 'transparency' in img.info
-    fmt = opts.fmt
     if fmt == 'jpg':
         if has_alpha:
             rgba = img.convert('RGBA')
@@ -212,30 +219,39 @@ def _safe_name(name, default='image'):
     return '/'.join(parts) or default
 
 
-def _iter_zip_images(content, max_items=None, max_total_bytes=None):
-    items, errors, truncated = [], [], False
-    total = 0
-    with zipfile.ZipFile(io.BytesIO(content), 'r') as z_in:
-        for zip_info in z_in.infolist():
-            if zip_info.is_dir():
-                continue
-            entry_name = zip_info.filename.replace('\\', '/')
-            base = os.path.basename(entry_name)
-            if entry_name.startswith('__MACOSX/') or base.startswith('._') or base in _JUNK_NAMES:
-                continue
-            if os.path.splitext(entry_name)[1].lower() not in ALLOWED_IMAGE_EXTENSIONS:
-                continue
-            if max_items is not None and len(items) >= max_items:
-                truncated = True
-                errors.append(f"Chỉ lấy tối đa {max_items} ảnh, các ảnh còn lại đã bị bỏ qua")
-                break
-            if max_total_bytes is not None and total + zip_info.file_size > max_total_bytes:
-                truncated = True
-                errors.append("Tổng dung lượng giải nén vượt giới hạn, các ảnh còn lại đã bị bỏ qua")
-                break
-            total += zip_info.file_size
-            items.append({'name': _safe_name(entry_name), 'data': z_in.read(zip_info)})
-    return items, errors, truncated
+def _zip_image_entries(zf):
+    entries = []
+    for zip_info in zf.infolist():
+        if zip_info.is_dir():
+            continue
+        entry_name = zip_info.filename.replace('\\', '/')
+        base = os.path.basename(entry_name)
+        if entry_name.startswith('__MACOSX/') or base.startswith('._') or base in _JUNK_NAMES:
+            continue
+        if os.path.splitext(entry_name)[1].lower() not in ALLOWED_IMAGE_EXTENSIONS:
+            continue
+        entries.append((zip_info, _safe_name(entry_name)))
+    return entries
+
+
+def _read_zip_entry(zf, info, max_bytes=None):
+    if max_bytes is None:
+        max_bytes = ZIP_MAX_ENTRY_BYTES
+    too_big = "Ảnh giải nén vượt quá giới hạn dung lượng cho phép"
+    if info.file_size > max_bytes:
+        raise ValueError(too_big)
+    with zf.open(info) as src:
+        data = src.read(max_bytes + 1)
+    if len(data) > max_bytes:
+        raise ValueError(too_big)
+    return data
+
+
+def _zip_error_message(e):
+    if isinstance(e, ValueError):
+        return str(e)
+    logger.warning("Không đọc được entry ZIP: %s", e)
+    return "Không đọc được tệp trong ZIP"
 
 
 @compress_bp.route('/formats', methods=['GET'])
@@ -245,7 +261,6 @@ def formats():
         "default": "jpg",
         "heif": HEIF_SUPPORT,
         "inputs": sorted(ALLOWED_IMAGE_EXTENSIONS),
-        "max_items": MAX_ITEMS,
     })
 
 
@@ -298,29 +313,60 @@ def extract_zip():
         return jsonify({"error": "Không tìm thấy tệp ZIP trong yêu cầu"}), 400
     if os.path.splitext(f.filename)[1].lower() != '.zip':
         return jsonify({"error": "Tệp phải có đuôi .zip"}), 400
+    tmp = tempfile.TemporaryFile()
+    zf = None
     try:
-        items, errors, truncated = _iter_zip_images(f.read(), MAX_ITEMS, ZIP_MAX_TOTAL_BYTES)
+        shutil.copyfileobj(f.stream, tmp)
+        tmp.seek(0)
+        zf = zipfile.ZipFile(tmp)
+        entries = _zip_image_entries(zf)
     except zipfile.BadZipFile:
+        if zf is not None:
+            zf.close()
+        tmp.close()
         return jsonify({"error": "Tệp ZIP hỏng hoặc không hợp lệ"}), 400
-    if not items:
-        errors = errors or []
-        return jsonify({"error": "Không tìm thấy hình ảnh hợp lệ bên trong file ZIP", "errors": errors}), 400
-    out = []
-    for it in items:
-        mime = mimetypes.guess_type(it['name'])[0] or 'application/octet-stream'
-        out.append({
-            'name': it['name'],
-            'size': len(it['data']),
-            'mime': mime,
-            'data': base64.b64encode(it['data']).decode('ascii'),
-        })
-    return jsonify({"items": out, "errors": errors, "truncated": truncated})
+    except Exception:
+        if zf is not None:
+            zf.close()
+        tmp.close()
+        raise
+    if not entries:
+        zf.close()
+        tmp.close()
+        return jsonify({"error": "Không tìm thấy hình ảnh hợp lệ bên trong file ZIP"}), 400
+
+    def _frame(meta):
+        raw = json.dumps(meta, ensure_ascii=False).encode('utf-8')
+        return struct.pack('>I', len(raw)) + raw
+
+    def gen():
+        count, errors = 0, []
+        try:
+            for info, name in entries:
+                try:
+                    data = _read_zip_entry(zf, info)
+                except Exception as e:
+                    errors.append(f"{name}: {_zip_error_message(e)}")
+                    continue
+                mime = mimetypes.guess_type(name)[0] or 'application/octet-stream'
+                yield _frame({'name': name, 'size': len(data), 'mime': mime})
+                yield data
+                count += 1
+            yield _frame({'end': True, 'count': count, 'errors': errors})
+        finally:
+            zf.close()
+            tmp.close()
+
+    resp = Response(gen(), mimetype='application/octet-stream')
+    resp.headers['X-Image-Count'] = str(len(entries))
+    resp.headers['Access-Control-Expose-Headers'] = 'X-Image-Count'
+    return resp
 
 
 @compress_bp.route('/bundle', methods=['POST'])
 def bundle():
     files = [f for f in request.files.getlist('files') if f.filename]
-    buf = io.BytesIO()
+    buf = tempfile.SpooledTemporaryFile(max_size=64 * 1024 * 1024)
     count = 0
     used = set()
     with zipfile.ZipFile(buf, 'w', zipfile.ZIP_STORED) as zf:
@@ -386,16 +432,23 @@ def process():
 
             if ext == '.zip':
                 try:
-                    zip_items, _errs, _trunc = _iter_zip_images(file_content)
-                    for zi in zip_items:
-                        entry_name = zi['name']
-                        items_to_process.append({
-                            'arcname': entry_name,
-                            'display_name': f"{filename}/{entry_name}" if len(files) > 1 else entry_name,
-                            'file_content': zi['data'],
-                            'filename': entry_name
-                        })
-                    if not zip_items:
+                    with zipfile.ZipFile(io.BytesIO(file_content), 'r') as zf_in:
+                        entries = _zip_image_entries(zf_in)
+                        for info, entry_name in entries:
+                            display = f"{filename}/{entry_name}"
+                            try:
+                                content = _read_zip_entry(zf_in, info)
+                            except Exception as e:
+                                stats['failed'] += 1
+                                stats['errors'].append(f"{display}: {_zip_error_message(e)}")
+                                continue
+                            items_to_process.append({
+                                'arcname': entry_name,
+                                'display_name': display if len(files) > 1 else entry_name,
+                                'file_content': content,
+                                'filename': entry_name
+                            })
+                    if not entries:
                         stats['failed'] += 1
                         stats['errors'].append(f"{filename}: Không tìm thấy hình ảnh hợp lệ bên trong file ZIP")
                 except Exception as e:

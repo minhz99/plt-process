@@ -84,6 +84,7 @@ def handle_request_entity_too_large(_exc):
 @app.route('/chart')
 @app.route('/ocr')
 @app.route('/compress')
+@app.route('/convert')
 @app.route('/qr')
 @app.route('/ktnl')
 @app.route('/office')

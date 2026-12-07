@@ -9,7 +9,7 @@ CSS_PATH = ROOT / "static" / "css" / "style.css"
 KTNL_HTML = ROOT / "templates" / "components" / "workspaces" / "ktnl.html"
 SWITCHER = ROOT / "templates" / "components" / "scripts" / "tool_switcher.html"
 HANDLER = ROOT / "static" / "js" / "ktnl_handler.js"
-TOOLS = ["kew", "img", "excel", "pdf", "video", "chart", "ocr", "compress", "qr", "translate", "ktnl"]
+TOOLS = ["kew", "img", "excel", "pdf", "video", "chart", "ocr", "compress", "convert", "qr", "translate", "ktnl"]
 
 
 def _norm(s):
@@ -207,7 +207,7 @@ def test_tc11_html_structure(client):
         assert f'id="workspace-{x}"' in html, x
     assert "sidebar-tagline" in html
     assert "sidebar-theme" in html
-    assert html.count('role="tab"') == 11
+    assert html.count('role="tab"') == 12
     assert html.count('aria-selected="true"') == 1
     assert "static/css/style.css" in html
 
@@ -286,9 +286,15 @@ def test_tc15_switcher():
     t = SWITCHER.read_text(encoding="utf-8")
     for s in ("function revealActiveToolTab(", "aria-selected", "plt_active_tool", "history.pushState"):
         assert s in t
-    m = re.search(r"const allowedTools = \[(.*?)\]", t)
-    assert m
-    assert re.findall(r"'(\w+)'", m.group(1)) == TOOLS
+    arrays = re.findall(r"const allowedTools = \[(.*?)\]", t)
+    assert len(arrays) >= 3
+    for a in arrays:
+        assert re.findall(r"'(\w+)'", a) == TOOLS
+
+
+def test_tc19_bundles_single_script():
+    b = (ROOT / "templates" / "components" / "scripts" / "tool_bundles.html").read_text(encoding="utf-8")
+    assert b.count("js/image_compress.js") == 1
 
 
 # ---------- TC16 ----------
