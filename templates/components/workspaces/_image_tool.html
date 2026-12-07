@@ -1,0 +1,188 @@
+<!-- IMAGE TOOL WORKSPACE (dùng chung cho nén ảnh / chuyển đổi ảnh): p, mode -->
+<div id="workspace-{{ p }}" class="workspace" data-imgtool="{{ p }}" data-mode="{{ mode }}" style="display:none;">
+<style>
+#workspace-{{ p }} .cmp-row { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 12px; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; font-size: 0.8rem; }
+#workspace-{{ p }} .cmp-thumb { width: 48px; height: 48px; border-radius: 6px; overflow: hidden; display: flex; align-items: center; justify-content: center; color: var(--text-muted); border: 1px solid var(--border); background-color: var(--surface2); background-image: linear-gradient(45deg, rgba(128,128,128,.18) 25%, transparent 25%, transparent 75%, rgba(128,128,128,.18) 75%), linear-gradient(45deg, rgba(128,128,128,.18) 25%, transparent 25%, transparent 75%, rgba(128,128,128,.18) 75%); background-size: 12px 12px; background-position: 0 0, 6px 6px; }
+#workspace-{{ p }} .cmp-thumb img { width: 48px; height: 48px; object-fit: cover; }
+#workspace-{{ p }} .cmp-state { display: flex; align-items: center; gap: 8px; }
+#workspace-{{ p }} .cmp-info { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+#workspace-{{ p }} .cmp-name { color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#workspace-{{ p }} .cmp-meta { color: var(--text-muted); font-size: 0.75rem; }
+#workspace-{{ p }} .cmp-meta .is-saved { color: var(--state-success-text); }
+#workspace-{{ p }} .cmp-meta .is-bigger { color: var(--state-error-text); }
+#workspace-{{ p }} .cmp-meta .is-kept { color: var(--accent2); }
+#workspace-{{ p }} .cmp-badge { padding: 2px 10px; border-radius: 999px; font-size: 0.72rem; font-weight: 600; border: 1px solid var(--border); color: var(--text-muted); white-space: nowrap; }
+#workspace-{{ p }} .cmp-badge.is-processing { color: var(--accent); border-color: var(--accent); }
+#workspace-{{ p }} .cmp-badge.is-done { color: var(--state-success-text); }
+#workspace-{{ p }} .cmp-badge.is-error { color: var(--state-error-text); }
+#workspace-{{ p }} .cmp-actions { display: flex; gap: 6px; }
+#workspace-{{ p }} .cmp-actions button { background: none; border: 1px solid var(--border); border-radius: 6px; color: var(--text); cursor: pointer; padding: 4px 8px; min-height: 30px; min-width: 30px; }
+#workspace-{{ p }} .cmp-actions button:disabled { opacity: 0.4; cursor: not-allowed; }
+@media (max-width: 600px) {
+  #workspace-{{ p }} .cmp-row { grid-template-columns: 48px minmax(0, 1fr); }
+  #workspace-{{ p }} .cmp-state { grid-column: 1 / -1; justify-content: space-between; align-items: center; gap: 8px; }
+  #workspace-{{ p }} .cmp-actions button { min-height: 36px; min-width: 36px; }
+  #workspace-{{ p }} select, #workspace-{{ p }} input[type="number"] { width: 100% !important; box-sizing: border-box; }
+  #workspace-{{ p }} #btn-{{ p }}-process, #workspace-{{ p }} #btn-{{ p }}-download-all, #workspace-{{ p }} #btn-{{ p }}-clear { flex: 1 1 100%; justify-content: center; min-height: 40px; }
+}
+</style>
+  <div id="app-container" style="padding: 1.5rem;">
+
+    <div class="card excel-hero"
+      style="background: var(--upload-card); border-color: rgba(59, 130, 246, 0.35); box-shadow: var(--elev-shadow); margin-bottom: 1.5rem; padding: 1.5rem; border-radius: 14px; border: 1px solid var(--border);">
+      <h2
+        style="font-size: 1.5rem; font-weight: 700; margin-bottom: 0.5rem; background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+        {% if mode == 'convert' %}🔄 Chuyển đổi định dạng ảnh{% else %}⚡ Nén ảnh{% endif %}</h2>
+      <p style="font-size: 0.85rem; color: var(--text-muted); margin: 0; line-height: 1.5;">
+        {% if mode == 'convert' %}Chuyển đổi hàng loạt hình ảnh sang JPG, PNG, WebP hoặc AVIF. Xử lý từng ảnh, tải riêng từng ảnh hoặc tải tất cả dưới dạng ZIP.{% else %}Giảm dung lượng hàng loạt hình ảnh, giữ nguyên định dạng gốc (JPG, PNG, WebP, AVIF); HEIC/TIFF/BMP sẽ xuất ra JPG. Tải riêng từng ảnh hoặc tải tất cả dưới dạng ZIP.{% endif %}
+      </p>
+    </div>
+
+    <!-- Vùng tải file & cài đặt -->
+    <div class="chart-card"
+      style="margin-bottom: 1.5rem; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 1.5rem;">
+      <h3
+        style="font-size: 0.95rem; font-weight: 600; color: var(--text); margin-bottom: 1rem; display: flex; align-items: center; gap: 8px;">
+        <i class="bi bi-images" style="color: var(--accent2)"></i> Chọn hình ảnh cần {% if mode == 'convert' %}chuyển đổi{% else %}nén{% endif %}
+      </h3>
+
+      <input type="file" id="{{ p }}-file-input" accept="image/*,.heic,.heif,.avif,.zip" multiple style="display:none">
+
+      <div id="{{ p }}-drop-area" tabindex="0" role="button" aria-label="Chọn hoặc kéo thả ảnh"
+        style="border: 2px dashed rgba(109, 40, 217, 0.45); border-radius: 12px; padding: 2.5rem 1.5rem; text-align: center; cursor: pointer; margin-bottom: 1rem; background: var(--upload-bg); transition: all 0.2s;"
+        ondragover="event.preventDefault(); this.style.borderColor='var(--accent)';"
+        ondragleave="this.style.borderColor='rgba(109, 40, 217, 0.45)';"
+        onclick="document.getElementById('{{ p }}-file-input').click()">
+        <div style="font-size: 2.5rem; margin-bottom: 0.6rem;">🖼️</div>
+        <div style="font-weight: 600; color: var(--text); font-size: 1rem;">Chọn hoặc kéo thả hình ảnh / file ZIP vào đây
+        </div>
+        <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 6px;">JPG, PNG, WEBP, AVIF, HEIC, TIFF, BMP, ZIP</div>
+      </div>
+
+      <!-- File list area -->
+      <div id="{{ p }}-file-list" style="margin-bottom: 1.5rem; max-height: 420px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;">
+      </div>
+
+      <!-- Cài đặt -->
+      <div
+        style="margin-top: 1rem; border-top: 1px solid var(--border); padding-top: 1.2rem; display: flex; flex-direction: column; gap: 16px;">
+        
+        {% if mode == 'convert' %}
+        <!-- Định dạng đầu ra -->
+        <div>
+          <label for="{{ p }}-format" style="display: block; font-size: 0.85rem; font-weight: 600; color: var(--text); margin-bottom: 8px;">Định dạng đầu ra</label>
+          <select id="{{ p }}-format" style="padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface2); color: var(--text); font-size: 0.85rem;">
+            <option value="jpg" selected>JPG</option>
+            <option value="png">PNG</option>
+            <option value="webp">WebP</option>
+          </select>
+        </div>
+        {% endif %}
+
+        <!-- Chất lượng -->
+        <div>
+          <label for="{{ p }}-quality" style="display: block; font-size: 0.85rem; font-weight: 600; color: var(--text); margin-bottom: 8px;">
+            Chất lượng (JPG/WebP/AVIF): <span id="{{ p }}-quality-value" style="color: var(--accent2);">80%</span>
+            <span id="{{ p }}-quality-hint" style="color: var(--text-muted); font-weight: 400; font-size: 0.75rem; margin-left: 6px;">{% if mode != 'convert' %}Áp dụng cho JPG/WebP/AVIF; PNG nén không mất dữ liệu{% endif %}</span>
+          </label>
+          <input type="range" id="{{ p }}-quality" min="10" max="100" value="80" step="5" style="width: 100%; max-width: 400px; accent-color: var(--accent);">
+        </div>
+
+        <!-- Kích thước tối đa -->
+        <div>
+          <label style="display: block; font-size: 0.85rem; font-weight: 600; color: var(--text); margin-bottom: 8px;">
+            Kích thước tối đa (px)
+          </label>
+          <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+            <input type="number" id="{{ p }}-max-width" placeholder="Chiều rộng" value="{% if mode == 'convert' %}0{% else %}1920{% endif %}" style="width: 120px; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface2); color: var(--text); font-size: 0.8rem; outline: none;">
+            <span style="color: var(--text-muted);">x</span>
+            <input type="number" id="{{ p }}-max-height" placeholder="Chiều cao" value="{% if mode == 'convert' %}0{% else %}1080{% endif %}" style="width: 120px; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface2); color: var(--text); font-size: 0.8rem; outline: none;">
+            <div style="font-size: 0.72rem; color: var(--text-muted); margin-left: 8px;">* Ảnh lớn hơn sẽ được thu nhỏ giữ nguyên tỷ lệ. Đặt 0 để giữ nguyên (không giới hạn).</div>
+          </div>
+        </div>
+
+        <!-- Toggles -->
+        <div style="display: flex; gap: 20px; flex-wrap: wrap;">
+          <label style="display: flex; align-items: center; gap: 6px; font-size: 0.85rem; color: var(--text); cursor: pointer;">
+            <input type="checkbox" id="{{ p }}-strip-meta" checked style="accent-color: var(--accent);"> Xóa thông tin EXIF & Metadata
+          </label>
+          <label style="display: flex; align-items: center; gap: 6px; font-size: 0.85rem; color: var(--text); cursor: pointer;">
+            <input type="checkbox" id="{{ p }}-auto-orient" checked style="accent-color: var(--accent);"> Tự động điều chỉnh hướng ảnh
+          </label>
+        </div>
+      </div>
+
+      <!-- Khu vực điều khiển & hiển thị trạng thái -->
+      <div
+        style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 1.5rem; border-top: 1px solid var(--border); padding-top: 1.2rem;">
+        <button type="button" class="btn" id="btn-{{ p }}-process"
+          style="background: linear-gradient(135deg, var(--accent), var(--accent2)); border: none; color: white; padding: 10px 24px; border-radius: 8px; font-weight: 600; font-size: 0.85rem; cursor: pointer; display: flex; align-items: center; gap: 8px;"
+          disabled>
+          <span id="{{ p }}-spinner"
+            style="display:none; width:14px; height:14px; border:2px solid rgba(255,255,255,0.3); border-radius:50%; border-top-color:white; animation:spin 0.8s linear infinite;"></span>
+          <span id="{{ p }}-btn-text">{% if mode == 'convert' %}Chuyển đổi{% else %}Nén ảnh{% endif %}</span>
+        </button>
+        <button type="button" class="btn" id="btn-{{ p }}-download-all" disabled
+          style="background: var(--surface2); border: 1px solid var(--border); color: var(--text); padding: 10px 18px; border-radius: 8px; font-weight: 600; font-size: 0.85rem; cursor: pointer;">
+          <i class="bi bi-file-earmark-zip"></i> Tải tất cả (ZIP)
+        </button>
+        <button type="button" class="btn" id="btn-{{ p }}-clear" disabled
+          style="background: var(--surface2); border: 1px solid var(--border); color: var(--state-error-text); padding: 10px 18px; border-radius: 8px; font-weight: 600; font-size: 0.85rem; cursor: pointer;">
+          <i class="bi bi-trash"></i> Xóa hết
+        </button>
+
+        <span id="{{ p }}-file-label" style="font-size: 0.85rem; color: var(--text-muted); font-weight: 500;">Chưa chọn ảnh</span>
+        <span id="{{ p }}-status" style="font-size: 0.85rem; color: var(--text-muted); margin-left: auto;"></span>
+      </div>
+
+      <!-- Cảnh báo lỗi -->
+      <div id="{{ p }}-error" class="kew-upload-feedback is-error"
+        style="display:none; margin-top: 1rem; padding: 10px 12px; border-radius: 10px; font-size: 0.8rem; border: 1px solid rgba(248, 113, 113, 0.4); background: rgba(127, 29, 29, 0.24); color: var(--state-error-text);">
+      </div>
+
+      <!-- Thanh tiến trình -->
+      <div id="{{ p }}-progress-container"
+        style="display:none; margin-top: 1.5rem; border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; background: var(--surface2)">
+        <div style="display:flex; justify-content:space-between; font-size:0.8rem; margin-bottom:6px;">
+          <span id="{{ p }}-progress-step" style="color:var(--text-muted)">Đang chuẩn bị...</span>
+          <span id="{{ p }}-progress-percent" style="font-weight:600; color:var(--accent2)">0%</span>
+        </div>
+        <div
+          style="width:100%; height:8px; background:var(--grid); border-radius:4px; overflow:hidden; border:1px solid var(--border)">
+          <div id="{{ p }}-progress-bar"
+            style="width:0%; height:100%; background:linear-gradient(90deg, var(--accent), var(--accent2)); transition: width 0.2s ease;">
+          </div>
+        </div>
+      </div>
+
+      <!-- Thống kê kết quả nén -->
+      <div id="{{ p }}-stats-container" style="display:none; margin-top: 1.5rem; background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem;">
+        <h4 style="font-size: 0.95rem; font-weight: 600; color: var(--text); margin-top: 0; margin-bottom: 1rem;">📊 Kết quả {% if mode == 'convert' %}chuyển đổi{% else %}nén{% endif %}</h4>
+        <div id="{{ p }}-stats-content" style="font-size: 0.85rem; color: var(--text); display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;">
+          <!-- JS will populate -->
+        </div>
+        <div id="{{ p }}-stats-errors" style="display:none; margin-top: 1rem; font-size: 0.8rem; color: var(--state-error-text); max-height: 100px; overflow-y: auto; padding-top: 8px; border-top: 1px solid var(--border);">
+          <!-- Error messages will appear here -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Hướng dẫn sử dụng chi tiết -->
+    <div class="chart-card"
+      style="background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 1.5rem;">
+      <h3
+        style="font-size: 0.9rem; font-weight: 600; color: var(--text); margin-bottom: 0.75rem; display: flex; align-items: center; gap: 6px;">
+        💡 Thông tin về công cụ {% if mode == 'convert' %}chuyển đổi{% else %}nén{% endif %} ảnh
+      </h3>
+      <ul style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.6; margin-bottom: 0; padding-left: 20px;">
+        {% if mode == 'convert' %}<li><strong>Định dạng:</strong> Chuyển sang JPG, PNG, WebP hoặc AVIF (AVIF tùy máy chủ hỗ trợ). Ảnh trong suốt khi sang JPG sẽ có nền trắng.</li>{% else %}<li><strong>Định dạng:</strong> Giữ nguyên định dạng gốc; HEIC/TIFF/BMP xuất ra JPG. Muốn đổi định dạng hãy dùng công cụ Chuyển đổi ảnh.</li>{% endif %}
+        <li><strong>Chất lượng:</strong> Slider 10%–100% cho JPG/WebP/AVIF; PNG nén không mất dữ liệu.</li>
+        <li><strong>Kích thước:</strong> Ảnh lớn tự động thu nhỏ, giữ nguyên tỷ lệ, không phóng to.</li>
+        <li><strong>Metadata:</strong> Tùy chọn xóa GPS, thông tin camera, ngày chụp...</li>
+        <li><strong>Từng ảnh:</strong> Mỗi ảnh xử lý riêng, tải riêng được; ảnh đã tối ưu sẵn cùng định dạng sẽ giữ nguyên bản gốc.</li>
+        <li><strong>Hàng loạt & ZIP:</strong> Không giới hạn số lượng ảnh, có thể nạp file ZIP chứa ảnh và tải tất cả kết quả dưới dạng ZIP.</li>
+      </ul>
+    </div>
+
+  </div>
+</div>
