@@ -10,7 +10,7 @@ Việc thay đổi code theo dây chuyền `/noi-ca <yêu cầu>` (`.claude/comm
 3. **tester** (sonnet) — chỉ viết/sửa test, chạy toàn bộ pytest, ghi `.bangiao/ket-qua-test.md`. Rớt = dừng.
 4. **reviewer** (opus) — chỉ đọc, trả CHỐT / CẦN SỬA / CHẶN vào `.bangiao/danh-gia.md`.
 
-Bàn giao giữa các chặng chỉ qua `.bangiao/` (không commit). Con người tự commit và gộp nhánh. Chi tiết: `docs/huong-dan-agent.md`.
+Bàn giao giữa các chặng chỉ qua `.bangiao/` . Chi tiết: `docs/huong-dan-agent.md`.
 
 ## Quy ước dự án
 - Code nằm trong `modules/<tên>/`; `modules/report/gen_word.py` là lõi sinh báo cáo Word.
