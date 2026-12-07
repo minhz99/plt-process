@@ -1,6 +1,7 @@
 import os
 import io
 import json
+import re
 from flask import Blueprint, jsonify, current_app, request, send_file
 from PIL import Image, ImageDraw
 from modules.image.kew6315_layout import SCREENS
@@ -21,6 +22,7 @@ TIME_FIELDS = {
 }
 DIGIT_W = 6
 DIGIT_H = 9
+TIME_BLANK_RGB = (182, 218, 255)
 
 @image_bp.route('/templates', methods=['GET'])
 def get_templates():
@@ -36,86 +38,95 @@ def get_templates():
 CHAR_MAP = {'.': 'dot', '-': 'minus'}
 _DIGIT_TEMPLATES = {}
 
+# Mô tả 3 bộ chữ số của màn hình KEW 6315 (xem .bangiao/phan-tich-anh.md).
+# left: khoảng cách từ cột neo cr sang mép trái ô chữ (ô chiếm cột cr-left .. cr-left+w-1).
+FONT_SPECS = {
+    'a':   {'dir': 'digits',     'w': 9, 'h': 15, 'pitch': 9, 'left': 7, 'anchor': 'right'},
+    'b':   {'dir': 'digits-b',   'w': 9, 'h': 15, 'pitch': 9, 'left': 7, 'anchor': 'len5'},
+    'deg': {'dir': 'digits-deg', 'w': 7, 'h': 12, 'pitch': 7, 'left': 6, 'anchor': 'right'},
+}
+BLANK_CHARS = {'_', ' '}
+
+
+def _font_dir(digits_dir, font):
+    """Thư mục chữ số của font; font 'a' dùng đúng digits_dir, font khác là thư mục anh em."""
+    if font == 'a' or font not in FONT_SPECS:
+        return digits_dir
+    return os.path.join(os.path.dirname(os.path.normpath(digits_dir)), FONT_SPECS[font]['dir'])
+
+
 def get_digit_img(char, color, digits_dir):
     """
-    Lấy hình ảnh của một chữ số hoặc ký tự đặc biệt (chấm, trừ) với màu sắc tương ứng.
-    
+    Lấy ảnh một chữ số / ký tự đặc biệt (chấm, trừ) với màu nền tương ứng.
+
     Args:
         char (str): Ký tự cần lấy (0-9, '.', '-').
-        color (str): Mã màu ('w' cho trắng, 'g' cho xanh lục...).
+        color (str): 'w' (trắng) hoặc 'g' (xám).
         digits_dir (str): Thư mục chứa các file ảnh chữ số.
-        
+
     Returns:
-        PIL.Image: Ảnh chữ số đã load hoặc None nếu không tìm thấy.
+        PIL.Image (RGB) hoặc None nếu không có mẫu.
     """
     s = CHAR_MAP.get(char, char)
-    key = f"{s}_{color}"
+    ndir = os.path.normpath(digits_dir)
+    key = (ndir, s, color)
     if key in _DIGIT_TEMPLATES:
         return _DIGIT_TEMPLATES[key]
-        
-    filename = f"{s}{color}.bmp"
-    filepath = os.path.join(digits_dir, filename)
+
+    filepath = os.path.join(ndir, f"{s}{color}.bmp")
     if os.path.exists(filepath):
-        img = Image.open(filepath).convert("RGBA")
+        img = Image.open(filepath).convert("RGB")
         _DIGIT_TEMPLATES[key] = img
         return img
-        
+
     fallback_color = 'g' if color == 'w' else 'w'
-    key_fall = f"{s}_{fallback_color}"
+    key_fall = (ndir, s, fallback_color)
     if key_fall in _DIGIT_TEMPLATES:
         return _DIGIT_TEMPLATES[key_fall]
-        
-    filename = f"{s}{fallback_color}.bmp"
-    filepath = os.path.join(digits_dir, filename)
+
+    filepath = os.path.join(ndir, f"{s}{fallback_color}.bmp")
     if os.path.exists(filepath):
-        img = Image.open(filepath).convert("RGBA")
+        img = Image.open(filepath).convert("RGB")
         _DIGIT_TEMPLATES[key_fall] = img
         return img
-    
+
     return None
+
 
 def apply_text_to_image(img, img_draw, config, text, digits_dir):
     """
-    Dán văn bản (số) lên ảnh dựa trên cấu hình tọa độ và thư mục chứa chữ số.
-    
-    Args:
-        img (PIL.Image): Ảnh gốc.
-        img_draw (PIL.ImageDraw): Đối tượng vẽ lên ảnh.
-        config (dict): Cấu hình vị trí và thuộc tính của overlay.
-        text (str): Văn bản/số cần dán.
-        digits_dir (str): Thư mục chứa ảnh chữ số.
+    Dán văn bản (số) lên ảnh theo cấu hình overlay (font a / b / deg).
+    Ký tự '_' hoặc dấu cách = ô trống (chỉ chiếm chỗ, không vẽ).
     """
-    x_right = config['x']
-    y_bot = config['y']
+    x = config['x']
+    y = config['y']
     color = config.get('bg', 'w')
+    font = config.get('font', 'a')
+    if font not in FONT_SPECS:
+        font = 'a'
+    spec = FONT_SPECS[font]
+    fdir = _font_dir(digits_dir, font)
+
     w_clear = config.get('w_clear', 50)
-    h_clear = 15
-    
-    x_left = max(0, x_right - w_clear + 1)
-    y_top = max(0, y_bot - h_clear + 1)
+    h = spec['h']
+    x_left = max(0, x - w_clear + 1)
+    y_top = max(0, y - h + 1)
 
-    pixel_color = img.getpixel((x_left, y_bot))
-    img_draw.rectangle([x_left, y_top, x_left + w_clear - 1, y_top + h_clear - 1], fill=pixel_color)
+    pixel_color = img.getpixel((x_left, y))
+    img_draw.rectangle([x_left, y_top, x, y], fill=pixel_color)
 
-    normalized_text = str(text).replace(',', '.')
-    chars = list(normalized_text)[::-1]
-    curr_x = x_right + 1
+    s = str(text).strip().replace(',', '.').replace('/', '.')
+    n = len(s)
+    x_eff = x + (n - 5) if spec['anchor'] == 'len5' else x
 
-    for char in chars:
-        c = '.' if char == '/' else char
-        digit_img = get_digit_img(c, color, digits_dir)
-        if digit_img:
-            dw = digit_img.width
-            dh = digit_img.height
-            spacing = 1 if dw >= 8 else 2
-
-            curr_x -= dw
-            paste_y = y_bot - dh + 1
-                
-            img.paste(digit_img, (curr_x, paste_y), digit_img)
-            curr_x -= spacing
-        else:
-            curr_x -= 6
+    for k, char in enumerate(reversed(s)):
+        if char in BLANK_CHARS:
+            continue
+        glyph = get_digit_img(char, color, fdir)
+        if glyph is None:
+            continue
+        cr = x_eff - spec['pitch'] * k
+        img.paste(glyph, (cr - spec['left'], y - h + 1))
 
 def _safe_screen(idx):
     if not SCREENS:
@@ -194,32 +205,34 @@ def _get_time_digit(digit_char, time_digits_dir):
 
 
 def _paste_digits_in_field(target_img, digits_str, field_cfg, time_digits_dir):
-    """Dán từng chữ số 6×9 vào field_cfg từ trái sang phải."""
+    """Dán từng ký tự 6×9 vào field_cfg từ trái sang phải; '_' = ô trống."""
     x_cursor = field_cfg['x']
     y_top = field_cfg['y']
+    draw = ImageDraw.Draw(target_img)
     for ch in digits_str:
-        if not ch.isdigit():
-            continue
-        d_img = _get_time_digit(ch, time_digits_dir)
-        if d_img is None:
-            x_cursor += DIGIT_W
-            continue
-        # Resize nếu kích thước khác 6×9 (dự phòng)
-        if d_img.width != DIGIT_W or d_img.height != DIGIT_H:
-            d_img = d_img.resize((DIGIT_W, DIGIT_H), Image.NEAREST)
-        mask = d_img.split()[3]
-        target_img.paste(d_img, (x_cursor, y_top), mask)
+        if ch == '_':
+            draw.rectangle([x_cursor, y_top, x_cursor + DIGIT_W - 1, y_top + DIGIT_H - 1],
+                           fill=TIME_BLANK_RGB)
+        elif ch.isdigit():
+            d_img = _get_time_digit(ch, time_digits_dir)
+            if d_img is not None:
+                # Resize nếu kích thước khác 6×9 (dự phòng)
+                if d_img.width != DIGIT_W or d_img.height != DIGIT_H:
+                    d_img = d_img.resize((DIGIT_W, DIGIT_H), Image.NEAREST)
+                target_img.paste(d_img, (x_cursor, y_top), d_img.split()[3])
         x_cursor += DIGIT_W
 
 
 def _parse_timestamp_values(form):
     """
     Phân tích các giá trị timestamp từ form request.
-    
+
     Returns:
-        dict: Một dictionary chứa các chuỗi đã chuẩn hóa (zfill) cho dd, mo, yyyy, hh, mi, ss.
-              Các trường không được cung cấp hoặc chứa placeholder sẽ được trả về dưới dạng chuỗi rỗng
-              để tránh ghi đè đè giá trị mặc định lên ảnh gốc.
+        dict dd, mo, yyyy, hh, mi, ss đã chuẩn hoá (chữ số -> zfill, có '_' -> rjust '_').
+        Trường trống / 'nan' trả về '' (giữ nguyên ảnh gốc).
+
+    Raises:
+        ValueError: sai cấu trúc timestamp hoặc phần thời gian không hợp lệ.
     """
     timestamp = form.get('timestamp', '').strip()
     if timestamp:
@@ -237,19 +250,26 @@ def _parse_timestamp_values(form):
         mi_s = form.get('mi', '')
         ss_s = form.get('ss', '')
 
-    def clean_val(val, length, placeholder):
+    def clean_val(val, length):
         s_val = str(val or '').strip()
-        if not s_val or s_val == placeholder or s_val.lower() == 'nan':
+        if not s_val or s_val.lower() == 'nan':
             return ''
+        s_val = s_val.replace(' ', '_')
+        if not re.fullmatch(r'[0-9_]+', s_val) or len(s_val) > length:
+            raise ValueError(
+                f'Phần thời gian "{s_val}" không hợp lệ (chỉ chữ số hoặc _, tối đa {length} ký tự)'
+            )
+        if '_' in s_val:
+            return s_val.rjust(length, '_')
         return s_val.zfill(length)
 
     return {
-        'dd': clean_val(dd_s, 2, '__'),
-        'mo': clean_val(mo_s, 2, '__'),
-        'yyyy': clean_val(yyyy_s, 4, '____'),
-        'hh': clean_val(hh_s, 2, '__'),
-        'mi': clean_val(mi_s, 2, '__'),
-        'ss': clean_val(ss_s, 2, '__'),
+        'dd': clean_val(dd_s, 2),
+        'mo': clean_val(mo_s, 2),
+        'yyyy': clean_val(yyyy_s, 4),
+        'hh': clean_val(hh_s, 2),
+        'mi': clean_val(mi_s, 2),
+        'ss': clean_val(ss_s, 2),
     }
 
 
