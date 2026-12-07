@@ -1,334 +1,641 @@
 (function () {
-  let compressSelectedFiles = [];
+  const API = '/api/compress';
+  const CONCURRENCY = 3;
+  const IMAGE_EXT_RE = /\.(jpe?g|png|webp|avif|heic|heif|tiff?|bmp)$/i;
+  let maxItems = 100;
+
+  let items = [];
+  let processing = false;
+  let busyAdding = false;
+  let nextId = 1;
+
+  function $(id) { return document.getElementById(id); }
 
   function formatFileSize(bytes) {
-    if (bytes === 0) return '0 B';
+    if (!bytes) return '0 B';
     const k = 1024;
     const sizes = ['B', 'KB', 'MB', 'GB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    const i = Math.min(sizes.length - 1, Math.floor(Math.log(Math.abs(bytes)) / Math.log(k)));
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
   }
 
-  function setCompressProcessing(processing) {
-    const btn = document.getElementById('btn-compress-process');
-    const spin = document.getElementById('compress-spinner');
-    const btnText = document.getElementById('compress-btn-text');
-    const progressContainer = document.getElementById('compress-progress-container');
-
-    if (btn) btn.disabled = processing || compressSelectedFiles.length === 0;
-    if (spin) spin.style.display = processing ? 'inline-block' : 'none';
-    if (btnText) btnText.textContent = processing ? 'Đang xử lý...' : '🚀 Bắt đầu nén ảnh';
-    if (progressContainer) progressContainer.style.display = processing ? 'block' : 'none';
+  function baseName(path) {
+    const parts = String(path).replace(/\\/g, '/').split('/');
+    return parts[parts.length - 1] || 'image';
   }
 
-  function updateCompressFileLabel() {
-    const label = document.getElementById('compress-file-label');
-    const btn = document.getElementById('btn-compress-process');
+  function dirName(path) {
+    const parts = String(path).replace(/\\/g, '/').split('/');
+    parts.pop();
+    return parts.join('/');
+  }
+
+  function isImageFile(file) {
+    return IMAGE_EXT_RE.test(file.name) || (file.type && file.type.indexOf('image/') === 0);
+  }
+
+  function isZipFile(file) {
+    return /\.zip$/i.test(file.name) || (file.type && file.type.indexOf('zip') !== -1);
+  }
+
+  function showStatus(text, type) {
+    const el = $('compress-status');
+    if (!el) return;
+    el.textContent = text || '';
+    if (type === 'success') el.style.color = 'var(--state-success-text)';
+    else if (type === 'danger') el.style.color = 'var(--state-error-text)';
+    else el.style.color = 'var(--text-muted)';
+  }
+
+  function showError(msg) {
+    const el = $('compress-error');
+    if (!el) return;
+    if (msg) {
+      el.textContent = msg;
+      el.style.display = 'block';
+    } else {
+      el.textContent = '';
+      el.style.display = 'none';
+    }
+  }
+
+  function hideSummary() {
+    const c = $('compress-stats-container');
+    if (c) c.style.display = 'none';
+  }
+
+  function revokeItem(it) {
+    if (it.thumbUrl) { URL.revokeObjectURL(it.thumbUrl); it.thumbUrl = null; }
+    if (it.resultUrl) { URL.revokeObjectURL(it.resultUrl); it.resultUrl = null; }
+  }
+
+  function resetResult(it) {
+    if (it.resultUrl) { URL.revokeObjectURL(it.resultUrl); it.resultUrl = null; }
+    it.resultBlob = null;
+    it.resultName = null;
+    it.resultSize = 0;
+    it.info = null;
+    it.error = null;
+    it.status = 'pending';
+  }
+
+  // ---------- Hiển thị ----------
+  function updateLabelAndButtons() {
+    const label = $('compress-file-label');
     if (label) {
-      if (compressSelectedFiles.length === 0) {
-        label.textContent = 'Chưa chọn tệp';
+      if (items.length === 0) {
+        label.textContent = 'Chưa chọn ảnh';
       } else {
-        const totalSize = compressSelectedFiles.reduce((sum, f) => sum + f.size, 0);
-        const hasZip = compressSelectedFiles.some(f => f.name.match(/\.zip$/i));
-        const unitText = hasZip ? 'tệp (gồm ZIP/ảnh)' : 'ảnh';
-        label.textContent = `Đã chọn: ${compressSelectedFiles.length} ${unitText} (${formatFileSize(totalSize)})`;
+        const total = items.reduce((s, i) => s + i.size, 0);
+        label.textContent = 'Đã chọn: ' + items.length + ' ảnh (' + formatFileSize(total) + ')';
       }
     }
-    if (btn && !document.getElementById('compress-spinner').style.display.includes('inline-block')) {
-      btn.disabled = compressSelectedFiles.length === 0;
+    const hasRunnable = items.some(i => i.status === 'pending' || i.status === 'error');
+    const hasDone = items.some(i => i.status === 'done');
+    const btn = $('btn-compress-process');
+    const all = $('btn-compress-download-all');
+    const clr = $('btn-compress-clear');
+    if (btn) btn.disabled = processing || busyAdding || !hasRunnable;
+    if (all) all.disabled = processing || busyAdding || !hasDone;
+    if (clr) clr.disabled = processing || busyAdding || items.length === 0;
+  }
+
+  const STATUS_TEXT = { pending: 'Chờ', processing: 'Đang xử lý', done: 'Xong', error: 'Lỗi' };
+
+  function buildRow(it) {
+    const row = document.createElement('div');
+    row.className = 'cmp-row';
+
+    const thumb = document.createElement('div');
+    thumb.className = 'cmp-thumb';
+    const img = document.createElement('img');
+    img.alt = '';
+    const icon = document.createElement('i');
+    icon.className = 'bi bi-image';
+    icon.style.display = 'none';
+    img.onerror = function () {
+      img.style.display = 'none';
+      icon.style.display = 'inline-block';
+    };
+    thumb.appendChild(img);
+    thumb.appendChild(icon);
+
+    const info = document.createElement('div');
+    info.className = 'cmp-info';
+    const name = document.createElement('div');
+    name.className = 'cmp-name';
+    const meta = document.createElement('div');
+    meta.className = 'cmp-meta';
+    info.appendChild(name);
+    info.appendChild(meta);
+
+    const state = document.createElement('div');
+    state.className = 'cmp-state';
+    const badge = document.createElement('span');
+    badge.className = 'cmp-badge is-pending';
+    const actions = document.createElement('div');
+    actions.className = 'cmp-actions';
+    const dl = document.createElement('button');
+    dl.type = 'button';
+    dl.title = 'Tải ảnh này';
+    const dlIcon = document.createElement('i');
+    dlIcon.className = 'bi bi-download';
+    dl.appendChild(dlIcon);
+    dl.addEventListener('click', () => downloadItem(it));
+    const rm = document.createElement('button');
+    rm.type = 'button';
+    rm.title = 'Xóa khỏi danh sách';
+    const rmIcon = document.createElement('i');
+    rmIcon.className = 'bi bi-x-lg';
+    rm.appendChild(rmIcon);
+    rm.addEventListener('click', () => removeItem(it));
+    actions.appendChild(dl);
+    actions.appendChild(rm);
+    state.appendChild(badge);
+    state.appendChild(actions);
+
+    row.appendChild(thumb);
+    row.appendChild(info);
+    row.appendChild(state);
+
+    it.row = { root: row, img, icon, name, meta, badge, dl, rm };
+    return row;
+  }
+
+  function updateRow(it) {
+    const r = it.row;
+    if (!r) return;
+    const src = it.resultUrl || it.thumbUrl;
+    if (src && r.img.getAttribute('src') !== src) {
+      r.img.style.display = '';
+      r.icon.style.display = 'none';
+      r.img.src = src;
+    }
+    r.name.textContent = it.name;
+    r.name.title = it.name;
+
+    while (r.meta.firstChild) r.meta.removeChild(r.meta.firstChild);
+    const sizeText = formatFileSize(it.size) + ' → ' + (it.status === 'done' ? formatFileSize(it.resultSize) : '—');
+    r.meta.appendChild(document.createTextNode(sizeText));
+    if (it.status === 'done' && it.info) {
+      const extra = document.createElement('span');
+      if (it.info.kept_original) {
+        extra.className = 'is-kept';
+        extra.textContent = ' · giữ gốc';
+      } else {
+        const pct = Number(it.info.saved_percent) || 0;
+        if (pct >= 0) {
+          extra.className = 'is-saved';
+          extra.textContent = ' · -' + pct + '%';
+        } else {
+          extra.className = 'is-bigger';
+          extra.textContent = ' · +' + Math.abs(pct) + '%';
+        }
+      }
+      r.meta.appendChild(extra);
+    }
+
+    r.badge.className = 'cmp-badge is-' + it.status;
+    r.badge.textContent = STATUS_TEXT[it.status] || '';
+    r.badge.title = it.status === 'error' && it.error ? it.error : '';
+    r.dl.disabled = it.status !== 'done';
+    r.rm.disabled = processing || busyAdding;
+  }
+
+  function updateAllRows() {
+    items.forEach(updateRow);
+    updateLabelAndButtons();
+  }
+
+  function addItem(blob, name) {
+    const it = {
+      id: nextId++, blob, name, size: blob.size, status: 'pending',
+      thumbUrl: URL.createObjectURL(blob), resultBlob: null, resultName: null,
+      resultSize: 0, resultUrl: null, info: null, error: null, row: null
+    };
+    items.push(it);
+    const list = $('compress-file-list');
+    if (list) list.appendChild(buildRow(it));
+    updateRow(it);
+    return it;
+  }
+
+  function removeItem(it) {
+    if (processing || busyAdding) return;
+    revokeItem(it);
+    items = items.filter(x => x !== it);
+    if (it.row && it.row.root.parentNode) it.row.root.parentNode.removeChild(it.row.root);
+    hideSummary();
+    updateLabelAndButtons();
+  }
+
+  function clearAll() {
+    if (processing || busyAdding) return;
+    items.forEach(revokeItem);
+    items = [];
+    const list = $('compress-file-list');
+    if (list) list.innerHTML = '';
+    hideSummary();
+    showError('');
+    showStatus('', 'muted');
+    const pc = $('compress-progress-container');
+    if (pc) pc.style.display = 'none';
+    updateLabelAndButtons();
+  }
+
+  function triggerDownload(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }, 400);
+  }
+
+  function downloadItem(it) {
+    if (it.status !== 'done' || !it.resultUrl) return;
+    const a = document.createElement('a');
+    a.href = it.resultUrl;
+    a.download = baseName(it.resultName || it.name);
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  }
+
+  // ---------- Thêm tệp ----------
+  function b64ToBlob(b64, mime) {
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new Blob([bytes], { type: mime || 'application/octet-stream' });
+  }
+
+  async function addFiles(fileList) {
+    if (processing || busyAdding) {
+      showError('Đang xử lý, vui lòng chờ…');
+      return;
+    }
+    const files = Array.from(fileList || []);
+    if (!files.length) return;
+    busyAdding = true;
+    updateAllRows();
+    try {
+      showError('');
+      hideSummary();
+      let skipped = 0;
+      const notes = [];
+      for (const file of files) {
+        if (isZipFile(file)) {
+          showStatus('Đang giải nén ' + file.name + '…', 'muted');
+          try {
+            const fd = new FormData();
+            fd.append('file', file, file.name);
+            const res = await fetch(API + '/extract-zip', { method: 'POST', body: fd });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+              notes.push(file.name + ': ' + (data.error || 'Lỗi server (' + res.status + ')'));
+              continue;
+            }
+            (data.errors || []).forEach(e => notes.push(file.name + ': ' + e));
+            for (const e of (data.items || [])) {
+              if (items.length >= maxItems) { skipped++; continue; }
+              addItem(b64ToBlob(e.data, e.mime), e.name);
+            }
+          } catch (err) {
+            notes.push(file.name + ': Lỗi kết nối khi giải nén ZIP');
+          }
+        } else if (isImageFile(file)) {
+          if (items.length >= maxItems) { skipped++; continue; }
+          addItem(file, file.name);
+        } else {
+          notes.push(file.name + ': Định dạng không được hỗ trợ, đã bỏ qua');
+        }
+      }
+      if (skipped > 0) notes.unshift('Tối đa ' + maxItems + ' ảnh mỗi lượt; đã bỏ qua ' + skipped + ' tệp');
+      showStatus('', 'muted');
+      if (notes.length) showError(notes.join('\n'));
+      const err = $('compress-error');
+      if (err) err.style.whiteSpace = 'pre-line';
+    } finally {
+      busyAdding = false;
+      updateAllRows();
     }
   }
 
-  function updateCompressFileList() {
-    const listEl = document.getElementById('compress-file-list');
-    if (!listEl) return;
+  // ---------- Cài đặt ----------
+  function getSettings() {
+    const g = id => $(id);
+    return {
+      format: g('compress-format') ? g('compress-format').value : 'jpg',
+      quality: g('compress-quality') ? g('compress-quality').value : '80',
+      maxWidth: g('compress-max-width') ? g('compress-max-width').value : '0',
+      maxHeight: g('compress-max-height') ? g('compress-max-height').value : '0',
+      stripMeta: g('compress-strip-meta') ? g('compress-strip-meta').checked : true,
+      autoOrient: g('compress-auto-orient') ? g('compress-auto-orient').checked : true
+    };
+  }
 
-    listEl.innerHTML = '';
-    
-    compressSelectedFiles.forEach((file, index) => {
-      const isZip = file.name.match(/\.zip$/i) || file.type.includes('zip');
-      const item = document.createElement('div');
-      item.style.cssText = 'display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; font-size: 0.8rem;';
-      
-      const info = document.createElement('div');
-      info.style.cssText = 'display: flex; gap: 8px; align-items: center; overflow: hidden;';
-      
-      const icon = document.createElement('i');
-      icon.className = isZip ? 'bi bi-file-earmark-zip' : 'bi bi-image';
-      icon.style.color = isZip ? 'var(--accent)' : 'var(--text-muted)';
-      
-      const name = document.createElement('span');
-      name.textContent = file.name;
-      name.style.cssText = 'color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 200px;';
-      
-      const size = document.createElement('span');
-      size.textContent = formatFileSize(file.size);
-      size.style.cssText = 'color: var(--text-muted); font-size: 0.75rem;';
-      
-      info.appendChild(icon);
-      info.appendChild(name);
-      info.appendChild(size);
-      
-      const removeBtn = document.createElement('button');
-      removeBtn.innerHTML = '<i class="bi bi-x-lg"></i>';
-      removeBtn.style.cssText = 'background: none; border: none; color: var(--state-error-text); cursor: pointer; padding: 4px;';
-      removeBtn.onclick = (e) => {
-        e.stopPropagation();
-        compressSelectedFiles.splice(index, 1);
-        updateCompressFileList();
-        updateCompressFileLabel();
-      };
-      
-      item.appendChild(info);
-      item.appendChild(removeBtn);
-      listEl.appendChild(item);
+  const SETTING_IDS = ['compress-format', 'compress-quality', 'compress-max-width',
+    'compress-max-height', 'compress-strip-meta', 'compress-auto-orient'];
+
+  function setSettingsDisabled(disabled) {
+    SETTING_IDS.forEach(id => { const el = $(id); if (el) el.disabled = disabled; });
+  }
+
+  function updateQualityHint() {
+    const hint = $('compress-quality-hint');
+    const fmt = $('compress-format');
+    if (!hint || !fmt) return;
+    hint.textContent = fmt.value === 'png' ? 'PNG nén không mất dữ liệu — bỏ qua chất lượng' : '';
+  }
+
+  function onSettingsChanged() {
+    if (processing) return;
+    let changed = false;
+    items.forEach(it => {
+      if (it.status === 'done' || it.status === 'error') {
+        resetResult(it);
+        changed = true;
+      }
     });
-
-    updateCompressFileLabel();
+    if (changed) hideSummary();
+    updateAllRows();
   }
 
-  function showCompressStatus(text, type = 'muted') {
-    const el = document.getElementById('compress-status');
-    if (el) {
-      el.textContent = text;
-      if (type === 'success') {
-        el.style.color = 'var(--state-success-text)';
-      } else if (type === 'danger') {
-        el.style.color = 'var(--state-error-text)';
+  // ---------- Chuyển đổi ----------
+  async function convertOne(it, s) {
+    it.status = 'processing';
+    updateRow(it);
+    try {
+      const fd = new FormData();
+      fd.append('file', it.blob, baseName(it.name));
+      fd.append('format', s.format);
+      fd.append('quality', s.quality);
+      fd.append('max_width', s.maxWidth);
+      fd.append('max_height', s.maxHeight);
+      fd.append('strip_metadata', s.stripMeta);
+      fd.append('auto_orient', s.autoOrient);
+      const res = await fetch(API + '/convert', { method: 'POST', body: fd });
+      if (res.ok) {
+        const blob = await res.blob();
+        let info = null;
+        try { info = JSON.parse(res.headers.get('X-Convert-Result')); } catch (e) { info = null; }
+        it.resultBlob = blob;
+        it.info = info;
+        it.resultName = (info && info.name) || baseName(it.name);
+        it.resultSize = (info && info.output_size) || blob.size;
+        if (it.resultUrl) URL.revokeObjectURL(it.resultUrl);
+        it.resultUrl = URL.createObjectURL(blob);
+        it.status = 'done';
       } else {
-        el.style.color = 'var(--text-muted)';
+        let msg = 'Lỗi server (' + res.status + ')';
+        try {
+          const d = await res.json();
+          if (d && d.error) msg = d.error;
+        } catch (e) { /* giữ thông điệp mặc định */ }
+        it.error = msg;
+        it.status = 'error';
+      }
+    } catch (e) {
+      it.error = 'Lỗi kết nối';
+      it.status = 'error';
+    }
+    updateRow(it);
+  }
+
+  async function runConvert() {
+    if (processing || busyAdding) return;
+    const queue = items.filter(i => i.status === 'pending' || i.status === 'error');
+    if (!queue.length) return;
+    processing = true;
+    setSettingsDisabled(true);
+    showError('');
+    hideSummary();
+    showStatus('Đang xử lý...', 'muted');
+    const spin = $('compress-spinner');
+    const btnText = $('compress-btn-text');
+    const pc = $('compress-progress-container');
+    const bar = $('compress-progress-bar');
+    const pct = $('compress-progress-percent');
+    const step = $('compress-progress-step');
+    if (spin) spin.style.display = 'inline-block';
+    if (btnText) btnText.textContent = 'Đang xử lý...';
+    if (pc) pc.style.display = 'block';
+    if (bar) bar.style.width = '0%';
+    if (pct) pct.textContent = '0%';
+    if (step) step.textContent = 'Đã xử lý 0/' + queue.length + ' ảnh';
+    updateAllRows();
+
+    const s = getSettings();
+    let finished = 0;
+    let cursor = 0;
+    const total = queue.length;
+
+    async function worker() {
+      while (cursor < queue.length) {
+        const it = queue[cursor++];
+        await convertOne(it, s);
+        finished++;
+        const p = Math.round((finished / total) * 100);
+        if (bar) bar.style.width = p + '%';
+        if (pct) pct.textContent = p + '%';
+        if (step) step.textContent = 'Đã xử lý ' + finished + '/' + total + ' ảnh';
       }
     }
+    const workers = [];
+    for (let i = 0; i < Math.min(CONCURRENCY, total); i++) workers.push(worker());
+    await Promise.all(workers);
+
+    processing = false;
+    setSettingsDisabled(false);
+    if (spin) spin.style.display = 'none';
+    if (btnText) btnText.textContent = 'Chuyển đổi';
+    updateAllRows();
+    renderSummary();
+    const errCount = items.filter(i => i.status === 'error').length;
+    if (errCount > 0) showStatus('Hoàn tất, có ' + errCount + ' lỗi', 'danger');
+    else showStatus('Hoàn tất', 'success');
   }
 
-  function showCompressError(msg) {
-    const errorEl = document.getElementById('compress-error');
-    if (errorEl) {
-      if (msg) {
-        errorEl.textContent = msg;
-        errorEl.style.display = 'block';
-      } else {
-        errorEl.style.display = 'none';
-      }
-    }
-  }
-
-  function hideCompressError() {
-    showCompressError('');
-  }
-
-  function displayCompressStats(stats) {
-    const container = document.getElementById('compress-stats-container');
-    const content = document.getElementById('compress-stats-content');
-    const errContainer = document.getElementById('compress-stats-errors');
-    
-    if (!container || !content || !stats) return;
+  function renderSummary() {
+    const container = $('compress-stats-container');
+    const content = $('compress-stats-content');
+    const errBox = $('compress-stats-errors');
+    if (!container || !content) return;
+    const done = items.filter(i => i.status === 'done');
+    const errs = items.filter(i => i.status === 'error');
+    const kept = done.filter(i => i.info && i.info.kept_original).length;
+    const orig = done.reduce((a, i) => a + i.size, 0);
+    const after = done.reduce((a, i) => a + i.resultSize, 0);
+    const saved = orig - after;
+    const ratio = orig > 0 ? (Math.abs(saved) / orig * 100).toFixed(1) : '0.0';
 
     container.style.display = 'block';
-    
-    const saved = stats.original_size - stats.compressed_size;
-    const ratio = stats.original_size > 0 ? ((saved / stats.original_size) * 100).toFixed(1) : 0;
-
-    content.innerHTML = `
-      <div><strong>Tổng số ảnh:</strong> ${stats.total || 0}</div>
-      <div><strong>Đã nén:</strong> <span style="color: var(--state-success-text)">${(stats.success || 0) - (stats.kept_original || 0)}</span> | <strong>Giữ gốc:</strong> <span style="color: var(--accent2)">${stats.kept_original || 0}</span> | <strong>Thất bại:</strong> <span style="color: var(--state-error-text)">${stats.failed || 0}</span></div>
-      <div><strong>Dung lượng gốc:</strong> ${formatFileSize(stats.original_size || 0)}</div>
-      <div><strong>Dung lượng sau nén:</strong> ${formatFileSize(stats.compressed_size || 0)}</div>
-      <div style="grid-column: 1 / -1; color: var(--accent2);"><strong>Tiết kiệm:</strong> ${formatFileSize(Math.max(0, saved))} (${ratio}%)</div>
-      ${stats.kept_original > 0 ? `<div style="grid-column: 1 / -1; font-size: 0.78rem; color: var(--text-muted); font-style: italic;">ℹ️ ${stats.kept_original} ảnh đã được nén tốt sẵn nên giữ nguyên file gốc.</div>` : ''}
-    `;
-
-    if (stats.errors && stats.errors.length > 0 && errContainer) {
-      errContainer.style.display = 'block';
-      errContainer.innerHTML = '<strong>Lỗi chi tiết:</strong><br>' + stats.errors.map(e => `• ${e}`).join('<br>');
-    } else if (errContainer) {
-      errContainer.style.display = 'none';
-      errContainer.innerHTML = '';
+    content.innerHTML = '';
+    function line(label, value, color, full) {
+      const d = document.createElement('div');
+      if (full) d.style.gridColumn = '1 / -1';
+      if (color) d.style.color = color;
+      const b = document.createElement('strong');
+      b.textContent = label + ': ';
+      d.appendChild(b);
+      d.appendChild(document.createTextNode(value));
+      content.appendChild(d);
     }
+    line('Tổng số ảnh', String(items.length));
+    line('Xong', String(done.length), 'var(--state-success-text)');
+    line('Giữ gốc', String(kept), 'var(--accent2)');
+    line('Lỗi', String(errs.length), 'var(--state-error-text)');
+    line('Dung lượng gốc', formatFileSize(orig));
+    line('Sau xử lý', formatFileSize(after));
+    if (saved >= 0) line('Tiết kiệm', formatFileSize(saved) + ' (' + ratio + '%)', 'var(--accent2)', true);
+    else line('Tăng', formatFileSize(-saved) + ' (' + ratio + '%)', 'var(--state-error-text)', true);
+
+    if (errBox) {
+      errBox.innerHTML = '';
+      if (errs.length) {
+        errBox.style.display = 'block';
+        const h = document.createElement('strong');
+        h.textContent = 'Lỗi chi tiết:';
+        errBox.appendChild(h);
+        errs.forEach(i => {
+          const d = document.createElement('div');
+          d.textContent = '• ' + i.name + ': ' + (i.error || 'Lỗi');
+          errBox.appendChild(d);
+        });
+      } else {
+        errBox.style.display = 'none';
+      }
+    }
+  }
+
+  async function downloadAll() {
+    if (processing || busyAdding) return;
+    const done = items.filter(i => i.status === 'done' && i.resultBlob);
+    if (!done.length) return;
+    showError('');
+    const btn = $('btn-compress-download-all');
+    if (btn) btn.disabled = true;
+    try {
+      const fd = new FormData();
+      done.forEach(it => {
+        const dir = dirName(it.name);
+        const arc = (dir ? dir + '/' : '') + it.resultName;
+        fd.append('files', it.resultBlob, arc);
+      });
+      const res = await fetch(API + '/bundle', { method: 'POST', body: fd });
+      if (!res.ok) {
+        let msg = 'Lỗi server (' + res.status + ')';
+        try {
+          const d = await res.json();
+          if (d && d.error) msg = d.error;
+        } catch (e) { /* giữ mặc định */ }
+        showError(msg);
+        return;
+      }
+      triggerDownload(await res.blob(), 'images-converted.zip');
+    } catch (e) {
+      showError('Lỗi kết nối mạng hoặc server không phản hồi.');
+    } finally {
+      updateLabelAndButtons();
+    }
+  }
+
+  async function loadFormats() {
+    try {
+      const res = await fetch(API + '/formats');
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data.max_items) maxItems = data.max_items;
+      const sel = $('compress-format');
+      if (!sel || !Array.isArray(data.formats)) return;
+      const current = sel.value;
+      while (sel.firstChild) sel.removeChild(sel.firstChild);
+      data.formats.forEach(f => {
+        const o = document.createElement('option');
+        o.value = f.id;
+        o.textContent = f.label;
+        sel.appendChild(o);
+      });
+      const ids = data.formats.map(f => f.id);
+      sel.value = ids.indexOf(current) !== -1 ? current : (data.default || 'jpg');
+      updateQualityHint();
+    } catch (e) { /* giữ option tĩnh */ }
   }
 
   document.addEventListener('DOMContentLoaded', () => {
-    const inp = document.getElementById('compress-file-input');
-    const drop = document.getElementById('compress-drop-area');
-    const btnProcess = document.getElementById('btn-compress-process');
-    const qualitySlider = document.getElementById('compress-quality');
-    const qualityValue = document.getElementById('compress-quality-value');
+    const inp = $('compress-file-input');
+    const drop = $('compress-drop-area');
+    const qualitySlider = $('compress-quality');
+    const qualityValue = $('compress-quality-value');
 
-    // Quality slider change
     if (qualitySlider && qualityValue) {
       qualitySlider.addEventListener('input', () => {
-        qualityValue.textContent = `${qualitySlider.value}%`;
+        qualityValue.textContent = qualitySlider.value + '%';
       });
     }
 
-    // File input change
+    SETTING_IDS.forEach(id => {
+      const el = $(id);
+      if (!el) return;
+      el.addEventListener('change', onSettingsChanged);
+    });
+    const fmtEl = $('compress-format');
+    if (fmtEl) fmtEl.addEventListener('change', updateQualityHint);
+    updateQualityHint();
+
     if (inp) {
       inp.addEventListener('change', () => {
-        if (inp.files && inp.files.length > 0) {
-          for (let i = 0; i < inp.files.length; i++) {
-            compressSelectedFiles.push(inp.files[i]);
-          }
-          hideCompressError();
-          updateCompressFileList();
-        }
+        const files = inp.files ? Array.from(inp.files) : [];
         inp.value = '';
+        addFiles(files);
       });
     }
 
-    // Drag and Drop
     if (drop) {
+      drop.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          if (inp) inp.click();
+        }
+      });
+
       ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(ev => {
         drop.addEventListener(ev, (e) => {
           e.preventDefault();
           e.stopPropagation();
         }, false);
       });
-
       ['dragenter', 'dragover'].forEach(ev => {
         drop.addEventListener(ev, () => {
           drop.style.borderColor = 'var(--accent)';
           drop.style.background = 'rgba(109, 40, 217, 0.08)';
         });
       });
-
       ['dragleave', 'drop'].forEach(ev => {
         drop.addEventListener(ev, () => {
           drop.style.borderColor = 'rgba(109, 40, 217, 0.45)';
           drop.style.background = 'var(--upload-bg)';
         });
       });
-
       drop.addEventListener('drop', (e) => {
         const files = e.dataTransfer && e.dataTransfer.files;
-        if (!files || !files.length) return;
-        
-        let added = false;
-        for (let i = 0; i < files.length; i++) {
-          const file = files[i];
-          const isZip = file.name.match(/\.zip$/i) || file.type.includes('zip');
-          if (file.type.startsWith('image/') || file.name.match(/\.(heic|heif)$/i) || isZip) {
-            compressSelectedFiles.push(file);
-            added = true;
-          }
-        }
-
-        if (added) {
-          hideCompressError();
-          updateCompressFileList();
-        } else {
-          showCompressError('Vui lòng kéo thả các file hình ảnh hoặc file ZIP hợp lệ.');
-        }
+        if (files && files.length) addFiles(files);
       });
     }
 
-    if (btnProcess) {
-      btnProcess.addEventListener('click', processCompressImages);
-    }
+    const btnProcess = $('btn-compress-process');
+    if (btnProcess) btnProcess.addEventListener('click', runConvert);
+    const btnAll = $('btn-compress-download-all');
+    if (btnAll) btnAll.addEventListener('click', downloadAll);
+    const btnClear = $('btn-compress-clear');
+    if (btnClear) btnClear.addEventListener('click', clearAll);
+
+    updateLabelAndButtons();
+    loadFormats();
   });
-
-  function processCompressImages() {
-    if (compressSelectedFiles.length === 0) return;
-
-    hideCompressError();
-    document.getElementById('compress-stats-container').style.display = 'none';
-    setCompressProcessing(true);
-    showCompressStatus('Đang chuẩn bị...', 'muted');
-
-    const progressBar = document.getElementById('compress-progress-bar');
-    const progressPercent = document.getElementById('compress-progress-percent');
-    const progressStep = document.getElementById('compress-progress-step');
-
-    if (progressBar) progressBar.style.width = '0%';
-    if (progressPercent) progressPercent.textContent = '0%';
-    if (progressStep) progressStep.textContent = 'Đang tải lên...';
-
-    const quality = document.getElementById('compress-quality') ? document.getElementById('compress-quality').value : '80';
-    const maxWidth = document.getElementById('compress-max-width') ? document.getElementById('compress-max-width').value : '1920';
-    const maxHeight = document.getElementById('compress-max-height') ? document.getElementById('compress-max-height').value : '1080';
-    const stripMeta = document.getElementById('compress-strip-meta') ? document.getElementById('compress-strip-meta').checked : true;
-    const autoOrient = document.getElementById('compress-auto-orient') ? document.getElementById('compress-auto-orient').checked : true;
-
-    const fd = new FormData();
-    compressSelectedFiles.forEach(f => {
-      fd.append('files', f);
-    });
-    fd.append('quality', quality);
-    fd.append('max_width', maxWidth);
-    fd.append('max_height', maxHeight);
-    fd.append('strip_metadata', stripMeta);
-    fd.append('auto_orient', autoOrient);
-
-    const xhr = new XMLHttpRequest();
-    xhr.open('POST', '/api/compress/process', true);
-    xhr.responseType = 'blob';
-
-    xhr.upload.onprogress = function (e) {
-      if (e.lengthComputable) {
-        const percentComplete = Math.round((e.loaded / e.total) * 100);
-        if (progressBar) progressBar.style.width = percentComplete + '%';
-        if (progressPercent) progressPercent.textContent = percentComplete + '%';
-        if (percentComplete === 100 && progressStep) {
-          progressStep.textContent = 'Đang xử lý (có thể mất một lúc)...';
-        }
-      }
-    };
-
-    xhr.onload = function () {
-      setCompressProcessing(false);
-      
-      if (xhr.status === 200) {
-        if (progressBar) progressBar.style.width = '100%';
-        if (progressPercent) progressPercent.textContent = '100%';
-        if (progressStep) progressStep.textContent = 'Hoàn tất!';
-        showCompressStatus('Thành công!', 'success');
-
-        // Handle statistics
-        const statsHeader = xhr.getResponseHeader('X-Compress-Stats');
-        if (statsHeader) {
-          try {
-            const stats = JSON.parse(statsHeader);
-            displayCompressStats(stats);
-          } catch (e) {
-            console.error("Lỗi parse X-Compress-Stats", e);
-          }
-        }
-
-        // Handle download
-        const blob = xhr.response;
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'images-compressed.zip';
-        document.body.appendChild(a);
-        a.click();
-        
-        setTimeout(() => {
-          document.body.removeChild(a);
-          URL.revokeObjectURL(url);
-        }, 400);
-
-      } else {
-        // Read blob as text to extract error
-        const reader = new FileReader();
-        reader.onload = function() {
-          let errMsg = `Lỗi server (${xhr.status})`;
-          try {
-            const errData = JSON.parse(reader.result);
-            if (errData && errData.error) errMsg = errData.error;
-          } catch (e) {}
-          showCompressError(errMsg);
-          showCompressStatus('Thất bại', 'danger');
-        };
-        reader.readAsText(xhr.response);
-      }
-    };
-
-    xhr.onerror = function () {
-      setCompressProcessing(false);
-      showCompressError('Lỗi kết nối mạng hoặc server không phản hồi.');
-      showCompressStatus('Thất bại', 'danger');
-    };
-
-    xhr.send(fd);
-  }
 })();
