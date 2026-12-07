@@ -83,6 +83,7 @@
       #workspace-img .ei-extra-row input[type="text"] { width: 80px; }
       #workspace-img .ei-ts-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; font-size: 0.8rem; }
       #workspace-img .ei-ts-row input { padding: 4px; font-size: 0.8rem; background: var(--surface2); border: 1px solid var(--border); color: var(--text); border-radius: 4px; }
+      #workspace-img .ei-ts-row input:disabled, #workspace-img .ei-ts-row button:disabled { opacity: 0.45; cursor: not-allowed; }
     </style>
     <div class="chart-card" style="margin-bottom: 1.5rem;">
       <h3>Thông số đưa vào ảnh</h3>
@@ -113,13 +114,16 @@
       <div class="ei-ts-row">
         <span>Thời gian</span>
         <input type="text" id="ei-ts" placeholder="dd/mm/yyyy hh:mm:ss" autocomplete="off" style="width: 190px;">
-        <button type="button" onclick="fillTimestampNow()"
+        <button type="button" id="ei-ts-now" onclick="fillTimestampNow()"
           style="background: var(--surface2); border: 1px solid var(--border); color: var(--text); padding: 4px 10px; border-radius: 6px; font-size: 0.8rem; cursor: pointer;">Bây giờ</button>
         <span>Trễ giữa ảnh</span>
         <input type="number" id="ei-ts-step-min" min="0" step="1" value="0" style="width: 60px;">
         <span>–</span>
         <input type="number" id="ei-ts-step-max" min="0" step="1" value="0" style="width: 60px;">
         <span>giây</span>
+        <label style="display:flex; align-items:center; gap:4px; cursor:pointer; margin-left:8px;">
+          <input type="checkbox" id="ei-ts-clear" autocomplete="off" onchange="toggleTimestampClear()"> Xoá thời gian
+        </label>
       </div>
     </div>
 

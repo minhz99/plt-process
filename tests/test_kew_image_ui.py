@@ -161,3 +161,56 @@ def test_tc16_node_format_no_underscore_padding(js):
     assert a == "05// ::05"
     assert b == "_/05/2026 16:20:53"
     assert c == "// ::"
+
+
+# ── Checkbox "Xoá thời gian" ──────────────────────────────────────────────────
+def test_clear_tc1_checkbox_html(html):
+    ts_start = html.index('class="ei-ts-row"')
+    inputs = re.findall(r'<input[^>]*id="ei-ts-clear"[^>]*>', html)
+    assert len(inputs) == 1
+    tag = inputs[0]
+    assert html.index(tag) > ts_start
+    assert 'type="checkbox"' in tag
+    assert "checked" not in tag
+    assert 'onchange="toggleTimestampClear()"' in tag
+    assert "Xoá thời gian" in html[ts_start:]
+    assert re.search(r'<button[^>]*id="ei-ts-now"[^>]*onclick="fillTimestampNow\(\)"'
+                     r'|<button[^>]*onclick="fillTimestampNow\(\)"[^>]*id="ei-ts-now"', html)
+
+
+def test_clear_tc1_checkbox_outside_param_box(param_box):
+    assert "ei-ts-clear" not in param_box
+
+
+@needs_node
+@pytest.mark.parametrize("n,expected_len", [(3, 3), (1, 1), (0, 0)])
+def test_clear_tc3_node_plan(n, expected_len, js):
+    code = (_extract_function(js, "buildClearedTimestampPlan") + "\n"
+            + f"console.log(JSON.stringify(buildClearedTimestampPlan({n})));")
+    r = subprocess.run(["node", "-e", code], capture_output=True, text=True, encoding="utf-8")
+    assert r.returncode == 0, r.stderr
+    assert json.loads(r.stdout) == ["__/__/____ __:__:__"] * expected_len
+
+
+@needs_node
+@pytest.mark.parametrize("bad", ["-2", "abc", "", "null"])
+def test_clear_tc3_node_plan_bad_count(bad, js):
+    code = (_extract_function(js, "buildClearedTimestampPlan") + "\n"
+            + f"console.log(JSON.stringify(buildClearedTimestampPlan({json.dumps(bad)})));")
+    r = subprocess.run(["node", "-e", code], capture_output=True, text=True, encoding="utf-8")
+    assert r.returncode == 0, r.stderr
+    assert json.loads(r.stdout) == []
+
+
+def test_clear_tc4_toggle_static(js):
+    body = _extract_function(js, "toggleTimestampClear")
+    for needle in ["ei-ts-clear", "'ei-ts'", "ei-ts-step-min", "ei-ts-step-max", "ei-ts-now", ".disabled"]:
+        assert needle in body, needle
+
+
+def test_clear_tc5_submit_branch(js):
+    body = _extract_function(js, "submitEditImages") if "function submitEditImages(" in js \
+        else js[js.index("submitEditImages"):]
+    assert "getElementById('ei-ts-clear')" in body
+    assert "buildClearedTimestampPlan(" in body
+    assert body.index("buildClearedTimestampPlan(") < body.index("parseTimestampInput(")

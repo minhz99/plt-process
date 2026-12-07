@@ -449,3 +449,44 @@ def test_tc14_fix_ct_compat(tmp_path):
 
 def test_tc14_import_organize_field_zip():
     import modules.kew.organize_field_zip  # noqa: F401
+
+
+# ── Xoá thời gian (checkbox) ──────────────────────────────────────────────────
+_ALL_CELLS = (
+    [(x, y, 12) for x, y in ((258, 1), (276, 1))] + [(294, 1, 24)]
+    + [(x, 11, 12) for x in (264, 282, 300)]
+)
+
+
+def test_clear_tc6_all_blank_digits_only(client):
+    resp = _post_ts(client, {"timestamp": "__/__/____ __:__:__"})
+    assert resp.status_code == 200
+    out = Image.open(io.BytesIO(resp.data)).convert("RGB")
+    orig = _load(0)
+    po = out.load()
+    cells = [(258, 269, 1, 9), (276, 287, 1, 9), (294, 317, 1, 9),
+             (264, 275, 11, 19), (282, 293, 11, 19), (300, 311, 11, 19)]
+    for x0, x1, y0, y1 in cells:
+        for yy in range(y0, y1 + 1):
+            for xx in range(x0, x1 + 1):
+                assert po[xx, yy] == BLANK, (xx, yy)
+    changed = _changed_pixels(orig, out)
+    assert all(any(x0 <= cx <= x1 and y0 <= cy <= y1 for x0, x1, y0, y1 in cells)
+               for cx, cy in changed)
+    # dấu phân cách giữ nguyên
+    assert _crop_equal(out, orig, 270, 275, 1, 9)
+    assert _crop_equal(out, orig, 276, 281, 11, 19)
+    assert _crop_equal(out, orig, 294, 299, 11, 19)
+
+
+def test_clear_tc7_parse_all_blank():
+    assert _parse_timestamp_values({"timestamp": "__/__/____ __:__:__"}) == {
+        "dd": "__", "mo": "__", "yyyy": "____", "hh": "__", "mi": "__", "ss": "__"}
+
+
+@pytest.mark.parametrize("fields", [
+    {"timestamp": "abc"}, {"dd": "1a"}, {"yyyy": "20265"},
+    {"timestamp": "__/__/_____ __:__:__"},
+])
+def test_clear_tc8_still_rejected(client, fields):
+    assert _post_ts(client, fields).status_code == 400

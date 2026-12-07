@@ -116,20 +116,25 @@ let SLOT_MAPPING = [null, null, null, null, null, null]; // slot index → PENDI
       });
 
       // Thu thập thời gian (một ô ei-ts; được bỏ trống từng phần, _ = ô trống)
+      const clearTs = document.getElementById('ei-ts-clear')?.checked === true;
       let timestampsForFiles = [];
       try {
-        const ts = parseTimestampInput(document.getElementById('ei-ts')?.value || '');
-        const hasTimestamp = Boolean(ts.dd || ts.mo || ts.yyyy || ts.hh || ts.mi || ts.ss);
-        timestampsForFiles = buildTimestampPlan({
-          hasTimestamp,
-          tsDD: ts.dd,
-          tsMo: ts.mo,
-          tsYYYY: ts.yyyy,
-          tsHH: ts.hh,
-          tsMi: ts.mi,
-          tsSS: ts.ss,
-          fileCount: selectedFiles.length
-        });
+        if (clearTs) {
+          timestampsForFiles = buildClearedTimestampPlan(selectedFiles.length);
+        } else {
+          const ts = parseTimestampInput(document.getElementById('ei-ts')?.value || '');
+          const hasTimestamp = Boolean(ts.dd || ts.mo || ts.yyyy || ts.hh || ts.mi || ts.ss);
+          timestampsForFiles = buildTimestampPlan({
+            hasTimestamp,
+            tsDD: ts.dd,
+            tsMo: ts.mo,
+            tsYYYY: ts.yyyy,
+            tsHH: ts.hh,
+            tsMi: ts.mi,
+            tsSS: ts.ss,
+            fileCount: selectedFiles.length
+          });
+        }
       } catch (err) {
         errorEl.textContent = err.message;
         errorEl.style.display = 'block';
@@ -167,7 +172,7 @@ let SLOT_MAPPING = [null, null, null, null, null, null]; // slot index → PENDI
 
           const url = URL.createObjectURL(blob);
           const tsLabel = imageTimestamp
-            ? `<div style="font-size:0.63rem; color:var(--text-muted); margin-top:3px; text-align:center;">⏱ ${imageTimestamp}</div>`
+            ? `<div style="font-size:0.63rem; color:var(--text-muted); margin-top:3px; text-align:center;">⏱ ${clearTs ? 'Đã xoá thời gian' : imageTimestamp}</div>`
             : '';
 
           card.innerHTML = `
@@ -295,6 +300,22 @@ function fillTimestampNow() {
     if (!el) return;
     el.value = `${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()} ` +
         `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+}
+
+/** Kế hoạch timestamp khi tích "Xoá thời gian": mọi ảnh xoá trắng chữ số ngày giờ. */
+function buildClearedTimestampPlan(fileCount) {
+    const blank = '__/__/____ __:__:__';
+    const n = Math.max(0, parseInt(fileCount, 10) || 0);
+    return Array(n).fill(blank);
+}
+
+/** Bật/tắt ô thời gian, độ trễ và nút "Bây giờ" theo checkbox ei-ts-clear (giữ nguyên giá trị đã nhập). */
+function toggleTimestampClear() {
+    const on = document.getElementById('ei-ts-clear')?.checked === true;
+    ['ei-ts', 'ei-ts-step-min', 'ei-ts-step-max', 'ei-ts-now'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.disabled = on;
+    });
 }
 
 /**
