@@ -23,6 +23,39 @@ TIME_FIELDS = {
 DIGIT_W = 6
 DIGIT_H = 9
 TIME_BLANK_RGB = (182, 218, 255)
+# Vùng giờ trên thanh tiêu đề (bao gồm hai đầu): xoá sạch chữ số + dấu / : + chấm anti-alias.
+# Không đụng pin (x≈233–253) và viền trắng y=20.
+TIME_AREA_BOX = (256, 0, 319, 19)          # x0, y0, x1, y1
+TIME_ICONS = (                               # (tên file trong static/time-icons, góc trên trái)
+    ('wifi.png', (265, 3)),
+    ('bluetooth.png', (292, 2)),
+)
+
+
+def clear_time_area(img, icons_dir):
+    """Tô vùng TIME_AREA_BOX bằng TIME_BLANK_RGB rồi dán các icon trong TIME_ICONS (mask alpha).
+
+    Sửa trực tiếp img (mode RGB hoặc RGBA) và trả về chính img.
+    Raises FileNotFoundError nếu thiếu file icon (thông báo có tên file).
+    """
+    paths = []
+    for name, pos in TIME_ICONS:
+        path = os.path.join(icons_dir, name)
+        if not os.path.isfile(path):
+            raise FileNotFoundError(name)
+        paths.append((path, pos))
+
+    fill = TIME_BLANK_RGB + (255,) if img.mode == 'RGBA' else TIME_BLANK_RGB
+    ImageDraw.Draw(img).rectangle(TIME_AREA_BOX, fill=fill)
+    for path, pos in paths:
+        icon = Image.open(path).convert('RGBA')
+        img.paste(icon.convert(img.mode), pos, icon.split()[3])
+    return img
+
+
+def _time_icons_dir():
+    return os.path.join(current_app.static_folder, 'time-icons')
+
 
 @image_bp.route('/templates', methods=['GET'])
 def get_templates():
@@ -281,6 +314,7 @@ def apply_timestamp():
         file       – ảnh BMP gốc
         timestamp  – chuỗi có dạng 'dd/mm/yyyy hh:mm:ss'
                      (có thể truyền riêng từng phần qua dd, mo, yyyy, hh, mi, ss)
+        clear      – '1'/'true'/'on'/'yes': xoá sạch vùng giờ và chèn icon Wi-Fi/Bluetooth (bỏ qua timestamp)
     """
     if 'file' not in request.files:
         return jsonify({'error': 'No file uploaded'}), 400
@@ -290,6 +324,25 @@ def apply_timestamp():
         original_img = Image.open(file).convert('RGB')
     except Exception:
         return jsonify({'error': 'Invalid image file'}), 400
+
+    clear = request.form.get('clear', '').strip().lower() in {'1', 'true', 'on', 'yes'}
+    if clear:
+        icons_dir = _time_icons_dir()
+        if not os.path.isdir(icons_dir):
+            return jsonify({'error': 'Thiếu thư mục static/time-icons trên server'}), 500
+        try:
+            clear_time_area(original_img, icons_dir)
+        except FileNotFoundError as exc:
+            return jsonify({'error': f'Thiếu biểu tượng thời gian: {exc}'}), 500
+        buf = io.BytesIO()
+        original_img.save(buf, format='BMP')
+        buf.seek(0)
+        return send_file(
+            buf,
+            mimetype='image/bmp',
+            as_attachment=True,
+            download_name=_build_bmp_name(getattr(file, 'filename', 'edited.bmp')),
+        )
 
     try:
         values = _parse_timestamp_values(request.form)

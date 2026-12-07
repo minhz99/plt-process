@@ -15,6 +15,9 @@ from modules.image.image_api import (
     fix_ct_reversal_in_sd140_image,
     get_digit_img,
     _parse_timestamp_values,
+    clear_time_area,
+    TIME_AREA_BOX,
+    TIME_ICONS,
 )
 from modules.image.kew6315_layout import SCREENS
 
@@ -490,3 +493,135 @@ def test_clear_tc7_parse_all_blank():
 ])
 def test_clear_tc8_still_rejected(client, fields):
     assert _post_ts(client, fields).status_code == 400
+
+
+# ── Xoá thời gian + icon Wi-Fi/Bluetooth ──────────────────────────────────────
+ICONS = STATIC / "time-icons"
+ICON_BLUE = (36, 72, 170)
+
+
+def _count_color(img, box, color):
+    x0, y0, x1, y1 = box
+    px = img.load()
+    return sum(1 for y in range(y0, y1 + 1) for x in range(x0, x1 + 1) if px[x, y] == color)
+
+
+def _expected_area():
+    canvas = Image.new("RGB", (64, 20), BLANK)
+    for name, rel in (("wifi.png", (9, 3)), ("bluetooth.png", (36, 2))):
+        ic = Image.open(ICONS / name).convert("RGBA")
+        canvas.paste(ic.convert("RGB"), rel, ic.split()[3])
+    return canvas
+
+
+def _clear_via_http(client, fields):
+    resp = _post_ts(client, fields)
+    assert resp.status_code == 200
+    return resp, Image.open(io.BytesIO(resp.data)).convert("RGB")
+
+
+def test_clear_new_tc1_icon_files():
+    for name, size in (("wifi.png", (18, 15)), ("bluetooth.png", (12, 16))):
+        ic = Image.open(ICONS / name)
+        assert ic.mode == "RGBA" and ic.size == size
+        px = ic.load()
+        n = sum(1 for y in range(ic.height) for x in range(ic.width) if px[x, y] == ICON_BLUE + (255,))
+        assert n >= 10, name
+
+
+@pytest.mark.parametrize("idx", range(6), ids=SCREEN_NAMES)
+def test_clear_new_tc2_area_identical(idx):
+    img = _load(idx)
+    clear_time_area(img, str(ICONS))
+    x0, y0, x1, y1 = TIME_AREA_BOX
+    assert img.crop((x0, y0, x1 + 1, y1 + 1)).tobytes() == _expected_area().tobytes()
+
+
+def test_clear_new_tc3_meaningful_sd140():
+    orig = _load(0)
+    assert _count_color(orig, TIME_AREA_BOX, BLANK) < 64 * 20
+    px = orig.load()
+    non_blank = sum(1 for y in range(20) for x in range(256, 320) if px[x, y] != BLANK)
+    assert non_blank >= 20
+    assert any(px[x, y] != BLANK for x in range(270, 276) for y in range(1, 10))
+
+
+@pytest.mark.parametrize("idx", range(6), ids=SCREEN_NAMES)
+def test_clear_new_tc4_outside_unchanged(idx):
+    orig = _load(idx)
+    out = _load(idx)
+    clear_time_area(out, str(ICONS))
+    x0, y0, x1, y1 = TIME_AREA_BOX
+    changed = _changed_pixels(orig, out)
+    assert all(x0 <= x <= x1 and y0 <= y <= y1 for x, y in changed)
+    assert _crop_equal(orig, out, 0, orig.width - 1, 20, orig.height - 1)
+    assert _crop_equal(orig, out, 233, 253, 0, 19)
+    assert _crop_equal(orig, out, 0, 255, 0, 19)
+
+
+@pytest.mark.parametrize("idx", range(6), ids=SCREEN_NAMES)
+def test_clear_new_tc5_icon_boxes(idx):
+    out = _load(idx)
+    clear_time_area(out, str(ICONS))
+    assert _count_color(out, (265, 3, 282, 17), ICON_BLUE) >= 10
+    assert _count_color(out, (292, 2, 303, 17), ICON_BLUE) >= 10
+    assert [pos for _, pos in TIME_ICONS] == [(265, 3), (292, 2)]
+
+
+def test_clear_new_tc6_rgb_rgba_and_identity():
+    a = _load(0)
+    ret = clear_time_area(a, str(ICONS))
+    assert ret is a
+    b = _load(0).convert("RGBA")
+    ret_b = clear_time_area(b, str(ICONS))
+    assert ret_b is b
+    assert b.mode == "RGBA"
+    assert b.convert("RGB").tobytes() == a.tobytes()
+
+
+def test_clear_new_tc7_http_clear(client):
+    resp, out = _clear_via_http(client, {"clear": "1"})
+    assert resp.mimetype == "image/bmp"
+    exp = _load(0)
+    clear_time_area(exp, str(ICONS))
+    assert out.tobytes() == exp.tobytes()
+
+
+@pytest.mark.parametrize("fields", [
+    {"clear": "1", "timestamp": "abc"},
+    {"clear": "true"},
+    {"clear": "on", "timestamp": "abc"},
+    {"clear": "YES"},
+])
+def test_clear_new_tc8_timestamp_ignored(client, fields):
+    _, out = _clear_via_http(client, fields)
+    exp = _load(0)
+    clear_time_area(exp, str(ICONS))
+    assert out.tobytes() == exp.tobytes()
+
+
+def test_clear_new_tc9_clear0_old_behaviour(client):
+    _, out = _clear_via_http(client, {"clear": "0", "timestamp": "__/__/____ __:__:__"})
+    orig = _load(0)
+    assert _crop_equal(out, orig, 270, 275, 1, 9)
+    assert _count_color(out, (265, 3, 282, 17), ICON_BLUE) == 0
+
+
+def test_clear_new_tc10_no_file(client):
+    assert _post_ts(client, {"clear": "1"}, with_file=False).status_code == 400
+
+
+def test_clear_new_tc11_missing_icons_dir(client, monkeypatch, tmp_path):
+    monkeypatch.setattr(image_api, "_time_icons_dir", lambda: str(tmp_path / "khong-co" / "time-icons"))
+    resp = _post_ts(client, {"clear": "1"})
+    assert resp.status_code == 500
+    assert "time-icons" in resp.get_json()["error"]
+
+
+def test_clear_new_tc12_missing_icon_file(tmp_path):
+    shutil.copy(ICONS / "wifi.png", tmp_path / "wifi.png")
+    img = _load(0)
+    before = img.copy()
+    with pytest.raises(FileNotFoundError):
+        clear_time_area(img, str(tmp_path))
+    assert img.tobytes() == before.tobytes()
