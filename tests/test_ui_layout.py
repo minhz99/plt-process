@@ -9,7 +9,7 @@ CSS_PATH = ROOT / "static" / "css" / "style.css"
 KTNL_HTML = ROOT / "templates" / "components" / "workspaces" / "ktnl.html"
 SWITCHER = ROOT / "templates" / "components" / "scripts" / "tool_switcher.html"
 HANDLER = ROOT / "static" / "js" / "ktnl_handler.js"
-TOOLS = ["kew", "img", "excel", "pdf", "video", "chart", "ocr", "compress", "convert", "qr", "translate", "ktnl"]
+TOOLS = ["kew", "img", "pdf", "compress", "convert", "qr", "translate", "ktnl"]
 
 
 def _norm(s):
@@ -95,14 +95,13 @@ SHARED = [".main-wrapper", ".card", ".excel-hero", ".excel-hero-sub", ".excel-he
 
 @pytest.mark.parametrize("x", SHARED)
 def test_tc1_shared_selectors(rules, x):
-    ok = any(m is None and f"#workspace-excel {x}" in s and f"#workspace-ktnl {x}" in s
-             for m, s, _ in rules)
-    assert ok, f"Không có rule chung excel+ktnl cho {x}"
+    ok = any(m is None and f"#workspace-ktnl {x}" in s for m, s, _ in rules)
+    assert ok, f"Không có rule #workspace-ktnl cho {x}"
 
 
 # ---------- TC2 ----------
 def test_tc2_root_vars(rules):
-    ok = any(m is None and "#workspace-excel" in s and "#workspace-ktnl" in s and "--excel-primary" in b
+    ok = any(m is None and "#workspace-ktnl" in s and "--excel-primary" in b
              for m, s, b in rules)
     assert ok
 
@@ -115,31 +114,30 @@ def test_tc3_mobile_ktnl(rules):
 
 
 # ---------- TC4 ----------
-@pytest.mark.parametrize("sel", ["#workspace-excel label", "#workspace-excel .tab-btn.active",
-                                 "#workspace-excel #message", "#workspace-excel .history-table th",
-                                 "#workspace-excel .file-area"])
-def test_tc4_excel_selectors_exist(rules, sel):
-    assert any(sel in s for _, s, _ in rules)
+def test_tc4_no_workspace_excel(css_text):
+    assert "#workspace-excel" not in css_text
+    assert "workspace-excel" not in css_text
+    assert "excelFadeIn" not in css_text
+    assert "--excel-file-area-bg" not in css_text
+    assert "--excel-history-head-bg" not in css_text
 
 
-def test_tc4_excel_card_values(rules):
-    r = find(rules, "#workspace-excel .card")
+def test_tc4_ktnl_card_values(rules):
+    r = find(rules, "#workspace-ktnl .card")
     assert r
     assert any(decl(b, "padding", "1.5rem") and decl(b, "border-radius", "16px") for _, b in r)
 
 
-def test_tc4_excel_button_padding(rules):
-    r = find(rules, "#workspace-excel button")
+def test_tc4_ktnl_button_padding(rules):
+    r = find(rules, "#workspace-ktnl button")
     assert r and any(decl(b, "padding", "10px 22px") for _, b in r)
 
 
-# ---------- TC5 (từ chối) ----------
-def test_tc5_label_not_shared(rules):
-    r = [s for m, s, _ in rules if "#workspace-excel label" in s]
-    assert r
-    assert all("#workspace-ktnl label" not in s for s in r)
+def test_tc4_card_secondary_var_kept(css_text):
+    assert css_text.count("--excel-card-secondary") >= 2
 
 
+# ---------- TC5 ----------
 def test_tc5_no_uppercase_ktnl_label(rules):
     for m, s, b in rules:
         if "#workspace-ktnl label" in s:
@@ -195,9 +193,60 @@ def ktnl_html(client):
     return client.get("/ktnl").get_data(as_text=True)
 
 
-@pytest.mark.parametrize("path", ["/", "/ktnl", "/excel"])
+@pytest.mark.parametrize("path", ["/", "/kew", "/img", "/pdf", "/compress", "/convert", "/qr", "/ktnl",
+                                  "/office", "/office-zip", "/translate", "/word-translate"])
 def test_tc11_status_200(client, path):
     assert client.get(path).status_code == 200
+
+
+@pytest.mark.parametrize("path", ["/excel", "/video", "/chart", "/ocr"])
+def test_removed_pages_404(client, path):
+    assert client.get(path).status_code == 404
+
+
+@pytest.mark.parametrize("path", ["/api/excel/apply-updates", "/api/excel/parse-text",
+                                  "/api/excel/parse-invoices", "/api/excel/export-electricity-report",
+                                  "/api/excel/extract-charts", "/api/video/upload",
+                                  "/api/ocr/process", "/api/ocr/download-zip"])
+def test_removed_api_404(client, path):
+    assert client.post(path).status_code == 404
+
+
+def test_removed_assets_not_in_home(client):
+    html = client.get("/").get_data(as_text=True)
+    for x in ("excel_handler.js", "video_ocr.js", "ocr_handler.js", "xlsx.full.min.js",
+              "cdn.jsdelivr.net/npm/chart.js"):
+        assert x not in html, x
+    for x in ("excel", "video", "chart", "ocr"):
+        assert f"btn-tool-{x}" not in html, x
+        assert f"workspace-{x}" not in html, x
+    assert "jszip" in html.lower()
+
+
+def test_removed_paths_gone():
+    for d in ("modules/excel", "modules/video", "modules/ocr"):
+        # thư mục có thể còn __pycache__ do chạy import; chỉ cần không còn file nguồn
+        assert not list((ROOT / d).glob("*.py")), d
+    for p in ("templates/components/workspaces/excel.html", "templates/components/workspaces/chart.html",
+              "templates/components/workspaces/video.html", "templates/components/workspaces/ocr.html",
+              "static/js/excel_handler.js", "static/js/video_ocr.js", "static/js/ocr_handler.js"):
+        assert not (ROOT / p).exists(), p
+    for p in ("modules/image/ocr_kew.py", "modules/image/kew6315_layout.py", "docs/excel-readme.md",
+              "tests/test_excel_codes.py"):
+        assert (ROOT / p).exists(), p
+
+
+def test_blueprints_registered(client):
+    from app import app
+    names = set(app.blueprints)
+    assert not ({"excel_bp", "video_bp", "ocr_bp", "excel", "video", "ocr"} & names)
+    assert len(names) >= 8, names
+
+
+def test_switcher_validates_saved_tool():
+    t = SWITCHER.read_text(encoding="utf-8")
+    assert "allowedTools.includes" in t
+    assert "'excel'" not in t
 
 
 def test_tc11_html_structure(client):
@@ -207,7 +256,7 @@ def test_tc11_html_structure(client):
         assert f'id="workspace-{x}"' in html, x
     assert "sidebar-tagline" in html
     assert "sidebar-theme" in html
-    assert html.count('role="tab"') == 12
+    assert html.count('role="tab"') == 8
     assert html.count('aria-selected="true"') == 1
     assert "static/css/style.css" in html
 
@@ -300,3 +349,31 @@ def test_tc19_bundles_single_script():
 # ---------- TC16 ----------
 def test_tc16_404(client):
     assert client.get("/khong-ton-tai").status_code == 404
+
+
+# ---------- Gỡ 4 chức năng: requirements / README ----------
+_GONE_PKGS = ["opencv-python-headless", "pytesseract", "shapely", "pyclipper", "torch", "torchvision",
+              "vietocr", "rapidocr-onnxruntime", "onnxruntime", "einops", "lmdb", "pyyaml", "scipy"]
+
+
+def _names(path):
+    out = set()
+    for line in (ROOT / path).read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if line and not line.startswith("#"):
+            out.add(re.split(r"[\[<>=!~; ]", line, maxsplit=1)[0].lower())
+    return out
+
+
+def test_requirements_removed_pkgs():
+    names = _names("requirements.txt")
+    assert not (set(_GONE_PKGS) & names)
+    assert {"pdfplumber", "numpy", "pillow", "openpyxl", "qrcode", "pillow-heif", "deep-translator",
+            "pywin32"} <= names
+    assert not ({"opencv-python-headless", "pytesseract"} & _names("requirements-dev.txt"))
+
+
+def test_readme_no_removed_features():
+    t = (ROOT / "README.md").read_text(encoding="utf-8")
+    for x in ("/excel", "/chart", "/ocr", "/video", "Tesseract", "vietocr", "torch"):
+        assert x not in t, x
