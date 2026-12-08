@@ -14,10 +14,8 @@ lxml>=5.0.0
 # PDF (test_pdf_split): pdfplumber kéo theo pypdfium2, pdfminer.six
 pypdf>=5.0.0
 pdfplumber>=0.11.0
-# Ảnh/số học dùng trong pdf_api, image_api, ocr_engine
+# Ảnh/số học dùng trong pdf_api, image_api
 Pillow>=10.0.0
 numpy>=1.26.0
-# app.py import mọi blueprint: video_api import cv2 + pytesseract, qr_api import qrcode ở cấp module
-opencv-python-headless>=4.8.0.76
-pytesseract>=0.3.10
+# app.py import mọi blueprint: qr_api import qrcode ở cấp module
 qrcode[pil]>=8.0

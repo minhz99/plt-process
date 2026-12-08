@@ -198,11 +198,12 @@ def _req_names():
 def test_tc9_requirements_have_needed():
     names = _req_names()
     need = {"flask", "werkzeug", "matplotlib", "lxml", "pypdf", "pdfplumber", "pillow",
-            "numpy", "opencv-python-headless", "pytesseract", "qrcode"}
+            "numpy", "qrcode"}
     assert need <= names, need - names
 
 
 def test_tc9_requirements_forbid_heavy():
     names = _req_names()
-    bad = {"torch", "torchvision", "vietocr", "rapidocr-onnxruntime", "onnxruntime"}
+    bad = {"torch", "torchvision", "vietocr", "rapidocr-onnxruntime", "onnxruntime",
+           "opencv-python-headless", "pytesseract"}
     assert not (bad & names)
