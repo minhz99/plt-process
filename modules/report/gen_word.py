@@ -30,7 +30,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from shutil import copy2
 from tempfile import TemporaryDirectory
-from typing import Iterable, Literal, Mapping, Sequence
+from typing import Any, Iterable, Literal, Mapping, Sequence
 
 from docx import Document
 from docx.enum.text import WD_BREAK
@@ -2370,6 +2370,7 @@ def build_field_word_report(
             })
 
     sections: list[tuple[SectionKind, dict]] = []
+    skipped_by_filter = 0
     seen_categories: set[str] = set()
 
     for spec in devices:
@@ -2389,8 +2390,10 @@ def build_field_word_report(
 
         # Lọc theo chapter_filter
         if chapter_filter == "chapter4" and kind != "device4":
+            skipped_by_filter += 1
             continue
         if chapter_filter == "chapter5" and kind == "device4":
+            skipped_by_filter += 1
             continue
 
         remarks = str(spec.get("remarks") or "")
@@ -2449,7 +2452,21 @@ def build_field_word_report(
         sections.insert(insert_idx, ("total_mba", {"ds_mba": ds_mba}))
 
     if not sections:
-        raise RuntimeError("Không dựng được section nào: " + "; ".join(warnings))
+        reasons = list(warnings)
+        if skipped_by_filter > 0:
+            if chapter_filter == "chapter4":
+                reasons.append(
+                    f"không có thiết bị nào có type=4 trong {len(devices)} thiết bị "
+                    "(kiểm tra cột type trong Excel hiện trường)"
+                )
+            elif chapter_filter == "chapter5":
+                reasons.append(
+                    f"mọi thiết bị ({skipped_by_filter}) đều là type=4 — "
+                    "không có MBA/thiết bị cho Chương 5"
+                )
+        if not reasons:
+            reasons = ["không có thiết bị hợp lệ (thiếu tên/thư mục)"]
+        raise RuntimeError("Không dựng được section nào: " + "; ".join(reasons))
 
     out = Path(output_path)
     merge_mba_device_docx(
@@ -2773,8 +2790,38 @@ def _cell_text(row: object, col: str | None) -> str:
         return ""
     return str(v).strip()
 
+class FieldExcelColumnError(ValueError):
+    """Excel hiện trường thiếu cột bắt buộc cho báo cáo."""
+
+
+def _resolve_report_excel_columns(df, excel_name: str) -> tuple[dict[str, Any], list[str]]:
+    """Map cột Excel cho phía báo cáo; chỉ bắt buộc ``name``, ``type``.
+
+    Returns:
+        (column_map, cảnh báo). Thiếu ``stt`` → map["stt"] là None + cảnh báo.
+    """
+    from modules.kew.organize_field_zip import (
+        REPORT_XLSX_REQUIRED,
+        resolve_field_excel_column_map,
+    )
+
+    try:
+        cm = resolve_field_excel_column_map(df, required=REPORT_XLSX_REQUIRED)
+    except ValueError as e:
+        raise FieldExcelColumnError(f"Excel hiện trường «{excel_name}»: {e}") from e
+    warns: list[str] = []
+    if cm.get("stt") is None:
+        first = list(df.columns)[0] if len(df.columns) else ""
+        warns.append(
+            f"Excel «{excel_name}» không có cột 'stt' (ô tiêu đề đang là: {first!r}) "
+            "— STT được suy theo thứ tự dòng."
+        )
+    return cm, warns
+
+
 def read_device_metadata_from_excel(
     excel_path: str | Path,
+    warnings: list[str] | None = None,
 ) -> dict[str, dict]:
     """Đọc dữ liệu metadata và tham số đo kiểm từ file Excel hiện trường.
 
@@ -2788,7 +2835,7 @@ def read_device_metadata_from_excel(
     try:
         import pandas as pd
 
-        from modules.kew.organize_field_zip import resolve_field_excel_column_map
+        from modules.kew.organize_field_zip import resolve_field_excel_column_map  # noqa: F401
     except ImportError:
         return {}
     try:
@@ -2798,16 +2845,15 @@ def read_device_metadata_from_excel(
     if df.empty:
         return {}
 
-    try:
-        cm = resolve_field_excel_column_map(df)
-    except ValueError:
-        return {}
+    cm, _w = _resolve_report_excel_columns(df, Path(excel_path).name)
+    if warnings is not None:
+        warnings.extend(_w)
 
     name_col = cm["name"]
     kind_col = cm["type"]
 
     out: dict[str, dict] = {}
-    for _, row in df.iterrows():
+    for row_pos, (_, row) in enumerate(df.iterrows(), start=1):
         raw_name = row[name_col]
         if raw_name is None or (isinstance(raw_name, float) and raw_name != raw_name):
             continue
@@ -2887,7 +2933,7 @@ def read_device_metadata_from_excel(
 
         entry = {
             "name": name,
-            "stt": _excel_stt(row[cm["stt"]]),
+            "stt": _excel_stt(row[cm["stt"]]) if cm.get("stt") is not None else row_pos,
             "kind": norm_k,
             "nominal_voltage": nom_val,
             "remarks": remarks,
@@ -3100,7 +3146,11 @@ def build_word_report_from_zip(
             )
 
         excel_path = _find_first_excel(extract)
-        metadata = read_device_metadata_from_excel(excel_path) if excel_path else {}
+        excel_warns: list[str] = []
+        metadata = (
+            read_device_metadata_from_excel(excel_path, warnings=excel_warns)
+            if excel_path else {}
+        )
 
         _stt_fallback = 10**9
 
@@ -3142,7 +3192,7 @@ def build_word_report_from_zip(
             devices=devices,
         )
         if excel_path:
-            warnings.insert(0, f"Đã dùng metadata Excel: {excel_path.name}.")
+            warnings[0:0] = [f"Đã dùng metadata Excel: {excel_path.name}.", *excel_warns]
         return path, warnings
 
 
@@ -3201,7 +3251,11 @@ def _build_chapter_from_zip(
             )
 
         excel_path = _find_first_excel(extract)
-        metadata = read_device_metadata_from_excel(excel_path) if excel_path else {}
+        excel_warns: list[str] = []
+        metadata = (
+            read_device_metadata_from_excel(excel_path, warnings=excel_warns)
+            if excel_path else {}
+        )
 
         _stt_fallback = 10**9
 
@@ -3244,7 +3298,7 @@ def _build_chapter_from_zip(
             chapter_filter=chapter_filter,
         )
         if excel_path:
-            warnings.insert(0, f"Đã dùng metadata Excel: {excel_path.name}.")
+            warnings[0:0] = [f"Đã dùng metadata Excel: {excel_path.name}.", *excel_warns]
         return path, warnings
 
 
@@ -3595,21 +3649,16 @@ def generate_table6_from_zip(
         else:
             try:
                 import pandas as _pd
-                from modules.kew.organize_field_zip import resolve_field_excel_column_map
-
                 df = _pd.read_excel(str(excel_path), header=0, engine="openpyxl")
                 if df.empty:
                     warnings.append("File Excel không có dữ liệu.")
                 else:
-                    try:
-                        cm = resolve_field_excel_column_map(df)
-                    except ValueError as e:
-                        cm = None
-                        warnings.append(f"Không đọc được cấu trúc Excel: {e}")
+                    cm, _w = _resolve_report_excel_columns(df, excel_path.name)
+                    warnings.extend(_w)
 
                     if cm is not None:
                         rows: list[tuple[int, dict]] = []
-                        for _, row in df.iterrows():
+                        for row_pos, (_, row) in enumerate(df.iterrows(), start=1):
                             raw_name = row[cm["name"]]
                             if raw_name is None or (
                                 isinstance(raw_name, float) and _pd.isna(raw_name)
@@ -3633,7 +3682,10 @@ def generate_table6_from_zip(
                                 except Exception:
                                     return None
 
-                            stt_raw = _excel_stt(row[cm["stt"]])
+                            stt_raw = (
+                                _excel_stt(row[cm["stt"]])
+                                if cm.get("stt") is not None else row_pos
+                            )
                             stt_val = stt_raw if isinstance(stt_raw, int) else 10 ** 9
                             rows.append((stt_val, {
                                 "ten":     name,
@@ -3654,6 +3706,8 @@ def generate_table6_from_zip(
                         rows.sort(key=lambda x: x[0])
                         devices = [r[1] for r in rows]
                         warnings.insert(0, f"Đã đọc metadata Excel: {excel_path.name}.")
+            except FieldExcelColumnError:
+                raise
             except ImportError:
                 warnings.append("Thiếu pandas/openpyxl — không đọc được Excel.")
             except Exception as e:
