@@ -102,11 +102,11 @@ def test_tc4_good_header_keeps_cell_stt(tmp_path):
 
 
 # ---------------- TC5 ----------------
-def test_tc5_plans_still_require_stt(tmp_path):
+def test_tc5_plans_no_longer_require_stt(tmp_path):
     p = _xlsx(tmp_path / "a.xlsx", BAD_HDR, ROWS, first_col=[1, 2, 3])
-    with pytest.raises(ValueError) as ei:
-        ofz.read_plans_from_excel(str(p))
-    assert "stt" in str(ei.value)
+    plans, warns = ofz.read_plans_from_excel(str(p))
+    assert len(plans) == 3
+    assert any("stt" in w for w in warns)
 
 
 def test_tc5_column_map_required_param(tmp_path):

@@ -36,6 +36,9 @@ FIELD_XLSX_REQUIRED: tuple[str, ...] = (
     "pdm",           # Công suất định mức (kVA) — dùng tính % tải MBA
 )
 
+# Cột bắt buộc cho bước organize (sắp xếp thư mục/ảnh): bước này không dùng STT.
+PLAN_XLSX_REQUIRED: tuple[str, ...] = tuple(h for h in FIELD_XLSX_REQUIRED if h != "stt")
+
 # ── Cột tự chọn (không bắt buộc có trong Excel) ──────────────────────────────
 FIELD_XLSX_OPTIONAL: tuple[str, ...] = (
     "imgomit",          # Chỉ số ảnh bỏ qua trong dải (tuỳ chọn)
@@ -534,7 +537,8 @@ def read_plans_from_excel(excel_path: str) -> tuple[list[RowPlan], list[str]]:
             - Danh sách các cảnh báo phát sinh trong quá trình đọc.
 
     Raises:
-        ValueError: Nếu file Excel rỗng hoặc không có dòng hợp lệ nào.
+        ValueError: Nếu file Excel rỗng, thiếu các cột trong ``PLAN_XLSX_REQUIRED``
+            hoặc không có dòng hợp lệ nào. Thiếu cột ``stt`` chỉ sinh cảnh báo.
     """
     warnings: list[str] = []
     try:
@@ -543,7 +547,14 @@ def read_plans_from_excel(excel_path: str) -> tuple[list[RowPlan], list[str]]:
         raise ValueError(f"Không đọc được Excel: {e}") from e
     if df.empty:
         raise ValueError("File Excel không có dữ liệu.")
-    colmap = resolve_field_excel_column_map(df)
+    colmap = resolve_field_excel_column_map(df, required=PLAN_XLSX_REQUIRED)
+    if colmap.get("stt") is None:
+        first = list(df.columns)[0] if len(df.columns) else ""
+        warnings.append(
+            f"Excel «{os.path.basename(excel_path)}» không có cột 'stt' "
+            f"(ô tiêu đề đang là: {first!r}) — vẫn sắp xếp bình thường; "
+            "STT được suy theo thứ tự dòng."
+        )
     used_names: set[str] = set()
     plans: list[RowPlan] = []
     used_s: set[str] = set()
