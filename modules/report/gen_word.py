@@ -2790,6 +2790,7 @@ def _cell_text(row: object, col: str | None) -> str:
         return ""
     return str(v).strip()
 
+
 class FieldExcelColumnError(ValueError):
     """Excel hiện trường thiếu cột bắt buộc cho báo cáo."""
 
@@ -2834,8 +2835,6 @@ def read_device_metadata_from_excel(
     """
     try:
         import pandas as pd
-
-        from modules.kew.organize_field_zip import resolve_field_excel_column_map  # noqa: F401
     except ImportError:
         return {}
     try:
@@ -3654,58 +3653,55 @@ def generate_table6_from_zip(
                     warnings.append("File Excel không có dữ liệu.")
                 else:
                     cm, _w = _resolve_report_excel_columns(df, excel_path.name)
-                    warnings.extend(_w)
+                    rows: list[tuple[int, dict]] = []
+                    for row_pos, (_, row) in enumerate(df.iterrows(), start=1):
+                        raw_name = row[cm["name"]]
+                        if raw_name is None or (
+                            isinstance(raw_name, float) and _pd.isna(raw_name)
+                        ):
+                            continue
+                        name = _strip_s_prefix(_nfc(str(raw_name).strip()))
+                        if not name:
+                            continue
 
-                    if cm is not None:
-                        rows: list[tuple[int, dict]] = []
-                        for row_pos, (_, row) in enumerate(df.iterrows(), start=1):
-                            raw_name = row[cm["name"]]
-                            if raw_name is None or (
-                                isinstance(raw_name, float) and _pd.isna(raw_name)
-                            ):
-                                continue
-                            name = _strip_s_prefix(_nfc(str(raw_name).strip()))
-                            if not name:
-                                continue
-
-                            def _cv(col_key: str) -> object:
-                                col = cm.get(col_key)
-                                if col is None:
+                        def _cv(col_key: str) -> object:
+                            col = cm.get(col_key)
+                            if col is None:
+                                return None
+                            try:
+                                v = row[col]
+                                if v is None or (
+                                    isinstance(v, float) and _pd.isna(v)
+                                ):
                                     return None
-                                try:
-                                    v = row[col]
-                                    if v is None or (
-                                        isinstance(v, float) and _pd.isna(v)
-                                    ):
-                                        return None
-                                    return v
-                                except Exception:
-                                    return None
+                                return v
+                            except Exception:
+                                return None
 
-                            stt_raw = (
-                                _excel_stt(row[cm["stt"]])
-                                if cm.get("stt") is not None else row_pos
-                            )
-                            stt_val = stt_raw if isinstance(stt_raw, int) else 10 ** 9
-                            rows.append((stt_val, {
-                                "ten":     name,
-                                "I":       _cv("i_max"),
-                                "delta_I": _cv("delta_i"),
-                                "cos_phi": _cv("cos_phi"),
-                                "P":       _cv("p"),
-                                "tdd":     _cv("tdd"),
-                                "kind":    _cv("type"),
-                                "pdm":     _cv("pdm"),
-                                "u_min":   _cv("u_min"),
-                                "u_max":   _cv("u_max"),
-                                "delta_u": _cv("delta_u"),
-                                "thd":     _cv("thd"),
-                                "nominal_voltage": _cv("nominal_voltage"),
-                            }))
+                        stt_raw = (
+                            _excel_stt(row[cm["stt"]])
+                            if cm.get("stt") is not None else row_pos
+                        )
+                        stt_val = stt_raw if isinstance(stt_raw, int) else 10 ** 9
+                        rows.append((stt_val, {
+                            "ten":     name,
+                            "I":       _cv("i_max"),
+                            "delta_I": _cv("delta_i"),
+                            "cos_phi": _cv("cos_phi"),
+                            "P":       _cv("p"),
+                            "tdd":     _cv("tdd"),
+                            "kind":    _cv("type"),
+                            "pdm":     _cv("pdm"),
+                            "u_min":   _cv("u_min"),
+                            "u_max":   _cv("u_max"),
+                            "delta_u": _cv("delta_u"),
+                            "thd":     _cv("thd"),
+                            "nominal_voltage": _cv("nominal_voltage"),
+                        }))
 
-                        rows.sort(key=lambda x: x[0])
-                        devices = [r[1] for r in rows]
-                        warnings.insert(0, f"Đã đọc metadata Excel: {excel_path.name}.")
+                    rows.sort(key=lambda x: x[0])
+                    devices = [r[1] for r in rows]
+                    warnings[0:0] = [f"Đã đọc metadata Excel: {excel_path.name}.", *_w]
             except FieldExcelColumnError:
                 raise
             except ImportError:
