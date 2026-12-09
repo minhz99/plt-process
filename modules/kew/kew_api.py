@@ -471,7 +471,10 @@ def generate_excel_mba():
 
         project_root = _find_project_root(Path(extract))
         excel_path = _find_first_excel(Path(extract))
-        metadata = read_device_metadata_from_excel(excel_path) if excel_path else {}
+        try:
+            metadata = read_device_metadata_from_excel(excel_path) if excel_path else {}
+        except ValueError as e:
+            return jsonify({"error": str(e)}), 400
 
         raw_dirs = [
             d for d in project_root.iterdir()

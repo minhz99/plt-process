@@ -16,13 +16,16 @@ import shutil
 import unicodedata
 import zipfile
 from dataclasses import dataclass
-from typing import Any, Optional
+from typing import Any, Iterable, Optional, Sequence
 
 import pandas as pd
 
 _SKIP_DIR_NAMES = {"__MACOSX"}
 
 # ── Cột bắt buộc người dùng phải điền vào Excel hiện trường ──────────────────
+# Cột tối thiểu cho phía báo cáo (Word/Chương 4/5/Bảng 6/Excel MBA)
+REPORT_XLSX_REQUIRED: tuple[str, ...] = ("name", "type")
+
 FIELD_XLSX_REQUIRED: tuple[str, ...] = (
     "stt",           # Số thứ tự (thứ tự trong báo cáo Word)
     "name",          # Tên thiết bị (hiển thị trong báo cáo)
@@ -230,6 +233,25 @@ def _iter_img_range(start: int, end: int):
         cur = (cur + 1) % _IMG_MOD
 
 
+def _circular_img_order(indices: Iterable[int]) -> list[int]:
+    """Sắp chỉ số ảnh theo thứ tự vòng 000-999 (khớp gen_word._sort_bmp_entries)."""
+    uniq = sorted(set(indices))
+    if len(uniq) <= 1:
+        return uniq
+    if len(uniq) >= _IMG_MOD:
+        return uniq
+    best_gap = -1
+    best_i = 0
+    for i, cur in enumerate(uniq):
+        nxt = uniq[(i + 1) % len(uniq)]
+        gap = (nxt - cur) % _IMG_MOD
+        if gap > best_gap:
+            best_gap = gap
+            best_i = i
+    start = (best_i + 1) % len(uniq)
+    return uniq[start:] + uniq[:start]
+
+
 def _img_in_range(n: int, start: int, end: int) -> bool:
     if start <= end:
         return start <= n <= end
@@ -434,13 +456,16 @@ def _unique_name(base: str, used: set[str]) -> str:
         i += 1
 
 
-def resolve_field_excel_column_map(df: pd.DataFrame) -> dict[str, Any]:
+def resolve_field_excel_column_map(
+    df: pd.DataFrame, *, required: Optional[Sequence[str]] = None
+) -> dict[str, Any]:
     """Map tên cột logic sang tên cột gốc trong DataFrame.
 
     Kiểm tra các cột bắt buộc. Các cột tùy chọn hoặc OCR nếu thiếu sẽ được map với None.
 
     Args:
         df (pd.DataFrame): DataFrame đọc từ file Excel.
+        required: Tập cột bắt buộc; None → FIELD_XLSX_REQUIRED.
 
     Returns:
         dict[str, Any]: Dict mapping tên cột logic sang tên cột gốc trong file Excel.
@@ -465,13 +490,14 @@ def resolve_field_excel_column_map(df: pd.DataFrame) -> dict[str, Any]:
     # (không raise — bỏ qua cột không biết)
 
     # Kiểm tra các cột BẮT BUỘC
-    missing_required = [h for h in FIELD_XLSX_REQUIRED if h not in seen]
+    req = tuple(FIELD_XLSX_REQUIRED if required is None else required)
+    missing_required = [h for h in req if h not in seen]
     if missing_required:
         raise ValueError(
             "File Excel hiện trường thiếu các cột bắt buộc: "
             + ", ".join(missing_required)
             + ". Cột bắt buộc: "
-            + ", ".join(FIELD_XLSX_REQUIRED)
+            + ", ".join(req)
             + f". Các cột hiện có: {list(df.columns)}"
         )
 
@@ -1256,8 +1282,8 @@ class PreArrangedDevice:
     folder_name: str       # Tên thư mục thiết bị (= tên thiết bị)
     folder_path: str       # Đường dẫn tuyệt đối đến thư mục
     bmp_indices: list[int] # Danh sách chỉ số ảnh BMP tìm được trong thư mục
-    img_start: int         # Chỉ số ảnh nhỏ nhất (img)
-    img_end: int           # Chỉ số ảnh lớn nhất (imgend)
+    img_start: int         # Chỉ số ảnh đầu dải theo vòng (img)
+    img_end: int           # Chỉ số ảnh cuối dải theo vòng (imgend)
     excel_row: int         # Chỉ số hàng trong Excel (1-based, bao gồm header)
 
 
@@ -1310,7 +1336,7 @@ def scan_prearranged_devices(root: str) -> tuple[list[PreArrangedDevice], list[s
             # Thư mục không có ảnh BMP → bỏ qua (có thể là thư mục phụ trợ)
             continue
 
-        bmp_indices.sort()
+        bmp_indices = _circular_img_order(bmp_indices)
         img_start = bmp_indices[0]
         img_end = bmp_indices[-1]
 
@@ -1394,9 +1420,11 @@ def create_excel_from_prearranged(
         ws.cell(row=row, column=header_map["imgend"], value=dev.img_end)
         # Điền imgomit nếu có ảnh bị thiếu trong dải (gap giữa img_start và img_end)
         if dev.bmp_indices:
-            expected = set(range(dev.img_start, dev.img_end + 1))
             actual = set(dev.bmp_indices)
-            missing = sorted(expected - actual)
+            try:
+                missing = [n for n in _iter_img_range(dev.img_start, dev.img_end) if n not in actual]
+            except ValueError:
+                missing = []
             if missing:
                 omit_str = ", ".join(str(n) for n in missing)
                 ws.cell(row=row, column=header_map["imgomit"], value=omit_str)
