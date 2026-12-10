@@ -11,8 +11,8 @@
   <p class="small text-muted mt-2 mb-3 sidebar-tagline">Bộ công cụ xử lý công việc - made by minhvu</p>
 
   <div class="tool-tabs d-flex flex-column gap-2 mb-3" id="tool-tabs" role="tablist" aria-label="Công cụ">
-    <button class="tool-tab active" id="btn-tool-kew" onclick="switchTool('kew')" type="button" role="tab" aria-selected="true">
-      <i class="bi bi-journal-check"></i> Xử lý KEW
+    <button class="tool-tab active" id="btn-tool-energy" onclick="switchTool('energy')" type="button" role="tab" aria-selected="true" aria-controls="workspace-energy">
+      <i class="bi bi-lightning-charge"></i> Kiểm toán năng lượng
     </button>
     <button class="tool-tab" id="btn-tool-img" onclick="switchTool('img')" type="button" role="tab" aria-selected="false">
       <i class="bi bi-camera"></i> Sửa ảnh đo
@@ -20,20 +20,14 @@
     <button class="tool-tab" id="btn-tool-pdf" onclick="switchTool('pdf')" type="button" role="tab" aria-selected="false">
       <i class="bi bi-file-earmark-pdf"></i> Tách file in
     </button>
-    <button class="tool-tab" id="btn-tool-compress" onclick="switchTool('compress')" type="button" role="tab" aria-selected="false">
-      <i class="bi bi-file-earmark-image"></i> Nén ảnh
-    </button>
-    <button class="tool-tab" id="btn-tool-convert" onclick="switchTool('convert')" type="button" role="tab" aria-selected="false">
-      <i class="bi bi-arrow-left-right"></i> Chuyển đổi ảnh
+    <button class="tool-tab" id="btn-tool-image-tools" onclick="switchTool('image-tools')" type="button" role="tab" aria-selected="false" aria-controls="workspace-image-tools">
+      <i class="bi bi-file-earmark-image"></i> Xử lý ảnh
     </button>
     <button class="tool-tab" id="btn-tool-qr" onclick="switchTool('qr')" type="button" role="tab" aria-selected="false">
       <i class="bi bi-qr-code"></i> Tạo mã QR
     </button>
     <button class="tool-tab" id="btn-tool-translate" onclick="switchTool('translate')" type="button" role="tab" aria-selected="false">
       <i class="bi bi-translate"></i> Dịch thuật Word
-    </button>
-    <button class="tool-tab" id="btn-tool-ktnl" onclick="switchTool('ktnl')" type="button" role="tab" aria-selected="false">
-      <i class="bi bi-lightning-charge"></i> Kiểm toán năng lượng
     </button>
   </div>
 

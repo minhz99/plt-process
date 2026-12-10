@@ -1,32 +1,33 @@
-<!-- IMAGE TOOL WORKSPACE (dùng chung cho nén ảnh / chuyển đổi ảnh): p, mode -->
-<div id="workspace-{{ p }}" class="workspace" data-imgtool="{{ p }}" data-mode="{{ mode }}" style="display:none;">
+<!-- Panel dùng chung cho nén ảnh và chuyển đổi ảnh -->
+<div id="image-panel-{{ p }}" role="tabpanel" aria-labelledby="image-tab-{{ p }}" tabindex="0"
+  data-imgtool="{{ p }}" data-mode="{{ mode }}"{% if mode == 'convert' %} hidden{% endif %}>
 <style>
-#workspace-{{ p }} .cmp-row { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 12px; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; font-size: 0.8rem; }
-#workspace-{{ p }} .cmp-thumb { width: 48px; height: 48px; border-radius: 6px; overflow: hidden; display: flex; align-items: center; justify-content: center; color: var(--text-muted); border: 1px solid var(--border); background-color: var(--surface2); background-image: linear-gradient(45deg, rgba(128,128,128,.18) 25%, transparent 25%, transparent 75%, rgba(128,128,128,.18) 75%), linear-gradient(45deg, rgba(128,128,128,.18) 25%, transparent 25%, transparent 75%, rgba(128,128,128,.18) 75%); background-size: 12px 12px; background-position: 0 0, 6px 6px; }
-#workspace-{{ p }} .cmp-thumb img { width: 48px; height: 48px; object-fit: cover; }
-#workspace-{{ p }} .cmp-state { display: flex; align-items: center; gap: 8px; }
-#workspace-{{ p }} .cmp-info { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-#workspace-{{ p }} .cmp-name { color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#workspace-{{ p }} .cmp-meta { color: var(--text-muted); font-size: 0.75rem; }
-#workspace-{{ p }} .cmp-meta .is-saved { color: var(--state-success-text); }
-#workspace-{{ p }} .cmp-meta .is-bigger { color: var(--state-error-text); }
-#workspace-{{ p }} .cmp-meta .is-kept { color: var(--accent2); }
-#workspace-{{ p }} .cmp-badge { padding: 2px 10px; border-radius: 999px; font-size: 0.72rem; font-weight: 600; border: 1px solid var(--border); color: var(--text-muted); white-space: nowrap; }
-#workspace-{{ p }} .cmp-badge.is-processing { color: var(--accent); border-color: var(--accent); }
-#workspace-{{ p }} .cmp-badge.is-done { color: var(--state-success-text); }
-#workspace-{{ p }} .cmp-badge.is-error { color: var(--state-error-text); }
-#workspace-{{ p }} .cmp-actions { display: flex; gap: 6px; }
-#workspace-{{ p }} .cmp-actions button { background: none; border: 1px solid var(--border); border-radius: 6px; color: var(--text); cursor: pointer; padding: 4px 8px; min-height: 30px; min-width: 30px; }
-#workspace-{{ p }} .cmp-actions button:disabled { opacity: 0.4; cursor: not-allowed; }
+#image-panel-{{ p }} .cmp-row { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 12px; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; font-size: 0.8rem; }
+#image-panel-{{ p }} .cmp-thumb { width: 48px; height: 48px; border-radius: 6px; overflow: hidden; display: flex; align-items: center; justify-content: center; color: var(--text-muted); border: 1px solid var(--border); background-color: var(--surface2); background-image: linear-gradient(45deg, rgba(128,128,128,.18) 25%, transparent 25%, transparent 75%, rgba(128,128,128,.18) 75%), linear-gradient(45deg, rgba(128,128,128,.18) 25%, transparent 25%, transparent 75%, rgba(128,128,128,.18) 75%); background-size: 12px 12px; background-position: 0 0, 6px 6px; }
+#image-panel-{{ p }} .cmp-thumb img { width: 48px; height: 48px; object-fit: cover; }
+#image-panel-{{ p }} .cmp-state { display: flex; align-items: center; gap: 8px; }
+#image-panel-{{ p }} .cmp-info { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+#image-panel-{{ p }} .cmp-name { color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#image-panel-{{ p }} .cmp-meta { color: var(--text-muted); font-size: 0.75rem; }
+#image-panel-{{ p }} .cmp-meta .is-saved { color: var(--state-success-text); }
+#image-panel-{{ p }} .cmp-meta .is-bigger { color: var(--state-error-text); }
+#image-panel-{{ p }} .cmp-meta .is-kept { color: var(--accent2); }
+#image-panel-{{ p }} .cmp-badge { padding: 2px 10px; border-radius: 999px; font-size: 0.72rem; font-weight: 600; border: 1px solid var(--border); color: var(--text-muted); white-space: nowrap; }
+#image-panel-{{ p }} .cmp-badge.is-processing { color: var(--accent); border-color: var(--accent); }
+#image-panel-{{ p }} .cmp-badge.is-done { color: var(--state-success-text); }
+#image-panel-{{ p }} .cmp-badge.is-error { color: var(--state-error-text); }
+#image-panel-{{ p }} .cmp-actions { display: flex; gap: 6px; }
+#image-panel-{{ p }} .cmp-actions button { background: none; border: 1px solid var(--border); border-radius: 6px; color: var(--text); cursor: pointer; padding: 4px 8px; min-height: 30px; min-width: 30px; }
+#image-panel-{{ p }} .cmp-actions button:disabled { opacity: 0.4; cursor: not-allowed; }
 @media (max-width: 600px) {
-  #workspace-{{ p }} .cmp-row { grid-template-columns: 48px minmax(0, 1fr); }
-  #workspace-{{ p }} .cmp-state { grid-column: 1 / -1; justify-content: space-between; align-items: center; gap: 8px; }
-  #workspace-{{ p }} .cmp-actions button { min-height: 36px; min-width: 36px; }
-  #workspace-{{ p }} select, #workspace-{{ p }} input[type="number"] { width: 100% !important; box-sizing: border-box; }
-  #workspace-{{ p }} #btn-{{ p }}-process, #workspace-{{ p }} #btn-{{ p }}-download-all, #workspace-{{ p }} #btn-{{ p }}-clear { flex: 1 1 100%; justify-content: center; min-height: 40px; }
+  #image-panel-{{ p }} .cmp-row { grid-template-columns: 48px minmax(0, 1fr); }
+  #image-panel-{{ p }} .cmp-state { grid-column: 1 / -1; justify-content: space-between; align-items: center; gap: 8px; }
+  #image-panel-{{ p }} .cmp-actions button { min-height: 36px; min-width: 36px; }
+  #image-panel-{{ p }} select, #image-panel-{{ p }} input[type="number"] { width: 100% !important; box-sizing: border-box; }
+  #image-panel-{{ p }} #btn-{{ p }}-process, #image-panel-{{ p }} #btn-{{ p }}-download-all, #image-panel-{{ p }} #btn-{{ p }}-clear { flex: 1 1 100%; justify-content: center; min-height: 40px; }
 }
 </style>
-  <div id="app-container" style="padding: 1.5rem;">
+  <div style="padding: 1.5rem;">
 
     <div class="card excel-hero"
       style="background: var(--upload-card); border-color: rgba(59, 130, 246, 0.35); box-shadow: var(--elev-shadow); margin-bottom: 1.5rem; padding: 1.5rem; border-radius: 14px; border: 1px solid var(--border);">

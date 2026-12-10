@@ -1,0 +1,12 @@
+<div id="workspace-energy" class="workspace active" role="tabpanel" aria-labelledby="btn-tool-energy">
+  <div class="tool-subtabs" role="tablist" aria-label="Kiểm toán năng lượng"
+    data-subtab-tool="energy" onkeydown="handleToolSubtabKeydown(event)">
+    <button type="button" class="btn" id="ktnl-tab-report" role="tab" aria-controls="workspace-ktnl"
+      aria-selected="true" tabindex="0" data-subtab-url="/ktnl" onclick="switchToolSubtab(this)">Báo cáo KTNL</button>
+    <button type="button" class="btn" id="ktnl-tab-kew" role="tab" aria-controls="ktnl-panel-kew"
+      aria-selected="false" tabindex="-1" data-subtab-url="/kew" onclick="switchToolSubtab(this)">Xử lý KEW</button>
+  </div>
+
+  {% include 'components/workspaces/ktnl.html' %}
+  {% include 'components/workspaces/kew.html' %}
+</div>

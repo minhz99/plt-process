@@ -470,12 +470,15 @@ COMMON_IDS = ["file-input", "drop-area", "file-list", "quality", "quality-value"
 @pytest.mark.parametrize("path,p", [("/compress", "compress"), ("/convert", "convert")])
 def test_tc13_pages(client, path, p):
     html = _page(client, path)
-    assert f'id="workspace-{p}"' in html
-    assert f'data-imgtool="{p}"' in html and f'data-mode="{p}"' in html
+    assert f'id="workspace-{p}"' not in html
+    panel = re.search(fr'<div\b[^>]*id="image-panel-{p}"[^>]*>', html).group(0)
+    assert f'data-imgtool="{p}"' in panel and f'data-mode="{p}"' in panel
+    assert 'role="tabpanel"' in panel and f'aria-labelledby="image-tab-{p}"' in panel
+    assert panel.endswith(" hidden>") == (p == "convert")
     for i in COMMON_IDS:
-        assert f'id="{p}-{i}"' in html, i
+        assert html.count(f'id="{p}-{i}"') == 1, i
     for i in ("process", "download-all", "clear"):
-        assert f'id="btn-{p}-{i}"' in html, i
+        assert html.count(f'id="btn-{p}-{i}"') == 1, i
 
 
 def test_tc14_format_select(client):

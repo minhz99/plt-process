@@ -1,4 +1,4 @@
-"""Nghiệm thu giao diện: style tab KTNL, sidebar mobile, focus bàn phím."""
+"""Nghiệm thu giao diện: style tab KTNL, sidebar mobile, điều hướng tab ảnh."""
 import re
 from pathlib import Path
 
@@ -9,7 +9,7 @@ CSS_PATH = ROOT / "static" / "css" / "style.css"
 KTNL_HTML = ROOT / "templates" / "components" / "workspaces" / "ktnl.html"
 SWITCHER = ROOT / "templates" / "components" / "scripts" / "tool_switcher.html"
 HANDLER = ROOT / "static" / "js" / "ktnl_handler.js"
-TOOLS = ["kew", "img", "pdf", "compress", "convert", "qr", "translate", "ktnl"]
+TOOLS = ["energy", "img", "pdf", "image-tools", "qr", "translate"]
 
 
 def _norm(s):
@@ -193,7 +193,7 @@ def ktnl_html(client):
     return client.get("/ktnl").get_data(as_text=True)
 
 
-@pytest.mark.parametrize("path", ["/", "/kew", "/img", "/pdf", "/compress", "/convert", "/qr", "/ktnl",
+@pytest.mark.parametrize("path", ["/", "/kew", "/img", "/pdf", "/image-tools", "/compress", "/convert", "/qr", "/ktnl",
                                   "/office", "/office-zip", "/translate", "/word-translate"])
 def test_tc11_status_200(client, path):
     assert client.get(path).status_code == 200
@@ -251,13 +251,19 @@ def test_switcher_validates_saved_tool():
 
 def test_tc11_html_structure(client):
     html = client.get("/").get_data(as_text=True)
+    toolbar = re.search(r'<div\b[^>]*id="tool-tabs"[^>]*>(.*?)</div>', html, re.S).group(1)
     for x in TOOLS:
-        assert f'id="btn-tool-{x}"' in html, x
-        assert f'id="workspace-{x}"' in html, x
+        assert toolbar.count(f'id="btn-tool-{x}"') == 1, x
+        assert html.count(f'id="workspace-{x}"') == 1, x
     assert "sidebar-tagline" in html
     assert "sidebar-theme" in html
-    assert html.count('role="tab"') == 8
-    assert html.count('aria-selected="true"') == 1
+    assert toolbar.count('role="tab"') == len(TOOLS)
+    assert toolbar.count('aria-selected="true"') == 1
+    assert '> Xử lý ảnh' in toolbar and '> Sửa ảnh đo' in toolbar
+    assert toolbar.count('> Kiểm toán năng lượng') == 1
+    assert 'btn-tool-kew' not in toolbar and 'btn-tool-ktnl' not in toolbar
+    assert 'aria-selected="true"' in tag_of(toolbar, "btn-tool-energy")
+    assert 'id="kew-subtab-field-btn"' in html and 'id="kew-subtab-word-btn"' in html
     assert "static/css/style.css" in html
 
 
@@ -336,9 +342,58 @@ def test_tc15_switcher():
     for s in ("function revealActiveToolTab(", "aria-selected", "plt_active_tool", "history.pushState"):
         assert s in t
     arrays = re.findall(r"const allowedTools = \[(.*?)\]", t)
-    assert len(arrays) >= 3
-    for a in arrays:
-        assert re.findall(r"'(\w+)'", a) == TOOLS
+    assert len(arrays) == 1
+    assert re.findall(r"'([\w-]+)'", arrays[0]) == TOOLS
+
+
+def test_image_subtabs_structure(client):
+    html = client.get("/image-tools").get_data(as_text=True)
+    tabs = re.search(r'<div class="tool-subtabs"[^>]*data-subtab-tool="image-tools"[^>]*>(.*?)</div>',
+                     html, re.S).group(1)
+    assert tabs.count('role="tab"') == 2
+    assert tabs.count('aria-selected="true"') == 1
+    for mode, label, selected, tab_index in (
+        ("compress", "Nén ảnh", "true", "0"),
+        ("convert", "Chuyển đổi ảnh", "false", "-1"),
+    ):
+        tab = tag_of(tabs, f"image-tab-{mode}")
+        assert f'aria-controls="image-panel-{mode}"' in tab
+        assert f'aria-selected="{selected}"' in tab
+        assert f'tabindex="{tab_index}"' in tab
+        assert f">{label}</button>" in tabs
+
+
+def test_tool_subtabs_responsive_focus(rules):
+    assert any(decl(body, "flex-wrap", "wrap") for _, body in find(rules, ".tool-subtabs"))
+    assert any(decl(body, "outline") for _, body in find(rules, ".tool-subtabs .btn:focus-visible"))
+
+
+def test_energy_subtabs_structure(ktnl_html):
+    tabs = re.search(r'<div class="tool-subtabs"[^>]*data-subtab-tool="energy"[^>]*>(.*?)</div>',
+                     ktnl_html, re.S).group(1)
+    assert tabs.count('role="tab"') == 2
+    assert tabs.count('aria-selected="true"') == 1
+    assert tabs.index("Báo cáo KTNL") < tabs.index("Xử lý KEW")
+    workspace = tag_of(ktnl_html, "workspace-energy")
+    assert 'role="tabpanel"' in workspace
+    assert 'aria-labelledby="btn-tool-energy"' in workspace
+    for tab_id, panel_id, path, selected, tab_index in (
+        ("ktnl-tab-report", "workspace-ktnl", "/ktnl", "true", "0"),
+        ("ktnl-tab-kew", "ktnl-panel-kew", "/kew", "false", "-1"),
+    ):
+        tab = tag_of(tabs, tab_id)
+        panel = tag_of(ktnl_html, panel_id)
+        assert f'aria-controls="{panel_id}"' in tab
+        assert f'data-subtab-url="{path}"' in tab
+        assert f'aria-selected="{selected}"' in tab
+        assert f'tabindex="{tab_index}"' in tab
+        assert ktnl_html.count(f'id="{panel_id}"') == 1
+        assert 'role="tabpanel"' in panel
+        assert f'aria-labelledby="{tab_id}"' in panel
+        assert "class=" not in panel or not re.search(r'class="[^"]*\bworkspace\b', panel)
+        assert (" hidden" in panel) == (selected == "false")
+    for field_id in ("ktnl_dlnl_input", "kew-field-zip-input", "kew-word-zip-input"):
+        assert ktnl_html.count(f'id="{field_id}"') == 1
 
 
 def test_tc19_bundles_single_script():

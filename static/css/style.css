@@ -646,6 +646,32 @@
       display: block !important;
     }
 
+    .tool-subtabs {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 0.75rem 1rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tool-subtabs .btn {
+      font-size: 0.85rem;
+      border-color: var(--border);
+    }
+
+    .tool-subtabs .btn[aria-selected="true"] {
+      font-weight: 600;
+      background: var(--interactive-active-bg);
+      color: var(--interactive-active-text);
+      border-color: var(--interactive-active-border);
+    }
+
+    .tool-subtabs .btn:focus-visible {
+      outline: 2px solid var(--interactive-active-text);
+      outline-offset: 2px;
+    }
+
     /* ── Uploader ── */
     #app-container {
       display: block;
