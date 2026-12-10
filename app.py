@@ -73,6 +73,7 @@ def handle_request_entity_too_large(_exc):
 @app.route('/kew')
 @app.route('/img')
 @app.route('/pdf')
+@app.route('/image-tools')
 @app.route('/compress')
 @app.route('/convert')
 @app.route('/qr')

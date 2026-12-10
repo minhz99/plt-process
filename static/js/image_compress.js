@@ -650,6 +650,6 @@
   }
 
   document.addEventListener('DOMContentLoaded', () => {
-    document.querySelectorAll('.workspace[data-imgtool]').forEach(createImageTool);
+    document.querySelectorAll('[data-imgtool]').forEach(createImageTool);
   });
 })();
