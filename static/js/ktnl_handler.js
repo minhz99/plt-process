@@ -1,6 +1,7 @@
 /* ══════════════════ KTNL: báo cáo kiểm toán năng lượng ══════════════════ */
 
 const ktnlFiles = { dlnl: null, gp: null };
+const ktnlInspections = { dlnl: 0, gp: 0 };
 let ktnlCatCategory = '';
 let ktnlCatTimer = null;
 let ktnlSel = [];          // giải pháp trong báo cáo, theo thứ tự hiển thị
@@ -35,36 +36,37 @@ function ktnlNum(v, dec) {
 function ktnlPickFile(input, kind) {
   const f = input.files && input.files[0];
   ktnlFiles[kind] = f || null;
+  ktnlInspections[kind]++;
   const label = document.getElementById('ktnl_' + kind + '_name');
   if (label) label.textContent = f ? f.name : 'Kéo thả hoặc bấm để chọn';
   const zone = document.getElementById('ktnl_' + kind + '_zone');
   if (zone) zone.style.borderColor = f ? 'var(--accent)' : 'var(--border)';
+  const prefix = kind === 'gp' ? 'ktnl_gp_' : 'ktnl_';
+  document.getElementById(prefix + 'inspect_card').style.display = 'none';
+  ktnlSay('', false, kind, 'inspect_progress');
   if (kind === 'gp') {
     if (f) ktnlInspect('gp');
     else { ktnlSel = ktnlSel.filter(x => x.src === 'library'); ktnlRenderSel(); }
   }
 }
 
-/** Xoá toàn bộ lựa chọn hiện tại. */
-function ktnlReset() {
-  ['dlnl', 'gp'].forEach(k => {
-    ktnlFiles[k] = null;
-    const input = document.getElementById('ktnl_' + k + '_input');
-    if (input) input.value = '';
-    const label = document.getElementById('ktnl_' + k + '_name');
-    if (label) label.textContent = 'Kéo thả hoặc bấm để chọn';
-    const zone = document.getElementById('ktnl_' + k + '_zone');
-    if (zone) zone.style.borderColor = 'var(--border)';
-  });
-  document.getElementById('ktnl_inspect_card').style.display = 'none';
-  ktnlSel = [];
-  ktnlRenderSel();
-  ktnlSay('');
+/** Xoá lựa chọn báo cáo trong mục hiện tại. */
+function ktnlReset(kind) {
+  const input = document.getElementById('ktnl_' + kind + '_input');
+  if (kind === 'gp') ktnlSel = [];
+  input.value = '';
+  ktnlPickFile(input, kind);
+  ktnlSay('', false, kind);
+  if (kind === 'gp') {
+    document.getElementById('ktnl_cat_detail').textContent = 'Chọn một giải pháp để xem chi tiết.';
+    ktnlCatalogSearch();
+  }
 }
 
 /** Hiển thị một dòng trạng thái cho người dùng. */
-function ktnlSay(msg, isError) {
-  const el = document.getElementById('ktnl_progress');
+function ktnlSay(msg, isError, kind = 'dlnl', target = 'progress') {
+  const prefix = kind === 'gp' ? 'ktnl_gp_' : 'ktnl_';
+  const el = document.getElementById(prefix + target);
   if (!el) return;
   el.textContent = msg || '';
   el.style.color = isError ? '#d9534f' : 'var(--text-muted)';
@@ -95,23 +97,27 @@ function ktnlTable(headers, rows) {
 /** Gọi API kiểm tra dữ liệu và hiển thị tóm tắt. */
 async function ktnlInspect(kind) {
   const f = ktnlFiles[kind];
-  if (!f) { ktnlSay('Chưa chọn file ' + kind.toUpperCase() + '.', true); return; }
-  ktnlSay('Đang đọc file ' + f.name + '…');
+  const say = (message, isError) => ktnlSay(message, isError, kind, 'inspect_progress');
+  if (!f) { say('Chưa chọn file ' + kind.toUpperCase() + '.', true); return; }
+  const inspection = ++ktnlInspections[kind];
+  say('Đang đọc file ' + f.name + '…');
   const fd = new FormData();
   fd.append('file', f);
   fd.append('kind', kind);
   try {
     const res = await fetch('/api/ktnl/inspect', { method: 'POST', body: fd });
     const data = await res.json();
-    if (!res.ok) { ktnlSay(data.error || 'Không đọc được file.', true); return; }
-    const card = document.getElementById('ktnl_inspect_card');
-    const body = document.getElementById('ktnl_inspect_body');
+    if (inspection !== ktnlInspections[kind]) return;
+    if (!res.ok) { say(data.error || 'Không đọc được file.', true); return; }
+    const prefix = kind === 'gp' ? 'ktnl_gp_' : 'ktnl_';
+    const card = document.getElementById(prefix + 'inspect_card');
+    const body = document.getElementById(prefix + 'inspect_body');
     card.style.display = 'block';
     body.innerHTML = kind === 'gp' ? ktnlRenderGp(data) : ktnlRenderDlnl(data);
     if (kind === 'gp') ktnlLoadSelection(data);
-    ktnlSay('Đã đọc xong ' + f.name + '.');
+    say('Đã đọc xong ' + f.name + '.');
   } catch (err) {
-    ktnlSay('Lỗi kết nối: ' + err.message, true);
+    if (inspection === ktnlInspections[kind]) say('Lỗi kết nối: ' + err.message, true);
   }
 }
 
@@ -159,21 +165,23 @@ function ktnlRenderGp(d) {
 
 /** Gọi API sinh báo cáo và tải file về. */
 async function ktnlGenerate(what) {
+  const kind = what === 'dlnl' ? 'dlnl' : 'gp';
+  const say = (message, isError) => ktnlSay(message, isError, kind);
   const needDlnl = (what === 'dlnl' || what === 'all');
   const needGp = (what === 'gp' || what === 'all');
   const hasLib = ktnlSel.some(x => x.src === 'library' && x.checked);
   if (needDlnl && !ktnlFiles.dlnl && what !== 'all') {
-    ktnlSay('Chưa chọn file dữ liệu năng lượng.', true); return;
+    say('Chưa chọn file dữ liệu năng lượng.', true); return;
   }
   if (needGp && !ktnlFiles.gp && what !== 'all' && !hasLib) {
-    ktnlSay('Chưa chọn file giải pháp, cũng chưa thêm giải pháp nào từ thư viện.', true); return;
+    say('Chưa chọn file giải pháp, cũng chưa thêm giải pháp nào từ thư viện.', true); return;
   }
   if (what === 'all' && !ktnlFiles.dlnl && !ktnlFiles.gp && !hasLib) {
-    ktnlSay('Chưa chọn file Excel nào.', true); return;
+    say('Chưa chọn file Excel nào.', true); return;
   }
   const selection = needGp ? ktnlSelectionPayload() : null;
   if (needGp && selection === '[]') {
-    ktnlSay('Chưa tick giải pháp nào để đưa vào báo cáo.', true); return;
+    say('Chưa tick giải pháp nào để đưa vào báo cáo.', true); return;
   }
 
   const fd = new FormData();
@@ -205,13 +213,13 @@ async function ktnlGenerate(what) {
 
   const url = what === 'all' ? '/api/ktnl/generate-all'
     : (what === 'dlnl' ? '/api/ktnl/generate-dlnl' : '/api/ktnl/generate-gp');
-  ktnlSay('Đang sinh báo cáo, vui lòng đợi…');
+  say('Đang sinh báo cáo, vui lòng đợi…');
   try {
     const res = await fetch(url, { method: 'POST', body: fd });
     if (!res.ok) {
       let msg = 'Lỗi ' + res.status;
       try { msg = (await res.json()).error || msg; } catch (e) { /* phản hồi không phải JSON */ }
-      ktnlSay(msg, true);
+      say(msg, true);
       return;
     }
     const blob = await res.blob();
@@ -224,9 +232,9 @@ async function ktnlGenerate(what) {
     document.body.appendChild(a);
     a.click();
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
-    ktnlSay('Đã tạo xong: ' + name);
+    say('Đã tạo xong: ' + name);
   } catch (err) {
-    ktnlSay('Lỗi kết nối: ' + err.message, true);
+    say('Lỗi kết nối: ' + err.message, true);
   }
 }
 
@@ -254,14 +262,23 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  const status = document.getElementById('ktnl_status');
-  if (!status) return;
+  const options = document.querySelectorAll('[data-ktnl-option]');
+  options.forEach(option => option.addEventListener('change', () => {
+    options.forEach(other => {
+      if (other.dataset.ktnlOption === option.dataset.ktnlOption) other.checked = option.checked;
+    });
+  }));
+
+  const status = document.querySelectorAll('[data-ktnl-status]');
+  if (!status.length) return;
   fetch('/api/ktnl/health').then(r => r.json()).then(d => {
     const parts = ['Module ktnl v' + ktnlEsc(d.version)];
     parts.push(d.base_docx ? 'mẫu Word: có' : 'mẫu Word: THIẾU base.docx');
     parts.push(d.word_com ? 'Word COM: sẵn sàng' : 'Word COM: không có');
-    status.innerHTML = parts.join('<br>');
-  }).catch(() => { status.textContent = 'Không kết nối được API KTNL.'; });
+    status.forEach(el => { el.innerHTML = parts.join('<br>'); });
+  }).catch(() => {
+    status.forEach(el => { el.textContent = 'Không kết nối được API KTNL.'; });
+  });
 });
 
 
@@ -320,7 +337,7 @@ async function ktnlCatalogSearch() {
         + (added ? 'Đã thêm' : '+ Thêm') + '</button></div>';
     }).join('');
   } catch (err) {
-    ktnlSay('Không tải được thư viện giải pháp: ' + err.message, true);
+    ktnlSay('Không tải được thư viện giải pháp: ' + err.message, true, 'gp');
   }
 }
 
@@ -402,7 +419,7 @@ function ktnlSelAddLibrary(id) {
                  has_narrative: !!e.has_narrative, category: e.category_name });
   ktnlRenderSel();
   ktnlCatalogSearch();
-  ktnlSay('Đã thêm "' + e.name + '" vào báo cáo.');
+  ktnlSay('Đã thêm "' + e.name + '" vào báo cáo.', false, 'gp');
 }
 
 /** Tick hoặc bỏ tick một giải pháp. */

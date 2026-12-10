@@ -78,6 +78,8 @@ def handle_request_entity_too_large(_exc):
 @app.route('/convert')
 @app.route('/qr')
 @app.route('/ktnl')
+@app.route('/ktnl/gp')
+@app.route('/ktnl/sankey')
 @app.route('/office')
 @app.route('/office-zip')
 @app.route('/translate')

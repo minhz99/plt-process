@@ -1,17 +1,18 @@
 <script>
 
 /* ── GLOBAL TOOL SWITCHING ── */
-const allowedTools = ['energy', 'img', 'pdf', 'image-tools', 'qr', 'translate'];
+const allowedTools = ['kew', 'ktnl', 'ktnl-gp', 'ktnl-sankey', 'img', 'pdf', 'image-tools', 'qr', 'translate'];
+const toolPaths = { 'ktnl-gp': '/ktnl/gp', 'ktnl-sankey': '/ktnl/sankey' };
 
 function toolUrl(toolId) {
     const workspace = document.getElementById('workspace-' + toolId);
     const tab = workspace?.querySelector('.tool-subtabs [aria-selected="true"]');
-    return tab?.dataset.subtabUrl || '/' + toolId;
+    return tab?.dataset.subtabUrl || toolPaths[toolId] || '/' + toolId;
 }
 
 function syncToolLocation(toolId, updateUrl) {
     const url = toolUrl(toolId);
-    localStorage.setItem('plt_active_tool', toolId === 'energy' ? url.slice(1) : toolId);
+    localStorage.setItem('plt_active_tool', toolId);
     if (updateUrl && window.location.pathname + window.location.hash !== url) {
         history.pushState(null, '', url);
     }
@@ -69,7 +70,7 @@ function revealActiveToolTab(btn) {
 }
 
 function switchTool(toolId, updateUrl = true) {
-    const activeTool = allowedTools.includes(toolId) ? toolId : 'energy';
+    const activeTool = allowedTools.includes(toolId) ? toolId : 'ktnl';
 
     document.querySelectorAll('.workspace').forEach(el => { 
         el.style.display = 'none';
@@ -130,9 +131,8 @@ function setTheme(theme) {
 }
 
 function resolveToolRoute(path, fragment = '') {
-    if (path === 'ktnl' || path === 'kew') {
-        return { tool: 'energy', subtabId: path === 'kew' ? 'ktnl-tab-kew' : 'ktnl-tab-report' };
-    }
+    const toolByPath = Object.keys(toolPaths).find(tool => toolPaths[tool] === '/' + path);
+    if (toolByPath) return { tool: toolByPath };
     if (path === 'compress' || path === 'convert') {
         return { tool: 'image-tools', subtabId: 'image-tab-' + path };
     }
@@ -142,7 +142,7 @@ function resolveToolRoute(path, fragment = '') {
     if (path === 'office-zip' || path === 'office' || path === 'word-translate') {
         return { tool: 'translate' };
     }
-    return path !== 'energy' && allowedTools.includes(path) ? { tool: path } : null;
+    return allowedTools.includes(path) ? { tool: path } : null;
 }
 
 function restoreToolFromLocation(restoreSavedTool = false) {
