@@ -6,10 +6,15 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 CSS_PATH = ROOT / "static" / "css" / "style.css"
-KTNL_HTML = ROOT / "templates" / "components" / "workspaces" / "ktnl.html"
 SWITCHER = ROOT / "templates" / "components" / "scripts" / "tool_switcher.html"
 HANDLER = ROOT / "static" / "js" / "ktnl_handler.js"
-TOOLS = ["energy", "img", "pdf", "image-tools", "qr", "translate"]
+ENERGY_TOOLS = {
+    "kew": "Xử lý KEW",
+    "ktnl": "Dữ liệu năng lượng",
+    "ktnl-gp": "Giải pháp TKNL",
+    "ktnl-sankey": "Sơ đồ Sankey",
+}
+TOOLS = [*ENERGY_TOOLS, "img", "pdf", "image-tools", "qr", "translate"]
 
 
 def _norm(s):
@@ -95,22 +100,22 @@ SHARED = [".main-wrapper", ".card", ".excel-hero", ".excel-hero-sub", ".excel-he
 
 @pytest.mark.parametrize("x", SHARED)
 def test_tc1_shared_selectors(rules, x):
-    ok = any(m is None and f"#workspace-ktnl {x}" in s for m, s, _ in rules)
-    assert ok, f"Không có rule #workspace-ktnl cho {x}"
+    ok = any(m is None and f".ktnl-workspace {x}" in s for m, s, _ in rules)
+    assert ok, f"Không có rule .ktnl-workspace cho {x}"
 
 
 # ---------- TC2 ----------
 def test_tc2_root_vars(rules):
-    ok = any(m is None and "#workspace-ktnl" in s and "--excel-primary" in b
+    ok = any(m is None and ".ktnl-workspace" in s and "--excel-primary" in b
              for m, s, b in rules)
     assert ok
 
 
 # ---------- TC3 ----------
 def test_tc3_mobile_ktnl(rules):
-    fr = find(rules, "#workspace-ktnl .form-row", media=True)
+    fr = find(rules, ".ktnl-workspace .form-row", media=True)
     assert fr and any(decl(b, "flex-direction", "column") for _, b in fr)
-    assert find(rules, "#workspace-ktnl .card", media=True)
+    assert find(rules, ".ktnl-workspace .card", media=True)
 
 
 # ---------- TC4 ----------
@@ -123,13 +128,13 @@ def test_tc4_no_workspace_excel(css_text):
 
 
 def test_tc4_ktnl_card_values(rules):
-    r = find(rules, "#workspace-ktnl .card")
+    r = find(rules, ".ktnl-workspace .card")
     assert r
     assert any(decl(b, "padding", "1.5rem") and decl(b, "border-radius", "16px") for _, b in r)
 
 
 def test_tc4_ktnl_button_padding(rules):
-    r = find(rules, "#workspace-ktnl button")
+    r = find(rules, ".ktnl-workspace button")
     assert r and any(decl(b, "padding", "10px 22px") for _, b in r)
 
 
@@ -140,17 +145,17 @@ def test_tc4_card_secondary_var_kept(css_text):
 # ---------- TC5 ----------
 def test_tc5_no_uppercase_ktnl_label(rules):
     for m, s, b in rules:
-        if "#workspace-ktnl label" in s:
+        if ".ktnl-workspace label" in s:
             assert not decl(b, "text-transform", "uppercase")
 
 
 # ---------- TC6 ----------
 def test_tc6_ktnl_block(rules):
-    a = find(rules, "#workspace-ktnl a.btn-small")
+    a = find(rules, ".ktnl-workspace a.btn-small")
     assert any(decl(b, "text-decoration", "none") for _, b in a)
-    assert find(rules, "#workspace-ktnl button:disabled")
+    assert find(rules, ".ktnl-workspace button:disabled")
     assert any(any(".ktnl-inline-row" in x for x in s) for _, s, _ in rules)
-    assert find(rules, "#workspace-ktnl .form-col > label")
+    assert find(rules, ".ktnl-workspace .form-col > label")
 
 
 # ---------- TC7 ----------
@@ -194,7 +199,7 @@ def ktnl_html(client):
 
 
 @pytest.mark.parametrize("path", ["/", "/kew", "/img", "/pdf", "/image-tools", "/compress", "/convert", "/qr", "/ktnl",
-                                  "/office", "/office-zip", "/translate", "/word-translate"])
+                                  "/ktnl/gp", "/ktnl/sankey", "/office", "/office-zip", "/translate", "/word-translate"])
 def test_tc11_status_200(client, path):
     assert client.get(path).status_code == 200
 
@@ -260,9 +265,8 @@ def test_tc11_html_structure(client):
     assert toolbar.count('role="tab"') == len(TOOLS)
     assert toolbar.count('aria-selected="true"') == 1
     assert '> Xử lý ảnh' in toolbar and '> Sửa ảnh đo' in toolbar
-    assert toolbar.count('> Kiểm toán năng lượng') == 1
-    assert 'btn-tool-kew' not in toolbar and 'btn-tool-ktnl' not in toolbar
-    assert 'aria-selected="true"' in tag_of(toolbar, "btn-tool-energy")
+    assert "btn-tool-energy" not in toolbar
+    assert 'aria-selected="true"' in tag_of(toolbar, "btn-tool-ktnl")
     assert 'id="kew-subtab-field-btn"' in html and 'id="kew-subtab-word-btn"' in html
     assert "static/css/style.css" in html
 
@@ -282,9 +286,9 @@ def test_tc12_js_ids_present(ktnl_html):
 @pytest.mark.parametrize("fn", ["ktnlPickFile", "ktnlInspect", "ktnlReset", "ktnlSelAll", "ktnlSelGroup",
                                 "ktnlSelRestoreOrder", "ktnlCatalogDebounced", "ktnlCatalogSearch",
                                 "ktnlGenerate", "ktnlSankey"])
-def test_tc12_functions(fn):
+def test_tc12_functions(ktnl_html, fn):
     assert f"function {fn}(" in HANDLER.read_text(encoding="utf-8")
-    assert fn in KTNL_HTML.read_text(encoding="utf-8")
+    assert re.search(r'on(?:click|change|input)="[^"]*\b' + fn + r'\(', ktnl_html)
 
 
 # ---------- TC13 ----------
@@ -303,13 +307,15 @@ def test_tc13_numeric_defaults(ktnl_html, id_, val, mn, mx):
 
 
 @pytest.mark.parametrize("id_", ["ktnl_include_summary", "ktnl_include_tariff", "ktnl_with_excel",
-                                 "ktnl_use_library_text", "ktnl_highlight_library", "ktnl_sankey_legend"])
+                                 "ktnl_use_library_text", "ktnl_highlight_library", "ktnl_sankey_legend",
+                                 "ktnl_gp_with_excel"])
 def test_tc13_checked(ktnl_html, id_):
     assert re.search(r"\bchecked\b", tag_of(ktnl_html, id_))
 
 
-def test_tc13_update_fields_unchecked(ktnl_html):
-    assert not re.search(r"\bchecked\b", tag_of(ktnl_html, "ktnl_update_fields"))
+@pytest.mark.parametrize("id_", ["ktnl_update_fields", "ktnl_gp_update_fields"])
+def test_tc13_update_fields_unchecked(ktnl_html, id_):
+    assert not re.search(r"\bchecked\b", tag_of(ktnl_html, id_))
 
 
 def test_tc13_select_and_links(ktnl_html):
@@ -368,32 +374,42 @@ def test_tool_subtabs_responsive_focus(rules):
     assert any(decl(body, "outline") for _, body in find(rules, ".tool-subtabs .btn:focus-visible"))
 
 
-def test_energy_subtabs_structure(ktnl_html):
-    tabs = re.search(r'<div class="tool-subtabs"[^>]*data-subtab-tool="energy"[^>]*>(.*?)</div>',
-                     ktnl_html, re.S).group(1)
-    assert tabs.count('role="tab"') == 2
-    assert tabs.count('aria-selected="true"') == 1
-    assert tabs.index("Báo cáo KTNL") < tabs.index("Xử lý KEW")
-    workspace = tag_of(ktnl_html, "workspace-energy")
-    assert 'role="tabpanel"' in workspace
-    assert 'aria-labelledby="btn-tool-energy"' in workspace
-    for tab_id, panel_id, path, selected, tab_index in (
-        ("ktnl-tab-report", "workspace-ktnl", "/ktnl", "true", "0"),
-        ("ktnl-tab-kew", "ktnl-panel-kew", "/kew", "false", "-1"),
-    ):
-        tab = tag_of(tabs, tab_id)
+def test_energy_sidebar_tabs_control_distinct_workspaces(ktnl_html):
+    toolbar = re.search(r'<div\b[^>]*id="tool-tabs"[^>]*>(.*?)</div>', ktnl_html, re.S).group(1)
+    assert re.findall(r'</i>\s*([^<]+?)\s*</button>', toolbar)[:4] == list(ENERGY_TOOLS.values())
+    assert 'id="workspace-energy"' not in ktnl_html
+    assert 'data-subtab-tool="energy"' not in ktnl_html
+    for tool in ENERGY_TOOLS:
+        tab_id = f"btn-tool-{tool}"
+        panel_id = f"workspace-{tool}"
+        tab = tag_of(toolbar, tab_id)
         panel = tag_of(ktnl_html, panel_id)
+        selected = "true" if tool == "ktnl" else "false"
+        assert 'role="tab"' in tab and f'aria-selected="{selected}"' in tab
         assert f'aria-controls="{panel_id}"' in tab
-        assert f'data-subtab-url="{path}"' in tab
-        assert f'aria-selected="{selected}"' in tab
-        assert f'tabindex="{tab_index}"' in tab
-        assert ktnl_html.count(f'id="{panel_id}"') == 1
-        assert 'role="tabpanel"' in panel
-        assert f'aria-labelledby="{tab_id}"' in panel
-        assert "class=" not in panel or not re.search(r'class="[^"]*\bworkspace\b', panel)
-        assert (" hidden" in panel) == (selected == "false")
-    for field_id in ("ktnl_dlnl_input", "kew-field-zip-input", "kew-word-zip-input"):
-        assert ktnl_html.count(f'id="{field_id}"') == 1
+        assert f"switchTool('{tool}')" in tab
+        assert 'role="tabpanel"' in panel and f'aria-labelledby="{tab_id}"' in panel
+        assert bool(re.search(r'class="[^"]*\bactive\b', panel)) == (tool == "ktnl")
+        if tool != "kew":
+            assert "ktnl-workspace" in panel
+    ids = re.findall(r'\sid="((?:ktnl|kew)[_-][^"]+)"', ktnl_html)
+    assert len(ids) == len(set(ids))
+
+
+def test_energy_workspace_controls_belong_to_their_tools(ktnl_html):
+    controls = {
+        "kew": ["kew-field-zip-input", "kew-word-zip-input"],
+        "ktnl": ["ktnl_dlnl_input", "ktnl_inspect_progress", "ktnl_progress", "ktnl_chapter_energy"],
+        "ktnl-gp": ["ktnl_gp_input", "ktnl_gp_inspect_progress", "ktnl_gp_progress",
+                    "ktnl_chapter_gp", "ktnl_gp_with_excel"],
+        "ktnl-sankey": ["ktnl_sankey_legend"],
+    }
+    workspaces = re.split(r'<div\s+id="workspace-([^"]+)"', ktnl_html)
+    bodies = dict(zip(workspaces[1::2], workspaces[2::2]))
+    for tool, ids in controls.items():
+        for id_ in ids:
+            tag_of(bodies[tool], id_)
+    assert "ktnlGenerate('all')" in bodies["ktnl-gp"]
 
 
 def test_tc19_bundles_single_script():

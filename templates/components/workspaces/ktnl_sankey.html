@@ -1,0 +1,24 @@
+<div id="workspace-ktnl-sankey" class="workspace ktnl-workspace" role="tabpanel" aria-labelledby="btn-tool-ktnl-sankey" tabindex="0">
+  <div class="main-wrapper">
+    <div class="card">
+      <h2 class="excel-heading">Sơ đồ Sankey</h2>
+      <p style="font-size:0.82rem; color:var(--text-muted); margin-top:0;">
+        Tải file Excel có bảng <b>Nguồn | Đích | Giá trị</b> (mỗi dòng một luồng), công cụ tự xếp cột và vẽ ảnh PNG
+        cùng kiểu với macro Excel. Luồng chỉ nối hai cột liền nhau; nếu nhảy cột hãy thêm nút trung gian.
+      </p>
+      <div class="ktnl-inline-row" style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+        <input type="file" id="ktnl_sankey_input" accept=".xlsx,.xlsm" style="font-size:0.82rem;">
+        <input type="text" id="ktnl_sankey_title" placeholder="Tiêu đề (để trống: lấy ô B1)"
+               style="min-width:240px; font-size:0.82rem;">
+        <label style="font-size:0.82rem;"><input type="checkbox" id="ktnl_sankey_legend" checked> Chú giải</label>
+        <button class="btn-primary" onclick="ktnlSankey()">Vẽ Sankey</button>
+        <a class="btn-small btn-outline" href="/api/ktnl/sankey-template">Tải file mẫu</a>
+      </div>
+      <div id="ktnl_sankey_msg" role="status" style="margin-top:10px; font-size:0.85rem; color:var(--text-muted);"></div>
+      <img id="ktnl_sankey_img" alt="Sankey" style="display:none; max-width:100%; margin-top:10px; border:1px solid var(--border); border-radius:8px;">
+      <div style="margin-top:8px; font-size:0.78rem; color:var(--text-muted);">
+        Cần hình vẽ bằng Shape để chỉnh tay trong Excel? Dùng macro <code>excel-macros/modSankey.bas</code> (xem <code>docs/huong-dan-sankey.md</code>).
+      </div>
+    </div>
+  </div>
+</div>
