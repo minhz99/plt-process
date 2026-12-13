@@ -772,9 +772,97 @@ function escapeHtml(str) {
 }
 
 
+// ── WORD ➔ PDF ──────────────────────────────────────────────────────────────
+
+function initDocxToPdfListeners() {
+    const input = document.getElementById('office-pdf-input');
+    const btn = document.getElementById('btn-office-docx-to-pdf');
+
+    if (!input || !btn) return;
+
+    btn.addEventListener('click', () => input.click());
+
+    input.addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (file) {
+            await runDocxToPdf(file);
+        }
+        input.value = '';
+    });
+}
+
+function showDocxToPdfError(message) {
+    const errBox = document.getElementById('office-error-pdf');
+    if (errBox) {
+        errBox.innerHTML = `<strong>⚠️ Lỗi:</strong> ${escapeHtml(message)}`;
+        errBox.style.display = 'block';
+    }
+}
+
+async function runDocxToPdf(file) {
+    const btn = document.getElementById('btn-office-docx-to-pdf');
+    const spinner = document.getElementById('office-spinner-pdf');
+    const btnText = document.getElementById('office-btn-text-pdf');
+    const status = document.getElementById('office-status-pdf');
+    const errBox = document.getElementById('office-error-pdf');
+
+    if (errBox) errBox.style.display = 'none';
+
+    const lowerName = file.name.toLowerCase();
+    if (!lowerName.endsWith('.docx') && !lowerName.endsWith('.doc')) {
+        showDocxToPdfError('Vui lòng chọn tệp Word (.docx hoặc .doc).');
+        return;
+    }
+
+    const originalLabel = btnText ? btnText.innerText : '';
+    if (btn) btn.disabled = true;
+    if (spinner) spinner.style.display = 'inline-block';
+    if (btnText) btnText.innerText = 'Đang chuyển đổi...';
+    if (status) status.innerText = `Đang chuyển ${file.name}...`;
+
+    try {
+        const formData = new FormData();
+        formData.append('file', file);
+
+        const response = await fetch('/api/office/docx-to-pdf', {
+            method: 'POST',
+            body: formData
+        });
+
+        if (!response.ok) {
+            let errorMsg = 'Có lỗi xảy ra khi chuyển Word sang PDF';
+            try {
+                const errJson = await response.json();
+                if (errJson.error) errorMsg = errJson.error;
+            } catch (_) {}
+            showDocxToPdfError(errorMsg);
+            if (status) status.innerText = 'Chuyển đổi thất bại';
+            return;
+        }
+
+        const blob = await response.blob();
+        const pdfName = file.name.replace(/\.[^/.]+$/, '') + '.pdf';
+        triggerDownloadBlob(blob, pdfName);
+        if (status) status.innerText = `Đã tạo ${pdfName} (${formatFileSize(blob.size)})`;
+    } catch (err) {
+        let msg = err.message;
+        if (msg.includes('Failed to fetch') || msg.includes('NetworkError')) {
+            msg = 'Không thể kết nối đến máy chủ PLT Process (server chưa khởi động hoặc bị ngắt kết nối). Vui lòng đảm bảo bạn đã mở và chạy file START.cmd trên máy tính!';
+        }
+        showDocxToPdfError(msg);
+        if (status) status.innerText = 'Chuyển đổi thất bại';
+    } finally {
+        if (btn) btn.disabled = false;
+        if (spinner) spinner.style.display = 'none';
+        if (btnText) btnText.innerText = originalLabel;
+    }
+}
+
+
 // ── TỰ ĐỘNG KHỞI CHẠY KHI DOM SẴN SÀNG ─────────────────────────────────────
 
 document.addEventListener('DOMContentLoaded', () => {
     initOfficeToZipListeners();
     initZipToOfficeListeners();
+    initDocxToPdfListeners();
 });
