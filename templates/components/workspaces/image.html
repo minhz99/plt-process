@@ -148,6 +148,28 @@
       </div>
       <div id="ei-error" style="color:var(--danger);font-size:0.78rem;display:none"></div>
     </div>
+
+    <!-- ══ Sửa toàn bộ ảnh KEW trong Word ═══════════════════════════ -->
+    <div class="chart-card" style="margin-top: 1.5rem;">
+      <h3>Sửa toàn bộ ảnh trong Word (.docx)</h3>
+      <div style="display:flex; flex-direction:column; gap:10px; font-size:0.82rem;">
+        <input type="file" id="ei-docx-input" accept=".docx">
+        <label style="display:flex; align-items:center; gap:6px;">
+          <input type="checkbox" id="ei-docx-fixct" checked>
+          Sửa dấu − do đấu ngược CT (màn SD140)
+        </label>
+        <select id="ei-docx-time" style="max-width:320px; padding:4px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;">
+          <option value="keep" selected>Giữ nguyên giờ</option>
+          <option value="clear">Xoá giờ (chèn Wi-Fi/Bluetooth)</option>
+        </select>
+        <div>
+          <button type="button" id="ei-docx-btn" onclick="fixDocxImages()"
+            style="background:var(--surface2); border:1px solid var(--border); color:var(--text); padding:10px 20px; border-radius:12px; font-size:0.88rem; cursor:pointer;">Sửa toàn bộ ảnh trong Word</button>
+        </div>
+        <div id="ei-docx-stats"></div>
+        <div id="ei-docx-error" style="color:var(--danger);display:none"></div>
+      </div>
+    </div>
   </div>
 
   <div id="ei-results-container" style="display:none; margin-top: 2rem;">

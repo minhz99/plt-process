@@ -238,22 +238,12 @@ def _scan_digits_rtl(
     return None
 
 
-def extract_overlay_value(
+def extract_overlay_text(
     img_arr: np.ndarray,
     overlay: dict[str, Any],
     digits_dir: str = _DEFAULT_DIGITS_DIR,
-) -> Optional[float]:
-    """
-    Trích xuất giá trị số từ một vùng overlay cụ thể trên mảng ảnh đã được xử lý.
-
-    Args:
-        img_arr: Mảng numpy float32 (Grayscale) của ảnh màn hình.
-        overlay: Dict cấu hình overlay (x, y, w_clear, bg).
-        digits_dir: Thư mục chứa các chữ số mẫu.
-
-    Returns:
-        Optional[float]: Giá trị số nhận dạng được hoặc None.
-    """
+) -> Optional[str]:
+    """Trả chuỗi OCR thô (khớp ^-?\\d+(?:\\.\\d+)?$) của ô overlay, hoặc None."""
     x_right = overlay.get("x", 0)
     y_bot = overlay.get("y", 0)
     w_clear = overlay.get("w_clear", 50)
@@ -278,7 +268,26 @@ def extract_overlay_value(
     if not templates:
         return None
 
-    text = _scan_digits_rtl(roi, templates)
+    return _scan_digits_rtl(roi, templates)
+
+
+def extract_overlay_value(
+    img_arr: np.ndarray,
+    overlay: dict[str, Any],
+    digits_dir: str = _DEFAULT_DIGITS_DIR,
+) -> Optional[float]:
+    """
+    Trích xuất giá trị số từ một vùng overlay cụ thể trên mảng ảnh đã được xử lý.
+
+    Args:
+        img_arr: Mảng numpy float32 (Grayscale) của ảnh màn hình.
+        overlay: Dict cấu hình overlay (x, y, w_clear, bg).
+        digits_dir: Thư mục chứa các chữ số mẫu.
+
+    Returns:
+        Optional[float]: Giá trị số nhận dạng được hoặc None.
+    """
+    text = extract_overlay_text(img_arr, overlay, digits_dir)
     if text is None:
         return None
 

@@ -697,3 +697,65 @@ function generateAndFillParameters() {
         }
     }
 }
+
+
+async function fixDocxImages() {
+    const input = document.getElementById('ei-docx-input');
+    const btn = document.getElementById('ei-docx-btn');
+    const statsEl = document.getElementById('ei-docx-stats');
+    const errEl = document.getElementById('ei-docx-error');
+    const showError = (msg) => { errEl.textContent = msg; errEl.style.display = 'block'; };
+    errEl.style.display = 'none';
+    errEl.textContent = '';
+    statsEl.textContent = '';
+
+    const file = input && input.files && input.files[0];
+    if (!file || !/\.docx$/i.test(file.name)) {
+        showError('Vui lòng chọn file .docx');
+        return;
+    }
+
+    const fd = new FormData();
+    fd.append('file', file);
+    fd.append('fix_ct', document.getElementById('ei-docx-fixct').checked ? '1' : '0');
+    fd.append('time', document.getElementById('ei-docx-time').value);
+
+    btn.disabled = true;
+    try {
+        const resp = await fetch('/api/image/fix-docx', { method: 'POST', body: fd });
+        if (!resp.ok) {
+            let msg = 'Lỗi xử lý file (' + resp.status + ')';
+            try { const j = await resp.json(); if (j && j.error) msg = j.error; } catch (e) { /* giữ msg mặc định */ }
+            showError(msg);
+            return;
+        }
+        const h = (k) => resp.headers.get(k) || '0';
+        statsEl.textContent = 'Quét ' + h('X-KEW-Images-Total') + ' ảnh · KEW ' + h('X-KEW-Images-Kew')
+            + ' · sửa CT ' + h('X-KEW-CT-Fixed') + ' · xoá giờ ' + h('X-KEW-Time-Cleared');
+        const errN = parseInt(resp.headers.get('X-KEW-Images-Error') || '0', 10);
+        if (errN > 0) statsEl.textContent += ' · lỗi ' + errN + ' ảnh (giữ nguyên)';
+
+        let name = file.name.replace(/\.docx$/i, '') + ' - da sua.docx';
+        const cd = resp.headers.get('Content-Disposition') || '';
+        const m1 = /filename\*=UTF-8''([^;]+)/i.exec(cd);
+        const m2 = /filename="?([^";]+)"?/i.exec(cd);
+        try {
+            if (m1) name = decodeURIComponent(m1[1]);
+            else if (m2) name = m2[1];
+        } catch (e) { /* giữ tên mặc định */ }
+
+        const blob = await resp.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = name;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (err) {
+        showError(err.message);
+    } finally {
+        btn.disabled = false;
+    }
+}
