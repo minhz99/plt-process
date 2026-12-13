@@ -373,29 +373,15 @@ def apply_timestamp():
     )
 
 
-def fix_ct_reversal_in_sd140_image(
-    bmp_path: str,
-    digits_dir: str | None = None,
-    digits_ocr_dir: str | None = None,
-    force_fix_all_power: bool = False
-) -> bool:
-    """
-    Tự động nhận diện và xóa dấu trừ (-) do đấu ngược CT trên ảnh BMP màn hình SD140.
-
-    Args:
-        bmp_path: Đường dẫn tới file ảnh BMP.
-        digits_dir: Thư mục chứa ảnh mẫu chữ số để vẽ lại.
-        digits_ocr_dir: Thư mục chứa ảnh mẫu chữ số cho OCR.
-        force_fix_all_power: Nếu True, sửa tất cả các chỉ số P, Q, PF âm bất kể OCR.
-
-    Returns:
-        bool: True nếu ảnh đã được chỉnh sửa và lưu thành công, ngược lại False.
-    """
+def fix_ct_reversal_in_sd140_pil(pil_img, digits_dir=None, digits_ocr_dir=None,
+                                 force_fix_all_power=False) -> bool:
+    """Sửa trực tiếp pil_img (mode RGB). Trả True nếu có ô bị vẽ lại."""
     import numpy as np
-    from modules.image.ocr_kew import extract_overlay_value, _DEFAULT_DIGITS_DIR
+    import modules.image.ocr_kew as _ocr_kew
+    _DEFAULT_DIGITS_DIR = _ocr_kew._DEFAULT_DIGITS_DIR
 
-    if not os.path.isfile(bmp_path):
-        return False
+    if pil_img.mode != 'RGB':
+        raise ValueError('pil_img phải ở mode RGB')
 
     if digits_dir is None:
         digits_dir = os.path.normpath(
@@ -404,11 +390,7 @@ def fix_ct_reversal_in_sd140_image(
     if digits_ocr_dir is None:
         digits_ocr_dir = _DEFAULT_DIGITS_DIR
 
-    try:
-        pil_img = Image.open(bmp_path).convert("RGB")
-        img_arr = np.array(pil_img.convert("L"), dtype=np.float32)
-    except Exception:
-        return False
+    img_arr = np.array(pil_img.convert("L"), dtype=np.float32)
 
     screen_sd140 = SCREENS.get("SD140", {})
     overlays = screen_sd140.get("overlays", [])
@@ -429,21 +411,48 @@ def fix_ct_reversal_in_sd140_image(
         if ov_id not in power_overlay_ids:
             continue
 
-        val = extract_overlay_value(img_arr, ov, digits_ocr_dir)
-        if val is not None and (val < 0 or force_fix_all_power):
-            pos_val = abs(val)
-            if "PF" in ov_id:
-                val_str = f"{pos_val:.2f}"
-            else:
-                val_str_orig = f"{val}"
-                if "." in val_str_orig:
-                    decimals = len(val_str_orig.split(".")[1])
-                    val_str = f"{pos_val:.{decimals}f}"
-                else:
-                    val_str = f"{pos_val:.1f}"
+        text = _ocr_kew.extract_overlay_text(img_arr, ov, digits_ocr_dir)
+        if text is None:
+            continue
+        negative = text.startswith("-")
+        if not (negative or force_fix_all_power):
+            continue
+        val_str = text[1:] if negative else text
+        apply_text_to_image(pil_img, img_draw, ov, val_str, digits_dir)
+        modified = True
 
-            apply_text_to_image(pil_img, img_draw, ov, val_str, digits_dir)
-            modified = True
+    return modified
+
+
+def fix_ct_reversal_in_sd140_image(
+    bmp_path: str,
+    digits_dir: str | None = None,
+    digits_ocr_dir: str | None = None,
+    force_fix_all_power: bool = False
+) -> bool:
+    """
+    Tự động nhận diện và xóa dấu trừ (-) do đấu ngược CT trên ảnh BMP màn hình SD140.
+
+    Args:
+        bmp_path: Đường dẫn tới file ảnh BMP.
+        digits_dir: Thư mục chứa ảnh mẫu chữ số để vẽ lại.
+        digits_ocr_dir: Thư mục chứa ảnh mẫu chữ số cho OCR.
+        force_fix_all_power: Nếu True, sửa tất cả các chỉ số P, Q, PF âm bất kể OCR.
+
+    Returns:
+        bool: True nếu ảnh đã được chỉnh sửa và lưu thành công, ngược lại False.
+    """
+    if not os.path.isfile(bmp_path):
+        return False
+
+    try:
+        pil_img = Image.open(bmp_path).convert("RGB")
+    except Exception:
+        return False
+
+    modified = fix_ct_reversal_in_sd140_pil(
+        pil_img, digits_dir=digits_dir, digits_ocr_dir=digits_ocr_dir,
+        force_fix_all_power=force_fix_all_power)
 
     if modified:
         try:
@@ -492,3 +501,49 @@ def fix_ct_reversal_api():
                 os.remove(tmp_path)
             except Exception:
                 pass
+
+
+@image_bp.route('/fix-docx', methods=['POST'])
+def fix_docx_api():
+    """Sửa toàn bộ ảnh KEW trong file .docx (form: file, fix_ct, time)."""
+    if 'file' not in request.files:
+        return jsonify({'error': 'Thiếu file .docx'}), 400
+
+    file = request.files['file']
+    filename = getattr(file, 'filename', '') or ''
+    if not filename.lower().endswith('.docx'):
+        return jsonify({'error': 'File phải có đuôi .docx'}), 400
+
+    fix_ct = request.form.get('fix_ct', '1').strip().lower() not in {'0', 'false', 'off', 'no'}
+    time_mode = request.form.get('time', 'keep').strip().lower() or 'keep'
+
+    from modules.image.docx_kew_fix import fix_docx_kew_images, TIME_MODES
+    if time_mode not in TIME_MODES:
+        return jsonify({'error': f'Giá trị time không hợp lệ: {time_mode}'}), 400
+
+    try:
+        out, stats = fix_docx_kew_images(
+            file.read(), fix_ct=fix_ct, time_mode=time_mode,
+            static_dir=current_app.static_folder)
+    except ValueError as exc:
+        return jsonify({'error': str(exc)}), 400
+    except FileNotFoundError as exc:
+        return jsonify({'error': f'Thiếu tài nguyên trên server: {exc}'}), 500
+
+    stem = filename[:-5].strip() or 'bao-cao'
+    resp = send_file(
+        io.BytesIO(out),
+        mimetype='application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        as_attachment=True,
+        download_name=f"{stem} - da sua.docx",
+    )
+    resp.headers['X-KEW-Images-Total'] = str(stats.images_total)
+    resp.headers['X-KEW-Images-Kew'] = str(stats.images_kew)
+    resp.headers['X-KEW-CT-Fixed'] = str(stats.ct_fixed)
+    resp.headers['X-KEW-Time-Cleared'] = str(stats.time_cleared)
+    resp.headers['X-KEW-Images-Error'] = str(stats.images_error)
+    resp.headers['X-KEW-Stats'] = json.dumps(stats.to_dict(), ensure_ascii=True)
+    resp.headers['Access-Control-Expose-Headers'] = (
+        'X-KEW-Images-Total, X-KEW-Images-Kew, X-KEW-CT-Fixed, X-KEW-Time-Cleared, '
+        'X-KEW-Images-Error, X-KEW-Stats')
+    return resp
