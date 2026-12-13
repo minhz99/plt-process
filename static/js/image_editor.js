@@ -699,6 +699,13 @@ function generateAndFillParameters() {
 }
 
 
+function toggleDocxTimeMode() {
+    const mode = document.getElementById('ei-docx-time').value;
+    document.getElementById('ei-docx-shift-box').style.display = mode === 'shift' ? 'block' : 'none';
+    document.getElementById('ei-docx-set-box').style.display = mode === 'set' ? 'block' : 'none';
+}
+
+
 async function fixDocxImages() {
     const input = document.getElementById('ei-docx-input');
     const btn = document.getElementById('ei-docx-btn');
@@ -718,7 +725,28 @@ async function fixDocxImages() {
     const fd = new FormData();
     fd.append('file', file);
     fd.append('fix_ct', document.getElementById('ei-docx-fixct').checked ? '1' : '0');
-    fd.append('time', document.getElementById('ei-docx-time').value);
+    const timeMode = document.getElementById('ei-docx-time').value;
+    fd.append('time', timeMode);
+    if (timeMode === 'shift') {
+        [
+            ['shift_days', 'ei-docx-shift-days'],
+            ['shift_hours', 'ei-docx-shift-hours'],
+            ['shift_minutes', 'ei-docx-shift-minutes'],
+        ].forEach(([field, id]) => {
+            fd.append(field, document.getElementById(id).value);
+        });
+    } else if (timeMode === 'set') {
+        [
+            ['set_dd', 'ei-docx-set-dd'],
+            ['set_mo', 'ei-docx-set-mo'],
+            ['set_yyyy', 'ei-docx-set-yyyy'],
+            ['set_hh', 'ei-docx-set-hh'],
+            ['set_mi', 'ei-docx-set-mi'],
+            ['set_ss', 'ei-docx-set-ss'],
+        ].forEach(([field, id]) => {
+            fd.append(field, document.getElementById(id).value);
+        });
+    }
 
     btn.disabled = true;
     try {
@@ -731,7 +759,12 @@ async function fixDocxImages() {
         }
         const h = (k) => resp.headers.get(k) || '0';
         statsEl.textContent = 'Quét ' + h('X-KEW-Images-Total') + ' ảnh · KEW ' + h('X-KEW-Images-Kew')
-            + ' · sửa CT ' + h('X-KEW-CT-Fixed') + ' · xoá giờ ' + h('X-KEW-Time-Cleared');
+            + ' · sửa CT ' + h('X-KEW-CT-Fixed') + ' · xoá giờ ' + h('X-KEW-Time-Cleared')
+            + ' · đổi giờ ' + h('X-KEW-Time-Changed');
+        const unrN = parseInt(resp.headers.get('X-KEW-Time-Unreadable') || '0', 10);
+        const invN = parseInt(resp.headers.get('X-KEW-Time-Invalid') || '0', 10);
+        if (unrN > 0) statsEl.textContent += ' · không đọc được giờ ' + unrN;
+        if (invN > 0) statsEl.textContent += ' · giờ không hợp lệ ' + invN;
         const errN = parseInt(resp.headers.get('X-KEW-Images-Error') || '0', 10);
         if (errN > 0) statsEl.textContent += ' · lỗi ' + errN + ' ảnh (giữ nguyên)';
 
