@@ -859,10 +859,121 @@ async function runDocxToPdf(file) {
 }
 
 
+// ── PDF ➔ SCAN ──────────────────────────────────────────────────────────────
+
+function initPdfToScanListeners() {
+    const input = document.getElementById('office-scan-input');
+    const btn = document.getElementById('btn-office-pdf-to-scan');
+
+    if (!input || !btn) return;
+
+    btn.addEventListener('click', () => input.click());
+
+    input.addEventListener('change', async (e) => {
+        const files = Array.from(e.target.files || []);
+        if (files.length) {
+            await runPdfToScan(files);
+        }
+        input.value = '';
+    });
+}
+
+function showPdfToScanError(message) {
+    const errBox = document.getElementById('office-error-scan');
+    if (errBox) {
+        errBox.innerHTML = `<strong>⚠️ Lỗi:</strong> ${escapeHtml(message)}`;
+        errBox.style.display = 'block';
+    }
+}
+
+async function runPdfToScan(files) {
+    const btn = document.getElementById('btn-office-pdf-to-scan');
+    const spinner = document.getElementById('office-spinner-scan');
+    const btnText = document.getElementById('office-btn-text-scan');
+    const status = document.getElementById('office-status-scan');
+    const errBox = document.getElementById('office-error-scan');
+
+    if (errBox) errBox.style.display = 'none';
+
+    const pdfs = files.filter(f => f.name.toLowerCase().endsWith('.pdf'));
+    if (!pdfs.length) {
+        showPdfToScanError('Vui lòng chọn tệp PDF (.pdf).');
+        return;
+    }
+
+    const originalLabel = btnText ? btnText.innerText : '';
+    if (btn) btn.disabled = true;
+    if (spinner) spinner.style.display = 'inline-block';
+    if (btnText) btnText.innerText = 'Đang chuyển đổi...';
+    if (status) status.innerText = `Đang chuyển ${pdfs.length} tệp...`;
+
+    try {
+        const formData = new FormData();
+        pdfs.forEach(f => formData.append('files', f));
+        const dpiEl = document.getElementById('office-scan-dpi');
+        const qualityEl = document.getElementById('office-scan-quality');
+        const grayEl = document.getElementById('office-scan-gray');
+        const pngEl = document.getElementById('office-scan-png');
+        formData.append('dpi', dpiEl ? dpiEl.value : '150');
+        formData.append('quality', qualityEl ? qualityEl.value : '80');
+        formData.append('gray', grayEl && grayEl.checked ? 'true' : 'false');
+        formData.append('png', pngEl && pngEl.checked ? 'true' : 'false');
+
+        const response = await fetch('/api/office/pdf-to-scan', {
+            method: 'POST',
+            body: formData
+        });
+
+        if (!response.ok) {
+            let errorMsg = 'Có lỗi xảy ra khi chuyển PDF sang bản scan';
+            try {
+                const errJson = await response.json();
+                if (errJson.error) errorMsg = errJson.error;
+                if (errJson.stats && errJson.stats.errors && errJson.stats.errors.length) {
+                    errorMsg += ' — ' + errJson.stats.errors.join('; ');
+                }
+            } catch (_) {}
+            showPdfToScanError(errorMsg);
+            if (status) status.innerText = 'Chuyển đổi thất bại';
+            return;
+        }
+
+        const blob = await response.blob();
+        const outName = pdfs.length === 1
+            ? pdfs[0].name.replace(/\.[^/.]+$/, '') + '_scan.pdf'
+            : 'pdf_scan_batch.zip';
+        triggerDownloadBlob(blob, outName);
+
+        const statsHeader = response.headers.get('X-Office-Stats');
+        if (statsHeader) {
+            try {
+                const st = JSON.parse(statsHeader);
+                if (st.failed > 0 && st.errors && st.errors.length) {
+                    showPdfToScanError(st.errors.join('; '));
+                }
+            } catch (_) {}
+        }
+        if (status) status.innerText = `Đã tạo ${outName} (${formatFileSize(blob.size)})`;
+    } catch (err) {
+        let msg = err.message;
+        if (msg.includes('Failed to fetch') || msg.includes('NetworkError')) {
+            msg = 'Không thể kết nối đến máy chủ PLT Process (server chưa khởi động hoặc bị ngắt kết nối). Vui lòng đảm bảo bạn đã mở và chạy file START.cmd trên máy tính!';
+        }
+        showPdfToScanError(msg);
+        if (status) status.innerText = 'Chuyển đổi thất bại';
+    } finally {
+        if (btn) btn.disabled = false;
+        if (spinner) spinner.style.display = 'none';
+        if (btnText) btnText.innerText = originalLabel;
+    }
+}
+
+
 // ── TỰ ĐỘNG KHỞI CHẠY KHI DOM SẴN SÀNG ─────────────────────────────────────
 
 document.addEventListener('DOMContentLoaded', () => {
     initOfficeToZipListeners();
     initZipToOfficeListeners();
     initDocxToPdfListeners();
+    initPdfToScanListeners();
 });
