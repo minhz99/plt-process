@@ -5,8 +5,10 @@ import uuid
 import zipfile
 import shutil
 import platform
+import tempfile
 from pathlib import Path
 from flask import Blueprint, request, jsonify, send_file, current_app
+from modules.office import docx_to_pdf as d2p
 
 office_bp = Blueprint('office_bp', __name__)
 
@@ -690,3 +692,50 @@ def convert_to_office():
     resp.headers['X-Office-Stats'] = json.dumps(stats)
     resp.headers['Access-Control-Expose-Headers'] = 'X-Office-Stats'
     return resp
+
+
+@office_bp.route('/docx-to-pdf', methods=['POST'])
+def docx_to_pdf_endpoint():
+    """Chuyển một tệp Word (.docx/.doc) sang PDF (Word COM hoặc LibreOffice)."""
+    if 'file' not in request.files:
+        return jsonify({'error': 'Không tìm thấy tệp tin trong yêu cầu'}), 400
+
+    file = request.files['file']
+    if not file.filename:
+        return jsonify({'error': 'Tên tệp không hợp lệ'}), 400
+
+    orig_name = os.path.basename(file.filename.replace('\\', '/'))
+    stem, ext = os.path.splitext(orig_name)
+    ext = ext.lower()
+    if ext not in d2p.WORD_EXTENSIONS:
+        return jsonify({'error': 'Chỉ hỗ trợ tệp Word .docx hoặc .doc'}), 400
+
+    data = file.read()
+    if not data:
+        return jsonify({'error': 'Tệp tải lên rỗng'}), 400
+
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            in_path = os.path.join(tmp, f'input{ext}')
+            out_path = os.path.join(tmp, 'output.pdf')
+            with open(in_path, 'wb') as f:
+                f.write(data)
+            d2p.convert_docx_to_pdf(in_path, out_path)
+            with open(out_path, 'rb') as f:
+                buf = io.BytesIO(f.read())
+    except d2p.BackendUnavailableError as e:
+        return jsonify({'error': str(e)}), 503
+    except (ValueError, FileNotFoundError) as e:
+        return jsonify({'error': str(e)}), 400
+    except d2p.DocxToPdfError as e:
+        return jsonify({'error': str(e)}), 500
+    except Exception as e:
+        return jsonify({'error': f'Lỗi chuyển đổi PDF: {e}'}), 500
+
+    buf.seek(0)
+    return send_file(
+        buf,
+        mimetype='application/pdf',
+        as_attachment=True,
+        download_name=f'{stem or "document"}.pdf'
+    )
