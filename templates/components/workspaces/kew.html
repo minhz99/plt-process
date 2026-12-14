@@ -321,6 +321,7 @@
           <span id="kew-word-file-label" style="font-size:0.8rem;color:var(--text-muted)">Chưa chọn file</span>
           <span id="kew-word-status" style="font-size:0.78rem;color:var(--text-muted);margin-left:auto"></span>
         </div>
+        <div id="kew-word-progress"></div>
       </div>
     </div>
 
@@ -613,6 +614,22 @@
       }
     }, 0);
 
+    /* ─── gửi request kèm thanh tiến trình (PltProgress nếu có) ───── */
+    function _postWithProgress(endpoint, fd) {
+      var host = document.getElementById('kew-word-progress');
+      var prog = (typeof PltProgress !== 'undefined' && host) ? PltProgress.create(host) : null;
+      var req = (typeof PltProgress !== 'undefined')
+        ? PltProgress.request(endpoint, { body: fd, expectedMs: 30000, onProgress: function (info) { if (prog) prog.update(info); } })
+        : fetch(endpoint, { method: 'POST', body: fd });
+      return req.then(function (r) {
+        if (prog && !r.ok) prog.fail('Thất bại');
+        return r;
+      }, function (e) {
+        if (prog) prog.fail('Thất bại');
+        throw e;
+      });
+    }
+
     /* ─── helper gọi API Word ──────────────────────────────────────── */
     function _fetchWordDoc(endpoint, outName, spinEl, statusEl) {
       if (!_kewWordFile) { alert('Chưa chọn file ZIP.'); return; }
@@ -624,7 +641,7 @@
       fd.append('zip', _kewWordFile, _kewWordFile.name);
       fd.append('filename', outName);
 
-      fetch(endpoint, { method: 'POST', body: fd })
+      _postWithProgress(endpoint, fd)
         .then(function (r) {
           if (!r.ok) {
             return r.json().then(function (j) {
@@ -698,7 +715,7 @@
       var fd = new FormData();
       fd.append('zip', _kewWordFile, _kewWordFile.name);
 
-      fetch('/api/kew/generate-table6', { method: 'POST', body: fd })
+      _postWithProgress('/api/kew/generate-table6', fd)
         .then(function (r) {
           if (!r.ok) {
             return r.json().then(function (j) {
@@ -751,7 +768,7 @@
       fd.append('zip', _kewWordFile, _kewWordFile.name);
       fd.append('filename', outName);
 
-      fetch('/api/kew/generate-excel-mba', { method: 'POST', body: fd })
+      _postWithProgress('/api/kew/generate-excel-mba', fd)
         .then(function (r) {
           if (!r.ok) {
             return r.json().then(function (j) {

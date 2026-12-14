@@ -153,7 +153,6 @@ async function runAutoWordTranslation() {
     const btn = document.getElementById('btn-trans-run-auto');
     const spinner = document.getElementById('trans-spinner-auto');
     const btnText = document.getElementById('trans-btn-text-auto');
-    const progressDiv = document.getElementById('trans-progress-container');
     const successDiv = document.getElementById('trans-success-auto');
     const successDetail = document.getElementById('trans-success-auto-detail');
     const srcLang = document.getElementById('trans-src-lang').value;
@@ -165,7 +164,10 @@ async function runAutoWordTranslation() {
     btn.disabled = true;
     spinner.style.display = 'inline-block';
     btnText.innerText = 'Đang dịch...';
-    if (progressDiv) progressDiv.style.display = 'block';
+    const transProg = PltProgress.bind({container: 'trans-progress-container', bar: 'trans-progress-bar',
+        percent: 'trans-progress-percent', text: 'trans-progress-text'});
+    transProg.show();
+    transProg.set(0, 'Đang tải file lên máy chủ...');
 
     const formData = new FormData();
     formData.append('file', selectedWordFile);
@@ -173,9 +175,10 @@ async function runAutoWordTranslation() {
     formData.append('tgt_lang', tgtLang);
 
     try {
-        const response = await fetch('/api/translate/auto', {
-            method: 'POST',
-            body: formData
+        const response = await PltProgress.request('/api/translate/auto', {
+            body: formData,
+            expectedMs: PltProgress.estimateMs(selectedWordFile.size, {baseMs: 15000, msPerMB: 20000, maxMs: 300000}),
+            onProgress: (info) => transProg.update(info, {process: 'Đang dịch tài liệu...'})
         });
 
         if (!response.ok) {
@@ -215,7 +218,7 @@ async function runAutoWordTranslation() {
         btn.disabled = false;
         spinner.style.display = 'none';
         btnText.innerText = '🚀 Dịch toàn bộ & Tải file Word';
-        if (progressDiv) progressDiv.style.display = 'none';
+        transProg.hide();
     }
 }
 
@@ -233,10 +236,15 @@ async function extractSegmentsFromWord() {
     const formData = new FormData();
     formData.append('file', selectedWordFile);
 
+    const transProg = PltProgress.bind({container: 'trans-progress-container', bar: 'trans-progress-bar',
+        percent: 'trans-progress-percent', text: 'trans-progress-text'});
+    transProg.show();
+    transProg.set(0, 'Đang tải file lên máy chủ...');
     try {
-        const response = await fetch('/api/translate/extract', {
-            method: 'POST',
-            body: formData
+        const response = await PltProgress.request('/api/translate/extract', {
+            body: formData,
+            expectedMs: PltProgress.estimateMs(selectedWordFile.size, {baseMs: 3000, msPerMB: 3000}),
+            onProgress: (info) => transProg.update(info, {process: 'Đang trích xuất văn bản...'})
         });
 
         if (!response.ok) {
@@ -263,6 +271,7 @@ async function extractSegmentsFromWord() {
     } finally {
         btn.disabled = false;
         btn.innerHTML = '<i class="bi bi-list-columns-reverse"></i> Trích xuất văn bản sang bảng';
+        transProg.hide();
     }
 }
 
@@ -641,10 +650,15 @@ async function applyManualTranslations() {
     formData.append('file', selectedWordFile);
     formData.append('translations', JSON.stringify(translations));
 
+    const transProg = PltProgress.bind({container: 'trans-progress-container', bar: 'trans-progress-bar',
+        percent: 'trans-progress-percent', text: 'trans-progress-text'});
+    transProg.show();
+    transProg.set(0, 'Đang tải file lên máy chủ...');
     try {
-        const response = await fetch('/api/translate/apply', {
-            method: 'POST',
-            body: formData
+        const response = await PltProgress.request('/api/translate/apply', {
+            body: formData,
+            expectedMs: PltProgress.estimateMs(selectedWordFile.size, {baseMs: 3000, msPerMB: 3000}),
+            onProgress: (info) => transProg.update(info, {process: 'Đang tạo file Word từ bản dịch...'})
         });
 
         if (!response.ok) {
@@ -674,6 +688,7 @@ async function applyManualTranslations() {
     } finally {
         btn.disabled = false;
         btn.innerHTML = '<i class="bi bi-file-earmark-check"></i> 🚀 Tạo & Tải file Word đã dịch';
+        transProg.hide();
     }
 }
 

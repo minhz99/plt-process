@@ -144,6 +144,8 @@ let SLOT_MAPPING = [null, null, null, null, null, null]; // slot index → PENDI
         return;
       }
 
+      const eiProg = PltProgress.create('ei-progress');
+      eiProg.set(0, `Đã xử lý 0/${selectedFiles.length} ảnh`);
       for (let order = 0; order < selectedFiles.length; order++) {
         const item = selectedFiles[order];
         const file = item.file;
@@ -189,8 +191,10 @@ let SLOT_MAPPING = [null, null, null, null, null, null]; // slot index → PENDI
         } catch (err) {
           card.innerHTML = `<div style="color:var(--danger); font-size:0.75rem; padding:20px;">Lỗi: ${err.message}</div>`;
         }
+        eiProg.set(((order + 1) / selectedFiles.length) * 100, `Đã xử lý ${order + 1}/${selectedFiles.length} ảnh`);
       }
 
+      eiProg.done(`Đã xử lý ${selectedFiles.length}/${selectedFiles.length} ảnh`);
       btnSubmit.disabled = false;
       spinner.style.display = 'none';
       btnText.textContent = '📸 Tiếp tục xử lý';
@@ -750,8 +754,13 @@ async function fixDocxImages() {
     }
 
     btn.disabled = true;
+    const docxProg = PltProgress.create('ei-docx-progress');
     try {
-        const resp = await fetch('/api/image/fix-docx', { method: 'POST', body: fd });
+        const resp = await PltProgress.request('/api/image/fix-docx', {
+            body: fd,
+            expectedMs: PltProgress.estimateMs(file.size, { baseMs: 4000, msPerMB: 4000 }),
+            onProgress: (info) => docxProg.update(info)
+        });
         if (!resp.ok) {
             let msg = 'Lỗi xử lý file (' + resp.status + ')';
             try { const j = await resp.json(); if (j && j.error) msg = j.error; } catch (e) { /* giữ msg mặc định */ }
@@ -789,6 +798,7 @@ async function fixDocxImages() {
         a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (err) {
+        docxProg.fail('Thất bại');
         showError(err.message);
     } finally {
         btn.disabled = false;

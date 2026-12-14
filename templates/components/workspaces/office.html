@@ -76,8 +76,15 @@
             <i class="bi bi-trash"></i> Xóa danh sách
           </button>
 
+          <button type="button" class="btn btn-sm" id="btn-office-download-all-to-zip"
+            style="background: var(--surface2); border: 1px solid var(--border); color: var(--text); padding: 8px 16px; border-radius: 8px; display: none;">
+            <i class="bi bi-file-earmark-zip"></i> Tải tất cả (ZIP)
+          </button>
+
           <span id="office-status-to-zip" style="font-size: 0.85rem; color: var(--text-muted); margin-left: auto;">Chưa chọn tệp</span>
         </div>
+
+        <div id="office-to-zip-progress"></div>
 
         <!-- Error Feedback -->
         <div id="office-error-to-zip" class="kew-upload-feedback is-error"
@@ -168,6 +175,8 @@
           <span id="office-status-to-doc" style="font-size: 0.85rem; color: var(--text-muted); margin-left: auto;">Chưa chọn tệp</span>
         </div>
 
+        <div id="office-to-doc-progress"></div>
+
         <!-- Error Feedback -->
         <div id="office-error-to-doc" class="kew-upload-feedback is-error"
           style="display:none; margin-top: 1rem; padding: 10px 12px; border-radius: 10px; font-size: 0.8rem; border: 1px solid rgba(248, 113, 113, 0.4); background: rgba(127, 29, 29, 0.24); color: var(--state-error-text);">
@@ -191,7 +200,16 @@
         <i class="bi bi-file-earmark-pdf" style="color: var(--danger)"></i> Word ➔ PDF
       </h3>
 
-      <input type="file" id="office-pdf-input" accept=".docx,.doc" style="display:none">
+      <input type="file" id="office-pdf-input" accept=".docx,.doc" multiple style="display:none">
+
+      <div id="office-pdf-dropzone"
+        style="border: 2px dashed rgba(109, 40, 217, 0.45); border-radius: 12px; padding: 1.5rem; text-align: center; cursor: pointer; margin-bottom: 1rem; background: var(--upload-bg); transition: all 0.2s;"
+        onclick="document.getElementById('office-pdf-input').click()">
+        <div style="font-weight: 600; color: var(--text); font-size: 0.9rem;">Kéo thả một hoặc nhiều tệp Word vào đây</div>
+      </div>
+
+      <div id="office-pdf-file-list" style="margin-bottom: 1rem; max-height: 250px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;">
+      </div>
 
       <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
         <button type="button" class="btn" id="btn-office-docx-to-pdf"
@@ -199,8 +217,18 @@
           <span id="office-spinner-pdf" style="display:none; width:14px; height:14px; border:2px solid rgba(255,255,255,0.3); border-radius:50%; border-top-color:white; animation:spin 0.8s linear infinite;"></span>
           <span id="office-btn-text-pdf">Chọn tệp Word &amp; tải PDF</span>
         </button>
+        <button type="button" class="btn btn-sm" id="btn-office-download-all-pdf"
+          style="background: var(--surface2); border: 1px solid var(--border); color: var(--text); padding: 8px 16px; border-radius: 8px; display: none;">
+          <i class="bi bi-file-earmark-zip"></i> Tải tất cả (ZIP)
+        </button>
+        <button type="button" class="btn btn-sm" id="btn-office-clear-pdf"
+          style="background: var(--surface2); border: 1px solid var(--border); color: var(--text-muted); padding: 8px 16px; border-radius: 8px; display: none;">
+          <i class="bi bi-trash"></i> Xóa danh sách
+        </button>
         <span id="office-status-pdf" style="font-size: 0.85rem; color: var(--text-muted); margin-left: auto;">Chưa chọn tệp</span>
       </div>
+
+      <div id="office-pdf-progress"></div>
 
       <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 8px;">
         Cần cài Microsoft Word hoặc LibreOffice trên máy chạy server.
@@ -220,6 +248,15 @@
       </h3>
 
       <input type="file" id="office-scan-input" accept=".pdf" multiple style="display:none">
+
+      <div id="office-scan-dropzone"
+        style="border: 2px dashed rgba(109, 40, 217, 0.45); border-radius: 12px; padding: 1.5rem; text-align: center; cursor: pointer; margin-bottom: 1rem; background: var(--upload-bg); transition: all 0.2s;"
+        onclick="document.getElementById('office-scan-input').click()">
+        <div style="font-weight: 600; color: var(--text); font-size: 0.9rem;">Kéo thả một hoặc nhiều tệp PDF vào đây</div>
+      </div>
+
+      <div id="office-scan-file-list" style="margin-bottom: 1rem; max-height: 250px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;">
+      </div>
 
       <div style="display: flex; gap: 16px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; font-size: 0.82rem; color: var(--text);">
         <label style="display: flex; align-items: center; gap: 6px;">DPI
@@ -249,11 +286,21 @@
           <span id="office-spinner-scan" style="display:none; width:14px; height:14px; border:2px solid rgba(255,255,255,0.3); border-radius:50%; border-top-color:white; animation:spin 0.8s linear infinite;"></span>
           <span id="office-btn-text-scan">Chọn tệp PDF &amp; tải bản scan</span>
         </button>
+        <button type="button" class="btn btn-sm" id="btn-office-download-all-scan"
+          style="background: var(--surface2); border: 1px solid var(--border); color: var(--text); padding: 8px 16px; border-radius: 8px; display: none;">
+          <i class="bi bi-file-earmark-zip"></i> Tải tất cả (ZIP)
+        </button>
+        <button type="button" class="btn btn-sm" id="btn-office-clear-scan"
+          style="background: var(--surface2); border: 1px solid var(--border); color: var(--text-muted); padding: 8px 16px; border-radius: 8px; display: none;">
+          <i class="bi bi-trash"></i> Xóa danh sách
+        </button>
         <span id="office-status-scan" style="font-size: 0.85rem; color: var(--text-muted); margin-left: auto;">Chưa chọn tệp</span>
       </div>
 
+      <div id="office-scan-progress"></div>
+
       <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 8px;">
-        Mỗi trang được chuyển thành ảnh: không còn chữ để sao chép/tìm kiếm, đã bỏ metadata, liên kết, form và chú thích. Nhiều tệp sẽ được tải về dạng ZIP.
+        Mỗi trang được chuyển thành ảnh: không còn chữ để sao chép/tìm kiếm, đã bỏ metadata, liên kết, form và chú thích. Nhiều tệp: tải từng tệp hoặc bấm Tải tất cả (ZIP).
       </div>
 
       <div id="office-error-scan" class="kew-upload-feedback is-error"
