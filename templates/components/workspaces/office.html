@@ -183,6 +183,84 @@
       </div>
     </div>
 
+    <!-- ══════════════ WORD ➔ PDF ══════════════ -->
+    <div id="office-pdf-card" class="chart-card"
+      style="margin-bottom: 1.5rem; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 1.5rem;">
+      <h3
+        style="font-size: 0.95rem; font-weight: 600; color: var(--text); margin-bottom: 1rem; display: flex; align-items: center; gap: 8px;">
+        <i class="bi bi-file-earmark-pdf" style="color: var(--danger)"></i> Word ➔ PDF
+      </h3>
+
+      <input type="file" id="office-pdf-input" accept=".docx,.doc" style="display:none">
+
+      <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+        <button type="button" class="btn" id="btn-office-docx-to-pdf"
+          style="background: linear-gradient(135deg, var(--accent), var(--accent2)); border: none; color: white; padding: 10px 24px; border-radius: 8px; font-weight: 600; font-size: 0.85rem; cursor: pointer; display: flex; align-items: center; gap: 8px;">
+          <span id="office-spinner-pdf" style="display:none; width:14px; height:14px; border:2px solid rgba(255,255,255,0.3); border-radius:50%; border-top-color:white; animation:spin 0.8s linear infinite;"></span>
+          <span id="office-btn-text-pdf">Chọn tệp Word &amp; tải PDF</span>
+        </button>
+        <span id="office-status-pdf" style="font-size: 0.85rem; color: var(--text-muted); margin-left: auto;">Chưa chọn tệp</span>
+      </div>
+
+      <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 8px;">
+        Cần cài Microsoft Word hoặc LibreOffice trên máy chạy server.
+      </div>
+
+      <div id="office-error-pdf" class="kew-upload-feedback is-error"
+        style="display:none; margin-top: 1rem; padding: 10px 12px; border-radius: 10px; font-size: 0.8rem; border: 1px solid rgba(248, 113, 113, 0.4); background: rgba(127, 29, 29, 0.24); color: var(--state-error-text);">
+      </div>
+    </div>
+
+    <!-- ══════════════ PDF ➔ SCAN ══════════════ -->
+    <div id="office-scan-card" class="chart-card"
+      style="margin-bottom: 1.5rem; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 1.5rem;">
+      <h3
+        style="font-size: 0.95rem; font-weight: 600; color: var(--text); margin-bottom: 1rem; display: flex; align-items: center; gap: 8px;">
+        <i class="bi bi-file-earmark-image" style="color: var(--accent2)"></i> PDF ➔ Scan
+      </h3>
+
+      <input type="file" id="office-scan-input" accept=".pdf" multiple style="display:none">
+
+      <div style="display: flex; gap: 16px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; font-size: 0.82rem; color: var(--text);">
+        <label style="display: flex; align-items: center; gap: 6px;">DPI
+          <select id="office-scan-dpi" style="background: var(--surface2); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px;">
+            <option value="72">72</option>
+            <option value="100">100</option>
+            <option value="150" selected>150</option>
+            <option value="200">200</option>
+            <option value="300">300</option>
+          </select>
+        </label>
+        <label style="display: flex; align-items: center; gap: 6px;">Chất lượng JPEG
+          <input type="number" id="office-scan-quality" min="1" max="95" value="80"
+            style="width: 64px; background: var(--surface2); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px;">
+        </label>
+        <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+          <input type="checkbox" id="office-scan-gray"> Ảnh xám
+        </label>
+        <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+          <input type="checkbox" id="office-scan-png"> Không nén mất dữ liệu (PNG, nặng hơn)
+        </label>
+      </div>
+
+      <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+        <button type="button" class="btn" id="btn-office-pdf-to-scan"
+          style="background: linear-gradient(135deg, var(--accent), var(--accent2)); border: none; color: white; padding: 10px 24px; border-radius: 8px; font-weight: 600; font-size: 0.85rem; cursor: pointer; display: flex; align-items: center; gap: 8px;">
+          <span id="office-spinner-scan" style="display:none; width:14px; height:14px; border:2px solid rgba(255,255,255,0.3); border-radius:50%; border-top-color:white; animation:spin 0.8s linear infinite;"></span>
+          <span id="office-btn-text-scan">Chọn tệp PDF &amp; tải bản scan</span>
+        </button>
+        <span id="office-status-scan" style="font-size: 0.85rem; color: var(--text-muted); margin-left: auto;">Chưa chọn tệp</span>
+      </div>
+
+      <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 8px;">
+        Mỗi trang được chuyển thành ảnh: không còn chữ để sao chép/tìm kiếm, đã bỏ metadata, liên kết, form và chú thích. Nhiều tệp sẽ được tải về dạng ZIP.
+      </div>
+
+      <div id="office-error-scan" class="kew-upload-feedback is-error"
+        style="display:none; margin-top: 1rem; padding: 10px 12px; border-radius: 10px; font-size: 0.8rem; border: 1px solid rgba(248, 113, 113, 0.4); background: rgba(127, 29, 29, 0.24); color: var(--state-error-text);">
+      </div>
+    </div>
+
     <!-- Hướng dẫn & mẹo hữu ích -->
     <div class="chart-card"
       style="background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 1.5rem;">
