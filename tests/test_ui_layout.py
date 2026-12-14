@@ -14,7 +14,7 @@ ENERGY_TOOLS = {
     "ktnl-gp": "Giải pháp TKNL",
     "ktnl-sankey": "Sơ đồ Sankey",
 }
-TOOLS = [*ENERGY_TOOLS, "img", "pdf", "image-tools", "qr", "translate"]
+TOOLS = [*ENERGY_TOOLS, "img", "pdf", "image-tools", "qr", "translate", "office"]
 
 
 def _norm(s):
@@ -448,3 +448,102 @@ def test_readme_no_removed_features():
     t = (ROOT / "README.md").read_text(encoding="utf-8")
     for x in ("/excel", "/chart", "/ocr", "/video", "Tesseract", "vietocr", "torch"):
         assert x not in t, x
+
+
+# ---------- Nghiệm thu tab Office (TC1-TC9) ----------
+BUNDLES = ROOT / "templates" / "components" / "scripts" / "tool_bundles.html"
+
+
+def _toolbar(html):
+    return re.search(r'<div\b[^>]*id="tool-tabs"[^>]*>(.*?)</div>', html, re.S).group(1)
+
+
+def test_office_tc1_home_has_single_tab_and_workspace(client):
+    html = client.get("/").get_data(as_text=True)
+    assert html.count('id="workspace-office"') == 1
+    assert html.count('id="btn-tool-office"') == 1
+    tb = _toolbar(html)
+    assert 'id="btn-tool-office"' in tb
+    assert tb.count('role="tab"') == len(TOOLS) == 10
+    assert tb.count('aria-selected="true"') == 1
+    assert 'aria-selected="true"' in tag_of(tb, "btn-tool-ktnl")
+
+
+def test_office_tc2_button_attributes(client):
+    tb = _toolbar(client.get("/").get_data(as_text=True))
+    tab = tag_of(tb, "btn-tool-office")
+    for s in ('class="tool-tab"', 'type="button"', 'role="tab"', 'aria-selected="false"',
+              'aria-controls="workspace-office"', "onclick=\"switchTool('office')\""):
+        assert s in tab, s
+    m = re.search(r'<button\b[^>]*id="btn-tool-office"[^>]*>(.*?)</button>', tb, re.S)
+    assert m and '<i class="bi bi-files"></i>' in m.group(1)
+    assert _norm(re.sub(r"<[^>]+>", "", m.group(1))) == "Office"
+    assert tb.index('id="btn-tool-translate"') < tb.index('id="btn-tool-office"')
+
+
+def test_office_tc3_switcher_allowed_tools_unique_and_ordered():
+    t = SWITCHER.read_text(encoding="utf-8")
+    arrays = re.findall(r"const allowedTools = \[(.*?)\]", t)
+    assert len(arrays) == 1
+    items = re.findall(r"'([\w-]+)'", arrays[0])
+    assert items == TOOLS and items[-1] == "office"
+
+
+def test_office_tc4_resolve_route():
+    t = SWITCHER.read_text(encoding="utf-8")
+    m = re.search(r"function resolveToolRoute\(.*?\n\}", t, re.S)
+    body = m.group(0) if m else t
+    assert re.search(r"path === 'office-zip'\s*\)\s*\{\s*return \{ tool: 'office' \};", body)
+    assert re.search(r"path === 'word-translate'\s*\)\s*\{\s*return \{ tool: 'translate' \};", body)
+    for blk in re.findall(r"if \(([^)]*)\)\s*\{\s*return \{ tool: 'translate' \}", body):
+        assert "'office'" not in blk and "'office-zip'" not in blk, blk
+    assert "path === 'office' ||" not in body and "|| path === 'office'" not in body
+
+
+def test_office_tc5_bundles_order_and_once():
+    b = BUNDLES.read_text(encoding="utf-8")
+    assert b.count("js/office_converter.js") == 1
+    assert b.index("js/office_converter.js") < b.index("js/word_translate.js")
+    for js in ("image_editor", "pdf_splitter", "image_compress", "qr_generator", "word_translate", "ktnl_handler"):
+        assert b.count(f"js/{js}.js") == 1, js
+
+
+@pytest.mark.parametrize("path", ["/office", "/office-zip"])
+def test_office_tc6_route_html(client, path):
+    r = client.get(path)
+    assert r.status_code == 200
+    html = r.get_data(as_text=True)
+    for s in ("office_converter.js", 'id="office-pdf-input"', 'id="btn-office-docx-to-pdf"',
+              'id="office-scan-card"', 'id="btn-office-pdf-to-scan"', "Word ➔ PDF", "PDF ➔ Scan"):
+        assert s in html, s
+
+
+def test_office_tc7_unique_ids_and_other_tabs(client):
+    html = client.get("/").get_data(as_text=True)
+    ids = re.findall(r'\sid="((?:btn-)?office-[^"]*)"', html)
+    assert ids and len(ids) == len(set(ids))
+    for i in ("workspace-translate", "workspace-image-tools", "image-panel-compress", "image-panel-convert"):
+        assert html.count(f'id="{i}"') == 1, i
+
+
+def test_office_tc8_no_toplevel_redeclare():
+    js_dir = ROOT / "static" / "js"
+    pat = re.compile(r"^(?:const|let)\s+(\w+)", re.M)
+    mine = set(pat.findall((js_dir / "office_converter.js").read_text(encoding="utf-8")))
+    assert mine
+    b = BUNDLES.read_text(encoding="utf-8")
+    others = set(re.findall(r"filename='js/([\w.\-]+\.js)'", b)) - {"office_converter.js"}
+    assert others
+    for f in others:
+        p = js_dir / f
+        if p.exists():
+            clash = mine & set(pat.findall(p.read_text(encoding="utf-8")))
+            assert not clash, (f, clash)
+
+
+def test_office_tc9_rejects_unknown_and_no_dupes(client):
+    assert client.get("/khong-ton-tai").status_code == 404
+    t = SWITCHER.read_text(encoding="utf-8")
+    assert "allowedTools.includes" in t and "'excel'" not in t
+    items = re.findall(r"'([\w-]+)'", re.findall(r"const allowedTools = \[(.*?)\]", t)[0])
+    assert len(items) == len(set(items))
