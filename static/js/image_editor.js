@@ -725,6 +725,7 @@ async function fixDocxImages() {
     const fd = new FormData();
     fd.append('file', file);
     fd.append('fix_ct', document.getElementById('ei-docx-fixct').checked ? '1' : '0');
+    fd.append('crop_trend', document.getElementById('ei-docx-croptrend').checked ? '1' : '0');
     const timeMode = document.getElementById('ei-docx-time').value;
     fd.append('time', timeMode);
     if (timeMode === 'shift') {
@@ -760,7 +761,8 @@ async function fixDocxImages() {
         const h = (k) => resp.headers.get(k) || '0';
         statsEl.textContent = 'Quét ' + h('X-KEW-Images-Total') + ' ảnh · KEW ' + h('X-KEW-Images-Kew')
             + ' · sửa CT ' + h('X-KEW-CT-Fixed') + ' · xoá giờ ' + h('X-KEW-Time-Cleared')
-            + ' · đổi giờ ' + h('X-KEW-Time-Changed');
+            + ' · đổi giờ ' + h('X-KEW-Time-Changed')
+            + ' · cắt trend ' + h('X-KEW-Trend-Cropped');
         const unrN = parseInt(resp.headers.get('X-KEW-Time-Unreadable') || '0', 10);
         const invN = parseInt(resp.headers.get('X-KEW-Time-Invalid') || '0', 10);
         if (unrN > 0) statsEl.textContent += ' · không đọc được giờ ' + unrN;

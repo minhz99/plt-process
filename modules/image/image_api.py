@@ -515,6 +515,7 @@ def fix_docx_api():
         return jsonify({'error': 'File phải có đuôi .docx'}), 400
 
     fix_ct = request.form.get('fix_ct', '1').strip().lower() not in {'0', 'false', 'off', 'no'}
+    crop_trend = request.form.get('crop_trend', '1').strip().lower() not in {'0', 'false', 'off', 'no'}
     time_mode = request.form.get('time', 'keep').strip().lower() or 'keep'
 
     from modules.image.docx_kew_fix import fix_docx_kew_images, parse_time_options, TIME_MODES
@@ -529,7 +530,7 @@ def fix_docx_api():
         out, stats = fix_docx_kew_images(
             file.read(), fix_ct=fix_ct, time_mode=time_mode,
             time_shift=time_shift, time_set=time_set,
-            static_dir=current_app.static_folder)
+            static_dir=current_app.static_folder, crop_trend=crop_trend)
     except ValueError as exc:
         return jsonify({'error': str(exc)}), 400
     except FileNotFoundError as exc:
@@ -550,9 +551,10 @@ def fix_docx_api():
     resp.headers['X-KEW-Time-Changed'] = str(stats.time_changed)
     resp.headers['X-KEW-Time-Unreadable'] = str(stats.time_unreadable)
     resp.headers['X-KEW-Time-Invalid'] = str(stats.time_invalid)
+    resp.headers['X-KEW-Trend-Cropped'] = str(stats.trend_cropped)
     resp.headers['X-KEW-Stats'] = json.dumps(stats.to_dict(), ensure_ascii=True)
     resp.headers['Access-Control-Expose-Headers'] = (
         'X-KEW-Images-Total, X-KEW-Images-Kew, X-KEW-CT-Fixed, X-KEW-Time-Cleared, '
         'X-KEW-Images-Error, X-KEW-Time-Changed, X-KEW-Time-Unreadable, '
-        'X-KEW-Time-Invalid, X-KEW-Stats')
+        'X-KEW-Time-Invalid, X-KEW-Trend-Cropped, X-KEW-Stats')
     return resp
