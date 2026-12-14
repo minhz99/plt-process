@@ -11,9 +11,10 @@ Werkzeug>=3.0.0
 # Báo cáo KTNL: biểu đồ, Sankey
 matplotlib>=3.8.0
 lxml>=5.0.0
-# PDF (test_pdf_split): pdfplumber kéo theo pypdfium2, pdfminer.six
+# PDF (test_pdf_split, test_pdf_to_scan): pdfplumber, pypdfium2 (render PDF), pdfminer.six
 pypdf>=5.0.0
 pdfplumber>=0.11.0
+pypdfium2>=4.18.0
 # Ảnh/số học dùng trong pdf_api, image_api
 Pillow>=10.0.0
 numpy>=1.26.0

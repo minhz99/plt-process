@@ -9,6 +9,7 @@ import tempfile
 from pathlib import Path
 from flask import Blueprint, request, jsonify, send_file, current_app
 from modules.office import docx_to_pdf as d2p
+from modules.office import pdf_to_scan as p2s
 
 office_bp = Blueprint('office_bp', __name__)
 
@@ -739,3 +740,85 @@ def docx_to_pdf_endpoint():
         as_attachment=True,
         download_name=f'{stem or "document"}.pdf'
     )
+
+
+@office_bp.route('/pdf-to-scan', methods=['POST'])
+def pdf_to_scan_endpoint():
+    """Chuyển PDF thành bản scan (chỉ ảnh, không còn chữ/metadata). Một hoặc nhiều tệp."""
+    files = request.files.getlist('files') or request.files.getlist('file')
+    if not files or all(not f.filename for f in files):
+        return jsonify({'error': 'Không tìm thấy tệp tin trong yêu cầu'}), 400
+
+    truthy = {'true', '1', 'on', 'yes'}
+    try:
+        dpi = int(request.form.get('dpi', '150'))
+        quality = int(request.form.get('quality', '80'))
+        p2s.validate_options(dpi, quality)
+    except ValueError as e:
+        return jsonify({'error': f'Tham số không hợp lệ: {e}'}), 400
+    gray = request.form.get('gray', '').lower() in truthy
+    png = request.form.get('png', '').lower() in truthy
+
+    results = []
+    stats = {'total': 0, 'success': 0, 'failed': 0, 'errors': []}
+    last_error = None   # (message, status)
+
+    for file in files:
+        if not file.filename:
+            continue
+        stats['total'] += 1
+        orig_name = os.path.basename(file.filename.replace('\\', '/'))
+        stem, ext = os.path.splitext(orig_name)
+        status = 400
+        try:
+            if ext.lower() not in p2s.PDF_EXTENSIONS:
+                raise ValueError('Chỉ hỗ trợ tệp PDF (.pdf)')
+            data = file.read()
+            if not data:
+                raise ValueError('Tệp tải lên rỗng')
+            out = p2s.scan_pdf_bytes(data, dpi=dpi, quality=quality, gray=gray, png=png, name=orig_name)
+            results.append({'filename': f'{stem or "document"}_scan.pdf', 'data': out})
+            stats['success'] += 1
+            continue
+        except (p2s.PdfPasswordError, p2s.PdfInvalidError, ValueError) as e:
+            msg = str(e)
+        except p2s.PdfToScanError as e:
+            msg, status = str(e), 500
+        except Exception as e:
+            msg, status = f'Lỗi chuyển PDF sang scan: {e}', 500
+        stats['failed'] += 1
+        full = f'{orig_name}: {msg}'
+        stats['errors'].append(full)
+        last_error = (full if stats['total'] > 1 else msg, status)
+
+    if stats['total'] == 1:
+        if not results:
+            return jsonify({'error': last_error[0]}), last_error[1]
+        res = results[0]
+        resp = send_file(io.BytesIO(res['data']), mimetype='application/pdf',
+                         as_attachment=True, download_name=res['filename'])
+        resp.headers['X-Office-Stats'] = json.dumps(stats)
+        resp.headers['Access-Control-Expose-Headers'] = 'X-Office-Stats'
+        return resp
+
+    if not results:
+        return jsonify({'error': 'Không có tệp nào được xử lý thành công', 'stats': stats}), 400
+
+    master = io.BytesIO()
+    with zipfile.ZipFile(master, 'w', zipfile.ZIP_DEFLATED) as zf:
+        used = set()
+        for res in results:
+            name = res['filename']
+            root, e = os.path.splitext(name)
+            counter = 1
+            while name in used:
+                name = f'{root}_{counter}{e}'
+                counter += 1
+            used.add(name)
+            zf.writestr(name, res['data'])
+    master.seek(0)
+    resp = send_file(master, mimetype='application/zip', as_attachment=True,
+                     download_name='pdf_scan_batch.zip')
+    resp.headers['X-Office-Stats'] = json.dumps(stats)
+    resp.headers['Access-Control-Expose-Headers'] = 'X-Office-Stats'
+    return resp
