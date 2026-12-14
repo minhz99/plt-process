@@ -214,9 +214,15 @@ async function ktnlGenerate(what) {
   const url = what === 'all' ? '/api/ktnl/generate-all'
     : (what === 'dlnl' ? '/api/ktnl/generate-dlnl' : '/api/ktnl/generate-gp');
   say('Đang sinh báo cáo, vui lòng đợi…');
+  const progHost = document.getElementById(kind === 'gp' ? 'ktnl_gp_progress_bar' : 'ktnl_progress_bar');
+  const prog = (typeof PltProgress !== 'undefined' && progHost) ? PltProgress.create(progHost) : null;
   try {
-    const res = await fetch(url, { method: 'POST', body: fd });
+    const req = (typeof PltProgress !== 'undefined')
+      ? PltProgress.request(url, { body: fd, expectedMs: 20000, onProgress: (info) => { if (prog) prog.update(info); } })
+      : fetch(url, { method: 'POST', body: fd });
+    const res = await req;
     if (!res.ok) {
+      if (prog) prog.fail('Thất bại');
       let msg = 'Lỗi ' + res.status;
       try { msg = (await res.json()).error || msg; } catch (e) { /* phản hồi không phải JSON */ }
       say(msg, true);
@@ -232,8 +238,10 @@ async function ktnlGenerate(what) {
     document.body.appendChild(a);
     a.click();
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+    if (prog) prog.done('Hoàn tất');
     say('Đã tạo xong: ' + name);
   } catch (err) {
+    if (prog) prog.fail('Thất bại');
     say('Lỗi kết nối: ' + err.message, true);
   }
 }

@@ -822,3 +822,78 @@ def pdf_to_scan_endpoint():
     resp.headers['X-Office-Stats'] = json.dumps(stats)
     resp.headers['Access-Control-Expose-Headers'] = 'X-Office-Stats'
     return resp
+
+
+# ── Đóng gói nhiều kết quả thành ZIP ──────────────────────────────────────
+BUNDLE_EXTENSIONS = {'.pdf', '.zip'} | ALL_OFFICE_EXTENSIONS
+
+
+def _bundle_basename(raw) -> str:
+    s = str(raw or '').replace('\\', '/')
+    s = os.path.basename(s)
+    s = ''.join(ch for ch in s if ord(ch) >= 32 and ch != ':')
+    return s.strip()
+
+
+def _bundle_safe_name(name: str) -> str:
+    s = _bundle_basename(name)
+    if s in ('', '.', '..'):
+        return 'file'
+    return s
+
+
+def _bundle_download_name(raw) -> str:
+    s = _bundle_basename(raw)
+    if s in ('', '.', '..'):
+        return 'office_batch.zip'
+    if not s.lower().endswith('.zip'):
+        s += '.zip'
+    return s
+
+
+@office_bp.route('/bundle', methods=['POST'])
+def bundle_results():
+    """Gói nhiều tệp kết quả (đã xử lý ở client) thành một ZIP."""
+    files = request.files.getlist('files')
+    if not files:
+        return jsonify({'error': 'Không có tệp hợp lệ để đóng gói',
+                        'stats': {'total': 0, 'success': 0, 'skipped': []}}), 400
+
+    stats = {'total': len(files), 'success': 0, 'skipped': []}
+    buf = tempfile.SpooledTemporaryFile(max_size=64 * 1024 * 1024)
+    used = set()
+    with zipfile.ZipFile(buf, 'w', zipfile.ZIP_STORED) as zf:
+        for f in files:
+            raw_name = f.filename or ''
+            if not raw_name.strip():
+                stats['skipped'].append('(không tên): thiếu tên tệp')
+                continue
+            name = _bundle_safe_name(raw_name)
+            ext = os.path.splitext(name)[1].lower()
+            if ext not in BUNDLE_EXTENSIONS:
+                stats['skipped'].append(f'{name}: định dạng không được hỗ trợ')
+                continue
+            data = f.read()
+            if not data:
+                stats['skipped'].append(f'{name}: tệp rỗng')
+                continue
+            root_name, e = os.path.splitext(name)
+            final = name
+            counter = 1
+            while final in used:
+                final = f'{root_name}_{counter}{e}'
+                counter += 1
+            used.add(final)
+            zf.writestr(final, data)
+            stats['success'] += 1
+
+    if stats['success'] == 0:
+        buf.close()
+        return jsonify({'error': 'Không có tệp hợp lệ để đóng gói', 'stats': stats}), 400
+
+    buf.seek(0)
+    resp = send_file(buf, mimetype='application/zip', as_attachment=True,
+                     download_name=_bundle_download_name(request.form.get('name')))
+    resp.headers['X-Office-Stats'] = json.dumps(stats)
+    resp.headers['Access-Control-Expose-Headers'] = 'X-Office-Stats'
+    return resp

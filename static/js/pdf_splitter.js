@@ -1,6 +1,5 @@
 (function () {
   let _selectedPdfFile = null;
-  let _progressInterval = null;
 
   function setBtnState() {
     const btn = document.getElementById('btn-pdf-process');
@@ -116,9 +115,6 @@
     const btnText = document.getElementById('pdf-btn-text');
     
     const progressContainer = document.getElementById('pdf-progress-container');
-    const progressBar = document.getElementById('pdf-progress-bar');
-    const progressPercent = document.getElementById('pdf-progress-percent');
-    const progressStep = document.getElementById('pdf-progress-step');
 
     const grayEx = document.getElementById('pdf-gray-exceptions') ? document.getElementById('pdf-gray-exceptions').value : '';
     const colorEx = document.getElementById('pdf-color-exceptions') ? document.getElementById('pdf-color-exceptions').value : '';
@@ -136,31 +132,11 @@
     showError('');
     showStatus('Đang gửi dữ liệu...');
 
-    // Hiển thị thanh tiến trình
-    if (progressContainer) progressContainer.style.display = 'block';
-    if (progressBar) progressBar.style.width = '0%';
-    if (progressPercent) progressPercent.textContent = '0%';
-    if (progressStep) progressStep.textContent = 'Đang tải file PDF lên máy chủ...';
-
-    // Giả lập thanh tiến trình chạy từ 0% đến 92% trong quá trình server xử lý (vì PDF split chạy đồng bộ)
-    let percent = 0;
-    _progressInterval = setInterval(() => {
-      if (percent < 90) {
-        percent += Math.floor(Math.random() * 8) + 2;
-        if (percent > 90) percent = 90;
-        
-        if (progressBar) progressBar.style.width = `${percent}%`;
-        if (progressPercent) progressPercent.textContent = `${percent}%`;
-        
-        if (percent < 30) {
-          if (progressStep) progressStep.textContent = 'Đang lưu file tạm thời...';
-        } else if (percent < 60) {
-          if (progressStep) progressStep.textContent = 'Đang phân tách bìa và trang nội dung...';
-        } else {
-          if (progressStep) progressStep.textContent = 'Đang trích xuất các trang không màu...';
-        }
-      }
-    }, 400);
+    // Hiển thị thanh tiến trình (tiến trình thật qua PltProgress)
+    const prog = PltProgress.bind({container: 'pdf-progress-container', bar: 'pdf-progress-bar',
+      percent: 'pdf-progress-percent', text: 'pdf-progress-step'});
+    prog.show();
+    prog.set(0, 'Đang tải file PDF lên máy chủ...');
 
     const fd = new FormData();
     fd.append('file', _selectedPdfFile, _selectedPdfFile.name);
@@ -171,13 +147,14 @@
     fd.append('custom_filename', customName);
 
     try {
-      const response = await fetch('/api/pdf/split', {
-        method: 'POST',
-        body: fd
+      const response = await PltProgress.request('/api/pdf/split', {
+        body: fd,
+        expectedMs: PltProgress.estimateMs(_selectedPdfFile.size, {baseMs: 4000, msPerMB: 2500}),
+        onProgress: (info) => prog.update(info, {
+          upload: `Đang tải file PDF lên máy chủ... ${Math.round((info.fraction || 0) * 100)}%`,
+          process: 'Đang tách trang màu / không màu...'
+        })
       });
-
-      // Dừng giả lập progress
-      clearInterval(_progressInterval);
 
       if (!response.ok) {
         let errMsg = `Lỗi HTTP ${response.status}`;
@@ -189,9 +166,7 @@
       }
 
       // Xử lý khi thành công
-      if (progressBar) progressBar.style.width = '100%';
-      if (progressPercent) progressPercent.textContent = '100%';
-      if (progressStep) progressStep.textContent = 'Hoàn tất! Đang đóng gói tệp ZIP...';
+      prog.done('Hoàn tất! Đang đóng gói tệp ZIP...');
       showStatus('Thành công!', 'success');
 
       const blob = await response.blob();
@@ -229,7 +204,6 @@
       }, 3000);
 
     } catch (err) {
-      clearInterval(_progressInterval);
       if (progressContainer) progressContainer.style.display = 'none';
       showError(err.message || 'Có lỗi xảy ra trong quá trình xử lý PDF.');
       showStatus('Thất bại', 'danger');
