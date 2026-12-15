@@ -198,6 +198,13 @@ def test_tc4_non_rgb_raises(mode):
 # ---------------- TC5 ----------------
 def test_tc5_default_run(fixture_docx):
     out, st = fix_docx_kew_images(fixture_docx)
+    assert _entries(out) == _entries(fixture_docx)
+    assert (st.images_total, st.images_kew, st.ct_fixed, st.time_cleared) == (3, 2, 0, 0)
+    assert st.time_changed == st.trend_cropped == 0
+
+
+def test_tc5_explicit_ct_opt_in(fixture_docx):
+    out, st = fix_docx_kew_images(fixture_docx, fix_ct=True)
     e_in, e_out = _entries(fixture_docx), _entries(out)
     assert [n for n, _ in e_in] == [n for n, _ in e_out]
     for (n, a), (_, b) in zip(e_in, e_out):
@@ -242,7 +249,7 @@ def test_tc6_time_clear(fixture_docx):
         n_kew += 1
         assert im.convert("RGB").crop((x0, y0, x1 + 1, y1 + 1)).tobytes() == exp
     assert n_kew == 2
-    assert st.time_cleared == 2 and st.ct_fixed == 1
+    assert st.time_cleared == 2 and st.ct_fixed == 0
 
 
 def test_tc6_no_ct_keeps_negative(fixture_docx):
@@ -267,7 +274,7 @@ def test_tc7_ct_called_only_for_sd140(monkeypatch):
     _, st = fix_docx_kew_images(others)
     assert calls == [] and st.images_kew == 5 and st.ct_fixed == 0
     only140 = _make_docx([("a", _png(_sd140_neg()))])
-    _, st = fix_docx_kew_images(only140)
+    _, st = fix_docx_kew_images(only140, fix_ct=True)
     assert len(calls) == 1 and st.ct_fixed == 1
 
 
@@ -291,19 +298,33 @@ def test_tc8_route_ok(client, fixture_docx):
     assert r.status_code == 200
     assert r.mimetype == DOCX_MIME
     assert "da sua" in r.headers["Content-Disposition"]
-    assert r.headers["X-KEW-CT-Fixed"] == "1"
+    assert r.headers["X-KEW-CT-Fixed"] == "0"
     assert r.headers["X-KEW-Images-Kew"] == "2"
     assert r.headers["X-KEW-Images-Total"] == "3"
-    assert json.loads(r.headers["X-KEW-Stats"])["ct_fixed"] == 1
+    assert json.loads(r.headers["X-KEW-Stats"])["ct_fixed"] == 0
+    assert _entries(r.data) == _entries(fixture_docx)
     assert "X-KEW-Stats" in r.headers["Access-Control-Expose-Headers"]
     docx.Document(io.BytesIO(r.data))
 
 
+def test_tc8_route_explicit_ct_opt_in(client, fixture_docx):
+    r = _post(client, fixture_docx, fix_ct="1")
+    assert r.status_code == 200
+    assert r.headers["X-KEW-CT-Fixed"] == "1"
+
+
 def test_tc8_route_options(client, fixture_docx):
-    r = _post(client, fixture_docx, fix_ct="0", time="clear")
+    r = _post(client, fixture_docx, time="clear")
     assert r.status_code == 200
     assert r.headers["X-KEW-CT-Fixed"] == "0"
     assert r.headers["X-KEW-Time-Cleared"] == "2"
+    x0, y0, x1, y1 = TIME_AREA_BOX
+    for n, (sid, before, _) in _media_by_screen(fixture_docx).items():
+        if sid != "SD140":
+            continue
+        after = Image.open(io.BytesIO(_media_raw(r.data)[n])).convert("RGB")
+        after.paste(before.convert("RGB").crop((x0, y0, x1 + 1, y1 + 1)), (x0, y0))
+        assert after.tobytes() == before.convert("RGB").tobytes()
 
 
 def test_tc8_uppercase_extension(client, fixture_docx):
@@ -349,6 +370,10 @@ def test_tc10_cli_default_output(tmp_path, fixture_docx):
     assert r.returncode == 0, r.stderr
     assert (tmp_path / "a - da sua.docx").is_file()
     assert src.read_bytes() == fixture_docx
+    assert json.loads(r.stdout)["ct_fixed"] == 0
+    assert _entries((tmp_path / "a - da sua.docx").read_bytes()) == _entries(fixture_docx)
+    r = _cli(str(src), "--fix-ct")
+    assert r.returncode == 0, r.stderr
     assert json.loads(r.stdout)["ct_fixed"] == 1
 
 
@@ -376,7 +401,8 @@ def test_tc11_ui_details(home_html):
     import re
     assert 'onclick="fixDocxImages()"' in home_html
     assert "Sửa toàn bộ ảnh trong Word" in home_html
-    assert re.search(r'<input[^>]*id="ei-docx-fixct"[^>]*\bchecked\b', home_html)
+    checkbox = re.search(r'<input[^>]*id="ei-docx-fixct"[^>]*>', home_html)
+    assert checkbox and not re.search(r"\bchecked\b", checkbox.group())
     assert re.search(r'<option value="keep"[^>]*\bselected\b', home_html)
     js = (STATIC / "js" / "image_editor.js").read_text(encoding="utf-8")
     assert "function fixDocxImages(" in js
@@ -577,7 +603,7 @@ def _boom(*a, **k):
 
 def test_tc19_one_image_error_isolated(monkeypatch, fixture_docx):
     monkeypatch.setattr(docx_kew_fix, "fix_ct_reversal_in_sd140_pil", _boom)
-    out, st = fix_docx_kew_images(fixture_docx, time_mode="clear")
+    out, st = fix_docx_kew_images(fixture_docx, fix_ct=True, time_mode="clear")
     m_in, m_out = _media_raw(fixture_docx), _media_raw(out)
     x0, y0, x1, y1 = TIME_AREA_BOX
     exp = _expected_area().tobytes()
@@ -614,7 +640,7 @@ def test_tc19_truncated_png_load_fails():
 # ---------------- TC20 ----------------
 def test_tc20_route_reports_error(monkeypatch, client, fixture_docx):
     monkeypatch.setattr(docx_kew_fix, "fix_ct_reversal_in_sd140_pil", _boom)
-    r = _post(client, fixture_docx, time="clear")
+    r = _post(client, fixture_docx, fix_ct="1", time="clear")
     assert r.status_code == 200
     assert r.headers["X-KEW-Images-Error"] == "1"
     assert json.loads(r.headers["X-KEW-Stats"])["images_error"] == 1
@@ -637,4 +663,4 @@ def test_tc20_stats_dict_and_js():
 # ---------------- TC21 ----------------
 def test_tc21_missing_resources_raise(tmp_path, fixture_docx):
     with pytest.raises(FileNotFoundError):
-        fix_docx_kew_images(fixture_docx, static_dir=str(tmp_path))
+        fix_docx_kew_images(fixture_docx, fix_ct=True, static_dir=str(tmp_path))

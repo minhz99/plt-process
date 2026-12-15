@@ -113,8 +113,9 @@ def parse_time_options(time_mode, values):
     return None, fields
 
 
-def fix_docx_kew_images(src, *, fix_ct=True, time_mode="keep", static_dir=None,
-                        time_shift=None, time_set=None, crop_trend=True):
+def fix_docx_kew_images(src, *, fix_ct=False, time_mode="keep", static_dir=None,
+                        time_shift=None, time_set=None, crop_trend=False):
+    """Giữ nguyên ảnh đo mặc định; chỉ chỉnh sửa theo tùy chọn được bật."""
     if time_mode not in TIME_MODES:
         raise ValueError(f"time_mode không hợp lệ: {time_mode}")
     if time_mode == "shift" and (time_shift is None or time_shift == _dt.timedelta(0)):
@@ -382,8 +383,13 @@ def main(argv=None):
     ap = argparse.ArgumentParser(prog="python -m modules.image.docx_kew_fix")
     ap.add_argument("input")
     ap.add_argument("-o", "--output")
-    ap.add_argument("--no-ct", action="store_true")
-    ap.add_argument("--no-crop-trend", action="store_true")
+    ct = ap.add_mutually_exclusive_group()
+    ct.add_argument("--fix-ct", action="store_true", help="sửa dấu CT trên ảnh SD140")
+    ct.add_argument("--no-ct", dest="fix_ct", action="store_false")
+    trend = ap.add_mutually_exclusive_group()
+    trend.add_argument("--crop-trend", action="store_true", help="cắt ngày tháng trên ảnh trend")
+    trend.add_argument("--no-crop-trend", dest="crop_trend", action="store_false")
+    ap.set_defaults(fix_ct=False, crop_trend=False)
     ap.add_argument("--time", choices=TIME_MODES, default="keep")
     ap.add_argument("--shift-days", default="", help="dời ngày; số âm viết dạng --shift-days=-1")
     ap.add_argument("--shift-hours", default="", help="dời giờ; số âm viết dạng --shift-hours=-2")
@@ -409,9 +415,9 @@ def main(argv=None):
     }
     try:
         time_shift, time_set = parse_time_options(args.time, values)
-        out, stats = fix_docx_kew_images(src, fix_ct=not args.no_ct, time_mode=args.time,
+        out, stats = fix_docx_kew_images(src, fix_ct=args.fix_ct, time_mode=args.time,
                                          time_shift=time_shift, time_set=time_set,
-                                         crop_trend=not args.no_crop_trend)
+                                         crop_trend=args.crop_trend)
     except (ValueError, FileNotFoundError) as exc:
         print(f"Lỗi: {exc}", file=sys.stderr)
         return 1

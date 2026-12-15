@@ -197,7 +197,7 @@ def test_tc3_missing_feature_each():
 
 # ---------------- TC4 docx cắt và vá XML ----------------
 def test_tc4_crop_and_patch(trend_docx):
-    out, st = fix_docx_kew_images(trend_docx, fix_ct=False)
+    out, st = fix_docx_kew_images(trend_docx, fix_ct=False, crop_trend=True)
     e_in, e_out = entries(trend_docx), entries(out)
     assert names(trend_docx) == names(out)
     tin, tout = trend_media(e_in), trend_media(e_out)
@@ -230,7 +230,7 @@ def test_tc4_crop_and_patch(trend_docx):
 
 
 def test_tc4_aspect_not_distorted(trend_docx):
-    out, _ = fix_docx_kew_images(trend_docx, fix_ct=False)
+    out, _ = fix_docx_kew_images(trend_docx, fix_ct=False, crop_trend=True)
     d = docx.Document(io.BytesIO(out))
     s = d.inline_shapes[0]
     assert abs(s.width / s.height - 1915 / (777 - 45)) < 0.01
@@ -239,7 +239,7 @@ def test_tc4_aspect_not_distorted(trend_docx):
 # ---------------- TC5 nhiều tham chiếu ----------------
 def test_tc5_multiple_refs():
     src = build_docx(png_bytes(make_trend()), twice=True)
-    out, st = fix_docx_kew_images(src, fix_ct=False)
+    out, st = fix_docx_kew_images(src, fix_ct=False, crop_trend=True)
     old, new = entries(src)["word/document.xml"], entries(out)["word/document.xml"]
     co, cn = cys(old), cys(new)
     assert len(co) == 4 and len(cn) == 4   # 2 drawing x (extent + a:ext)
@@ -254,7 +254,7 @@ def test_tc5_header_reference():
     hdrs = [n for n in e_in if re.match(r"word/header\d*\.xml$", n)]
     if not hdrs:
         pytest.skip("python-docx không tạo được header")
-    out, st = fix_docx_kew_images(src, fix_ct=False)
+    out, st = fix_docx_kew_images(src, fix_ct=False, crop_trend=True)
     e_out = entries(out)
     for n in hdrs + ["word/document.xml"]:
         ci, co = cys(e_in[n]), cys(e_out[n])
@@ -277,7 +277,7 @@ def _with_srcrect(src, tag):
 
 def test_tc6_srcrect_nonzero_skipped(trend_docx):
     src = _with_srcrect(trend_docx, b'<a:srcRect l="1000"/>')
-    out, st = fix_docx_kew_images(src, fix_ct=False)
+    out, st = fix_docx_kew_images(src, fix_ct=False, crop_trend=True)
     assert (st.trend_found, st.trend_cropped, st.trend_skipped) == (1, 0, 1)
     assert entries(out) == entries(src)
 
@@ -285,7 +285,7 @@ def test_tc6_srcrect_nonzero_skipped(trend_docx):
 def test_tc6_srcrect_empty_or_zero_cropped(trend_docx):
     for tag in (b"<a:srcRect/>", b'<a:srcRect l="0" t="0" r="0" b="0"/>'):
         src = _with_srcrect(trend_docx, tag)
-        out, st = fix_docx_kew_images(src, fix_ct=False)
+        out, st = fix_docx_kew_images(src, fix_ct=False, crop_trend=True)
         assert (st.trend_cropped, st.trend_skipped) == (1, 0), tag
         t = trend_media(entries(out))[0]
         assert Image.open(io.BytesIO(entries(out)[t])).size == (1915, 732)
@@ -301,14 +301,14 @@ def test_tc6_vml_reference_skipped(trend_docx):
             return b.replace(b"</w:body>", b"<w:p><w:r>" + vml + b"</w:r></w:p></w:body>", 1)
         return b
     src = rewrite(trend_docx, fn)
-    out, st = fix_docx_kew_images(src, fix_ct=False)
+    out, st = fix_docx_kew_images(src, fix_ct=False, crop_trend=True)
     assert (st.trend_cropped, st.trend_skipped) == (0, 1)
     assert entries(out) == entries(src)
 
 
 # ---------------- TC7 tắt tuỳ chọn ----------------
-def test_tc7_option_off(trend_docx):
-    out, st = fix_docx_kew_images(trend_docx, fix_ct=False, crop_trend=False)
+def test_tc7_default_preserves_trend(trend_docx):
+    out, st = fix_docx_kew_images(trend_docx)
     assert entries(out) == entries(trend_docx)
     assert (st.trend_found, st.trend_cropped, st.trend_skipped) == (0, 0, 0)
 
@@ -336,7 +336,7 @@ def test_tc9_error_isolated(monkeypatch, trend_docx):
     def boom(*a, **k):
         raise RuntimeError("boom")
     monkeypatch.setattr(docx_kew_fix, "crop_kew_trend", boom)
-    out, st = fix_docx_kew_images(trend_docx, fix_ct=False)
+    out, st = fix_docx_kew_images(trend_docx, fix_ct=False, crop_trend=True)
     assert st.images_error == 1
     assert st.trend_cropped == 0
     assert entries(out) == entries(trend_docx)
@@ -357,7 +357,14 @@ def _post(client, data, **form):
 
 
 def test_tc10_route_default(client, trend_docx):
-    r = _post(client, trend_docx, fix_ct="0")
+    r = _post(client, trend_docx)
+    assert r.status_code == 200
+    assert r.headers["X-KEW-Trend-Cropped"] == "0"
+    assert entries(r.data) == entries(trend_docx)
+
+
+def test_tc10_route_opt_in(client, trend_docx):
+    r = _post(client, trend_docx, crop_trend="1")
     assert r.status_code == 200
     assert r.headers["X-KEW-Trend-Cropped"] == "1"
     assert "X-KEW-Trend-Cropped" in r.headers["Access-Control-Expose-Headers"]
@@ -383,10 +390,10 @@ def _cli(*args):
 def test_tc11_cli(tmp_path, trend_docx):
     src = tmp_path / "a.docx"
     src.write_bytes(trend_docx)
-    r = _cli(str(src), "-o", str(tmp_path / "on.docx"))
+    r = _cli(str(src), "-o", str(tmp_path / "on.docx"), "--crop-trend")
     assert r.returncode == 0, r.stderr
     assert json.loads(r.stdout)["trend_cropped"] == 1
-    r = _cli(str(src), "-o", str(tmp_path / "off.docx"), "--no-crop-trend")
+    r = _cli(str(src), "-o", str(tmp_path / "off.docx"))
     assert r.returncode == 0, r.stderr
     assert json.loads(r.stdout)["trend_cropped"] == 0
 
@@ -395,7 +402,8 @@ def test_tc11_cli(tmp_path, trend_docx):
 def test_tc12_static_ui(client):
     html = client.get("/").get_data(as_text=True)
     assert html.count('id="ei-docx-croptrend"') == 1
-    assert re.search(r'<input[^>]*id="ei-docx-croptrend"[^>]*\bchecked\b', html)
+    checkbox = re.search(r'<input[^>]*id="ei-docx-croptrend"[^>]*>', html)
+    assert checkbox and not re.search(r"\bchecked\b", checkbox.group())
     assert "Cắt ngày tháng ảnh trend" in html
     js = (STATIC / "js" / "image_editor.js").read_text(encoding="utf-8")
     assert "crop_trend" in js and "X-KEW-Trend-Cropped" in js
@@ -406,7 +414,7 @@ def test_tc13_daklak_real():
     if not DAKLAK.is_file():
         pytest.skip("không có file DAKLAK")
     src = DAKLAK.read_bytes()
-    out, st = fix_docx_kew_images(src)
+    out, st = fix_docx_kew_images(src, crop_trend=True)
     assert st.trend_cropped >= 15
     e_in, e_out = entries(src), entries(out)
     for n in ("word/media/image21.png", "word/media/image86.png"):

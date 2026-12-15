@@ -505,7 +505,7 @@ def fix_ct_reversal_api():
 
 @image_bp.route('/fix-docx', methods=['POST'])
 def fix_docx_api():
-    """Sửa toàn bộ ảnh KEW trong file .docx (form: file, fix_ct, time)."""
+    """Sửa toàn bộ ảnh KEW trong file .docx (form: file, fix_ct, crop_trend, time)."""
     if 'file' not in request.files:
         return jsonify({'error': 'Thiếu file .docx'}), 400
 
@@ -514,8 +514,8 @@ def fix_docx_api():
     if not filename.lower().endswith('.docx'):
         return jsonify({'error': 'File phải có đuôi .docx'}), 400
 
-    fix_ct = request.form.get('fix_ct', '1').strip().lower() not in {'0', 'false', 'off', 'no'}
-    crop_trend = request.form.get('crop_trend', '1').strip().lower() not in {'0', 'false', 'off', 'no'}
+    fix_ct = request.form.get('fix_ct', '').strip().lower() in {'1', 'true', 'on', 'yes'}
+    crop_trend = request.form.get('crop_trend', '').strip().lower() in {'1', 'true', 'on', 'yes'}
     time_mode = request.form.get('time', 'keep').strip().lower() or 'keep'
 
     from modules.image.docx_kew_fix import fix_docx_kew_images, parse_time_options, TIME_MODES
