@@ -142,3 +142,29 @@ class TestWordTranslate(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+def test_translate_sentences_google_dung_translator(monkeypatch):
+    """Hồi quy: translate_sentences_google phải tạo GoogleTranslator, không được rơi vào fallback."""
+    from modules.translate import translate_api as ta
+
+    created = []
+
+    class FakeGoogle:
+        def __init__(self, source, target):
+            created.append((source, target))
+
+        def translate(self, text):
+            return '\n'.join('VI:' + x for x in text.split('\n'))
+
+    class FailMyMemory:
+        def __init__(self, *a, **k):
+            raise AssertionError('không được gọi fallback MyMemory')
+
+    monkeypatch.setattr(ta, 'DEEP_TRANSLATOR_AVAILABLE', True)
+    monkeypatch.setattr(ta, 'GoogleTranslator', FakeGoogle, raising=False)
+    monkeypatch.setattr(ta, 'MyMemoryTranslator', FailMyMemory, raising=False)
+
+    out = ta.translate_sentences_google(['Hello world', 'Good morning'], 'en', 'vi')
+    assert created == [('en', 'vi')]
+    assert out == {'Hello world': 'VI:Hello world', 'Good morning': 'VI:Good morning'}

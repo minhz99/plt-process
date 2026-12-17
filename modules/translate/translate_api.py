@@ -169,6 +169,7 @@ def translate_sentences_google(texts: list[str], src_lang: str = 'auto', tgt_lan
 
     src = LANGUAGE_CODES.get(src_lang, 'auto')
     tgt = LANGUAGE_CODES.get(tgt_lang, 'vi')
+    translator = GoogleTranslator(source=src, target=tgt)
 
     # Phân loại: chuỗi cần dịch và chuỗi giữ nguyên (số, ký hiệu, đơn vị)
     unique_texts = []

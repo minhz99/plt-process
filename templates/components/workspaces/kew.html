@@ -182,7 +182,7 @@
 
         <div id="kew-field-drop" onclick="document.getElementById('kew-field-zip-input').click()"
           style="border:2px dashed rgba(16,185,129,0.45);border-radius:12px;padding:1.75rem 1rem;text-align:center;cursor:pointer;margin-bottom:1rem;background:var(--surface2)">
-          <div style="font-size:2rem;margin-bottom:0.35rem">📁</div>
+          <div data-icon="📁" style="font-size:2rem;margin-bottom:0.35rem">📁</div>
           <div style="font-weight:500;color:var(--text)">Chọn hoặc kéo thả file ZIP hồ sơ KEW6315</div>
           <div style="font-size:0.82rem;color:var(--text-muted);margin-top:6px">Excel .xlsx/.xlsm + thư mục Sxxxx + ảnh
             BMP</div>
@@ -280,7 +280,7 @@
 
         <div id="kew-word-drop" onclick="document.getElementById('kew-word-zip-input').click()"
           style="border:2px dashed rgba(139,92,246,0.45);border-radius:12px;padding:1.75rem 1rem;text-align:center;cursor:pointer;margin-bottom:1rem;background:var(--surface2)">
-          <div style="font-size:2rem;margin-bottom:0.35rem">📄</div>
+          <div data-icon="📄" style="font-size:2rem;margin-bottom:0.35rem">📄</div>
           <div style="font-weight:500;color:var(--text)">Chọn hoặc kéo thả file ZIP</div>
           <div style="font-size:0.82rem;color:var(--text-muted);margin-top:6px">ZIP chứa file Excel thông số + các
             thư mục thiết bị
@@ -374,6 +374,11 @@
     function _label(name) {
       var el = document.getElementById('kew-field-file-label');
       if (el) el.textContent = name ? ('Đã chọn: ' + name) : 'Chưa chọn file';
+      var d = document.getElementById('kew-field-drop');
+      if (d && d.children[1]) {
+        d.children[1].textContent = name ? ('✔ Đã chọn: ' + name) : 'Chọn hoặc kéo thả file ZIP hồ sơ KEW6315';
+        d.children[0].textContent = name ? '✅' : d.children[0].dataset.icon;
+      }
     }
 
     setTimeout(function () {
@@ -575,6 +580,11 @@
     function _label(name) {
       var el = document.getElementById('kew-word-file-label');
       if (el) el.textContent = name ? ('Đã chọn: ' + name) : 'Chưa chọn file';
+      var d = document.getElementById('kew-word-drop');
+      if (d && d.children[1]) {
+        d.children[1].textContent = name ? ('✔ Đã chọn: ' + name) : 'Chọn hoặc kéo thả file ZIP';
+        d.children[0].textContent = name ? '✅' : d.children[0].dataset.icon;
+      }
     }
 
     setTimeout(function () {

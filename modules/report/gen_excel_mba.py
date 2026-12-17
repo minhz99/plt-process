@@ -7,8 +7,11 @@ import os
 import unicodedata
 import re
 from pathlib import Path
-from typing import Sequence, Mapping
+from typing import Sequence, Mapping, TYPE_CHECKING
 from openpyxl import load_workbook
+
+if TYPE_CHECKING:  # chỉ để chú thích kiểu; import thật nằm trong từng hàm
+    import pandas as pd
 
 def _nfc(s: object) -> str:
     """Chuẩn hóa tên hiển thị về dạng NFC.
@@ -385,7 +388,6 @@ def generate_mba_excel_from_devices(
         inps_found = False
         if folder:
             from modules.kew.analyse_kew import find_file, parse_inps
-            import pandas as pd
             try:
                 inps_path = find_file(str(folder), "INPS")
                 if inps_path and os.path.isfile(inps_path):
