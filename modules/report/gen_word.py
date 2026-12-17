@@ -3056,26 +3056,9 @@ def safe_extract_zip(
     except (UnicodeDecodeError, UnicodeError, TypeError):
         pass
 
-    # 2. Thử CP1258 (tiếng Việt Windows) — metadata_encoding chỉ áp dụng cho entry
-    #    không có UTF-8 flag (bit 11 = 0), nên entry có flag UTF-8 vẫn decode đúng.
-    try:
-        bio.seek(0)
-        with zipfile.ZipFile(bio, "r", metadata_encoding="cp1258") as zf:
-            zf.extractall(extract_path)
-            return
-    except (UnicodeDecodeError, UnicodeError, TypeError, Exception):
-        pass
-
-    # 3. Thử CP1252 (Latin-1 Windows)
-    try:
-        bio.seek(0)
-        with zipfile.ZipFile(bio, "r", metadata_encoding="cp1252") as zf:
-            zf.extractall(extract_path)
-            return
-    except (UnicodeDecodeError, UnicodeError, TypeError, Exception):
-        pass
-
-    # 4. Fallback cuối: Mở mặc định với CP437 và phục hồi tên tiếng Việt cho từng entry
+    # 2. Fallback: mở mặc định (CP437) rồi phục hồi tên tiếng Việt cho TỪNG entry
+    #    (UTF-8 → CP1258 → CP1252). Không giải mã cả ZIP bằng một bảng mã duy nhất, vì với
+    #    ZIP hỗn hợp CP1258 sẽ "giải mã thành công" nhưng làm méo tên UTF-8 (mojibake).
     bio.seek(0)
     with zipfile.ZipFile(bio, "r") as zf:
         for member in zf.infolist():
