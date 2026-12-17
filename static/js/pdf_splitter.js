@@ -25,7 +25,7 @@
     const list = document.getElementById('pdf-batch-list');
     const clr = document.getElementById('btn-pdf-clear');
     const dl = document.getElementById('btn-pdf-download-all');
-    const multi = _files.length >= 2;
+    const multi = _files.length >= 1;  // luôn hiện danh sách ngay khi có file
     if (clr) clr.style.display = (multi && !_running) ? '' : 'none';
     if (dl) dl.style.display = _bundleBlob ? '' : 'none';
     if (!list) return;
