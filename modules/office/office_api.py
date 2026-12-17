@@ -3,10 +3,8 @@ import io
 import json
 import uuid
 import zipfile
-import shutil
 import platform
 import tempfile
-from pathlib import Path
 from flask import Blueprint, request, jsonify, send_file, current_app
 from modules.office import pdf_to_scan as p2s
 

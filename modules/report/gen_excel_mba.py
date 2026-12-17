@@ -4,7 +4,6 @@ Description: Chứa các hàm hỗ trợ sinh báo cáo Excel cho Máy biến á
 Hỗ trợ đọc dữ liệu từ file INPSxxxx.KEW và điền vào template Excel MBA.
 """
 import os
-import io
 import unicodedata
 import re
 from pathlib import Path

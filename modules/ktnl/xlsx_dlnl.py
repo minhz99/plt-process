@@ -28,11 +28,11 @@ from openpyxl.chart.trendline import Trendline
 from openpyxl.styles import Font
 
 from modules.ktnl import calc
-from modules.ktnl.loader_dlnl import MONTHS, TIERS, TIER_LABELS, DlnlData, Period, load_dlnl
+from modules.ktnl.loader_dlnl import MONTHS, TIERS, TIER_LABELS, DlnlData, load_dlnl
 from modules.ktnl.vnnum import auto_decimals, clean_unit, is_num, norm_text
 from modules.ktnl.xlsx_kit import (FILL_INPUT, FMT_1, FMT_3, FMT_4, FMT_INT, FMT_PCT, FMT_PCT2, FONT_NAME, Sheet,
                                    add_sheet, addr, close_enough, col, new_workbook,
-                                   sheet_ref, sum_or_blank)
+                                   sheet_ref)
 
 WATER_NAMES = {"nước", "nuoc", "water"}
 ELEC_NAMES = {"điện", "dien", "electricity"}

@@ -9,7 +9,6 @@ import subprocess
 import traceback
 import tempfile
 from flask import Blueprint, request, jsonify, send_file, current_app
-from PIL import Image
 import numpy as np
 
 pdf_bp = Blueprint('pdf_bp', __name__)
