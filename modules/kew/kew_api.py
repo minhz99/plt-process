@@ -10,7 +10,6 @@ import shutil
 import tempfile
 import traceback
 import zipfile
-import re
 import urllib.parse
 from pathlib import Path
 from flask import Blueprint, request, jsonify, send_file

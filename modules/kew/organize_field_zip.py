@@ -9,7 +9,6 @@ Mô-đun này thực hiện các công việc:
 """
 from __future__ import annotations
 
-import io
 import os
 import re
 import shutil

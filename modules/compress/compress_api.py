@@ -9,7 +9,6 @@ import logging
 import tempfile
 import mimetypes
 from dataclasses import dataclass
-from pathlib import Path
 
 from flask import Blueprint, request, jsonify, send_file, current_app, Response
 from PIL import Image, ImageOps

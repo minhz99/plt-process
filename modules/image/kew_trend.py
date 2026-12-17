@@ -1,6 +1,5 @@
 """Nhận diện và cắt dải ngày giờ của ảnh trend KEW Windows (hàm thuần, PIL + numpy)."""
 import numpy as np
-from PIL import Image
 
 TREND_W_RANGE = (1600, 2200)       # bề rộng chấp nhận
 TREND_H_RANGE = (500, 1100)        # chiều cao chấp nhận

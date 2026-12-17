@@ -1,12 +1,10 @@
 import io
 import os
 import json
-import uuid
 import base64
 import zipfile
-import math
 
-from flask import Blueprint, request, jsonify, send_file, current_app
+from flask import Blueprint, request, jsonify, send_file
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 import qrcode

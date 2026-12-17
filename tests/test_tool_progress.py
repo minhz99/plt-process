@@ -52,9 +52,7 @@ def test_tc10_css():
     assert s.count("{") == s.count("}")
 
 
-OFFICE_IDS = ["office-pdf-dropzone", "office-pdf-file-list", "office-pdf-progress",
-              "btn-office-download-all-pdf", "btn-office-clear-pdf",
-              "office-scan-dropzone", "office-scan-file-list", "office-scan-progress",
+OFFICE_IDS = ["office-scan-dropzone", "office-scan-file-list", "office-scan-progress",
               "btn-office-download-all-scan", "btn-office-clear-scan",
               "office-to-zip-progress", "btn-office-download-all-to-zip",
               "office-to-doc-progress"]
@@ -66,11 +64,11 @@ def test_tc11_office_page(client):
     html = r.get_data(as_text=True)
     for i in OFFICE_IDS:
         assert f'id="{i}"' in html, i
-    m = re.search(r'<input[^>]*id="office-pdf-input"[^>]*>', html, re.S)
+    m = re.search(r'<input[^>]*id="office-scan-input"[^>]*>', html, re.S)
     assert m
     tag = m.group(0)
     assert re.search(r"\bmultiple\b", tag)
-    assert ".docx" in tag and ".doc" in tag
+    assert ".pdf" in tag
     ids = re.findall(r'\sid="((?:btn-)?office-[^"]*)"', html)
     dup = {i for i in ids if ids.count(i) > 1}
     assert not dup, dup
@@ -79,10 +77,8 @@ def test_tc11_office_page(client):
 def test_tc12_office_converter_static():
     s = _read(JS_DIR / "office_converter.js")
     for k in ["'/api/office/bundle'", "PltProgress.request", "officeBatchRun",
-              "officeBatchDownloadAll", "'/api/office/docx-to-pdf'",
-              "'/api/office/pdf-to-scan'", "'/api/office/to-zip'",
-              "append('file'", "append('files'", "initDocxToPdfListeners",
-              "initPdfToScanListeners", "DOMContentLoaded"]:
+              "officeBatchDownloadAll", "'/api/office/pdf-to-scan'", "'/api/office/to-zip'",
+              "append('files'", "initPdfToScanListeners", "DOMContentLoaded"]:
         assert k in s, k
 
 

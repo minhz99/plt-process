@@ -513,8 +513,7 @@ def test_office_tc6_route_html(client, path):
     r = client.get(path)
     assert r.status_code == 200
     html = r.get_data(as_text=True)
-    for s in ("office_converter.js", 'id="office-pdf-input"', 'id="btn-office-docx-to-pdf"',
-              'id="office-scan-card"', 'id="btn-office-pdf-to-scan"', "Word ➔ PDF", "PDF ➔ Scan"):
+    for s in ("office_converter.js", 'id="office-scan-card"', 'id="btn-office-pdf-to-scan"', "PDF ➔ Scan"):
         assert s in html, s
 
 

@@ -2,9 +2,7 @@ import os
 import io
 import time
 import json
-import uuid
-from pathlib import Path
-from flask import Blueprint, request, jsonify, send_file, current_app
+from flask import Blueprint, request, jsonify, send_file
 
 import docx
 from docx.text.paragraph import Paragraph

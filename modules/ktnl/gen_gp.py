@@ -17,7 +17,7 @@ from modules.ktnl import catalog, finance, localize, narrative
 from modules.ktnl.docx_kit import (BASE_DOCX, C, DocBuilder, TableSpec, num_cell,
                                    text_cell)
 from modules.ktnl.loader_gp import GROUP_NAME, Block, GpData, Solution, load_gp
-from modules.ktnl.vnnum import is_num, lc, norm_text, vn_num
+from modules.ktnl.vnnum import is_num, norm_text, vn_num
 
 # Mục con của từng giải pháp, theo các báo cáo mẫu.
 SUB_HT = "a. Hiện trạng"
