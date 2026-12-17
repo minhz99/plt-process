@@ -95,7 +95,7 @@ function triggerDownloadBlob(blob, filename) {
 }
 
 
-// ── HÀNG ĐỢI NHIỀU TỆP (Office ➔ ZIP / Word ➔ PDF / PDF ➔ Scan) ─────────────
+// ── HÀNG ĐỢI NHIỀU TỆP (Office ➔ ZIP / PDF ➔ Scan) ─────────────
 
 const OFFICE_BATCH_UI = {
     'to-zip': {
@@ -107,16 +107,6 @@ const OFFICE_BATCH_UI = {
         btnLabel: '🚀 Bắt đầu chuyển sang ZIP', busyLabel: 'Đang xử lý...',
         borderColor: 'rgba(109, 40, 217, 0.45)', hoverColor: 'var(--accent)',
         label: 'tệp Office'
-    },
-    pdf: {
-        list: 'office-pdf-file-list', dropzone: 'office-pdf-dropzone', input: 'office-pdf-input',
-        progress: 'office-pdf-progress', downloadAll: 'btn-office-download-all-pdf',
-        clear: 'btn-office-clear-pdf', status: 'office-status-pdf', error: 'office-error-pdf',
-        bundleName: 'word_to_pdf_batch.zip', run: 'btn-office-docx-to-pdf',
-        spinner: 'office-spinner-pdf', btnText: 'office-btn-text-pdf',
-        busyLabel: 'Đang chuyển đổi...',
-        borderColor: 'rgba(109, 40, 217, 0.45)', hoverColor: 'var(--accent)',
-        label: 'tệp Word'
     },
     scan: {
         list: 'office-scan-file-list', dropzone: 'office-scan-dropzone', input: 'office-scan-input',
@@ -130,8 +120,8 @@ const OFFICE_BATCH_UI = {
     }
 };
 
-let officeBatchItems = { 'to-zip': [], pdf: [], scan: [] };
-let officeBatchRunning = { 'to-zip': false, pdf: false, scan: false };
+let officeBatchItems = { 'to-zip': [], scan: [] };
+let officeBatchRunning = { 'to-zip': false, scan: false };
 let officeBatchTotals = {};
 let officeBatchSeq = 0;
 let officeToDocHideTimer = null;
@@ -160,13 +150,11 @@ function officeExtOf(name) {
 function officeBatchAllowed(kind, name) {
     const ext = officeExtOf(name);
     if (kind === 'to-zip') return ALL_EXTS.includes(ext);
-    if (kind === 'pdf') return ext === '.docx' || ext === '.doc';
     return ext === '.pdf';
 }
 
 function officeBatchInvalidMessage(kind) {
     if (kind === 'to-zip') return 'Vui lòng chọn tệp Word (.docx, .doc), Excel (.xlsx, .xls) hoặc PowerPoint (.pptx, .ppt) hợp lệ.';
-    if (kind === 'pdf') return 'Vui lòng chọn tệp Word (.docx hoặc .doc).';
     return 'Vui lòng chọn tệp PDF (.pdf).';
 }
 
@@ -339,21 +327,6 @@ async function officeBatchErrorFromResponse(res, fallback) {
     return msg;
 }
 
-async function officeWorkerPdf(kind, item) {
-    const formData = new FormData();
-    formData.append('file', item.file);
-    const res = await PltProgress.request('/api/office/docx-to-pdf', {
-        body: formData,
-        expectedMs: PltProgress.estimateMs(item.file.size, { baseMs: 6000, msPerMB: 3000 }),
-        onProgress: officeBatchProgressCb(kind, item)
-    });
-    if (!res.ok) {
-        throw new Error(await officeBatchErrorFromResponse(res, 'Có lỗi xảy ra khi chuyển Word sang PDF'));
-    }
-    item.resultBlob = await res.blob();
-    item.resultName = officeStem(item.file.name) + '.pdf';
-}
-
 async function officeWorkerScan(kind, item) {
     const formData = new FormData();
     formData.append('files', item.file);
@@ -458,7 +431,7 @@ async function officeBatchRun(kind) {
     officeBatchRender(kind);
 
     let okCount = 0, errCount = 0;
-    const worker = { 'to-zip': officeWorkerToZip, pdf: officeWorkerPdf, scan: officeWorkerScan }[kind];
+    const worker = { 'to-zip': officeWorkerToZip, scan: officeWorkerScan }[kind];
     try {
         for (;;) {
             const item = officeBatchItems[kind].find(i => i.status === 'pending');
@@ -1013,27 +986,6 @@ function escapeHtml(str) {
 }
 
 
-// ── WORD ➔ PDF ──────────────────────────────────────────────────────────────
-
-function initDocxToPdfListeners() {
-    const input = document.getElementById('office-pdf-input');
-    const btn = document.getElementById('btn-office-docx-to-pdf');
-
-    if (!input || !btn) return;
-
-    btn.addEventListener('click', () => input.click());
-    officeBatchBindUI('pdf');
-}
-
-function showDocxToPdfError(message) {
-    showOfficeError('pdf', message);
-}
-
-function runDocxToPdf(files) {
-    officeBatchAdd('pdf', Array.isArray(files) ? files : [files]);
-}
-
-
 // ── PDF ➔ SCAN ──────────────────────────────────────────────────────────────
 
 function initPdfToScanListeners() {
@@ -1060,6 +1012,5 @@ function runPdfToScan(files) {
 document.addEventListener('DOMContentLoaded', () => {
     initOfficeToZipListeners();
     initZipToOfficeListeners();
-    initDocxToPdfListeners();
     initPdfToScanListeners();
 });
