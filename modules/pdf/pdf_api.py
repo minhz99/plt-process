@@ -1,11 +1,13 @@
 import os
 import io
+import json
 import re
 import uuid
 import shutil
 import zipfile
 import subprocess
 import traceback
+import tempfile
 from flask import Blueprint, request, jsonify, send_file, current_app
 from PIL import Image
 import numpy as np
@@ -429,3 +431,138 @@ def split_pdf():
     finally:
         # Xóa toàn bộ thư mục tạm và các tệp bên trong
         shutil.rmtree(work_dir, ignore_errors=True)
+
+
+# ─────────────────────────────────────────────────────────────
+# Gộp kết quả tách hàng loạt thành một ZIP (mỗi file gốc một thư mục con)
+# ─────────────────────────────────────────────────────────────
+PDF_BUNDLE_DEFAULT_NAME = 'tach-file-in-hang-loat.zip'
+PDF_BUNDLE_MAX_ENTRY_BYTES = 1024 * 1024 * 1024   # 1 GB / entry giải nén, chống zip bomb
+PDF_BUNDLE_ERROR_FILE = '_LOI.txt'
+
+
+def _pdf_safe_component(raw, fallback='file'):
+    """Làm sạch một thành phần tên file/thư mục (chống path traversal, ký tự cấm Windows)."""
+    s = str(raw or '').replace('\\', '/')
+    s = os.path.basename(s)
+    s = ''.join(ch for ch in s if ord(ch) >= 32 and ch not in '<>:"|?*')
+    s = s.strip(' \t\r\n.')
+    s = s.strip()
+    if not s or s in ('.', '..'):
+        return fallback
+    return s
+
+
+def _pdf_bundle_folder(zip_filename):
+    """Tên thư mục con trong ZIP gộp, suy từ tên ZIP kết quả (bỏ .zip và tiền tố 'in-')."""
+    name = _pdf_safe_component(zip_filename)
+    if name.lower().endswith('.zip'):
+        name = name[:-4]
+    if name.lower().startswith('in-') and len(name) > 3:
+        name = name[3:]
+    return _pdf_safe_component(name) or 'file'
+
+
+def _pdf_bundle_download_name(raw):
+    name = _pdf_safe_component(raw, fallback='')
+    if not name:
+        return PDF_BUNDLE_DEFAULT_NAME
+    if not name.lower().endswith('.zip'):
+        name += '.zip'
+    return name
+
+
+@pdf_bp.route('/split-bundle', methods=['POST'])
+def split_bundle():
+    try:
+        files = request.files.getlist('files')
+        if not files:
+            return jsonify({"error": "Không có kết quả hợp lệ để đóng gói",
+                            "stats": {'total': 0, 'success': 0, 'skipped': [], 'errors': 0}}), 400
+
+        errors = []
+        try:
+            parsed = json.loads(request.form.get('errors') or '[]')
+            if isinstance(parsed, list):
+                for e in parsed:
+                    if isinstance(e, dict) and 'name' in e:
+                        errors.append((str(e.get('name'))[:500], str(e.get('error', ''))[:500]))
+        except Exception:
+            errors = []
+
+        stats = {'total': len(files), 'success': 0, 'skipped': [], 'errors': len(errors)}
+        used_folders = set()
+        buf = tempfile.SpooledTemporaryFile(max_size=64 * 1024 * 1024)
+
+        with zipfile.ZipFile(buf, 'w', zipfile.ZIP_DEFLATED) as out:
+            for f in files:
+                fname = f.filename or ''
+                label = _pdf_safe_component(fname, fallback='(không tên)')
+                if not fname.lower().endswith('.zip'):
+                    stats['skipped'].append(f"{label}: không phải tệp ZIP")
+                    continue
+                data = f.read()
+                if not data:
+                    stats['skipped'].append(f"{label}: dữ liệu rỗng")
+                    continue
+                try:
+                    zin = zipfile.ZipFile(io.BytesIO(data))
+                except zipfile.BadZipFile:
+                    stats['skipped'].append(f"{label}: tệp ZIP không hợp lệ")
+                    continue
+
+                base = _pdf_bundle_folder(fname)
+                folder = base
+                n = 0
+                while folder.lower() in used_folders:
+                    n += 1
+                    folder = f"{base}_{n}"
+
+                used_names = set()
+                count = 0
+                with zin:
+                    for info in zin.infolist():
+                        if info.is_dir():
+                            continue
+                        name = _pdf_safe_component(info.filename, fallback='')
+                        if not name or not name.lower().endswith('.pdf'):
+                            continue
+                        if info.file_size > PDF_BUNDLE_MAX_ENTRY_BYTES:
+                            stats['skipped'].append(f"{label}/{name}: tệp quá lớn")
+                            continue
+                        final = name
+                        k = 0
+                        while final.lower() in used_names:
+                            k += 1
+                            final = f"{name[:-4]}_{k}{name[-4:]}"
+                        used_names.add(final.lower())
+                        out.writestr(f"{folder}/{final}", zin.read(info))
+                        count += 1
+                if count:
+                    used_folders.add(folder.lower())
+                    stats['success'] += 1
+                else:
+                    stats['skipped'].append(f"{label}: không có tệp PDF")
+
+            if stats['success'] > 0 and (errors or stats['skipped']):
+                lines = [f"{n}: {e}" for n, e in errors] + list(stats['skipped'])
+                out.writestr(PDF_BUNDLE_ERROR_FILE, ('\ufeff' + '\r\n'.join(lines) + '\r\n').encode('utf-8'))
+
+        if stats['success'] == 0:
+            buf.close()
+            return jsonify({"error": "Không có kết quả hợp lệ để đóng gói", "stats": stats}), 400
+
+        buf.seek(0)
+        resp = send_file(
+            buf,
+            mimetype='application/zip',
+            as_attachment=True,
+            download_name=_pdf_bundle_download_name(request.form.get('name'))
+        )
+        resp.headers['X-Pdf-Bundle-Stats'] = json.dumps(stats, ensure_ascii=True)
+        resp.headers['Access-Control-Expose-Headers'] = 'X-Pdf-Bundle-Stats'
+        return resp
+
+    except Exception as e:
+        current_app.logger.error("Error in split_bundle: %s", traceback.format_exc())
+        return jsonify({"error": f"Lỗi hệ thống khi đóng gói ZIP: {str(e)}"}), 500

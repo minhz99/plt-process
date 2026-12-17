@@ -1,16 +1,119 @@
 (function () {
-  let _selectedPdfFile = null;
+  var _files = [];      // {file, status: 'pending'|'running'|'done'|'error', error, resultBlob}
+  var _running = false;
+  var _bundleBlob = null;
+  var _bundleName = '';
 
   function setBtnState() {
     const btn = document.getElementById('btn-pdf-process');
-    if (btn) btn.disabled = !_selectedPdfFile;
+    if (btn) btn.disabled = _files.length === 0 || _running;
   }
 
-  function setFileLabel(name) {
+  function setFileLabel() {
     const el = document.getElementById('pdf-file-label');
-    if (el) {
-      el.textContent = name ? `Đã chọn: ${name}` : 'Chưa chọn file PDF';
+    if (!el) return;
+    if (_files.length === 0) el.textContent = 'Chưa chọn file PDF';
+    else if (_files.length === 1) el.textContent = `Đã chọn: ${_files[0].file.name}`;
+    else el.textContent = `Đã chọn ${_files.length} file PDF`;
+  }
+
+  function fmtSize(n) {
+    return (window.PltProgress && PltProgress.formatBytes) ? PltProgress.formatBytes(n) : `${n} B`;
+  }
+
+  function renderBatch() {
+    const list = document.getElementById('pdf-batch-list');
+    const clr = document.getElementById('btn-pdf-clear');
+    const dl = document.getElementById('btn-pdf-download-all');
+    const multi = _files.length >= 2;
+    if (clr) clr.style.display = (multi && !_running) ? '' : 'none';
+    if (dl) dl.style.display = _bundleBlob ? '' : 'none';
+    if (!list) return;
+    list.style.display = multi ? 'flex' : 'none';
+    list.textContent = '';
+    if (!multi) return;
+    _files.forEach((it, i) => {
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex; align-items:center; gap:10px; padding:6px 10px; border:1px solid var(--border); border-radius:8px; background:var(--surface2); font-size:0.78rem;';
+      const nm = document.createElement('span');
+      nm.style.cssText = 'flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--text);';
+      nm.textContent = it.file.name;
+      const sz = document.createElement('span');
+      sz.style.color = 'var(--text-muted)';
+      sz.textContent = fmtSize(it.file.size);
+      const st = document.createElement('span');
+      if (it.status === 'running') { st.textContent = 'Đang xử lý…'; st.style.color = 'var(--accent2)'; }
+      else if (it.status === 'done') { st.textContent = '✔ Xong'; st.style.color = 'var(--state-success-text)'; }
+      else if (it.status === 'error') { st.textContent = `⚠️ ${it.error}`; st.style.color = 'var(--state-error-text)'; }
+      else { st.textContent = 'Chờ xử lý'; st.style.color = 'var(--text-muted)'; }
+      row.appendChild(nm); row.appendChild(sz); row.appendChild(st);
+      if (!_running) {
+        const x = document.createElement('button');
+        x.type = 'button';
+        x.textContent = '✕';
+        x.title = 'Xóa khỏi danh sách';
+        x.style.cssText = 'background:transparent; border:none; color:var(--text-muted); cursor:pointer;';
+        x.addEventListener('click', () => { _files.splice(i, 1); onListChanged(); });
+        row.appendChild(x);
+      }
+      list.appendChild(row);
+    });
+  }
+
+  function onListChanged() {
+    _bundleBlob = null;
+    _bundleName = '';
+    setFileLabel();
+    setBtnState();
+    renderBatch();
+  }
+
+  // Thay thế danh sách bằng các file PDF hợp lệ; trả về false nếu không có file hợp lệ
+  function setFiles(fileList, emptyMsg, keepOnEmpty) {
+    if (_running) return;
+    const all = Array.prototype.slice.call(fileList || []);
+    const seen = {};
+    const valid = [];
+    all.forEach((f) => {
+      if (!f.name.toLowerCase().endsWith('.pdf')) return;
+      const key = `${f.name}|${f.size}`;
+      if (seen[key]) return;
+      seen[key] = true;
+      valid.push(f);
+    });
+    if (!valid.length) {
+      showError(emptyMsg);
+      if (!keepOnEmpty) {
+        _files = [];
+        onListChanged();
+      }
+      return;
     }
+    const skipped = all.filter(f => !f.name.toLowerCase().endsWith('.pdf')).length;
+    showError(skipped ? `Đã bỏ qua ${skipped} tệp không phải PDF.` : '');
+    _files = valid.map(f => ({file: f, status: 'pending', error: '', resultBlob: null}));
+    onListChanged();
+  }
+
+  function friendlyError(err) {
+    let msg = (err && err.message) ? err.message : String(err);
+    if (msg.includes('Failed to fetch') || msg.includes('NetworkError')) {
+      msg = 'Không thể kết nối đến máy chủ PLT Process (server chưa khởi động hoặc bị ngắt kết nối). Vui lòng kiểm tra và chạy file START.cmd trên máy tính!';
+    }
+    return msg;
+  }
+
+  function triggerDownload(blob, name) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }, 400);
   }
 
   function showStatus(text, type = 'muted') {
@@ -47,19 +150,8 @@
 
     if (inp) {
       inp.addEventListener('change', () => {
-        const f = inp.files && inp.files[0];
-        if (f) {
-          if (!f.name.toLowerCase().endsWith('.pdf')) {
-            showError('Vui lòng chọn tệp định dạng PDF (.pdf)');
-            _selectedPdfFile = null;
-            setFileLabel('');
-            setBtnState();
-            return;
-          }
-          showError('');
-          _selectedPdfFile = f;
-          setFileLabel(f.name);
-          setBtnState();
+        if (inp.files && inp.files.length) {
+          setFiles(inp.files, 'Vui lòng chọn tệp định dạng PDF (.pdf)', false);
         }
         inp.value = '';
       });
@@ -90,25 +182,39 @@
       drop.addEventListener('drop', (e) => {
         const files = e.dataTransfer && e.dataTransfer.files;
         if (!files || !files.length) return;
-        const f = files[0];
-        if (!f.name.toLowerCase().endsWith('.pdf')) {
-          showError('Vui lòng kéo thả file có định dạng .pdf');
-          return;
-        }
-        showError('');
-        _selectedPdfFile = f;
-        setFileLabel(f.name);
-        setBtnState();
+        setFiles(files, 'Vui lòng kéo thả file có định dạng .pdf', true);
       });
     }
 
     if (btnProcess) {
-      btnProcess.addEventListener('click', submitPdfSplit);
+      btnProcess.addEventListener('click', () => {
+        if (_running) return;
+        if (_files.length >= 2) submitPdfBatch();
+        else submitPdfSplit();
+      });
+    }
+
+    const btnAll = document.getElementById('btn-pdf-download-all');
+    if (btnAll) {
+      btnAll.addEventListener('click', () => {
+        if (_bundleBlob) triggerDownload(_bundleBlob, _bundleName || 'tach-file-in-hang-loat.zip');
+      });
+    }
+
+    const btnClear = document.getElementById('btn-pdf-clear');
+    if (btnClear) {
+      btnClear.addEventListener('click', () => {
+        if (_running) return;
+        _files = [];
+        showError('');
+        onListChanged();
+      });
     }
   });
 
   async function submitPdfSplit() {
-    if (!_selectedPdfFile) return;
+    if (_files.length !== 1) return;
+    const _selectedPdfFile = _files[0].file;
 
     const btn = document.getElementById('btn-pdf-process');
     const spin = document.getElementById('pdf-spinner');
@@ -211,6 +317,145 @@
       if (btn) btn.disabled = false;
       if (spin) spin.style.display = 'none';
       if (btnText) btnText.textContent = '🚀 Bắt đầu tách file';
+    }
+  }
+
+  async function submitPdfBatch() {
+    if (_running || _files.length < 2) return;
+
+    const btn = document.getElementById('btn-pdf-process');
+    const spin = document.getElementById('pdf-spinner');
+    const btnText = document.getElementById('pdf-btn-text');
+
+    // Chụp tùy chọn một lần, dùng chung cho cả lô
+    const grayEx = document.getElementById('pdf-gray-exceptions') ? document.getElementById('pdf-gray-exceptions').value : '';
+    const colorEx = document.getElementById('pdf-color-exceptions') ? document.getElementById('pdf-color-exceptions').value : '';
+    const twoSidedRadio = document.querySelector('input[name="pdf-two-sided"]:checked');
+    const twoSided = twoSidedRadio ? twoSidedRadio.value : 'false';
+    const separateCoverRadio = document.querySelector('input[name="pdf-separate-cover"]:checked');
+    const separateCover = separateCoverRadio ? separateCoverRadio.value : 'true';
+    const customNameEl = document.getElementById('pdf-custom-name');
+    const customName = customNameEl ? customNameEl.value.trim() : '';
+
+    const items = _files;
+    const N = items.length;
+    _running = true;
+    _bundleBlob = null;
+    _bundleName = '';
+    if (btn) btn.disabled = true;
+    if (spin) spin.style.display = 'inline-block';
+    if (btnText) btnText.textContent = 'Đang xử lý...';
+    showError('');
+    items.forEach((it) => { it.status = 'pending'; it.error = ''; it.resultBlob = null; });
+    renderBatch();
+
+    const prog = PltProgress.bind({container: 'pdf-progress-container', bar: 'pdf-progress-bar',
+      percent: 'pdf-progress-percent', text: 'pdf-progress-step'});
+    prog.show();
+    prog.set(0, `File 1/${N}: ${items[0].file.name}`);
+
+    const worker = async (item, idx) => {
+      const file = item.file;
+      item.status = 'running';
+      renderBatch();
+      const fd = new FormData();
+      fd.append('file', file, file.name);
+      fd.append('gray_exceptions', grayEx);
+      fd.append('color_exceptions', colorEx);
+      fd.append('two_sided', twoSided);
+      fd.append('separate_cover', separateCover);
+      fd.append('custom_filename', '');
+      try {
+        const res = await PltProgress.request('/api/pdf/split', {
+          body: fd,
+          expectedMs: PltProgress.estimateMs(file.size, {baseMs: 4000, msPerMB: 2500}),
+          onProgress: (info) => {
+            const pct = ((idx + (info.percent || 0) / 100) / N) * 100;
+            let phase = '';
+            if (info.phase === 'upload') phase = `đang tải lên ${Math.round((info.fraction || 0) * 100)}%`;
+            else if (info.phase === 'process') phase = 'đang tách trang màu / không màu...';
+            else if (info.phase === 'download') phase = 'đang nhận kết quả...';
+            prog.set(pct, `File ${idx + 1}/${N}: ${file.name} — ${phase}`);
+            showStatus(`Đang xử lý ${idx + 1}/${N}`);
+          }
+        });
+        if (!res.ok) {
+          let errMsg = `Lỗi HTTP ${res.status}`;
+          try {
+            const errData = await res.json();
+            if (errData && errData.error) errMsg = errData.error;
+          } catch (_) {}
+          throw new Error(errMsg);
+        }
+        item.resultBlob = await res.blob();
+        item.status = 'done';
+      } catch (err) {
+        throw new Error(friendlyError(err));
+      }
+    };
+
+    try {
+      await PltProgress.runQueue(items, worker, {
+        concurrency: 1,
+        onUpdate: (done, total, r) => {
+          if (!r.ok) {
+            r.item.status = 'error';
+            r.item.error = (r.error && r.error.message) ? r.error.message : String(r.error);
+          }
+          renderBatch();
+        }
+      });
+
+      const okItems = items.filter(it => it.status === 'done');
+      const ok = okItems.length;
+      const fail = N - ok;
+
+      if (ok === 0) {
+        prog.set(100, `Tất cả ${N} file đều lỗi`);
+        showError('Không tách được file nào. Xem lỗi ở từng dòng.');
+        showStatus('Thất bại', 'danger');
+        return;
+      }
+
+      prog.set(100, `Đang đóng gói ZIP gộp (${ok} file)...`);
+      const fd = new FormData();
+      okItems.forEach((it) => {
+        const stem = it.file.name.replace(/\.pdf$/i, '');
+        fd.append('files', it.resultBlob, stem + '.zip');
+      });
+      fd.append('name', customName);
+      fd.append('errors', JSON.stringify(items.filter(it => it.status === 'error')
+        .map(it => ({name: it.file.name, error: it.error}))));
+
+      try {
+        const res = await PltProgress.request('/api/pdf/split-bundle', {body: fd});
+        if (!res.ok) {
+          let errMsg = `Lỗi HTTP ${res.status}`;
+          try {
+            const errData = await res.json();
+            if (errData && errData.error) errMsg = errData.error;
+          } catch (_) {}
+          throw new Error(errMsg);
+        }
+        const blob = await res.blob();
+        const fallback = customName
+          ? (customName.toLowerCase().endsWith('.zip') ? customName : customName + '.zip')
+          : 'tach-file-in-hang-loat.zip';
+        _bundleBlob = blob;
+        _bundleName = PltProgress.parseFilename(res.headers.get('Content-Disposition'), fallback);
+        triggerDownload(_bundleBlob, _bundleName);
+        showStatus(fail ? `Xong ${ok}/${N} file, ${fail} file lỗi` : `Đã tách ${ok} file`, fail ? 'danger' : 'success');
+        if (fail > 0) showError(`${fail} file lỗi (xem từng dòng, chi tiết trong _LOI.txt).`);
+      } catch (err) {
+        showError(friendlyError(err));
+        showStatus('Đóng gói thất bại', 'danger');
+      }
+    } finally {
+      _running = false;
+      if (spin) spin.style.display = 'none';
+      if (btnText) btnText.textContent = '🚀 Bắt đầu tách file';
+      setBtnState();
+      renderBatch();
     }
   }
 })();

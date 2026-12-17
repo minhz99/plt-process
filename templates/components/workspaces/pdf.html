@@ -23,7 +23,7 @@
         <i class="bi bi-file-earmark-pdf" style="color: var(--accent2)"></i> Tải lên tệp PDF gốc (.pdf)
       </h3>
 
-      <input type="file" id="pdf-file-input" accept=".pdf,application/pdf" style="display:none">
+      <input type="file" id="pdf-file-input" accept=".pdf,application/pdf" multiple style="display:none">
 
       <div id="pdf-drop-area"
         style="border: 2px dashed rgba(109, 40, 217, 0.45); border-radius: 12px; padding: 2.5rem 1.5rem; text-align: center; cursor: pointer; margin-bottom: 1.5rem; background: var(--upload-bg); transition: all 0.2s;"
@@ -31,11 +31,13 @@
         ondragleave="this.style.borderColor='rgba(109, 40, 217, 0.45)';"
         onclick="document.getElementById('pdf-file-input').click()">
         <div style="font-size: 2.5rem; margin-bottom: 0.6rem;">🖨️</div>
-        <div style="font-weight: 600; color: var(--text); font-size: 1rem;">Chọn hoặc kéo thả file PDF cần tách vào đây
+        <div style="font-weight: 600; color: var(--text); font-size: 1rem;">Chọn hoặc kéo thả một hoặc nhiều file PDF cần tách vào đây
         </div>
         <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 6px;">Yêu cầu file PDF chứa từ 2 trang trở
-          lên</div>
+          lên. Chọn nhiều file để tách hàng loạt</div>
       </div>
+
+      <div id="pdf-batch-list" style="display:none; flex-direction:column; gap:6px; margin-bottom:1rem;"></div>
 
       <!-- Tùy chọn chế độ in -->
       <div
@@ -109,6 +111,7 @@
           style="width: 100%; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface2); color: var(--text); font-size: 0.8rem; outline: none; box-sizing: border-box;">
         <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 4px;">
           Nếu để trống, hệ thống sẽ tự động dùng tên của file PDF gốc.
+          Khi tách nhiều file: đây là tên ZIP gộp (mặc định <code>tach-file-in-hang-loat.zip</code>); mỗi file gốc nằm trong một thư mục con.
         </div>
       </div>
 
@@ -122,6 +125,11 @@
             style="display:none; width:14px; height:14px; border:2px solid rgba(255,255,255,0.3); border-radius:50%; border-top-color:white; animation:spin 0.8s linear infinite;"></span>
           <span id="pdf-btn-text">🚀 Bắt đầu tách file</span>
         </button>
+
+        <button type="button" class="btn" id="btn-pdf-download-all"
+          style="display:none; background: transparent; border: 1px solid var(--border); color: var(--text); padding: 10px 18px; border-radius: 8px; font-weight: 600; font-size: 0.85rem; cursor: pointer;">⬇️ Tải ZIP gộp</button>
+        <button type="button" class="btn" id="btn-pdf-clear"
+          style="display:none; background: transparent; border: 1px solid var(--border); color: var(--text-muted); padding: 10px 18px; border-radius: 8px; font-size: 0.85rem; cursor: pointer;">Xóa danh sách</button>
 
         <span id="pdf-file-label" style="font-size: 0.85rem; color: var(--text-muted); font-weight: 500;">Chưa chọn file
           PDF</span>
@@ -162,6 +170,7 @@
         <li><strong>Tệp không màu (<code>02-khong-mau-[tên].pdf</code>):</strong> Chứa các trang nội dung hoàn toàn trắng đen để in laser.</li>
         <li><strong>Logic in 2 mặt:</strong> Hệ thống bắt cặp chính xác các trang theo định dạng vật lý của một tờ giấy (Trang lẻ và Trang chẵn liên tiếp). Nếu một tờ có ít nhất 1 mặt màu, cả tờ (2 trang) sẽ được đẩy sang tệp màu để máy in 2 mặt có thể in đúng định dạng mà không bị lệch mặt trước/mặt sau.</li>
         <li><strong>Đổi tên tệp:</strong> Cho phép tuỳ chỉnh tên của file ZIP đóng gói. Định dạng xuất mặc định sẽ là <code>00-bia</code>, <code>01-mau</code> và <code>02-khong-mau</code>.</li>
+        <li><strong>Tách hàng loạt:</strong> Chọn hoặc kéo thả nhiều file PDF, hệ thống tách lần lượt từng file với cùng một bộ tùy chọn và hiện tiến trình file i/N. File lỗi không làm dừng cả lô; lỗi hiện ở từng dòng. Cuối lô tải về một ZIP gộp, mỗi file gốc nằm trong một thư mục con, các file lỗi được liệt kê trong <code>_LOI.txt</code>.</li>
         <li><strong>Ngoại lệ thủ công:</strong> Bạn có thể nhập số trang (`5, 9`) hoặc dải trang (`81-83`) để ép một số trang vào tệp màu hoặc không màu nhằm ghi đè nhận diện tự động.</li>
       </ul>
     </div>
