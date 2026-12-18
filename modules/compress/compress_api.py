@@ -54,6 +54,8 @@ def supported_formats():
     for fid, f in OUTPUT_FORMATS.items():
         if fid == 'avif' and not avif_ok:
             continue
+        if fid == 'png' and not rust_backend.available():
+            continue
         out.append({k: f[k] for k in ('id', 'label', 'ext', 'mime', 'alpha', 'lossy')})
     return out
 
@@ -68,6 +70,8 @@ def normalize_format(value, default='jpg'):
         v = 'jpg'
     if v not in OUTPUT_FORMATS:
         raise ValueError(f"Định dạng đầu ra không hỗ trợ: {value}")
+    if v == 'png' and not rust_backend.available():
+        raise ValueError(rust_backend.PNG_UNAVAILABLE_MSG)
     if v == 'avif' and not _avif_supported():
         raise ValueError("Máy chủ không hỗ trợ xuất AVIF")
     return v
@@ -162,6 +166,8 @@ def _convert_image_pillow(data, filename, opts):
 
     src_fmt = SOURCE_FORMAT_MAP.get(img.format)
     fmt = _resolve_output_fmt(opts.fmt, src_fmt)
+    if fmt == 'png' and not rust_backend.available():
+        raise ValueError(rust_backend.PNG_UNAVAILABLE_MSG)
     had_exif = bool(img.info.get('exif'))
     icc = img.info.get('icc_profile')
 
@@ -197,47 +203,52 @@ def _convert_image_pillow(data, filename, opts):
         elif img.mode != 'RGB':
             img = img.convert('RGB')
 
-    save_kwargs = {'format': OUTPUT_FORMATS[fmt]['pil']}
-    if fmt == 'jpg':
-        save_kwargs.update(quality=opts.quality, optimize=True)
-        if opts.quality >= 95:
-            save_kwargs['subsampling'] = 0
-    elif fmt == 'png':
-        save_kwargs['optimize'] = True
-    elif fmt == 'webp':
-        save_kwargs.update(quality=opts.quality, method=4)
-    elif fmt == 'avif':
-        save_kwargs.update(quality=opts.quality, speed=6)
-    if not opts.strip_metadata:
-        if isinstance(exif_bytes, bytes) and exif_bytes:
-            save_kwargs['exif'] = exif_bytes
-        if icc:
-            save_kwargs['icc_profile'] = icc
+    if fmt == 'png':
+        keep_meta = not opts.strip_metadata
+        out_bytes = rust_backend.encode_png(
+            img.tobytes(), img.width, img.height, 4 if img.mode == 'RGBA' else 3,
+            icc=icc if (keep_meta and icc) else None,
+            exif=exif_bytes if (keep_meta and isinstance(exif_bytes, bytes) and exif_bytes) else None)
+    else:
+        save_kwargs = {'format': OUTPUT_FORMATS[fmt]['pil']}
+        if fmt == 'jpg':
+            save_kwargs.update(quality=opts.quality, optimize=True)
+            if opts.quality >= 95:
+                save_kwargs['subsampling'] = 0
+        elif fmt == 'webp':
+            save_kwargs.update(quality=opts.quality, method=4)
+        elif fmt == 'avif':
+            save_kwargs.update(quality=opts.quality, speed=6)
+        if not opts.strip_metadata:
+            if isinstance(exif_bytes, bytes) and exif_bytes:
+                save_kwargs['exif'] = exif_bytes
+            if icc:
+                save_kwargs['icc_profile'] = icc
 
-    out = io.BytesIO()
-    img.save(out, **save_kwargs)
-    out_bytes = out.getvalue()
+        out = io.BytesIO()
+        img.save(out, **save_kwargs)
+        out_bytes = out.getvalue()
     return _build_result(data, filename, src_fmt, fmt, out_bytes, img.size[0], img.size[1],
                          resized, had_exif, opts)
 
 
-def _convert_image_rust(data, filename, opts, min_px=None):
-    """Trả ConvertResult, hoặc None nếu không đủ điều kiện dùng Rust."""
+def _convert_image_rust(data, filename, opts):
+    """Đường nhanh PNG: Rust tự decode+resize+encode. None nếu không đủ điều kiện."""
     try:
         img = Image.open(io.BytesIO(data))
     except Exception:
         return None
     src_fmt = SOURCE_FORMAT_MAP.get(img.format)
     fmt = _resolve_output_fmt(opts.fmt, src_fmt)
+    if fmt != 'png' or not rust_backend.available():
+        return None
     reason = rust_backend.skip_reason(
         img_format=img.format, mode=img.mode, n_frames=getattr(img, 'n_frames', 1),
-        has_icc=bool(img.info.get('icc_profile')), strip_metadata=opts.strip_metadata, fmt=fmt,
-        width=img.width, height=img.height,
-        min_px=rust_backend.min_pixels() if min_px is None else min_px)
+        has_icc=bool(img.info.get('icc_profile')), strip_metadata=opts.strip_metadata)
     if reason is not None:
         logger.debug("Bỏ qua Rust cho %s: %s", filename, reason)
         return None
-    enc = rust_backend.encode(data, fmt, opts.quality, opts.max_width, opts.max_height, opts.auto_orient)
+    enc = rust_backend.convert_png(data, opts.max_width, opts.max_height, opts.auto_orient)
     had_exif = enc.had_exif or bool(img.info.get('exif'))
     return _build_result(data, filename, src_fmt, fmt, enc.data, enc.width, enc.height,
                          enc.resized, had_exif, opts)
@@ -248,15 +259,14 @@ def convert_image(data, filename, opts):
     if ext in {'.heic', '.heif'} and not HEIF_SUPPORT:
         raise ValueError("Không hỗ trợ HEIC/HEIF do thiếu thư viện pillow-heif")
 
-    if rust_backend.enabled():
-        try:
-            res = _convert_image_rust(data, filename, opts)
-            if res is not None:
-                return res
-        except BaseException as e:
-            if isinstance(e, (KeyboardInterrupt, SystemExit, GeneratorExit)):
-                raise
-            logger.warning("Rust lỗi khi xử lý %s, thử lại bằng Pillow: %s", filename, e)
+    try:
+        res = _convert_image_rust(data, filename, opts)
+        if res is not None:
+            return res
+    except BaseException as e:
+        if isinstance(e, (KeyboardInterrupt, SystemExit, GeneratorExit)):
+            raise
+        logger.warning("Rust (đường nhanh) lỗi khi xử lý %s, giải mã lại bằng Pillow: %s", filename, e)
     return _convert_image_pillow(data, filename, opts)
 
 

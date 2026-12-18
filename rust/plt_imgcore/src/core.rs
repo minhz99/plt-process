@@ -1,5 +1,5 @@
 //! Logic thuan Rust (khong phu thuoc pyo3): giai ma -> xoay EXIF -> resize Lanczos
-//! -> ghep nen trang -> ma hoa JPG/PNG/WebP/AVIF.
+//! -> ma hoa PNG (oxipng). Chi con PNG.
 
 use std::io::Cursor;
 
@@ -13,10 +13,6 @@ pub struct Encoded {
     pub height: u32,
     pub resized: bool,
     pub had_exif: bool,
-}
-
-pub fn has_avif() -> bool {
-    cfg!(feature = "avif")
 }
 
 fn round_aspect(num: f64, key: impl Fn(f64) -> f64) -> u32 {
@@ -74,97 +70,62 @@ fn resize_raw(
     Ok(dst.into_vec())
 }
 
-fn encode_jpg(rgb: &[u8], w: u32, h: u32, q: u8) -> Result<Vec<u8>, String> {
-    if w > 65535 || h > 65535 {
-        return Err("anh qua lon cho JPEG".into());
-    }
-    let mut buf = Vec::new();
-    let mut enc = jpeg_encoder::Encoder::new(&mut buf, q);
-    enc.set_optimized_huffman_tables(true);
-    enc.set_sampling_factor(if q >= 95 {
-        jpeg_encoder::SamplingFactor::R_4_4_4
-    } else {
-        jpeg_encoder::SamplingFactor::R_4_2_0
-    });
-    enc.encode(rgb, w as u16, h as u16, jpeg_encoder::ColorType::Rgb)
-        .map_err(|e| e.to_string())?;
-    Ok(buf)
-}
+/// Ma hoa PNG tu pixel tho RGB8/RGBA8 bang oxipng, giu nguyen mau (khong giam mau).
+/// `icc` -> chunk iCCP, `exif` -> chunk eXIf (bo tien to `Exif\0\0` neu co).
+pub fn encode_png(
+    raw: &[u8],
+    w: u32,
+    h: u32,
+    channels: u8,
+    icc: Option<&[u8]>,
+    exif: Option<&[u8]>,
+) -> Result<Vec<u8>, String> {
+    use oxipng::{BitDepth, ColorType, Options, RawImage, StripChunks};
 
-fn encode_png(raw: &[u8], w: u32, h: u32, alpha: bool) -> Result<Vec<u8>, String> {
-    use image::codecs::png::{CompressionType, FilterType as PngFilter, PngEncoder};
-    use image::{ExtendedColorType, ImageEncoder};
-    let mut buf = Vec::new();
-    let enc = PngEncoder::new_with_quality(&mut buf, CompressionType::Fast, PngFilter::Adaptive);
-    let ct = if alpha { ExtendedColorType::Rgba8 } else { ExtendedColorType::Rgb8 };
-    enc.write_image(raw, w, h, ct).map_err(|e| e.to_string())?;
-    let mut o = oxipng::Options::from_preset(2);
+    let color = match channels {
+        3 => ColorType::RGB { transparent_color: None },
+        4 => ColorType::RGBA,
+        _ => return Err("channels phai la 3 hoac 4".into()),
+    };
+    if w == 0 || h == 0 {
+        return Err("kich thuoc anh bang 0".into());
+    }
+    let expected = (w as u64)
+        .checked_mul(h as u64)
+        .and_then(|v| v.checked_mul(channels as u64));
+    if expected != Some(raw.len() as u64) {
+        return Err("do dai raw khong khop w*h*channels".into());
+    }
+
+    let mut img = RawImage::new(w, h, color, BitDepth::Eight, raw.to_vec())
+        .map_err(|e| e.to_string())?;
+    if let Some(p) = icc.filter(|p| !p.is_empty()) {
+        img.add_icc_profile(p);
+    }
+    if let Some(x) = exif.filter(|x| !x.is_empty()) {
+        let tiff = x.strip_prefix(b"Exif\0\0".as_slice()).unwrap_or(x);
+        if !tiff.is_empty() {
+            img.add_png_chunk(*b"eXIf", tiff.to_vec());
+        }
+    }
+
+    let mut o = Options::from_preset(2);
     o.bit_depth_reduction = false;
     o.color_type_reduction = false;
     o.palette_reduction = false;
     o.grayscale_reduction = false;
     o.optimize_alpha = false;
     o.scale_16 = false;
-    o.strip = oxipng::StripChunks::None;
-    match oxipng::optimize_from_memory(&buf, &o) {
-        Ok(v) => Ok(v),
-        Err(_) => Ok(buf),
-    }
+    o.strip = StripChunks::None;
+    img.create_optimized_png(&o).map_err(|e| e.to_string())
 }
 
-fn encode_webp(raw: &[u8], w: u32, h: u32, alpha: bool, q: u8) -> Result<Vec<u8>, String> {
-    let enc = if alpha {
-        webp::Encoder::from_rgba(raw, w, h)
-    } else {
-        webp::Encoder::from_rgb(raw, w, h)
-    };
-    let mut cfg = webp::WebPConfig::new().map_err(|_| "WebPConfig".to_string())?;
-    cfg.lossless = 0;
-    cfg.quality = q as f32;
-    cfg.method = 4;
-    let out = enc
-        .encode_advanced(&cfg)
-        .map_err(|e| format!("webp: {:?}", e))?;
-    Ok(out.to_vec())
-}
-
-#[cfg(feature = "avif")]
-fn encode_avif(raw: &[u8], w: u32, h: u32, alpha: bool, q: u8) -> Result<Vec<u8>, String> {
-    use rgb::FromSlice;
-    let enc = ravif::Encoder::new()
-        .with_quality(q as f32)
-        .with_alpha_quality(q as f32)
-        .with_speed(6);
-    let (w, h) = (w as usize, h as usize);
-    let res = if alpha {
-        enc.encode_rgba(ravif::Img::new(raw.as_rgba(), w, h))
-    } else {
-        enc.encode_rgb(ravif::Img::new(raw.as_rgb(), w, h))
-    };
-    res.map(|r| r.avif_file).map_err(|e| e.to_string())
-}
-
-#[cfg(not(feature = "avif"))]
-fn encode_avif(_: &[u8], _: u32, _: u32, _: bool, _: u8) -> Result<Vec<u8>, String> {
-    Err("avif khong duoc bat".into())
-}
-
-pub fn convert(
+pub fn convert_png(
     data: &[u8],
-    fmt: &str,
-    quality: u8,
     max_w: u32,
     max_h: u32,
     auto_orient: bool,
 ) -> Result<Encoded, String> {
-    if !matches!(fmt, "jpg" | "png" | "webp" | "avif") {
-        return Err(format!("dinh dang khong ho tro: {fmt}"));
-    }
-    if fmt == "avif" && !has_avif() {
-        return Err("avif khong duoc bat".into());
-    }
-    let q = quality.clamp(1, 100);
-
     let reader = ImageReader::new(Cursor::new(data))
         .with_guessed_format()
         .map_err(|e| e.to_string())?;
@@ -182,9 +143,9 @@ pub fn convert(
     let (w0, h0) = (img.width(), img.height());
     let (mut w, mut h) = (w0, h0);
     let (mut raw, pt, ch) = if has_alpha {
-        (img.to_rgba8().into_raw(), PixelType::U8x4, 4usize)
+        (img.to_rgba8().into_raw(), PixelType::U8x4, 4u8)
     } else {
-        (img.to_rgb8().into_raw(), PixelType::U8x3, 3usize)
+        (img.to_rgb8().into_raw(), PixelType::U8x3, 3u8)
     };
     drop(img);
 
@@ -194,28 +155,7 @@ pub fn convert(
         h = nh;
     }
     let resized = (w, h) != (w0, h0);
-
-    let out = if fmt == "jpg" {
-        if has_alpha {
-            let mut rgb = Vec::with_capacity(w as usize * h as usize * 3);
-            for px in raw.chunks_exact(4) {
-                let a = px[3] as u32;
-                for &c in &px[..3] {
-                    rgb.push(((c as u32 * a + 255 * (255 - a) + 127) / 255) as u8);
-                }
-            }
-            encode_jpg(&rgb, w, h, q)?
-        } else {
-            encode_jpg(&raw, w, h, q)?
-        }
-    } else {
-        debug_assert_eq!(raw.len(), w as usize * h as usize * ch);
-        match fmt {
-            "png" => encode_png(&raw, w, h, has_alpha)?,
-            "webp" => encode_webp(&raw, w, h, has_alpha, q)?,
-            _ => encode_avif(&raw, w, h, has_alpha, q)?,
-        }
-    };
+    let out = encode_png(&raw, w, h, ch, None, None)?;
     Ok(Encoded { data: out, width: w, height: h, resized, had_exif })
 }
 
@@ -247,23 +187,47 @@ mod tests {
         c.into_inner()
     }
 
+    fn contains(hay: &[u8], needle: &[u8]) -> bool {
+        hay.windows(needle.len()).any(|w| w == needle)
+    }
+
     #[test]
-    fn each_format_rgb_and_rgba() {
-        for (src, alpha) in [(png_rgb(64, 48), false), (png_rgba(64, 48), true)] {
-            for fmt in ["jpg", "png", "webp", "avif"] {
-                let e = convert(&src, fmt, 80, 0, 0, true).unwrap_or_else(|m| panic!("{fmt}: {m}"));
-                assert_eq!((e.width, e.height), (64, 48), "{fmt} alpha={alpha}");
-                assert!(!e.resized);
-                assert!(!e.data.is_empty());
-            }
+    fn convert_png_rgb_and_rgba() {
+        for (src, ct) in [(png_rgb(64, 48), 2u8), (png_rgba(64, 48), 6u8)] {
+            let e = convert_png(&src, 0, 0, true).unwrap();
+            assert_eq!((e.width, e.height), (64, 48));
+            assert!(!e.resized);
+            assert_eq!(&e.data[..8], b"\x89PNG\r\n\x1a\n");
+            assert_eq!(e.data[25], ct);
         }
     }
 
     #[test]
     fn resize_and_errors() {
-        let e = convert(&png_rgb(400, 300), "jpg", 80, 100, 0, true).unwrap();
+        let e = convert_png(&png_rgb(400, 300), 100, 0, true).unwrap();
         assert_eq!((e.width, e.height, e.resized), (100, 75, true));
-        assert!(convert(b"garbage", "jpg", 80, 0, 0, true).is_err());
-        assert!(convert(&png_rgb(8, 8), "gif", 80, 0, 0, true).is_err());
+        assert!(convert_png(b"garbage", 0, 0, true).is_err());
+    }
+
+    #[test]
+    fn encode_png_errors() {
+        assert!(encode_png(&[0u8; 10], 2, 2, 3, None, None).is_err());
+        assert!(encode_png(&[0u8; 8], 2, 2, 2, None, None).is_err());
+        assert!(encode_png(&[], 0, 0, 3, None, None).is_err());
+    }
+
+    #[test]
+    fn encode_png_icc_exif() {
+        let raw = vec![7u8; 4 * 4 * 3];
+        let icc = vec![1u8; 128];
+        let mut exif = b"Exif\0\0".to_vec();
+        exif.extend_from_slice(b"II*\0\x08\0\0\0\0\0");
+        let out = encode_png(&raw, 4, 4, 3, Some(&icc), Some(&exif)).unwrap();
+        assert!(contains(&out, b"iCCP"));
+        assert!(contains(&out, b"eXIf"));
+        assert!(!contains(&out, b"Exif\0\0"));
+        assert_eq!(out[25], 2);
+        let rgba = encode_png(&vec![0u8; 4 * 4 * 4], 4, 4, 4, None, None).unwrap();
+        assert_eq!(rgba[25], 6);
     }
 }

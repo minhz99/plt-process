@@ -1,21 +1,63 @@
+# Dựng wheel plt-imgcore (Windows x64 + Linux x86_64) và đăng lên GitHub Release.
+# Khi đổi version crate (rust/plt_imgcore/Cargo.toml) phải đổi IMGCORE_TAG bên dưới
+# và các URL plt-imgcore trong requirements.txt, requirements-dev.txt.
 name: build-imgcore-wheels
 on:
   workflow_dispatch:
   push:
-    paths:
-      - "rust/**"
+    branches: [main]
+    paths: ["rust/**", ".github/workflows/build-imgcore-wheels.yml"]
 permissions:
   contents: read
+env:
+  IMGCORE_TAG: imgcore-v0.2.0
 jobs:
-  windows:
-    runs-on: windows-latest
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, target: x64,    manylinux: "off",  name: windows-x64 }
+          - { os: ubuntu-latest,  target: x86_64, manylinux: "2014", name: linux-x86_64 }
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: PyO3/maturin-action@v1
         with:
           command: build
-          args: --release --locked -m rust/plt_imgcore/Cargo.toml
+          target: ${{ matrix.target }}
+          manylinux: ${{ matrix.manylinux }}
+          args: --release --locked --out dist -m rust/plt_imgcore/Cargo.toml
       - uses: actions/upload-artifact@v4
         with:
-          name: plt-imgcore-wheels-windows
-          path: rust/plt_imgcore/target/wheels/*.whl
+          name: plt-imgcore-${{ matrix.name }}
+          path: dist/*.whl
+  release:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Kiem version Cargo.toml khop IMGCORE_TAG
+        run: |
+          ver=$(grep -m1 '^version' rust/plt_imgcore/Cargo.toml | sed -E 's/.*"([^"]+)".*/\1/')
+          if [ "imgcore-v${ver}" != "$IMGCORE_TAG" ]; then
+            echo "Cargo.toml version ${ver} lech IMGCORE_TAG ${IMGCORE_TAG}" >&2
+            exit 1
+          fi
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: plt-imgcore-*
+          merge-multiple: true
+          path: dist
+      - run: ls -l dist
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.IMGCORE_TAG }}
+          name: plt-imgcore 0.2.0
+          target_commitish: ${{ github.sha }}
+          files: dist/*.whl
+          make_latest: false
+          fail_on_unmatched_files: true

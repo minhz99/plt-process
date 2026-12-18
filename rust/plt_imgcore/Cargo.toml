@@ -1,8 +1,8 @@
 [package]
 name = "plt_imgcore"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
-description = "Loi nen/chuyen doi anh (Rust) cho plt-process"
+description = "Loi Rust ma hoa PNG cho plt-process"
 publish = false
 
 [lib]
@@ -10,19 +10,14 @@ name = "plt_imgcore"
 crate-type = ["cdylib", "rlib"]
 
 [features]
-default = ["python", "avif"]
+default = ["python"]
 python = ["dep:pyo3"]
-avif = ["dep:ravif", "dep:rgb"]
 
 [dependencies]
 pyo3 = { version = "0.25", features = ["abi3-py39"], optional = true }
 image = { version = "0.25.6", default-features = false, features = ["jpeg", "png", "webp", "tiff", "bmp"] }
 fast_image_resize = { version = "5", features = ["image"] }
-jpeg-encoder = "0.6"
 oxipng = { version = "9", default-features = false, features = ["parallel"] }
-webp = "0.3"
-ravif = { version = "0.11", default-features = false, features = ["threading"], optional = true }
-rgb = { version = "0.8", optional = true }
 
 [profile.release]
 opt-level = 3

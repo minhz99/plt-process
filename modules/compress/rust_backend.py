@@ -1,18 +1,13 @@
-"""Bọc lõi Rust `plt_imgcore` (tùy chọn). Không có thì app dùng Pillow."""
+"""Bọc lõi Rust `plt_imgcore` (bắt buộc để xuất PNG). Không đọc biến môi trường."""
 import logging
-import os
 from dataclasses import dataclass
 
 logger = logging.getLogger(__name__)
 
-ENV_FLAG = "PLT_COMPRESS_RUST"
-ENV_MIN_PIXELS = "PLT_COMPRESS_RUST_MIN_PIXELS"
-DEFAULT_MIN_PIXELS = 4096
-ENV_FORMATS = "PLT_COMPRESS_RUST_FORMATS"
-VALID_RUST_FORMATS = {"jpg", "png", "webp", "avif"}
-DEFAULT_RUST_FORMATS = {"png"}
+REQUIRED_API = ("convert_png", "encode_png")
 RUST_SOURCE_FORMATS = {"JPEG", "PNG", "WEBP", "BMP", "TIFF"}
 RUST_MODES = {"1", "L", "LA", "P", "RGB", "RGBA"}
+PNG_UNAVAILABLE_MSG = "Máy chủ thiếu gói plt-imgcore để xuất PNG, chạy lại START.cmd"
 
 try:
     import plt_imgcore as _core
@@ -31,54 +26,11 @@ class RustEncoded:
 
 
 def available():
-    return _core is not None
-
-
-def enabled():
-    if not available():
-        return False
-    v = os.environ.get(ENV_FLAG)
-    if v is not None and v.strip().lower() in ("0", "false", "no", "off"):
-        return False
-    return True
-
-
-def min_pixels():
-    raw = os.environ.get(ENV_MIN_PIXELS)
-    if raw is None:
-        return DEFAULT_MIN_PIXELS
-    try:
-        return max(0, int(raw.strip()))
-    except (ValueError, TypeError):
-        return DEFAULT_MIN_PIXELS
-
-
-def rust_formats():
-    """Tập định dạng ĐÍCH được phép đi Rust (đọc env mỗi lần gọi)."""
-    raw = os.environ.get(ENV_FORMATS)
-    if raw is None:
-        return set(DEFAULT_RUST_FORMATS)
-    out = set()
-    for part in raw.split(","):
-        p = part.strip().lower()
-        if p == "jpeg":
-            p = "jpg"
-        if p in VALID_RUST_FORMATS:
-            out.add(p)
-    return out or set(DEFAULT_RUST_FORMATS)
-
-
-def has_avif():
-    if not available():
-        return False
-    try:
-        return bool(_core.has_avif())
-    except Exception:
-        return False
+    return _core is not None and all(hasattr(_core, n) for n in REQUIRED_API)
 
 
 def _version():
-    if not available():
+    if _core is None:
         return None
     try:
         return _core.version()
@@ -87,19 +39,16 @@ def _version():
 
 
 def status():
-    return {
-        "available": available(),
-        "enabled": enabled(),
-        "version": _version(),
-        "avif": has_avif(),
-        "min_pixels": min_pixels(),
-        "rust_formats": sorted(rust_formats()),
-        "import_error": str(IMPORT_ERROR) if IMPORT_ERROR is not None else None,
-    }
+    err = None
+    if IMPORT_ERROR is not None:
+        err = str(IMPORT_ERROR)
+    elif _core is not None and not available():
+        err = f"plt_imgcore {_version()} quá cũ, cần >= 0.2.0"
+    return {"available": available(), "version": _version(), "import_error": err}
 
 
-def skip_reason(*, img_format, mode, n_frames, has_icc, strip_metadata, fmt, width, height, min_px):
-    """Lý do không dùng Rust (None = đủ điều kiện)."""
+def skip_reason(*, img_format, mode, n_frames, has_icc, strip_metadata):
+    """Lý do không dùng đường nhanh convert_png (None = đủ điều kiện)."""
     if not strip_metadata:
         return "strip_metadata=False"
     if img_format not in RUST_SOURCE_FORMATS:
@@ -110,23 +59,25 @@ def skip_reason(*, img_format, mode, n_frames, has_icc, strip_metadata, fmt, wid
         return "nhiều khung hình"
     if has_icc:
         return "icc_profile"
-    if fmt not in rust_formats():
-        return f"đích {fmt} không nằm trong {ENV_FORMATS}"
-    if fmt == "avif" and not has_avif():
-        return "lõi Rust không có AVIF"
-    if width * height < min_px:
-        return f"ảnh nhỏ hơn {min_px} px"
     return None
 
 
-def encode(data, fmt, quality, max_width, max_height, auto_orient):
-    out, w, h, resized, had_exif = _core.convert(
-        data, fmt, int(quality), int(max_width), int(max_height), bool(auto_orient))
+def convert_png(data, max_width, max_height, auto_orient):
+    out, w, h, resized, had_exif = _core.convert_png(
+        data, int(max_width), int(max_height), bool(auto_orient))
     return RustEncoded(data=bytes(out), width=int(w), height=int(h),
                        resized=bool(resized), had_exif=bool(had_exif))
 
 
-if _core is not None:
+def encode_png(raw, width, height, channels, icc=None, exif=None):
+    try:
+        return bytes(_core.encode_png(raw, int(width), int(height), int(channels), icc, exif))
+    except ValueError as e:
+        raise RuntimeError(f"plt_imgcore.encode_png: {e}") from e
+
+
+if available():
     logger.info("plt_imgcore (Rust) khả dụng: %s", status())
 else:
-    logger.info("plt_imgcore (Rust) không khả dụng, dùng Pillow: %s", IMPORT_ERROR)
+    logger.warning("plt_imgcore (Rust) không khả dụng, xuất PNG sẽ bị từ chối: %s",
+                   status()["import_error"])
