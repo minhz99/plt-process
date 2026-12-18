@@ -1,7 +1,6 @@
-"""So sánh tốc độ/dung lượng: Pillow vs lõi Rust (plt_imgcore).
+"""So sánh xuất PNG: Pillow thuần vs lõi Rust (plt_imgcore).
 
-python scripts/bench_compress.py [--images DIR] [--formats jpg,png,webp,avif]
-       [--quality 80] [--max-width 0] [--max-height 0] [--repeat 3]
+python scripts/bench_compress.py [--images DIR] [--max-width 0] [--max-height 0] [--repeat 3]
 """
 import argparse
 import io
@@ -15,7 +14,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
-from PIL import Image  # noqa: E402
+from PIL import Image, ImageOps  # noqa: E402
 
 from modules.compress import compress_api, rust_backend  # noqa: E402
 
@@ -74,29 +73,41 @@ def median_ms(fn, repeat):
     return statistics.median(ts), res
 
 
+def pillow_png(data, opts):
+    """Mã hoá PNG thuần Pillow, chỉ để so sánh (không nằm trong app)."""
+    img = Image.open(io.BytesIO(data))
+    img.load()
+    img = ImageOps.exif_transpose(img)
+    w, h = img.size
+    tw = opts.max_width if opts.max_width > 0 else w
+    th = opts.max_height if opts.max_height > 0 else h
+    if w > tw or h > th:
+        img.thumbnail((tw, th), Image.Resampling.LANCZOS)
+    has_alpha = img.mode in ('RGBA', 'LA', 'PA', 'RGBa', 'La') or 'transparency' in img.info
+    img = img.convert('RGBA' if has_alpha else 'RGB')
+    out = io.BytesIO()
+    img.save(out, format='PNG', optimize=True)
+    return out.getvalue()
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--images')
-    ap.add_argument('--formats', default='jpg,png,webp,avif')
-    ap.add_argument('--quality', type=int, default=80)
     ap.add_argument('--max-width', type=int, default=0)
     ap.add_argument('--max-height', type=int, default=0)
     ap.add_argument('--repeat', type=int, default=3)
-    ap.add_argument('--rust-formats', default='jpg,png,webp,avif',
-                    help='ép PLT_COMPRESS_RUST_FORMATS khi đo (mặc định: cả 4 định dạng)')
     a = ap.parse_args()
-    os.environ[rust_backend.ENV_FORMATS] = a.rust_formats
     repeat = max(1, a.repeat)
 
     print(f"rust_backend.status() = {rust_backend.status()}  | CPU = {os.cpu_count()}")
     has_rust = rust_backend.available()
     if not has_rust:
-        print("Chưa có lõi Rust. Build: pip install maturin && pip install ./rust/plt_imgcore "
-              "(xem docs/huong-dan-rust-compress.md). Chỉ chạy cột Pillow.")
+        print("Chưa có lõi Rust. Cài: pip install maturin && pip install ./rust/plt_imgcore "
+              "(xem docs/huong-dan-rust-compress.md). Cột Rust để trống.")
 
     images = load_dir(a.images) if a.images else synthetic()
-    fmts = [f.strip() for f in a.formats.split(',') if f.strip()]
-    skipped = []
+    opts = compress_api.ConvertOptions(fmt='png', max_width=a.max_width, max_height=a.max_height,
+                                       keep_policy='any')
     rows = []
     for name, data in images:
         try:
@@ -104,59 +115,51 @@ def main():
             size = f"{im.width}x{im.height}"
         except Exception:
             size = '?'
-        for fmt in fmts:
-            try:
-                if fmt == 'avif' and not compress_api._avif_supported():
-                    if fmt not in skipped:
-                        skipped.append(fmt)
-                    continue
-                opts = compress_api.ConvertOptions(fmt=compress_api.normalize_format(fmt), quality=a.quality,
-                                                   max_width=a.max_width, max_height=a.max_height,
-                                                   keep_policy='any')
-                p_ms, p_res = median_ms(lambda: compress_api._convert_image_pillow(data, name, opts), repeat)
-                p_kb = p_res.output_size / 1024
-                p_keep = p_res.kept_original
-                r_ms = r_kb = None
-                r_keep = None
-                if has_rust:
-                    r_ms, r_res = median_ms(lambda: compress_api._convert_image_rust(data, name, opts, min_px=0),
-                                            repeat)
-                    if r_res is None:
-                        r_ms = None
-                    else:
-                        r_kb = r_res.output_size / 1024
-                        r_keep = r_res.kept_original
-                rows.append((name, size, fmt, p_ms, r_ms, p_kb, r_kb, p_keep, r_keep))
-            except Exception as e:
-                print(f"! {name} -> {fmt}: lỗi {e}")
+        try:
+            p_ms, p_out = median_ms(lambda: pillow_png(data, opts), repeat)
+            p_kb = len(p_out) / 1024
+            r_ms = r_kb = None
+            kept = False
+            path = '-'
+            if has_rust:
+                fast = compress_api._convert_image_rust(data, name, opts) is not None
+                path = 'nhanh' if fast else 'decode Pillow'
+                r_ms, r_res = median_ms(lambda: compress_api.convert_image(data, name, opts), repeat)
+                kept = r_res.kept_original
+                r_kb = r_res.output_size / 1024
+            rows.append((name, size, path, p_ms, r_ms, p_kb, None if kept else r_kb, kept))
+        except Exception as e:
+            print(f"! {name}: lỗi {e}")
 
-    hdr = ("Ảnh", "KT gốc", "Định dạng", "Pillow ms", "Rust ms", "x nhanh", "Pillow KB", "Rust KB", "Δ%", "Giữ gốc P", "Giữ gốc R")
+    hdr = ("Ảnh", "KT gốc", "Đường", "Pillow ms", "Rust ms", "x nhanh", "Pillow KB", "Rust KB", "Δ%")
     table = []
-    tp = tr = 0.0
-    kp = kr = 0.0
-    yn = lambda v: '-' if v is None else ('có' if v else 'không')
-    for name, size, fmt, p_ms, r_ms, p_kb, r_kb, p_keep, r_keep in rows:
+    tp = tr = kp = kr = 0.0
+    for name, size, path, p_ms, r_ms, p_kb, r_kb, kept in rows:
+        if r_ms is not None and kept:
+            # luật giữ gốc làm Rust KB = size gốc, không so sánh được -> loại khỏi KB/Δ%/TỔNG KB
+            tp += p_ms
+            tr += r_ms
+            table.append((name, size, path, f"{p_ms:.1f}", f"{r_ms:.1f}", f"{p_ms / r_ms:.2f}",
+                          f"{p_kb:.1f}", "giữ gốc", "-"))
+            continue
         if r_ms is None:
-            table.append((name, size, fmt, f"{p_ms:.1f}", "fallback", "-", f"{p_kb:.1f}", "-", "-", yn(p_keep), "-"))
+            table.append((name, size, path, f"{p_ms:.1f}", "-", "-", f"{p_kb:.1f}", "-", "-"))
             continue
         tp += p_ms
         tr += r_ms
         kp += p_kb
         kr += r_kb
-        table.append((name, size, fmt, f"{p_ms:.1f}", f"{r_ms:.1f}", f"{p_ms / r_ms:.2f}",
-                      f"{p_kb:.1f}", f"{r_kb:.1f}", f"{(r_kb - p_kb) / p_kb * 100:+.1f}" if p_kb else "-",
-                      yn(p_keep), yn(r_keep)))
+        table.append((name, size, path, f"{p_ms:.1f}", f"{r_ms:.1f}", f"{p_ms / r_ms:.2f}",
+                      f"{p_kb:.1f}", f"{r_kb:.1f}", f"{(r_kb - p_kb) / p_kb * 100:+.1f}" if p_kb else "-"))
     if tr > 0:
         table.append(("TỔNG", "", "", f"{tp:.1f}", f"{tr:.1f}", f"{tp / tr:.2f}", f"{kp:.1f}", f"{kr:.1f}",
-                      f"{(kr - kp) / kp * 100:+.1f}" if kp else "-", "", ""))
+                      f"{(kr - kp) / kp * 100:+.1f}" if kp else "-"))
     widths = [max(len(str(r[i])) for r in [hdr] + table) for i in range(len(hdr))]
     line = lambda r: " | ".join(str(c).ljust(widths[i]) for i, c in enumerate(r))
     print(line(hdr))
     print("-+-".join("-" * w for w in widths))
     for r in table:
         print(line(r))
-    if skipped:
-        print(f"Ghi chú: Pillow không hỗ trợ xuất {', '.join(skipped)} nên bỏ qua.")
     return 0
 
 

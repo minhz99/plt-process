@@ -46,12 +46,9 @@ Không cần file cấu hình. Biến môi trường tùy chọn:
 | `HOST` | `0.0.0.0` | Địa chỉ lắng nghe |
 | `FLASK_DEBUG` | tắt | Bật chế độ debug (`1`/`true`) |
 | `MAX_UPLOAD_MB` | `0` (không giới hạn) | Giới hạn dung lượng upload |
-| `PLT_COMPRESS_RUST` | bật (nếu đã cài `plt-imgcore`) | `0`/`false`/`no`/`off` = tắt lõi Rust nén ảnh, dùng Pillow |
-| `PLT_COMPRESS_RUST_FORMATS` | `png` | Định dạng đích đi lõi Rust (`jpg,png,webp,avif`). Mặc định chỉ PNG; AVIF/JPG qua Rust chậm hơn Pillow, không nên bật |
-| `PLT_COMPRESS_RUST_MIN_PIXELS` | `4096` | Ảnh có số pixel nhỏ hơn ngưỡng này luôn đi Pillow |
 
-### Tăng tốc nén ảnh bằng Rust (tùy chọn)
-Cài lõi `plt-imgcore` (`pip install ./rust/plt_imgcore`, cần Rust toolchain) để nén/chuyển đổi ảnh nhanh hơn. Không cài thì app vẫn chạy bằng Pillow. Xem `docs/huong-dan-rust-compress.md`.
+### Lõi Rust mã hoá PNG
+Xuất PNG luôn do lõi `plt-imgcore` (Rust) mã hoá. `requirements.txt` tự cài wheel dựng sẵn từ GitHub Release `imgcore-v0.2.0` (Windows x64, Linux x86_64). Thiếu lõi thì chỉ PNG bị từ chối (ẩn khỏi danh sách định dạng, yêu cầu trả lỗi 400); JPG/WebP/AVIF vẫn chạy bằng Pillow. Các biến `PLT_COMPRESS_RUST*` đã bị xoá. Xem `docs/huong-dan-rust-compress.md`.
 
 ## Cấu trúc dự án
 - `app.py`: Flask entry point, đăng ký các blueprint dưới `/api/<module>`.
@@ -61,7 +58,7 @@ Cài lõi `plt-imgcore` (`pip install ./rust/plt_imgcore`, cần Rust toolchain)
   - `ktnl/`: báo cáo kiểm toán năng lượng (DLNL, GP-TKNL).
   - `image/`, `pdf/`: các công cụ tương ứng.
   - `compress/`, `qr/`, `translate/`, `office/`: tiện ích văn phòng.
-- `rust/plt_imgcore/`: lõi Rust (PyO3/maturin) tùy chọn để tăng tốc nén ảnh.
+- `rust/plt_imgcore/`: lõi Rust (PyO3/maturin) mã hoá PNG.
 - `templates/`: Giao diện dashboard (`dashboard.html`) và các workspace con trong `templates/components/`.
 - `static/`: CSS/JS phía client và tài liệu mẫu (`word-template/`, `excel-template/`, `ktnl-template/`).
 - `docs/`: Hướng dẫn sử dụng chi tiết.

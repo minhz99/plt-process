@@ -6,24 +6,26 @@ mod py {
     use pyo3::prelude::*;
     use pyo3::types::PyBytes;
 
+    fn panic_err() -> PyErr {
+        PyRuntimeError::new_err("plt_imgcore: panic trong ma Rust")
+    }
+
     #[pyfunction]
-    #[pyo3(signature = (data, fmt, quality, max_width, max_height, auto_orient))]
-    fn convert(
+    #[pyo3(signature = (data, max_width, max_height, auto_orient))]
+    fn convert_png(
         py: Python<'_>,
         data: &[u8],
-        fmt: &str,
-        quality: u8,
         max_width: u32,
         max_height: u32,
         auto_orient: bool,
     ) -> PyResult<(Py<PyBytes>, u32, u32, bool, bool)> {
         let res = py.allow_threads(|| {
             std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                crate::core::convert(data, fmt, quality, max_width, max_height, auto_orient)
+                crate::core::convert_png(data, max_width, max_height, auto_orient)
             }))
         });
         match res {
-            Err(_) => Err(PyRuntimeError::new_err("plt_imgcore: panic trong ma Rust")),
+            Err(_) => Err(panic_err()),
             Ok(Err(msg)) => Err(PyValueError::new_err(msg)),
             Ok(Ok(e)) => Ok((
                 PyBytes::new(py, &e.data).unbind(),
@@ -36,8 +38,26 @@ mod py {
     }
 
     #[pyfunction]
-    fn has_avif() -> bool {
-        crate::core::has_avif()
+    #[pyo3(signature = (raw, width, height, channels, icc=None, exif=None))]
+    fn encode_png(
+        py: Python<'_>,
+        raw: &[u8],
+        width: u32,
+        height: u32,
+        channels: u8,
+        icc: Option<&[u8]>,
+        exif: Option<&[u8]>,
+    ) -> PyResult<Py<PyBytes>> {
+        let res = py.allow_threads(|| {
+            std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                crate::core::encode_png(raw, width, height, channels, icc, exif)
+            }))
+        });
+        match res {
+            Err(_) => Err(panic_err()),
+            Ok(Err(msg)) => Err(PyValueError::new_err(msg)),
+            Ok(Ok(v)) => Ok(PyBytes::new(py, &v).unbind()),
+        }
     }
 
     #[pyfunction]
@@ -52,8 +72,8 @@ mod py {
 
     #[pymodule]
     fn plt_imgcore(m: &Bound<'_, PyModule>) -> PyResult<()> {
-        m.add_function(wrap_pyfunction!(convert, m)?)?;
-        m.add_function(wrap_pyfunction!(has_avif, m)?)?;
+        m.add_function(wrap_pyfunction!(convert_png, m)?)?;
+        m.add_function(wrap_pyfunction!(encode_png, m)?)?;
         m.add_function(wrap_pyfunction!(version, m)?)?;
         m.add_function(wrap_pyfunction!(thumbnail_size, m)?)?;
         Ok(())

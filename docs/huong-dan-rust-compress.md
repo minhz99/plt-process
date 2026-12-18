@@ -1,53 +1,32 @@
-# Lõi Rust nén ảnh (`plt_imgcore`)
+# Lõi Rust mã hoá PNG (`plt_imgcore` 0.2.0)
 
-Tùy chọn. Không cài thì `modules/compress` dùng Pillow như cũ. Có cài thì giải mã, xoay EXIF, resize Lanczos, ghép nền trắng và mã hoá JPG/PNG/WebP/AVIF chạy bằng Rust (nhả GIL). Mọi trường hợp lõi không hỗ trợ hoặc lỗi đều tự rơi về Pillow.
+Xuất PNG của `modules/compress` luôn do lõi Rust (oxipng) mã hoá, không còn đường mã hoá PNG bằng Pillow. JPG/WebP/AVIF luôn dùng Pillow (Rust không nhanh hơn khi đo, nên crate đã bỏ các bộ mã hoá này).
 
-## Build
+## Hai đường PNG
+- **Nhanh** (`convert_png`): Rust giải mã, xoay EXIF, resize Lanczos và mã hoá. Áp dụng khi nguồn là JPEG/PNG/WebP/BMP/TIFF, mode 1/L/LA/P/RGB/RGBA, một khung hình, không ICC và `strip_metadata=true`.
+- **Pillow giải mã + `encode_png`**: các ca còn lại (HEIC/HEIF, nguồn AVIF/MPO/GIF, CMYK/16-bit/mode lạ, nhiều khung hình, có ICC, `strip_metadata=false`). Pillow giải mã/xoay/resize/đổi mode rồi đưa pixel thô sang Rust; khi giữ metadata thì chèn iCCP và eXIf. Đường nhanh lỗi cũng rơi về đường này (ghi log WARNING).
 
-**Linux** (trong venv, cần Rust toolchain qua rustup):
-```
-pip install maturin
-pip install ./rust/plt_imgcore
-# hoặc
-maturin develop --release -m rust/plt_imgcore/Cargo.toml
-```
+## Khi thiếu lõi
+- PNG bị ẩn khỏi `GET /api/compress/formats`.
+- Yêu cầu `format=png` trả 400: "Máy chủ thiếu gói plt-imgcore để xuất PNG, chạy lại START.cmd".
+- Định dạng `original` với ảnh nguồn PNG báo lỗi cùng thông báo (ảnh đó tính `failed` trong `/process`).
+- JPG/WebP/AVIF vẫn chạy. Lõi bản cũ (0.1.x, thiếu `encode_png`) được coi như thiếu lõi.
 
-**Windows**: cài rustup cùng MSVC Build Tools; trong `.venv` chạy `pip install .\rust\plt_imgcore`.
-Hoặc build wheel ở máy khác bằng `maturin build --release -m rust/plt_imgcore/Cargo.toml` (wheel abi3 nằm ở `rust/plt_imgcore/target/wheels/*.whl`, dùng cho Python 3.9 trở lên) rồi `pip install <wheel>` trên máy không có Rust.
+Các biến `PLT_COMPRESS_RUST`, `PLT_COMPRESS_RUST_FORMATS`, `PLT_COMPRESS_RUST_MIN_PIXELS` đã bị xoá, không còn tác dụng.
 
-Kiểm tra: `python -c "import plt_imgcore; print(plt_imgcore.version())"`
+## Cài đặt
+- `requirements.txt` tự cài wheel dựng sẵn từ GitHub Release `imgcore-v0.2.0` (Windows x64, Linux x86_64). `START.cmd` kiểm tra `import plt_imgcore` và cảnh báo nếu thiếu (server vẫn khởi động).
+- Nền tảng khác: cài Rust toolchain rồi `pip install maturin && pip install ./rust/plt_imgcore`.
 
-> Cảnh báo: bản debug (thiếu `--release`) rất chậm, nhất là AVIF.
+Kiểm tra: `python -c "import plt_imgcore; print(plt_imgcore.version())"` (phải là 0.2.0). `modules.compress.rust_backend.status()["import_error"]` cho biết lý do không import được.
 
-## Biến môi trường
-| Biến | Ý nghĩa |
-|---|---|
-| `PLT_COMPRESS_RUST` | `0`/`false`/`no`/`off` (không phân biệt hoa thường) = tắt Rust. Không đặt = bật. |
-| `PLT_COMPRESS_RUST_FORMATS` | Mặc định `png`: Rust chỉ xử lý đích PNG (nhanh ~2x, nhỏ hơn hoặc bằng). Danh sách cách nhau dấu phẩy trong `jpg,png,webp,avif`; `jpeg` = `jpg`; rỗng/không hợp lệ = `png`. **Cảnh báo:** AVIF qua Rust chậm ~9x và thang `quality` khác Pillow (file nhỏ hơn hẳn, chất lượng không tương đương); JPG chậm hơn Pillow; WebP ngang nhau. Chỉ bật khi đã tự đo. |
-| `PLT_COMPRESS_RUST_MIN_PIXELS` | Mặc định 4096. Ảnh có w*h nhỏ hơn thì đi Pillow. Không hợp lệ = 4096, âm = 0. |
-
-## Khi nào đi Pillow
-| Trường hợp | Lý do |
-|---|---|
-| HEIC/HEIF, nguồn AVIF, GIF, MPO | Rust không giải mã |
-| Mode CMYK, I;16, I, F, YCbCr... | Rust chỉ nhận 1, L, LA, P, RGB, RGBA |
-| Ảnh nhiều khung hình (TIFF nhiều trang) | Chỉ Pillow xử lý |
-| Ảnh có ICC profile | Giữ nguyên hành vi Pillow |
-| `strip_metadata=false` | Cần giữ EXIF/ICC |
-| Đích AVIF mà lõi build không có AVIF | |
-| Đích không thuộc `PLT_COMPRESS_RUST_FORMATS` (mặc định chỉ `png`) | Rust không có lợi cho các đích còn lại |
-| w*h < `PLT_COMPRESS_RUST_MIN_PIXELS` | Ảnh tí hon, FFI không đáng |
-| Rust ném lỗi/panic | Tự thử lại bằng Pillow, ghi log WARNING |
+## Phát hành
+Workflow `.github/workflows/build-imgcore-wheels.yml` dựng wheel Windows x64 + manylinux x86_64 (`--locked`) và đăng lên Release `imgcore-v0.2.0` (chạy khi push `main` đổi `rust/**` hoặc `workflow_dispatch`). Đổi version crate = đổi `IMGCORE_TAG` trong workflow và URL trong `requirements.txt`, `requirements-dev.txt`.
 
 ## Đo
-`python scripts/bench_compress.py --repeat 3` (thêm `--images DIR`, `--formats jpg,png`, `--quality`, `--max-width`, `--max-height`).
+`python scripts/bench_compress.py --repeat 3` (thêm `--images DIR`, `--max-width`, `--max-height`): so Pillow thuần (chỉ nằm trong script) với Rust cho PNG.
 
 ## Test
-- Có Rust: `python -m pytest`
-- Tắt Rust: `PLT_COMPRESS_RUST=0 python -m pytest tests/test_compress_api.py`
-- Rust thuần: `cd rust/plt_imgcore && cargo test --no-default-features --features avif`
-
-## Sự cố
-- `status()["import_error"]` (từ `modules.compress.rust_backend.status()`) cho biết vì sao không import được.
-- Windows báo thiếu DLL: cài lại Visual C++ Redistributable.
+- Python: `python -m pytest`
+- Rust thuần: `cd rust/plt_imgcore && cargo test --no-default-features`
 - Build lỗi do phiên bản crate: giữ `Cargo.lock`, chạy `cargo build --release --locked`.

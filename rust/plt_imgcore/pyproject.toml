@@ -7,8 +7,8 @@ name = "plt-imgcore"
 requires-python = ">=3.9"
 dynamic = ["version"]
 readme = "README.md"
-description = "Loi Rust nen/chuyen doi anh cho plt-process"
+description = "Loi Rust ma hoa PNG cho plt-process"
 
 [tool.maturin]
 module-name = "plt_imgcore"
-features = ["python", "avif", "pyo3/extension-module"]
+features = ["python", "pyo3/extension-module"]

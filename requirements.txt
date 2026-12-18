@@ -22,6 +22,9 @@ Pillow>=10.0.0
 numpy>=1.26.0
 pillow-heif>=0.18.0
 qrcode[pil]>=8.0
+# Lõi Rust mã hoá PNG (bắt buộc để xuất PNG) - wheel dựng sẵn ở GitHub Release imgcore-v0.2.0
+plt-imgcore @ https://github.com/minhz99/plt-process/releases/download/imgcore-v0.2.0/plt_imgcore-0.2.0-cp39-abi3-win_amd64.whl ; sys_platform == "win32" and platform_machine == "AMD64"
+plt-imgcore @ https://github.com/minhz99/plt-process/releases/download/imgcore-v0.2.0/plt_imgcore-0.2.0-cp39-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl ; sys_platform == "linux" and platform_machine == "x86_64"
 
 # ── Networking & Utilities ──
 requests>=2.31.0
