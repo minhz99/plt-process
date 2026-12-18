@@ -37,6 +37,10 @@ build/
 dist/
 *.egg-info/
 
+# Rust
+target/
+rust/plt_imgcore/target/
+
 # Project-specific
 /temp/
 /tools

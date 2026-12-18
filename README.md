@@ -46,6 +46,12 @@ Không cần file cấu hình. Biến môi trường tùy chọn:
 | `HOST` | `0.0.0.0` | Địa chỉ lắng nghe |
 | `FLASK_DEBUG` | tắt | Bật chế độ debug (`1`/`true`) |
 | `MAX_UPLOAD_MB` | `0` (không giới hạn) | Giới hạn dung lượng upload |
+| `PLT_COMPRESS_RUST` | bật (nếu đã cài `plt-imgcore`) | `0`/`false`/`no`/`off` = tắt lõi Rust nén ảnh, dùng Pillow |
+| `PLT_COMPRESS_RUST_FORMATS` | `png` | Định dạng đích đi lõi Rust (`jpg,png,webp,avif`). Mặc định chỉ PNG; AVIF/JPG qua Rust chậm hơn Pillow, không nên bật |
+| `PLT_COMPRESS_RUST_MIN_PIXELS` | `4096` | Ảnh có số pixel nhỏ hơn ngưỡng này luôn đi Pillow |
+
+### Tăng tốc nén ảnh bằng Rust (tùy chọn)
+Cài lõi `plt-imgcore` (`pip install ./rust/plt_imgcore`, cần Rust toolchain) để nén/chuyển đổi ảnh nhanh hơn. Không cài thì app vẫn chạy bằng Pillow. Xem `docs/huong-dan-rust-compress.md`.
 
 ## Cấu trúc dự án
 - `app.py`: Flask entry point, đăng ký các blueprint dưới `/api/<module>`.
@@ -55,6 +61,7 @@ Không cần file cấu hình. Biến môi trường tùy chọn:
   - `ktnl/`: báo cáo kiểm toán năng lượng (DLNL, GP-TKNL).
   - `image/`, `pdf/`: các công cụ tương ứng.
   - `compress/`, `qr/`, `translate/`, `office/`: tiện ích văn phòng.
+- `rust/plt_imgcore/`: lõi Rust (PyO3/maturin) tùy chọn để tăng tốc nén ảnh.
 - `templates/`: Giao diện dashboard (`dashboard.html`) và các workspace con trong `templates/components/`.
 - `static/`: CSS/JS phía client và tài liệu mẫu (`word-template/`, `excel-template/`, `ktnl-template/`).
 - `docs/`: Hướng dẫn sử dụng chi tiết.

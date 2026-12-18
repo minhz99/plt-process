@@ -20,3 +20,4 @@ Pillow>=10.0.0
 numpy>=1.26.0
 # app.py import mọi blueprint: qr_api import qrcode ở cấp module
 qrcode[pil]>=8.0
+# Tùy chọn: lõi Rust nén ảnh -> pip install maturin && pip install ./rust/plt_imgcore (xem docs/huong-dan-rust-compress.md)

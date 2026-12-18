@@ -1,0 +1,21 @@
+name: build-imgcore-wheels
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "rust/**"
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: PyO3/maturin-action@v1
+        with:
+          command: build
+          args: --release --locked -m rust/plt_imgcore/Cargo.toml
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plt-imgcore-wheels-windows
+          path: rust/plt_imgcore/target/wheels/*.whl

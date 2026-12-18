@@ -13,6 +13,8 @@ from dataclasses import dataclass
 from flask import Blueprint, request, jsonify, send_file, current_app, Response
 from PIL import Image, ImageOps
 
+from modules.compress import rust_backend
+
 try:
     from pillow_heif import register_heif_opener
     register_heif_opener()
@@ -115,11 +117,43 @@ class ConvertResult:
     height: int
 
 
-def convert_image(data, filename, opts):
-    ext = os.path.splitext(filename)[1].lower()
-    if ext in {'.heic', '.heif'} and not HEIF_SUPPORT:
-        raise ValueError("Không hỗ trợ HEIC/HEIF do thiếu thư viện pillow-heif")
+def _resolve_output_fmt(opt_fmt, src_fmt):
+    fmt = opt_fmt
+    if fmt == 'original':
+        if src_fmt and (src_fmt != 'avif' or _avif_supported()):
+            fmt = src_fmt
+        else:
+            fmt = 'jpg'
+    return fmt
 
+
+def _build_result(data, filename, src_fmt, fmt, out_bytes, width, height, resized, had_exif, opts):
+    ext = os.path.splitext(filename)[1].lower()
+    original_size = len(data)
+    output_size = len(out_bytes)
+
+    base = os.path.basename(filename.replace('\\', '/'))
+    stem = os.path.splitext(base)[0] or 'image'
+
+    keep = (output_size >= original_size
+            and (opts.keep_policy == 'any' or src_fmt == fmt)
+            and not resized
+            and not (opts.strip_metadata and had_exif))
+    if keep:
+        if src_fmt:
+            mime = OUTPUT_FORMATS[src_fmt]['mime']
+        else:
+            mime = mimetypes.guess_type(base)[0] or 'application/octet-stream'
+        return ConvertResult(data=data, filename=base, mimetype=mime, fmt=src_fmt or ext.lstrip('.'),
+                             kept_original=True, original_size=original_size, output_size=original_size,
+                             width=width, height=height)
+    return ConvertResult(data=out_bytes, filename=f"{stem}.{OUTPUT_FORMATS[fmt]['ext']}",
+                         mimetype=OUTPUT_FORMATS[fmt]['mime'], fmt=fmt, kept_original=False,
+                         original_size=original_size, output_size=output_size,
+                         width=width, height=height)
+
+
+def _convert_image_pillow(data, filename, opts):
     try:
         img = Image.open(io.BytesIO(data))
         img.load()
@@ -127,12 +161,7 @@ def convert_image(data, filename, opts):
         raise ValueError("Không đọc được ảnh (tệp hỏng hoặc không phải ảnh)")
 
     src_fmt = SOURCE_FORMAT_MAP.get(img.format)
-    fmt = opts.fmt
-    if fmt == 'original':
-        if src_fmt and (src_fmt != 'avif' or _avif_supported()):
-            fmt = src_fmt
-        else:
-            fmt = 'jpg'
+    fmt = _resolve_output_fmt(opts.fmt, src_fmt)
     had_exif = bool(img.info.get('exif'))
     icc = img.info.get('icc_profile')
 
@@ -188,28 +217,47 @@ def convert_image(data, filename, opts):
     out = io.BytesIO()
     img.save(out, **save_kwargs)
     out_bytes = out.getvalue()
-    original_size = len(data)
-    output_size = len(out_bytes)
+    return _build_result(data, filename, src_fmt, fmt, out_bytes, img.size[0], img.size[1],
+                         resized, had_exif, opts)
 
-    base = os.path.basename(filename.replace('\\', '/'))
-    stem = os.path.splitext(base)[0] or 'image'
 
-    keep = (output_size >= original_size
-            and (opts.keep_policy == 'any' or src_fmt == fmt)
-            and not resized
-            and not (opts.strip_metadata and had_exif))
-    if keep:
-        if src_fmt:
-            mime = OUTPUT_FORMATS[src_fmt]['mime']
-        else:
-            mime = mimetypes.guess_type(base)[0] or 'application/octet-stream'
-        return ConvertResult(data=data, filename=base, mimetype=mime, fmt=src_fmt or ext.lstrip('.'),
-                             kept_original=True, original_size=original_size, output_size=original_size,
-                             width=img.size[0], height=img.size[1])
-    return ConvertResult(data=out_bytes, filename=f"{stem}.{OUTPUT_FORMATS[fmt]['ext']}",
-                         mimetype=OUTPUT_FORMATS[fmt]['mime'], fmt=fmt, kept_original=False,
-                         original_size=original_size, output_size=output_size,
-                         width=img.size[0], height=img.size[1])
+def _convert_image_rust(data, filename, opts, min_px=None):
+    """Trả ConvertResult, hoặc None nếu không đủ điều kiện dùng Rust."""
+    try:
+        img = Image.open(io.BytesIO(data))
+    except Exception:
+        return None
+    src_fmt = SOURCE_FORMAT_MAP.get(img.format)
+    fmt = _resolve_output_fmt(opts.fmt, src_fmt)
+    reason = rust_backend.skip_reason(
+        img_format=img.format, mode=img.mode, n_frames=getattr(img, 'n_frames', 1),
+        has_icc=bool(img.info.get('icc_profile')), strip_metadata=opts.strip_metadata, fmt=fmt,
+        width=img.width, height=img.height,
+        min_px=rust_backend.min_pixels() if min_px is None else min_px)
+    if reason is not None:
+        logger.debug("Bỏ qua Rust cho %s: %s", filename, reason)
+        return None
+    enc = rust_backend.encode(data, fmt, opts.quality, opts.max_width, opts.max_height, opts.auto_orient)
+    had_exif = enc.had_exif or bool(img.info.get('exif'))
+    return _build_result(data, filename, src_fmt, fmt, enc.data, enc.width, enc.height,
+                         enc.resized, had_exif, opts)
+
+
+def convert_image(data, filename, opts):
+    ext = os.path.splitext(filename)[1].lower()
+    if ext in {'.heic', '.heif'} and not HEIF_SUPPORT:
+        raise ValueError("Không hỗ trợ HEIC/HEIF do thiếu thư viện pillow-heif")
+
+    if rust_backend.enabled():
+        try:
+            res = _convert_image_rust(data, filename, opts)
+            if res is not None:
+                return res
+        except BaseException as e:
+            if isinstance(e, (KeyboardInterrupt, SystemExit, GeneratorExit)):
+                raise
+            logger.warning("Rust lỗi khi xử lý %s, thử lại bằng Pillow: %s", filename, e)
+    return _convert_image_pillow(data, filename, opts)
 
 
 def _safe_name(name, default='image'):
