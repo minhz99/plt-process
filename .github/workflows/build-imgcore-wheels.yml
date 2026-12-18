@@ -10,7 +10,7 @@ on:
 permissions:
   contents: read
 env:
-  IMGCORE_TAG: imgcore-v0.2.0
+  IMGCORE_TAG: imgcore-v0.3.0
 jobs:
   build:
     strategy:
@@ -56,7 +56,7 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.IMGCORE_TAG }}
-          name: plt-imgcore 0.2.0
+          name: plt-imgcore 0.3.0
           target_commitish: ${{ github.sha }}
           files: dist/*.whl
           make_latest: false

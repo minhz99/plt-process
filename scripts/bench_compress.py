@@ -91,6 +91,8 @@ def pillow_png(data, opts):
 
 
 def main():
+    # Console Windows mặc định cp1252 không in được tiếng Việt.
+    sys.stdout.reconfigure(encoding='utf-8', errors='replace')
     ap = argparse.ArgumentParser()
     ap.add_argument('--images')
     ap.add_argument('--max-width', type=int, default=0)

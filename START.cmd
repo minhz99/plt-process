@@ -31,7 +31,7 @@ if errorlevel 1 (
 python -c "import plt_imgcore,sys; sys.exit(0 if hasattr(plt_imgcore,'encode_png') else 1)" >nul 2>&1
 if errorlevel 1 (
     echo ========================================
-    echo CANH BAO: thieu goi plt-imgcore 0.2.0 (loi Rust ma hoa PNG^).
+    echo CANH BAO: thieu goi plt-imgcore 0.3.0 (loi Rust ma hoa PNG^).
     echo Xuat PNG se bi tu choi; JPG/WebP/AVIF van chay.
     echo Kiem tra mang/GitHub roi chay lai START.cmd.
     echo ========================================

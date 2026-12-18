@@ -11,6 +11,11 @@ import tempfile
 from flask import Blueprint, request, jsonify, send_file, current_app
 import numpy as np
 
+try:
+    import plt_imgcore as _core
+except Exception:  # thiếu wheel / lỗi DLL -> dùng bản numpy
+    _core = None
+
 pdf_bp = Blueprint('pdf_bp', __name__)
 
 def get_pdf_page_count(filepath):
@@ -76,6 +81,17 @@ def get_pdf_page_count(filepath):
     return None
 
 def analyze_image_color(img):
+    """
+    Trang có màu hay không. Dùng lõi Rust nếu có ``plt_imgcore.page_has_color``
+    (>= 0.3.0), không thì dùng bản numpy bên dưới.
+    """
+    check = getattr(_core, "page_has_color", None)
+    if check is None:
+        return _analyze_image_color_py(img)
+    return check(img.convert('RGB').tobytes())
+
+
+def _analyze_image_color_py(img):
     """
     Phân tích một ảnh PIL để xác định xem trang có chứa màu sắc hay không (dựa trên độ lệch kênh RGB).
     

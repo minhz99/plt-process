@@ -1,4 +1,6 @@
+pub mod color;
 pub mod core;
+pub mod ocr;
 
 #[cfg(feature = "python")]
 mod py {
@@ -60,6 +62,44 @@ mod py {
         }
     }
 
+    /// Quét chữ số trên ROI xám. `templates`: (ký tự, pixel xám, rộng, cao) theo thứ tự ưu tiên.
+    #[pyfunction]
+    fn scan_digits(
+        py: Python<'_>,
+        roi: &[u8],
+        width: usize,
+        height: usize,
+        templates: Vec<(char, Vec<u8>, usize, usize)>,
+    ) -> PyResult<Option<String>> {
+        let bad = |w: usize, h: usize, len: usize| w.checked_mul(h) != Some(len);
+        if bad(width, height, roi.len()) || templates.iter().any(|t| bad(t.2, t.3, t.1.len())) {
+            return Err(PyValueError::new_err("plt_imgcore: kich thuoc anh khong khop du lieu"));
+        }
+        let res = py.allow_threads(|| {
+            std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                use crate::ocr::{Gray, Template};
+                let tpls: Vec<Template> = templates
+                    .iter()
+                    .map(|(ch, data, w, h)| Template { ch: *ch, img: Gray { data, w: *w, h: *h } })
+                    .collect();
+                crate::ocr::scan_digits(&Gray { data: roi, w: width, h: height }, &tpls)
+            }))
+        });
+        res.map_err(|_| panic_err())
+    }
+
+    /// Trang (pixel RGB 8 bit) có màu hay không.
+    #[pyfunction]
+    fn page_has_color(py: Python<'_>, rgb: &[u8]) -> PyResult<bool> {
+        if rgb.len() % 3 != 0 {
+            return Err(PyValueError::new_err("plt_imgcore: du lieu RGB khong chia het cho 3"));
+        }
+        let res = py.allow_threads(|| {
+            std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| crate::color::page_has_color(rgb)))
+        });
+        res.map_err(|_| panic_err())
+    }
+
     #[pyfunction]
     fn version() -> &'static str {
         env!("CARGO_PKG_VERSION")
@@ -74,6 +114,8 @@ mod py {
     fn plt_imgcore(m: &Bound<'_, PyModule>) -> PyResult<()> {
         m.add_function(wrap_pyfunction!(convert_png, m)?)?;
         m.add_function(wrap_pyfunction!(encode_png, m)?)?;
+        m.add_function(wrap_pyfunction!(scan_digits, m)?)?;
+        m.add_function(wrap_pyfunction!(page_has_color, m)?)?;
         m.add_function(wrap_pyfunction!(version, m)?)?;
         m.add_function(wrap_pyfunction!(thumbnail_size, m)?)?;
         Ok(())

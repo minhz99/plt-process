@@ -25,6 +25,11 @@ from PIL import Image
 
 from modules.image.kew6315_layout import SCREENS
 
+try:
+    import plt_imgcore as _core
+except Exception:  # thiếu wheel / lỗi DLL -> dùng bản Python
+    _core = None
+
 # ── Đường dẫn mặc định đến thư mục ảnh mẫu chữ số ───────────────────────────
 _DEFAULT_DIGITS_DIR = os.path.normpath(
     os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "static", "digits-ocr")
@@ -153,7 +158,7 @@ def _match_score(roi_strip: np.ndarray, template: np.ndarray) -> float:
     return score
 
 
-def _scan_digits_rtl(
+def _scan_digits_rtl_py(
     roi: np.ndarray,
     templates: dict[str, np.ndarray],
 ) -> Optional[str]:
@@ -236,6 +241,22 @@ def _scan_digits_rtl(
         return cleaned
 
     return None
+
+
+def _scan_digits_rtl(
+    roi: np.ndarray,
+    templates: dict[str, np.ndarray],
+) -> Optional[str]:
+    """
+    Quét chữ số bằng lõi Rust nếu có ``plt_imgcore.scan_digits`` (>= 0.3.0),
+    không thì dùng bản Python. ROI/template là ảnh xám 8 bit nên ép uint8 không mất gì.
+    """
+    scan = getattr(_core, "scan_digits", None)
+    if scan is None:
+        return _scan_digits_rtl_py(roi, templates)
+    tpls = [(ch, t.astype(np.uint8).tobytes(), t.shape[1], t.shape[0])
+            for ch, t in templates.items()]
+    return scan(roi.astype(np.uint8).tobytes(), roi.shape[1], roi.shape[0], tpls)
 
 
 def extract_overlay_text(
