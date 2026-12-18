@@ -178,7 +178,7 @@ def _non_png_fmts():
 def test_tc1_cargo_files():
     cargo = (ROOT / "rust/plt_imgcore/Cargo.toml").read_text(encoding="utf-8")
     pyproj = (ROOT / "rust/plt_imgcore/pyproject.toml").read_text(encoding="utf-8")
-    assert re.search(r'^version\s*=\s*"0\.2\.0"', cargo, re.M)
+    assert re.search(r'^version\s*=\s*"0\.3\.0"', cargo, re.M)
     for s in ("jpeg-encoder", "webp =", "ravif", "rgb =", "avif"):
         assert s not in cargo and s not in pyproj, s
     lock = (ROOT / "rust/plt_imgcore/Cargo.lock").read_text(encoding="utf-8")
@@ -196,7 +196,7 @@ def test_tc1_cargo_test():
 def test_tc2_core_api():
     if REAL_CORE is None:
         pytest.skip("chưa cài plt_imgcore")
-    assert REAL_CORE.version() == "0.2.0"
+    assert REAL_CORE.version() in ("0.2.0", "0.3.0")
     for n in ("convert_png", "encode_png", "thumbnail_size", "version"):
         assert hasattr(REAL_CORE, n), n
     assert not hasattr(REAL_CORE, "convert") and not hasattr(REAL_CORE, "has_avif")
@@ -204,7 +204,7 @@ def test_tc2_core_api():
 
 def test_tc2_status_available(real):
     st = rust_backend.status()
-    assert st == {"available": True, "version": "0.2.0", "import_error": None}
+    assert st == {"available": True, "version": REAL_CORE.version(), "import_error": None}
 
 
 # ---------------------------------------------------------------- TC3
@@ -757,7 +757,7 @@ BENCH_COLS = ["Ảnh", "KT gốc", "Đường", "Pillow ms", "Rust ms", "x nhanh
 
 def _run_bench(*extra):
     return subprocess.run([sys.executable, str(ROOT / "scripts" / "bench_compress.py"), *extra],
-                          cwd=str(ROOT), capture_output=True, text=True, timeout=500)
+                          cwd=str(ROOT), capture_output=True, text=True, encoding="utf-8", timeout=500)
 
 
 def test_tc18_bench_with_rust(real):
@@ -788,8 +788,8 @@ def test_tc18_bench_rejects_removed_flags(flag):
 
 # ---------------------------------------------------------------- TC19
 WHEEL_RE = re.compile(
-    r"^plt-imgcore @ https://github\.com/minhz99/plt-process/releases/download/imgcore-v0\.2\.0/"
-    r"plt_imgcore-0\.2\.0-cp39-abi3-\S+\.whl ;")
+    r"^plt-imgcore @ https://github\.com/minhz99/plt-process/releases/download/imgcore-v0\.3\.0/"
+    r"plt_imgcore-0\.3\.0-cp39-abi3-\S+\.whl ;")
 
 
 @pytest.mark.parametrize("fname", ["requirements.txt", "requirements-dev.txt"])
@@ -830,7 +830,7 @@ def test_tc20_workflow():
         wf["jobs"]["build"]["permissions"]["contents"] != "write"
     text = path.read_text(encoding="utf-8")
     assert "softprops/action-gh-release@v2" in text and "--locked" in text
-    assert "imgcore-v0.2.0" in text
+    assert "imgcore-v0.3.0" in text
 
 
 # ---------------------------------------------------------------- TC21

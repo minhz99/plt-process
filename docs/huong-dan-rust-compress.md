@@ -1,4 +1,4 @@
-# Lõi Rust mã hoá PNG (`plt_imgcore` 0.2.0)
+# Lõi Rust mã hoá PNG (`plt_imgcore` 0.3.0)
 
 Xuất PNG của `modules/compress` luôn do lõi Rust (oxipng) mã hoá, không còn đường mã hoá PNG bằng Pillow. JPG/WebP/AVIF luôn dùng Pillow (Rust không nhanh hơn khi đo, nên crate đã bỏ các bộ mã hoá này).
 
@@ -15,13 +15,13 @@ Xuất PNG của `modules/compress` luôn do lõi Rust (oxipng) mã hoá, không
 Các biến `PLT_COMPRESS_RUST`, `PLT_COMPRESS_RUST_FORMATS`, `PLT_COMPRESS_RUST_MIN_PIXELS` đã bị xoá, không còn tác dụng.
 
 ## Cài đặt
-- `requirements.txt` tự cài wheel dựng sẵn từ GitHub Release `imgcore-v0.2.0` (Windows x64, Linux x86_64). `START.cmd` kiểm tra `import plt_imgcore` và cảnh báo nếu thiếu (server vẫn khởi động).
+- `requirements.txt` tự cài wheel dựng sẵn từ GitHub Release `imgcore-v0.3.0` (Windows x64, Linux x86_64). `START.cmd` kiểm tra `import plt_imgcore` và cảnh báo nếu thiếu (server vẫn khởi động).
 - Nền tảng khác: cài Rust toolchain rồi `pip install maturin && pip install ./rust/plt_imgcore`.
 
-Kiểm tra: `python -c "import plt_imgcore; print(plt_imgcore.version())"` (phải là 0.2.0). `modules.compress.rust_backend.status()["import_error"]` cho biết lý do không import được.
+Kiểm tra: `python -c "import plt_imgcore; print(plt_imgcore.version())"` (phải là 0.3.0). `modules.compress.rust_backend.status()["import_error"]` cho biết lý do không import được.
 
 ## Phát hành
-Workflow `.github/workflows/build-imgcore-wheels.yml` dựng wheel Windows x64 + manylinux x86_64 (`--locked`) và đăng lên Release `imgcore-v0.2.0` (chạy khi push `main` đổi `rust/**` hoặc `workflow_dispatch`). Đổi version crate = đổi `IMGCORE_TAG` trong workflow và URL trong `requirements.txt`, `requirements-dev.txt`.
+Workflow `.github/workflows/build-imgcore-wheels.yml` dựng wheel Windows x64 + manylinux x86_64 (`--locked`) và đăng lên Release `imgcore-v0.3.0` (chạy khi push `main` đổi `rust/**` hoặc `workflow_dispatch`). Đổi version crate = đổi `IMGCORE_TAG` trong workflow và URL trong `requirements.txt`, `requirements-dev.txt`.
 
 ## Đo
 `python scripts/bench_compress.py --repeat 3` (thêm `--images DIR`, `--max-width`, `--max-height`): so Pillow thuần (chỉ nằm trong script) với Rust cho PNG.
@@ -30,3 +30,9 @@ Workflow `.github/workflows/build-imgcore-wheels.yml` dựng wheel Windows x64 +
 - Python: `python -m pytest`
 - Rust thuần: `cd rust/plt_imgcore && cargo test --no-default-features`
 - Build lỗi do phiên bản crate: giữ `Cargo.lock`, chạy `cargo build --release --locked`.
+
+## OCR chữ số KEW (từ 0.3.0)
+`modules/image/ocr_kew.py` quét chữ số bằng `plt_imgcore.scan_digits` (mã ở `rust/plt_imgcore/src/ocr.rs`). Thiếu lõi hoặc lõi cũ hơn 0.3.0 thì tự dùng bản Python `_scan_digits_rtl_py`, kết quả như nhau (`tests/test_ocr_rust.py`). Sửa thuật toán thì sửa cả hai bản.
+
+## Nhận diện trang màu PDF (từ 0.3.0)
+`modules/pdf/pdf_api.py` (Tách file in) đếm pixel màu bằng `plt_imgcore.page_has_color` (`rust/plt_imgcore/src/color.rs`). Thiếu lõi thì dùng `_analyze_image_color_py`; hai bản phải giữ cùng ngưỡng (`tests/test_pdf_color_rust.py`). Dựng trang vẫn do PDFium, chạy tuần tự vì PDFium không an toàn đa luồng.

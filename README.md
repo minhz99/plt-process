@@ -48,7 +48,7 @@ Không cần file cấu hình. Biến môi trường tùy chọn:
 | `MAX_UPLOAD_MB` | `0` (không giới hạn) | Giới hạn dung lượng upload |
 
 ### Lõi Rust mã hoá PNG
-Xuất PNG luôn do lõi `plt-imgcore` (Rust) mã hoá. `requirements.txt` tự cài wheel dựng sẵn từ GitHub Release `imgcore-v0.2.0` (Windows x64, Linux x86_64). Thiếu lõi thì chỉ PNG bị từ chối (ẩn khỏi danh sách định dạng, yêu cầu trả lỗi 400); JPG/WebP/AVIF vẫn chạy bằng Pillow. Các biến `PLT_COMPRESS_RUST*` đã bị xoá. Xem `docs/huong-dan-rust-compress.md`.
+Xuất PNG luôn do lõi `plt-imgcore` (Rust) mã hoá. `requirements.txt` tự cài wheel dựng sẵn từ GitHub Release `imgcore-v0.3.0` (Windows x64, Linux x86_64). Thiếu lõi thì chỉ PNG bị từ chối (ẩn khỏi danh sách định dạng, yêu cầu trả lỗi 400); JPG/WebP/AVIF vẫn chạy bằng Pillow. Các biến `PLT_COMPRESS_RUST*` đã bị xoá. Xem `docs/huong-dan-rust-compress.md`.
 
 ## Cấu trúc dự án
 - `app.py`: Flask entry point, đăng ký các blueprint dưới `/api/<module>`.
