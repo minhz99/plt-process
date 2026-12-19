@@ -1,6 +1,7 @@
 # Dựng wheel plt-imgcore (Windows x64 + Linux x86_64) và đăng lên GitHub Release.
 # Khi đổi version crate (rust/plt_imgcore/Cargo.toml) phải đổi IMGCORE_TAG bên dưới
-# và các URL plt-imgcore trong requirements.txt, requirements-dev.txt.
+# và version/URL wheel plt-imgcore trong requirements.txt, requirements-dev.txt, README.md,
+# docs/huong-dan-rust-compress.md, START.cmd.
 name: build-imgcore-wheels
 on:
   workflow_dispatch:

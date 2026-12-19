@@ -3,6 +3,8 @@ Module: kew6315_layout.py
 Description: Định nghĩa cấu trúc bố cục (layout) của các màn hình thiết bị KEW6315.
 Cung cấp tọa độ (x, y) và các thuộc tính vùng nhận dạng (overlays) cho từng loại màn hình.
 """
+from __future__ import annotations
+
 
 # Kích thước tham chiếu của màn hình KEW6315 (QVGA)
 KEW6315_REF_WIDTH = 320

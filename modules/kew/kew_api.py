@@ -31,6 +31,35 @@ _MBA_TEMPLATE_PATH = os.path.join(
 
 kew_bp = Blueprint('kew_bp', __name__)
 
+import unicodedata
+from modules.kew.organize_field_zip import _WIN_RESERVED
+
+_OUT_NAME_MAX_STEM = 180
+_OUT_NAME_BAD_CHARS = set('<>:"/\\|?*')
+
+
+def _safe_out_name(raw, default, exts):
+    """Làm sạch tên file đầu ra do người dùng nhập (chống path traversal)."""
+    s = unicodedata.normalize("NFC", str(raw or ""))
+    s = s.replace("\\", "/").rsplit("/", 1)[-1]
+    s = "".join(ch for ch in s
+                if ord(ch) >= 32 and ord(ch) != 127 and ch not in _OUT_NAME_BAD_CHARS)
+    s = s.strip()
+    ext = exts[0]
+    stem = s
+    for e in exts:
+        if s.lower().endswith(e):
+            stem, ext = s[:-len(e)], e
+            break
+    stem = stem.strip().rstrip(" .")
+    if not stem:
+        return default
+    if stem.split(".")[0].strip().upper() in _WIN_RESERVED:
+        stem = "_" + stem
+    if len(stem) > _OUT_NAME_MAX_STEM:
+        stem = stem[:_OUT_NAME_MAX_STEM].rstrip(" .")
+    return stem + ext
+
 import threading
 import uuid
 import time
@@ -229,9 +258,7 @@ def generate_word_report():
     if not zip_bytes:
         return jsonify({"error": "File ZIP rỗng."}), 400
 
-    out_name = (request.form.get("filename", "") or "").strip() or "BaoCao_KEW.docx"
-    if not out_name.lower().endswith(".docx"):
-        out_name += ".docx"
+    out_name = _safe_out_name(request.form.get("filename"), "BaoCao_KEW.docx", (".docx",))
 
     work = tempfile.mkdtemp(prefix="kew_word_")
     try:
@@ -286,9 +313,7 @@ def generate_chapter4():
     if not zip_bytes:
         return jsonify({"error": "File ZIP rỗng."}), 400
 
-    out_name = (request.form.get("filename", "") or "").strip() or "Chương 4.docx"
-    if not out_name.lower().endswith(".docx"):
-        out_name += ".docx"
+    out_name = _safe_out_name(request.form.get("filename"), "Chương 4.docx", (".docx",))
 
     work = tempfile.mkdtemp(prefix="kew_chap4_")
     try:
@@ -341,9 +366,7 @@ def generate_chapter5():
     if not zip_bytes:
         return jsonify({"error": "File ZIP rỗng."}), 400
 
-    out_name = (request.form.get("filename", "") or "").strip() or "Chương 5.docx"
-    if not out_name.lower().endswith(".docx"):
-        out_name += ".docx"
+    out_name = _safe_out_name(request.form.get("filename"), "Chương 5.docx", (".docx",))
 
     work = tempfile.mkdtemp(prefix="kew_chap5_")
     try:
@@ -399,9 +422,7 @@ def generate_table6():
     if not zip_bytes:
         return jsonify({"error": "File ZIP rỗng."}), 400
 
-    out_name = (request.form.get("filename", "") or "").strip() or "Bang_TongHop_Table6.docx"
-    if not out_name.lower().endswith(".docx"):
-        out_name += ".docx"
+    out_name = _safe_out_name(request.form.get("filename"), "Bang_TongHop_Table6.docx", (".docx",))
     work = tempfile.mkdtemp(prefix="kew_table6_")
     try:
         out_path = os.path.join(work, out_name)
@@ -455,9 +476,7 @@ def generate_excel_mba():
     if not zip_bytes:
         return jsonify({"error": "File ZIP rỗng."}), 400
 
-    out_name = (request.form.get("filename", "") or "").strip() or "BaoCao_MBA.xlsm"
-    if not out_name.lower().endswith((".xlsm", ".xlsx")):
-        out_name += ".xlsm"
+    out_name = _safe_out_name(request.form.get("filename"), "BaoCao_MBA.xlsm", (".xlsm", ".xlsx"))
 
     work = tempfile.mkdtemp(prefix="kew_excel_mba_")
     try:

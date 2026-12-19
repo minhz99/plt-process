@@ -17,4 +17,8 @@ Bàn giao giữa các chặng chỉ qua `.bangiao/` . Chi tiết: `docs/huong-da
 - Test: `python -m pytest` ở gốc repo (cần `pip install -r requirements-dev.txt`). Không cập nhật snapshot (`UPDATE_GOLDEN=1`) nếu kế hoạch không yêu cầu.
 - Sankey có hai bản: macro `excel-macros/modSankey.bas` và `modules/ktnl/sankey.py`. Sửa bố cục/màu thì sửa cả hai, giữ hằng số `SK_*` khớp nhau.
 - GP TKNL: thêm tên công trình mới vào `SITE_NAMES` trong `modules/ktnl/localize.py`.
+- Rust `rust/plt_imgcore` có hai thuật toán chạy song song với bản Python dự phòng, sửa một bản thì sửa cả hai và giữ kết quả khớp: OCR chữ số KEW `src/ocr.rs` ↔ `_scan_digits_rtl_py` trong `modules/image/ocr_kew.py` (`tests/test_ocr_rust.py`); nhận diện trang màu PDF `src/color.rs` ↔ `_analyze_image_color_py` trong `modules/pdf/pdf_api.py` (`tests/test_pdf_color_rust.py`).
+- Đổi version crate (`rust/plt_imgcore/Cargo.toml`) = đổi `IMGCORE_TAG` trong `.github/workflows/build-imgcore-wheels.yml` và version/URL wheel trong `requirements.txt`, `requirements-dev.txt`, `README.md`, `docs/huong-dan-rust-compress.md`, `START.cmd`.
+- CI `.github/workflows/tests.yml` chạy pytest (Ubuntu + Windows, Python 3.12) và `cargo test --no-default-features` mỗi push/pull request; test cần MS Office tự skip khi máy không có Office.
+- Python tối thiểu 3.9: file dùng `X | Y` trong annotation phải có `from __future__ import annotations` (`tests/test_py39_annotations.py`).
 - Trả lời người dùng bằng tiếng Việt, ngắn gọn.

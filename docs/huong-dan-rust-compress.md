@@ -15,13 +15,13 @@ Xuất PNG của `modules/compress` luôn do lõi Rust (oxipng) mã hoá, không
 Các biến `PLT_COMPRESS_RUST`, `PLT_COMPRESS_RUST_FORMATS`, `PLT_COMPRESS_RUST_MIN_PIXELS` đã bị xoá, không còn tác dụng.
 
 ## Cài đặt
-- `requirements.txt` tự cài wheel dựng sẵn từ GitHub Release `imgcore-v0.3.0` (Windows x64, Linux x86_64). `START.cmd` kiểm tra `import plt_imgcore` và cảnh báo nếu thiếu (server vẫn khởi động).
+- `requirements.txt` tự cài wheel dựng sẵn từ GitHub Release `imgcore-v0.3.0` (Windows x64, Linux x86_64). `START.cmd` kiểm tra `import plt_imgcore` mỗi lần khởi động (kể cả khi bỏ qua pip) và cảnh báo nếu thiếu (server vẫn khởi động).
 - Nền tảng khác: cài Rust toolchain rồi `pip install maturin && pip install ./rust/plt_imgcore`.
 
 Kiểm tra: `python -c "import plt_imgcore; print(plt_imgcore.version())"` (phải là 0.3.0). `modules.compress.rust_backend.status()["import_error"]` cho biết lý do không import được.
 
 ## Phát hành
-Workflow `.github/workflows/build-imgcore-wheels.yml` dựng wheel Windows x64 + manylinux x86_64 (`--locked`) và đăng lên Release `imgcore-v0.3.0` (chạy khi push `main` đổi `rust/**` hoặc `workflow_dispatch`). Đổi version crate = đổi `IMGCORE_TAG` trong workflow và URL trong `requirements.txt`, `requirements-dev.txt`.
+Workflow `.github/workflows/build-imgcore-wheels.yml` dựng wheel Windows x64 + manylinux x86_64 (`--locked`) và đăng lên Release `imgcore-v0.3.0` (chạy khi push `main` đổi `rust/**` hoặc `workflow_dispatch`). Đổi version crate = đổi `IMGCORE_TAG` trong workflow và version/URL wheel trong `requirements.txt`, `requirements-dev.txt`, `README.md`, `docs/huong-dan-rust-compress.md`, `START.cmd`.
 
 ## Đo
 `python scripts/bench_compress.py --repeat 3` (thêm `--images DIR`, `--max-width`, `--max-height`): so Pillow thuần (chỉ nằm trong script) với Rust cho PNG.

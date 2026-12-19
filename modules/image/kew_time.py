@@ -1,7 +1,6 @@
 """Đọc / ghi / tính mốc thời gian trên thanh tiêu đề ảnh KEW 6315 (320x240)."""
 import datetime as _dt
 import os
-from collections import Counter
 
 import numpy as np
 from PIL import Image, ImageDraw
@@ -42,8 +41,12 @@ def time_background(img):
     """Màu RGB phổ biến nhất trong TIME_AREA_BOX (tính cả hai đầu)."""
     x0, y0, x1, y1 = TIME_AREA_BOX
     region = img.crop((x0, y0, x1 + 1, y1 + 1)).convert('RGB')
-    counts = Counter(region.getdata())
-    return counts.most_common(1)[0][0]
+    a = np.asarray(region, dtype=np.uint32).reshape(-1, 3)
+    keys = (a[:, 0] << 16) | (a[:, 1] << 8) | a[:, 2]
+    uniq, first_idx, counts = np.unique(keys, return_index=True, return_counts=True)
+    cand = np.flatnonzero(counts == counts.max())
+    k = int(uniq[cand[np.argmin(first_idx[cand])]])
+    return ((k >> 16) & 255, (k >> 8) & 255, k & 255)
 
 
 def _cells(field):

@@ -23,10 +23,9 @@ Hệ thống Web (Flask) tích hợp các công cụ hỗ trợ xử lý dữ li
 ## Cài đặt & Khởi chạy
 
 ### Windows (khuyến nghị)
-Tạo môi trường ảo `.venv` rồi chạy `START.cmd`. Script tự cài `requirements.txt` và khởi động server bằng Waitress trên cổng `5525`.
+Chạy `START.cmd`. Script tự tạo môi trường ảo `.venv` nếu chưa có, chỉ chạy `pip install` khi `requirements.txt` đổi (băm lưu ở `.venv\.req-hash`; xoá file này để buộc cài lại), rồi khởi động server bằng Waitress trên cổng `5525`.
 
 ```bat
-python -m venv .venv
 START.cmd
 ```
 

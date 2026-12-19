@@ -1,5 +1,7 @@
+import functools
 import io
 import json
+import platform
 import zipfile
 import unittest
 from flask import Flask
@@ -10,6 +12,36 @@ from modules.office.office_api import (
     repack_to_clean_office_zip,
     extract_media_from_zip
 )
+
+
+@functools.lru_cache(maxsize=None)
+def _word_com_available():
+    """True chỉ khi có Windows + pywin32 + Microsoft Word (COM Word.Application)."""
+    if platform.system() != "Windows":
+        return False
+    try:
+        import pythoncom
+        import win32com.client
+    except Exception:
+        return False
+    inited = False
+    try:
+        pythoncom.CoInitialize()
+        inited = True
+        app = win32com.client.Dispatch("Word.Application")
+        try:
+            app.Quit()
+        except Exception:
+            pass
+        return True
+    except Exception:
+        return False
+    finally:
+        if inited:
+            try:
+                pythoncom.CoUninitialize()
+            except Exception:
+                pass
 
 
 def _create_mock_docx_bytes(include_media=True):
@@ -161,6 +193,7 @@ class TestOfficeConverter(unittest.TestCase):
         stats = json.loads(resp.headers.get('X-Office-Stats'))
         self.assertTrue(stats['items'][0]['flattened'])
 
+    @unittest.skipUnless(_word_com_available(), "Cần Windows + Microsoft Word (pywin32, COM Word.Application) để chuyển định dạng Office cũ .doc")
     def test_api_to_office_legacy_doc(self):
         # Chuyển từ ZIP sang định dạng cũ .doc
         import docx
@@ -184,6 +217,7 @@ class TestOfficeConverter(unittest.TestCase):
         # Kiểm tra OLE magic header của file .doc
         self.assertTrue(resp.data.startswith(b'\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1'))
 
+    @unittest.skipUnless(_word_com_available(), "Cần Windows + Microsoft Word (pywin32, COM Word.Application) để chuyển định dạng Office cũ .doc")
     def test_api_to_zip_legacy_doc(self):
         import docx
         from modules.office.office_api import convert_modern_to_legacy_bytes
