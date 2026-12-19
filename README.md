@@ -47,7 +47,7 @@ Không cần file cấu hình. Biến môi trường tùy chọn:
 | `MAX_UPLOAD_MB` | `0` (không giới hạn) | Giới hạn dung lượng upload |
 
 ### Lõi Rust mã hoá PNG
-Xuất PNG luôn do lõi `plt-imgcore` (Rust) mã hoá. `requirements.txt` tự cài wheel dựng sẵn từ GitHub Release `imgcore-v0.3.0` (Windows x64, Linux x86_64). Thiếu lõi thì chỉ PNG bị từ chối (ẩn khỏi danh sách định dạng, yêu cầu trả lỗi 400); JPG/WebP/AVIF vẫn chạy bằng Pillow. Các biến `PLT_COMPRESS_RUST*` đã bị xoá. Xem `docs/huong-dan-rust-compress.md`.
+Xuất PNG luôn do lõi `plt-imgcore` (Rust) mã hoá. `requirements.txt` tự cài wheel dựng sẵn từ GitHub Release `imgcore-v0.3.0` (Windows x64, Linux x86_64). Thiếu lõi thì PNG bị từ chối (ẩn khỏi danh sách định dạng, yêu cầu trả lỗi 400), OCR chữ số KEW và Tách file in PDF báo lỗi yêu cầu chạy lại `START.cmd`; JPG/WebP/AVIF vẫn chạy bằng Pillow. Các biến `PLT_COMPRESS_RUST*` đã bị xoá. Xem `docs/huong-dan-rust-compress.md`.
 
 ## Cấu trúc dự án
 - `app.py`: Flask entry point, đăng ký các blueprint dưới `/api/<module>`.
@@ -57,7 +57,7 @@ Xuất PNG luôn do lõi `plt-imgcore` (Rust) mã hoá. `requirements.txt` tự 
   - `ktnl/`: báo cáo kiểm toán năng lượng (DLNL, GP-TKNL).
   - `image/`, `pdf/`: các công cụ tương ứng.
   - `compress/`, `qr/`, `translate/`, `office/`: tiện ích văn phòng.
-- `rust/plt_imgcore/`: lõi Rust (PyO3/maturin) mã hoá PNG.
+- `rust/plt_imgcore/`: lõi Rust (PyO3/maturin): mã hoá PNG, OCR chữ số KEW, nhận diện trang màu PDF.
 - `templates/`: Giao diện dashboard (`dashboard.html`) và các workspace con trong `templates/components/`.
 - `static/`: CSS/JS phía client và tài liệu mẫu (`word-template/`, `excel-template/`, `ktnl-template/`).
 - `docs/`: Hướng dẫn sử dụng chi tiết.

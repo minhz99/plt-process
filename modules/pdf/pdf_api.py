@@ -9,11 +9,12 @@ import subprocess
 import traceback
 import tempfile
 from flask import Blueprint, request, jsonify, send_file, current_app
-import numpy as np
+
+from modules.compress.rust_backend import ImgcoreMissingError, PDF_COLOR_UNAVAILABLE_MSG, require
 
 try:
     import plt_imgcore as _core
-except Exception:  # thiếu wheel / lỗi DLL -> dùng bản numpy
+except Exception:  # thiếu wheel / lỗi DLL -> báo ImgcoreMissingError
     _core = None
 
 pdf_bp = Blueprint('pdf_bp', __name__)
@@ -82,53 +83,12 @@ def get_pdf_page_count(filepath):
 
 def analyze_image_color(img):
     """
-    Trang có màu hay không. Dùng lõi Rust nếu có ``plt_imgcore.page_has_color``
-    (>= 0.3.0), không thì dùng bản numpy bên dưới.
+    Trang có màu hay không, qua lõi Rust ``plt_imgcore.page_has_color`` (>= 0.3.0).
+    Ngưỡng nằm ở ``rust/plt_imgcore/src/color.rs``, không có bản dự phòng:
+    thiếu lõi -> ImgcoreMissingError.
     """
-    check = getattr(_core, "page_has_color", None)
-    if check is None:
-        return _analyze_image_color_py(img)
+    check = require(_core, "page_has_color", PDF_COLOR_UNAVAILABLE_MSG)
     return check(img.convert('RGB').tobytes())
-
-
-def _analyze_image_color_py(img):
-    """
-    Phân tích một ảnh PIL để xác định xem trang có chứa màu sắc hay không (dựa trên độ lệch kênh RGB).
-    
-    Args:
-        img (PIL.Image): Ảnh trang PDF cần kiểm tra.
-        
-    Returns:
-        bool: True nếu trang có màu sắc, False nếu là grayscale/trắng đen.
-    """
-    arr = np.array(img.convert('RGB'), dtype=np.int32)
-    r = arr[:, :, 0]
-    g = arr[:, :, 1]
-    b = arr[:, :, 2]
-    
-    max_c = np.maximum(np.maximum(r, g), b)
-    min_c = np.minimum(np.minimum(r, g), b)
-    diff = max_c - min_c
-    
-    # Loại trừ nền giấy trắng tinh (min_c >= 250) và mực đen/rất tối (max_c <= 25)
-    valid_mask = (max_c > 25) & (min_c < 250)
-    chromatic_count = int(np.sum(valid_mask & (diff >= 18)))
-    vivid_count = int(np.sum(valid_mask & (diff >= 28)))
-    
-    # Đếm số pixel có mực in (độ sáng < 240)
-    brightness = (r + g + b) // 3
-    printed_count = int(np.sum(brightness < 240))
-    
-    # Tiêu chí nhận diện màu sắc:
-    # 1. Có ít nhất 15 pixel màu sắc nét (vivid - bắt được cả các chữ/con dấu/icon màu nhỏ).
-    # 2. Hoặc có ít nhất 40 pixel có sắc độ lệch kênh màu.
-    # 3. Hoặc tỷ lệ pixel màu so với nội dung in đạt >= 0.1% (kèm tối thiểu 10 pixel).
-    is_color = (
-        (vivid_count >= 15) or 
-        (chromatic_count >= 40) or 
-        (printed_count > 0 and chromatic_count >= 10 and (chromatic_count / printed_count) >= 0.001)
-    )
-    return is_color
 
 def detect_pdf_page_colors_pdfium(filepath):
     """
@@ -217,6 +177,8 @@ def detect_pdf_page_colors(filepath):
         colors = detect_pdf_page_colors_pdfium(filepath)
         if colors:
             return colors
+    except ImgcoreMissingError:
+        raise
     except Exception as e:
         current_app.logger.warning("pypdfium2 color detection failed: %s", e)
 
@@ -225,6 +187,8 @@ def detect_pdf_page_colors(filepath):
         colors = detect_pdf_page_colors_pdfplumber(filepath)
         if colors:
             return colors
+    except ImgcoreMissingError:
+        raise
     except Exception as e:
         current_app.logger.warning("pdfplumber color detection failed: %s", e)
 
@@ -284,7 +248,12 @@ def split_pdf():
         
     if not file.filename.lower().endswith('.pdf'):
         return jsonify({"error": "Chỉ chấp nhận tệp định dạng .pdf."}), 400
-        
+
+    try:
+        require(_core, "page_has_color", PDF_COLOR_UNAVAILABLE_MSG)
+    except ImgcoreMissingError as e:
+        return jsonify({"error": str(e)}), 503
+
     original_filename = file.filename
     base_name, _ = os.path.splitext(original_filename)
     
@@ -439,6 +408,9 @@ def split_pdf():
             download_name=zip_name
         )
         
+    except ImgcoreMissingError as e:
+        return jsonify({"error": str(e)}), 503
+
     except Exception as e:
         current_app.logger.error("Error in split_pdf: %s", traceback.format_exc())
         return jsonify({"error": f"Lỗi hệ thống khi xử lý PDF: {str(e)}"}), 500

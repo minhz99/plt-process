@@ -1,4 +1,4 @@
-"""Bọc lõi Rust `plt_imgcore` (bắt buộc để xuất PNG). Không đọc biến môi trường."""
+"""Bọc lõi Rust `plt_imgcore` (bắt buộc để xuất PNG, OCR chữ số KEW, nhận diện trang màu PDF). Không đọc biến môi trường."""
 import logging
 from dataclasses import dataclass
 
@@ -8,6 +8,21 @@ REQUIRED_API = ("convert_png", "encode_png")
 RUST_SOURCE_FORMATS = {"JPEG", "PNG", "WEBP", "BMP", "TIFF"}
 RUST_MODES = {"1", "L", "LA", "P", "RGB", "RGBA"}
 PNG_UNAVAILABLE_MSG = "Máy chủ thiếu gói plt-imgcore để xuất PNG, chạy lại START.cmd"
+OCR_UNAVAILABLE_MSG = "Máy chủ thiếu gói plt-imgcore 0.3.0 để nhận dạng chữ số KEW (OCR), chạy lại START.cmd"
+PDF_COLOR_UNAVAILABLE_MSG = "Máy chủ thiếu gói plt-imgcore 0.3.0 để nhận diện trang màu PDF, chạy lại START.cmd"
+
+
+class ImgcoreMissingError(RuntimeError):
+    """Thiếu plt_imgcore hoặc lõi quá cũ cho chức năng bắt buộc dùng Rust."""
+
+
+def require(core, name, msg):
+    """Trả hàm `name` của lõi; None/thiếu thuộc tính -> ImgcoreMissingError(msg)."""
+    fn = getattr(core, name, None)
+    if fn is None:
+        raise ImgcoreMissingError(msg)
+    return fn
+
 
 try:
     import plt_imgcore as _core
@@ -79,5 +94,5 @@ def encode_png(raw, width, height, channels, icc=None, exif=None):
 if available():
     logger.info("plt_imgcore (Rust) khả dụng: %s", status())
 else:
-    logger.warning("plt_imgcore (Rust) không khả dụng, xuất PNG sẽ bị từ chối: %s",
+    logger.warning("plt_imgcore (Rust) không khả dụng, xuất PNG / OCR chữ số KEW / nhận diện trang màu PDF sẽ báo lỗi: %s",
                    status()["import_error"])

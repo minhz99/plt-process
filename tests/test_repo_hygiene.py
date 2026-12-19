@@ -86,18 +86,26 @@ def test_tc5_1_claude_agents_identical():
 
 def test_tc5_2_conventions_mention_all():
     sec = _conv("CLAUDE.md")
-    for s in ["src/ocr.rs", "_scan_digits_rtl_py", "modules/image/ocr_kew.py", "src/color.rs",
-              "_analyze_image_color_py", "modules/pdf/pdf_api.py", "IMGCORE_TAG",
+    for s in ["src/ocr.rs", "ImgcoreMissingError", "modules/image/ocr_kew.py", "src/color.rs",
+              "modules/pdf/pdf_api.py", "IMGCORE_TAG",
               "requirements.txt", "requirements-dev.txt", "README.md",
               "docs/huong-dan-rust-compress.md", "START.cmd", "tests.yml"]:
         assert s in sec, s
+    assert "_scan_digits_rtl_py" not in sec and "_analyze_image_color_py" not in sec
+    assert "bản Python dự phòng, sửa một bản thì sửa cả hai" not in sec
+    assert "không còn bản Python dự phòng" in sec
 
 
 def test_tc5_3_referenced_things_exist():
     assert (ROOT / "rust/plt_imgcore/src/ocr.rs").is_file()
     assert (ROOT / "rust/plt_imgcore/src/color.rs").is_file()
-    assert "def _scan_digits_rtl_py" in _read("modules/image/ocr_kew.py")
-    assert "def _analyze_image_color_py" in _read("modules/pdf/pdf_api.py")
+    assert "def _scan_digits_rtl_py" not in _read("modules/image/ocr_kew.py")
+    assert "def _match_score" not in _read("modules/image/ocr_kew.py")
+    assert "def _analyze_image_color_py" not in _read("modules/pdf/pdf_api.py")
+    for rel in ["README.md", "docs/huong-dan-rust-compress.md"]:
+        t = _read(rel)
+        assert "_scan_digits_rtl_py" not in t and "_analyze_image_color_py" not in t, rel
+    assert "/ocr" not in _read("README.md")
     for rel in ["tests/test_ocr_rust.py", "tests/test_pdf_color_rust.py", "tests/test_py39_annotations.py",
                 ".github/workflows/build-imgcore-wheels.yml", "requirements-dev.txt",
                 "docs/huong-dan-rust-compress.md"]:
@@ -164,6 +172,8 @@ def test_tc8_3_imgcore_check_after_hash_and_warnings_kept():
     text = "\n".join(L)
     assert "CANH BAO: khong cai duoc plt-imgcore" in text
     assert "CANH BAO: thieu goi plt-imgcore 0.3.0" in text
+    for name in ("encode_png", "scan_digits", "page_has_color"):
+        assert name in line, name
 
 
 def test_tc8_4_waitress_unchanged():
