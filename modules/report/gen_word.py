@@ -1649,7 +1649,6 @@ def _resolve_remarks_field(
     
     # Tự động nhận diện current_char từ file INPS (hoặc tên/loại thiết bị) nếu chưa có
     if not current_char:
-        import os
         from modules.kew.analyse_kew import find_file
         inps_path = find_file(str(folder), "INPS")
         df = None
