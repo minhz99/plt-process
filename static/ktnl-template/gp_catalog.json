@@ -3741,7 +3741,7 @@
    ],
    "capex": [
     {
-     "item": "Biến tần ABB ACS550-01-157A-4",
+     "item": "Biến tần",
      "unit": "cái"
     },
     {
@@ -6783,11 +6783,11 @@
    ],
    "capex": [
     {
-     "item": "Bộ BeOne cho điều hòa văn phòng",
+     "item": "Bộ điều khiển tiết kiệm điện cho điều hòa văn phòng",
      "unit": "bộ"
     },
     {
-     "item": "Bộ BeOne cho điều hòa trạm điện",
+     "item": "Bộ điều khiển tiết kiệm điện cho điều hòa trạm điện",
      "unit": "bộ"
     },
     {
@@ -8592,15 +8592,15 @@
    ],
    "capex": [
     {
-     "item": "Bộ lọc hài tích cực tại MBA 1.1",
+     "item": "Bộ lọc hài tích cực tại MBA thứ nhất",
      "unit": "bộ"
     },
     {
-     "item": "Bộ lọc hài tích cực tại MBA 3.1",
+     "item": "Bộ lọc hài tích cực tại MBA thứ hai",
      "unit": "bộ"
     },
     {
-     "item": "Bộ lọc hài tích cực tại MBA 4.2",
+     "item": "Bộ lọc hài tích cực tại MBA thứ ba",
      "unit": "bộ"
     },
     {

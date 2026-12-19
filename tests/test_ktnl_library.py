@@ -686,3 +686,70 @@ def test_v2_tc6_checks_fail_on_synthetic_data(narr):
     assert v2_check_bad_phrases(bad)
     bad["items"]["khac-03---phim-dan-cach-nhiet"]["de_xuat"] = []
     assert v2_check_required(bad)
+
+
+# ---------------- TC7: capex không thương hiệu / mã thiết bị ----------------
+BANNED = ["Philips", "Panasonic", "Osram", "Rạng Đông", "Greenlight", "Kawasaki", "Hyundai",
+          "Kamaz", "BeOne", "XPLATE", "E-plus", "Eplus", "ABB", "CQM", "COBOS"]
+_MODEL_RE = re.compile(r"\b[A-Z]{2,}\d{2,}|\bMBA\s+\d")
+_BOM09 = "bom-09---bt-bom-dau-thuy-luc"
+_CAPEX_LEN = {_BOM09: 5, "lanh-02---beone": 4, "dien-01---khu-hai-3-vi-tri": 6}
+
+
+def _capex_violations(solutions):
+    bad = []
+    for e in solutions:
+        for c in e.get("capex") or []:
+            item = c["item"]
+            low = item.lower()
+            if any(b.lower() in low for b in BANNED) or _MODEL_RE.search(item):
+                bad.append((e["id"], item))
+    return bad
+
+
+def test_tc7_1_capex_no_brand_or_model(raw_cat):
+    assert sum(len(e.get("capex") or []) for e in raw_cat["solutions"]) > 100
+    assert _capex_violations(raw_cat["solutions"]) == []
+
+
+def test_tc7_2_bom09_and_lengths(raw_cat):
+    sols = {e["id"]: e for e in raw_cat["solutions"]}
+    assert sols[_BOM09]["capex"][0]["item"] == "Biến tần"
+    for sid, n in _CAPEX_LEN.items():
+        assert len(sols[sid]["capex"]) == n, sid
+    assert sols["lanh-02---beone"]["capex"][0]["unit"] == "bộ"
+    assert sols["dien-01---khu-hai-3-vi-tri"]["capex"][0]["unit"] == "bộ"
+
+
+def test_tc7_3_fixture_only_three_hashes_changed(raw_cat, fx):
+    import shutil
+    import subprocess
+    if shutil.which("git") is None:
+        pytest.skip("không có git để so với bản HEAD")
+    r = subprocess.run(["git", "show", "HEAD:tests/data/gp_library_057bdcf.json"], cwd=ROOT,
+                       capture_output=True, encoding="utf-8")
+    if r.returncode != 0:
+        pytest.skip("không đọc được bản HEAD của fixture")
+    old = json.loads(r.stdout)
+    assert set(old["catalog"]) == set(fx["catalog"])
+    changed = set()
+    for sid, new in fx["catalog"].items():
+        o = old["catalog"][sid]
+        assert o.get("name") == new.get("name"), sid
+        assert o.get("title") == new.get("title"), sid
+        if o["struct_sha256"] != new["struct_sha256"]:
+            changed.add(sid)
+    if changed:  # nếu HEAD đã chứa thay đổi thì changed rỗng là hợp lệ
+        assert changed == set(_CAPEX_LEN)
+
+
+def test_tc7_4_checker_detects_old_strings(raw_cat):
+    """Bắt buộc fail: chuỗi cũ có thương hiệu/mã thiết bị phải bị checker bắt."""
+    import copy
+    sols = copy.deepcopy(raw_cat["solutions"])
+    by = {e["id"]: e for e in sols}
+    by[_BOM09]["capex"][0]["item"] = "Biến tần ABB ACS550-01-157A-4"
+    assert (_BOM09, "Biến tần ABB ACS550-01-157A-4") in _capex_violations(sols)
+    by["lanh-02---beone"]["capex"][0]["item"] = "Bộ BeOne cho điều hòa văn phòng"
+    by["dien-01---khu-hai-3-vi-tri"]["capex"][0]["item"] = "Bộ lọc hài tích cực tại MBA 1.1"
+    assert len(_capex_violations(sols)) == 3

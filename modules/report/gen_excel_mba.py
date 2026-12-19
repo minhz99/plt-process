@@ -3,6 +3,8 @@ Module: gen_excel_mba.py
 Description: Chứa các hàm hỗ trợ sinh báo cáo Excel cho Máy biến áp (MBA).
 Hỗ trợ đọc dữ liệu từ file INPSxxxx.KEW và điền vào template Excel MBA.
 """
+from __future__ import annotations
+
 import os
 import unicodedata
 import re
