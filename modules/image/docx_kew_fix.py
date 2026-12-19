@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 
 from PIL import Image
 
+from modules.compress.rust_backend import ImgcoreMissingError
 from modules.image.image_api import clear_time_area, fix_ct_reversal_in_sd140_pil
 from modules.image.kew_screen_classifier import KEW_SIZE, classify_kew_screen
 from modules.image.kew_time import (
@@ -365,6 +366,8 @@ def _process_media(data, stats, fix_ct, time_mode, digits_dir, digits_ocr_dir, i
         out = buf.getvalue()
     except FileNotFoundError:
         raise  # thiếu tài nguyên server -> route 500
+    except ImgcoreMissingError:
+        raise  # thiếu lõi plt_imgcore -> route 503
     except Exception:
         stats.images_error += 1
         return data  # giữ nguyên byte gốc ảnh lỗi
@@ -412,7 +415,7 @@ def main(argv=None):
         out, stats = fix_docx_kew_images(src, fix_ct=not args.no_ct, time_mode=args.time,
                                          time_shift=time_shift, time_set=time_set,
                                          crop_trend=not args.no_crop_trend)
-    except (ValueError, FileNotFoundError) as exc:
+    except (ValueError, FileNotFoundError, ImgcoreMissingError) as exc:
         print(f"Lỗi: {exc}", file=sys.stderr)
         return 1
     with open(dst, 'wb') as fh:

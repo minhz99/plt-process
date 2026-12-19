@@ -5,6 +5,7 @@ import json
 import re
 from flask import Blueprint, jsonify, current_app, request, send_file
 from PIL import Image, ImageDraw
+from modules.compress.rust_backend import ImgcoreMissingError
 from modules.image.kew6315_layout import SCREENS
 
 image_bp = Blueprint('image_bp', __name__)
@@ -482,7 +483,10 @@ def fix_ct_reversal_api():
     try:
         digits_dir = os.path.join(current_app.static_folder, 'digits')
         digits_ocr_dir = os.path.join(current_app.static_folder, 'digits-ocr')
-        modified = fix_ct_reversal_in_sd140_image(tmp_path, digits_dir=digits_dir, digits_ocr_dir=digits_ocr_dir)
+        try:
+            modified = fix_ct_reversal_in_sd140_image(tmp_path, digits_dir=digits_dir, digits_ocr_dir=digits_ocr_dir)
+        except ImgcoreMissingError as exc:
+            return jsonify({'error': str(exc)}), 503
 
         with open(tmp_path, 'rb') as fh:
             buf = io.BytesIO(fh.read())
@@ -536,6 +540,8 @@ def fix_docx_api():
         return jsonify({'error': str(exc)}), 400
     except FileNotFoundError as exc:
         return jsonify({'error': f'Thiếu tài nguyên trên server: {exc}'}), 500
+    except ImgcoreMissingError as exc:
+        return jsonify({'error': str(exc)}), 503
 
     stem = filename[:-5].strip() or 'bao-cao'
     resp = send_file(

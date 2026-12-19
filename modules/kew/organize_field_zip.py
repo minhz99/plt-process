@@ -1231,6 +1231,7 @@ def process_field_zip_bytes(
     # ── Tự động kiểm tra và xóa dấu trừ trên ảnh đo khi bị ngược CT ────────
     if progress_callback:
         progress_callback(96, "Tự động kiểm tra và sửa ảnh màn hình bị ngược CT...")
+    from modules.compress.rust_backend import ImgcoreMissingError
     from modules.image.image_api import fix_ct_reversal_in_sd140_image
     from modules.kew.analyse_kew import find_file, parse_inps
     for plan in plans:
@@ -1249,6 +1250,8 @@ def process_field_zip_bytes(
                             warnings.append(
                                 f"«{plan.device_raw}»: Đã tự động xóa dấu trừ (-) do đấu ngược CT trên ảnh PS-SD{plan.img_start:03d}.BMP."
                             )
+            except ImgcoreMissingError:
+                raise
             except Exception as e:
                 print(f"[WARN] Lỗi kiểm tra/sửa ảnh ngược CT cho {plan.device_raw}: {e}")
 
@@ -1730,6 +1733,7 @@ def process_prearranged_zip_bytes(
         progress_callback(97, "Tự động kiểm tra và sửa ảnh màn hình bị ngược CT...")
 
     try:
+        from modules.compress.rust_backend import ImgcoreMissingError
         from modules.image.image_api import fix_ct_reversal_in_sd140_image
         from modules.kew.analyse_kew import find_file, parse_inps
         for dev in devices:
@@ -1753,6 +1757,8 @@ def process_prearranged_zip_bytes(
                                     f"«{dev.folder_name}»: Đã tự động xóa dấu trừ (-) "
                                     f"do đấu ngược CT trên ảnh PS-SD{dev.img_start:03d}.BMP."
                                 )
+                except ImgcoreMissingError:
+                    raise
                 except Exception as e:
                     print(f"[WARN] Lỗi kiểm tra/sửa ảnh ngược CT cho {dev.folder_name}: {e}")
     except ImportError:

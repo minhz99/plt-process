@@ -4,7 +4,7 @@ Nhận dạng giá trị đo từ ảnh BMP KEW6315 bằng phương pháp Templa
 Mỗi overlay trong SCREENS có tọa độ pixel cố định. Module này đọc ngược quy trình
 ``apply_text_to_image``:
 - Cắt vùng ROI theo (x_right, y_bot, w_clear) đã biết từ layout.
-- Quét từ phải sang trái, so khớp từng strip pixel với ảnh mẫu chữ số.
+- Quét từ phải sang trái, so khớp từng strip pixel với ảnh mẫu chữ số (do lõi Rust plt_imgcore thực hiện).
 - Ghép lại thành chuỗi số → parse float.
 
 Ánh xạ màn hình → cột Excel hiện trường:
@@ -17,17 +17,17 @@ Mỗi overlay trong SCREENS có tọa độ pixel cố định. Module này đ�
 from __future__ import annotations
 
 import os
-import re
 from typing import Any, Optional
 
 import numpy as np
 from PIL import Image
 
+from modules.compress.rust_backend import ImgcoreMissingError, OCR_UNAVAILABLE_MSG, require  # noqa: F401
 from modules.image.kew6315_layout import SCREENS
 
 try:
     import plt_imgcore as _core
-except Exception:  # thiếu wheel / lỗi DLL -> dùng bản Python
+except Exception:  # thiếu wheel / lỗi DLL -> OCR sẽ báo ImgcoreMissingError
     _core = None
 
 # ── Đường dẫn mặc định đến thư mục ảnh mẫu chữ số ───────────────────────────
@@ -38,12 +38,6 @@ _DEFAULT_DIGITS_DIR = os.path.normpath(
 # ── Constants ─────────────────────────────────────────────────────────────────
 # Chiều cao ROI (khớp với h_clear trong apply_text_to_image)
 _ROI_H = 15
-# Ngưỡng tương đồng tối thiểu (0-1): giá trị thấp hơn = bỏ qua digit đó
-_MATCH_THRESHOLD = 0.70
-# Khoảng cách cộng thêm sau mỗi chữ số (theo logic trong apply_text_to_image)
-_SPACING_WIDE = 1   # khi digit_width >= 8
-_SPACING_NARROW = 2 # khi digit_width < 8
-
 # ── Map ký tự → tên file (giống CHAR_MAP trong image_api.py) ─────────────────
 _CHAR_MAP = {".": "dot", "-": "minus"}
 
@@ -125,135 +119,16 @@ def _load_all_templates(color: str, digits_dir: str) -> dict[str, np.ndarray]:
     return result
 
 
-def _match_score(roi_strip: np.ndarray, template: np.ndarray) -> float:
-    """
-    Tính điểm tương đồng giữa strip ROI và template.
-    Sử dụng phạt đối xứng: phạt cả khi thiếu nét và khi thừa nét.
-    """
-    h, w = template.shape
-    rh, rw = roi_strip.shape
-
-    if rh < h or rw != w:
-        return 0.0
-
-    if rh > h:
-        offset = (rh - h) // 2
-        roi_strip = roi_strip[offset: offset + h, :]
-
-    diff = np.abs(roi_strip - template)
-    
-    # ── CẢI TIẾN: Phạt đối xứng (Symmetric Penalty) ──────────────────────
-    # 1. Nét chữ trong template (tối) nhưng ROI lại sáng -> Thiếu nét (phạt 1.4)
-    penalty_missing = np.where((template < 100) & (roi_strip > 160), 1.4, 1.0)
-    
-    # 2. ROI có nét (tối) nhưng template lại sáng -> Thừa nét (phạt 1.2)
-    penalty_extra = np.where((template > 180) & (roi_strip < 100), 1.2, 1.0)
-    
-    # Trọng số cho vùng nét chữ (nét chữ quan trọng hơn nền)
-    weights = np.where(template < 128, 1.4, 1.0)
-    
-    weighted_diff = diff * weights * penalty_missing * penalty_extra
-    
-    score = 1.0 - float(weighted_diff.mean()) / 255.0
-    return score
-
-
-def _scan_digits_rtl_py(
-    roi: np.ndarray,
-    templates: dict[str, np.ndarray],
-) -> Optional[str]:
-    """
-    Quét nhận dạng số từ phải sang trái.
-    Bỏ qua bước nhảy cố định (spacing=0) để dò tìm linh hoạt hơn.
-    """
-    roi_h, roi_w = roi.shape
-    result_chars: list[str] = []
-    x_cursor = roi_w
-    
-    # Cho phép nhảy tối đa 10 pixel trống (để vượt qua dấu % hoặc đơn vị)
-    MAX_SKIP = 10 
-    skipped_pixels = 0
-
-    while x_cursor > 2:
-        best_char: Optional[str] = None
-        best_score = _MATCH_THRESHOLD
-        best_w = 0
-        best_x_shift = 0
-
-        # Cửa sổ trượt cho phép tìm ký tự trong phạm vi rộng xung quanh x_cursor
-        # Thử dịch chuyển mạnh hơn (+/- 5px) để không bỏ sót số cuối
-        search_range = [0, -1, 1, -2, 2, -3, 3, -4, 4, -5, 5]
-        
-        for x_shift in search_range:
-            current_x = x_cursor + x_shift
-            if current_x > roi_w: continue
-
-            for ch, tpl in templates.items():
-                tw = tpl.shape[1]
-                x_start = current_x - tw
-                if x_start < 0: continue
-
-                # Dấu trừ phải nằm sát số
-                if ch == "-" and (not result_chars or current_x < (x_cursor - 3)):
-                    continue
-                
-                # CẢI TIẾN: Không cho phép trùng dấu chấm thập phân và không cho phép dấu chấm là ký tự cuối (đầu tiên từ phải sang)
-                if ch == "." and (not result_chars or "." in result_chars):
-                    continue
-                
-                current_threshold = 0.92 if ch == "-" else _MATCH_THRESHOLD
-
-                strip = roi[:, x_start:current_x]
-                score = _match_score(strip, tpl)
-                
-                # Ưu tiên các score cao hơn vượt ngưỡng
-                if score > best_score and score > current_threshold:
-                    best_score = score
-                    best_char = ch
-                    best_w = tw
-                    best_x_shift = x_shift
-
-        if best_char is None:
-            # Không tìm thấy ký tự nào đạt ngưỡng -> dịch cursor sang trái 1px và thử lại
-            x_cursor -= 1
-            # CẢI TIẾN: Thay vì roi_w // 4, cho phép lùi đến sát mép trái (4px) để tránh bỏ sót số đầu
-            if len(result_chars) > 0 and x_cursor < 4:
-                break
-            continue
-
-        result_chars.append(best_char)
-        spacing = _SPACING_WIDE if best_w >= 8 else _SPACING_NARROW
-        x_cursor = (x_cursor + best_x_shift) - (best_w + spacing)
-
-    if not result_chars:
-        return None
-
-    result_chars.reverse()
-    text = "".join(result_chars)
-
-    # Kiểm tra chuỗi có phải là số hợp lệ không
-    if re.match(r"^-?\d+(?:\.\d+)?$", text):
-        return text
-
-    # Thử xóa các ký tự rác ở hai đầu nếu chuỗi gần đúng (giữ lại dấu trừ cho số âm)
-    cleaned = text.strip(".")
-    if re.match(r"^-?\d+(?:\.\d+)?$", cleaned) and cleaned:
-        return cleaned
-
-    return None
-
-
 def _scan_digits_rtl(
     roi: np.ndarray,
     templates: dict[str, np.ndarray],
 ) -> Optional[str]:
     """
-    Quét chữ số bằng lõi Rust nếu có ``plt_imgcore.scan_digits`` (>= 0.3.0),
-    không thì dùng bản Python. ROI/template là ảnh xám 8 bit nên ép uint8 không mất gì.
+    Quét chữ số bằng lõi Rust ``plt_imgcore.scan_digits`` (>= 0.3.0). Thuật toán nằm ở
+    ``rust/plt_imgcore/src/ocr.rs``, không có bản dự phòng: thiếu lõi -> ImgcoreMissingError.
+    ROI/template là ảnh xám 8 bit nên ép uint8 không mất gì.
     """
-    scan = getattr(_core, "scan_digits", None)
-    if scan is None:
-        return _scan_digits_rtl_py(roi, templates)
+    scan = require(_core, "scan_digits", OCR_UNAVAILABLE_MSG)
     tpls = [(ch, t.astype(np.uint8).tobytes(), t.shape[1], t.shape[0])
             for ch, t in templates.items()]
     return scan(roi.astype(np.uint8).tobytes(), roi.shape[1], roi.shape[0], tpls)

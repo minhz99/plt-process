@@ -47,18 +47,18 @@ if "%NEED_INSTALL%"=="1" (
     if errorlevel 1 (
         echo ========================================
         echo CANH BAO: khong cai duoc plt-imgcore ^(tai wheel tu GitHub that bai^).
-        echo Server van khoi dong; xuat PNG se bi tu choi.
+        echo Server van khoi dong; xuat PNG, OCR chu so KEW va tach file in PDF se bi tu choi.
         echo ========================================
     ) else (
         if defined REQ_HASH (>".venv\.req-hash" echo %REQ_HASH%)
     )
 )
 
-python -c "import plt_imgcore,sys; sys.exit(0 if hasattr(plt_imgcore,'encode_png') else 1)" >nul 2>&1
+python -c "import plt_imgcore,sys; sys.exit(0 if all(hasattr(plt_imgcore,n) for n in ('encode_png','scan_digits','page_has_color')) else 1)" >nul 2>&1
 if errorlevel 1 (
     echo ========================================
-    echo CANH BAO: thieu goi plt-imgcore 0.3.0 ^(loi Rust ma hoa PNG^).
-    echo Xuat PNG se bi tu choi; JPG/WebP/AVIF van chay.
+    echo CANH BAO: thieu goi plt-imgcore 0.3.0 ^(loi Rust PNG/OCR/mau PDF^).
+    echo Xuat PNG, OCR chu so KEW va tach file in PDF se bi tu choi; JPG/WebP/AVIF van chay.
     echo Kiem tra mang/GitHub roi chay lai START.cmd.
     echo ========================================
     timeout /t 10
