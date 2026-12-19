@@ -79,6 +79,7 @@ _MBA_COLUMN_MAPPING = {
     "AVG_UV[%]": "AVG_Vunb[%]",
     "AVG_UA[%]": "AVG_Aunb[%]",
 }
+_MBA_AUTOSCALE_THRESHOLD = 10.0
 _MBA_SCALE_DIV_1000 = ("AVG_P[W]", "AVG_Q[var]", "AVG_S[VA]")
 _MBA_ROUND = {
     "AVG_A1[A]": 2, "AVG_A2[A]": 2, "AVG_A3[A]": 2,
@@ -190,11 +191,16 @@ def _mba_extract(df: "pd.DataFrame") -> "tuple[pd.DataFrame, list[str]]":
     for col in cols_to_check:
         renamed = dict(_MBA_COLUMN_MAPPING).get(col, col)
         if renamed in out.columns:
-            # Tách biệt ngưỡng tự động nhân 1000 cho dòng điện (kA -> A) và công suất (kW -> W)
-            if "A" in col:
-                out[renamed] = out[renamed].apply(lambda x: x * 1000.0 if pd.notna(x) and abs(x) < 10.0 else x)
-            else:
-                out[renamed] = out[renamed].apply(lambda x: x * 1000.0 if pd.notna(x) and abs(x) < 1000.0 else x)
+            # Ngưỡng 10 áp dụng cho MỌI cột A1/A2/A3/P/Q/S: |x| < 10 coi như đang ở
+            # đơn vị k (kA, kW, kvar, kVA) nên nhân 1000. Cố ý KHÔNG dùng ngưỡng 1000
+            # cho P/Q/S: tải nhẹ có P/Q/S thật trong khoảng 10-999 W/var/VA sẽ bị
+            # nhân 1000 sai. Bản trước có nhánh như vậy nhưng không bao giờ chạy,
+            # vì điều kiện `"A" in col` luôn đúng (mọi tên đều bắt đầu bằng "AVG_").
+            out[renamed] = out[renamed].apply(
+                lambda x: x * 1000.0
+                if pd.notna(x) and abs(x) < _MBA_AUTOSCALE_THRESHOLD
+                else x
+            )
 
     for col in _MBA_SCALE_DIV_1000:
         renamed = dict(_MBA_COLUMN_MAPPING).get(col, col)

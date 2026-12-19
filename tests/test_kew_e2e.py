@@ -482,7 +482,8 @@ def test_tc14a_missing_name_column(client, ep):
 
 
 @pytest.mark.parametrize("ep", ["generate-chapter4", "generate-chapter5",
-                                "generate-table6", "organize-field-zip"])
+                                "generate-table6", "organize-field-zip",
+                                "generate-excel-mba"])
 def test_tc14b_reject_non_zip_name(client, ep):
     r = _post(client, ep, b"whatever", name="x.txt")
     assert r.status_code == 400
