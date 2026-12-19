@@ -472,6 +472,9 @@ def generate_excel_mba():
     if zf is None or not getattr(zf, "filename", None):
         return jsonify({"error": "Cần upload file ZIP (form field zip hoặc file)."}), 400
     
+    if not str(zf.filename).lower().endswith(".zip"):
+        return jsonify({"error": "Chỉ chấp nhận file .zip."}), 400
+
     zip_bytes = zf.read()
     if not zip_bytes:
         return jsonify({"error": "File ZIP rỗng."}), 400
@@ -522,6 +525,19 @@ def generate_excel_mba():
                 "kind": meta.get("kind"),
                 "excel_params": meta.get("excel_params") or {},
             })
+
+        from modules.report.gen_word import _resolve_word_section_kind
+
+        def _is_mba(d):
+            k = d.get("kind")
+            spec = {"kind": k} if k is not None else {}
+            return _resolve_word_section_kind(spec, name=d.get("name", ""), default_kind=None) == "mba"
+
+        if not any(_is_mba(d) for d in devices):
+            return jsonify({"error": (
+                "Không có thiết bị MBA nào trong file ZIP (cần ít nhất một thiết bị "
+                "có cột type = MBA trong file Excel hiện trường)."
+            )}), 400
 
         template_path = _MBA_TEMPLATE_PATH
         out_path = os.path.join(work, out_name)

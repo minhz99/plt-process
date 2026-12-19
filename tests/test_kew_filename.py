@@ -107,6 +107,21 @@ def _zip_bytes():
     return buf.getvalue()
 
 
+def _mba_zip_bytes():
+    openpyxl = pytest.importorskip("openpyxl")
+    xb = io.BytesIO()
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.append(["stt", "name", "file", "img", "imgend", "type", "pdm"])
+    ws.append([1, "MBA T1", "S0001", 1, 5, "MBA", 1600])
+    wb.save(xb)
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("hien_truong.xlsx", xb.getvalue())
+        z.writestr("MBA T1/a.png", b"\x89PNG\r\n\x1a\n")
+    return buf.getvalue()
+
+
 WORD_EPS = [
     ("generate-word-report", "build_word_report_from_zip", "kew_word_", "BaoCao_KEW.docx"),
     ("generate-chapter4", "build_chapter4_from_zip", "kew_chap4_", "Chương 4.docx"),
@@ -143,7 +158,8 @@ def _filename_from(resp):
 
 
 def _post(client, ep, filename):
-    data = {"zip": (io.BytesIO(_zip_bytes()), "in.zip")}
+    zb = _mba_zip_bytes() if ep == "generate-excel-mba" else _zip_bytes()
+    data = {"zip": (io.BytesIO(zb), "in.zip")}
     if filename is not None:
         data["filename"] = filename
     return client.post(f"/api/kew/{ep}", data=data, content_type="multipart/form-data")
