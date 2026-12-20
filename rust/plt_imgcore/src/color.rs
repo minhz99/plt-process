@@ -1,4 +1,6 @@
-//! Nhận diện trang có màu, port 1-1 từ `_analyze_image_color_py` trong modules/pdf/pdf_api.py.
+//! Nhận diện trang có màu. Đây là đường duy nhất (không còn bản Python dự phòng), gọi qua
+//! `analyze_image_color` trong modules/pdf/pdf_api.py. Ngưỡng được khoá bằng golden ở
+//! tests/test_pdf_color_rust.py; đổi ngưỡng thì phải cập nhật golden có chủ đích.
 
 /// `rgb`: pixel RGB 8 bit nối tiếp (độ dài chia hết cho 3).
 pub fn page_has_color(rgb: &[u8]) -> bool {
