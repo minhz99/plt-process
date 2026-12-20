@@ -1,5 +1,6 @@
-//! Quét chữ số ảnh KEW bằng template matching, port 1-1 từ
-//! `_scan_digits_rtl` / `_match_score` trong modules/image/ocr_kew.py.
+//! Quét chữ số ảnh KEW bằng template matching. Đây là đường duy nhất (không còn bản Python
+//! dự phòng), gọi qua `_scan_digits_rtl` trong modules/image/ocr_kew.py. Kết quả được khoá
+//! bằng golden ở tests/test_ocr_rust.py; đổi thuật toán thì phải cập nhật golden có chủ đích.
 
 const MATCH_THRESHOLD: f64 = 0.70;
 const MINUS_THRESHOLD: f64 = 0.92;
@@ -19,7 +20,8 @@ pub struct Template<'a> {
     pub img: Gray<'a>,
 }
 
-/// Cộng pairwise giống numpy, để điểm số trùng từng bit với bản Python.
+/// Cộng pairwise đúng thứ tự `sum` float64 của numpy, để điểm số khớp từng bit với golden
+/// ở tests/test_ocr_rust.py (golden sinh từ bản numpy cũ, nay đã xoá).
 fn pairwise_sum(a: &[f64]) -> f64 {
     let n = a.len();
     if n < 8 {
