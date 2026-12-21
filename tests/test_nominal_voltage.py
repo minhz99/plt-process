@@ -127,3 +127,18 @@ def test_excel_metadata_infers_nominal_voltage(tmp_path):
     assert by_name["Đèn"]["nominal_voltage"] is None
     assert by_name["Máy may"]["excel_params"]["nominal_voltage"] == 220.0
     assert "nominal_voltage" not in by_name["Đèn"]["excel_params"]
+
+
+@pytest.mark.parametrize(
+    "u_min, u_max, expected",
+    [
+        (150, 400, 400.0),   # Umax quyết định
+        (150, 250, 220.0),
+        (100, 158, 110.0),
+        (None, 230, 220.0),
+        (390, None, 400.0),
+        (400, 150, 400.0),   # đảo Umin/Umax vẫn lấy max
+    ],
+)
+def test_infer_nominal_voltage_uses_umax(u_min, u_max, expected):
+    assert gw._infer_nominal_voltage(u_min, u_max) == expected

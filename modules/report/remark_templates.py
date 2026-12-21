@@ -146,11 +146,11 @@ def get_cause_inv_templates() -> list[str]:
 
 
 def get_cause_gen_harm_templates() -> list[str]:
-    """Mẫu câu nguyên nhân sóng hài chung cho thiết bị sử dụng biến tần hoặc nguồn xung."""
+    """Mẫu câu nguyên nhân sóng hài chung (viết thận trọng, không khẳng định nguồn phát)."""
     return [
-        "Nguyên nhân sóng hài dòng điện cao có thể xuất phát từ biến tần hoặc bộ nguồn xung tích hợp trong hệ thống.",
-        "Sóng hài dòng điện tăng cao là đặc tính kỹ thuật của hệ thống sử dụng biến tần hoặc bộ nguồn chuyển mạch.",
-        "Sóng hài dòng điện phát sinh do hệ thống sử dụng biến tần hoặc nguồn xung trong quá trình vận hành.",
+        "Nguyên nhân sóng hài dòng điện cao có thể xuất phát từ các phụ tải phi tuyến như biến tần hoặc bộ nguồn xung trong hệ thống.",
+        "Sóng hài dòng điện tăng cao có thể liên quan đến đặc tính của các phụ tải phi tuyến như biến tần hoặc bộ nguồn chuyển mạch.",
+        "Sóng hài dòng điện có thể phát sinh từ các thiết bị điện tử công suất (biến tần, nguồn xung) nếu có trong hệ thống.",
     ]
 
 

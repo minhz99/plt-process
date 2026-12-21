@@ -124,8 +124,8 @@ def test_mba_no_harmonics_in_full():
 
 
 def test_mba_short_t6_keep_harmonics_per_coordinator():
-    # Điều chỉnh điều phối: ngắn/Bảng 6.3 của MBA vẫn kiểm sóng hài (THD>8, TDD>12)
-    assert gw._PQ_LABELS["thd"][0] in short(**MBA, thd=15, tdd=3)
+    # Kế hoạch (5): MBA không nêu sóng hài ở nhận xét ngắn, giống Word và Bảng 6.3
+    assert short(**MBA, thd=15, tdd=3) == SHORT_OK
     assert t6(**MBA, thd=3, tdd=13) == STABLE   # Bảng 6.3 không nêu sóng hài
     assert t6(**MBA, thd=15, tdd=3) == STABLE
     assert short(**MBA, thd=8, tdd=12) == SHORT_OK
