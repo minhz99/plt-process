@@ -2,6 +2,7 @@
 # Khi đổi version crate (rust/plt_imgcore/Cargo.toml) phải đổi IMGCORE_TAG bên dưới
 # và version/URL wheel plt-imgcore trong requirements.txt, requirements-dev.txt, README.md,
 # docs/huong-dan-rust-compress.md, START.cmd.
+# Release IMGCORE_TAG đã có wheel thì job release bỏ qua bước đăng (không ghi đè); phát hành wheel mới = đổi version crate.
 name: build-imgcore-wheels
 on:
   workflow_dispatch:
@@ -48,6 +49,24 @@ jobs:
             echo "Cargo.toml version ${ver} lech IMGCORE_TAG ${IMGCORE_TAG}" >&2
             exit 1
           fi
+      - name: Kiem release da co wheel thi bo qua dang (khong ghi de wheel da phat hanh)
+        id: guard
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if n=$(gh release view "$IMGCORE_TAG" --repo "$GITHUB_REPOSITORY" --json assets \
+                 --jq '[.assets[].name | select(endswith(".whl"))] | length' 2>gh_err.txt); then
+            if [ "$n" -gt 0 ]; then
+              echo "::notice::Release $IMGCORE_TAG da co $n wheel, bo qua dang de khong ghi de. Muon phat hanh wheel moi: doi version crate + IMGCORE_TAG."
+              echo "publish=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          elif ! grep -qi "release not found" gh_err.txt; then
+            cat gh_err.txt >&2
+            exit 1
+          fi
+          echo "publish=true" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v4
         with:
           pattern: plt-imgcore-*
@@ -55,6 +74,7 @@ jobs:
           path: dist
       - run: ls -l dist
       - uses: softprops/action-gh-release@v2
+        if: steps.guard.outputs.publish == 'true'
         with:
           tag_name: ${{ env.IMGCORE_TAG }}
           name: plt-imgcore 0.3.0
