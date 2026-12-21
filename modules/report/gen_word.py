@@ -1481,6 +1481,18 @@ def _compose_remarks_from_excel_fields(
     else:
         volt_sent = ""
 
+    volt_cause_sent = ""
+    if (du_lo is not None and du_hi is not None and a.bad("du_dev")
+            and du_lo >= -_V_DEV_WARN_PCT and du_hi <= _V_DEV_WARN_PCT):
+        _lo_bad, _hi_bad = du_lo < -_V_DEV_LIMIT_PCT, du_hi > _V_DEV_LIMIT_PCT
+        if _lo_bad and _hi_bad:
+            _vc = remark_templates.get_volt_cause_both_templates()
+        elif _lo_bad:
+            _vc = remark_templates.get_volt_cause_low_templates()
+        else:
+            _vc = remark_templates.get_volt_cause_high_templates()
+        volt_cause_sent = _pick_tpl(_vc, "volt_cause")
+
     openings = remark_templates.get_device_openings(name_mid, quality)
     chosen_opening = _pick_tpl(openings, "opening_dev")
 
@@ -1496,6 +1508,8 @@ def _compose_remarks_from_excel_fields(
         wave_sent = f"Biểu đồ dòng điện tiêu thụ cấp cho {name_mid} {wave} trong thời gian đo kiểm."
     else:
         _wave_dev_candidates = remark_templates.get_wave_dev_by_category(cat, wave)
+        if du_lo is not None and du_lo < -_V_DEV_LIMIT_PCT:
+            _wave_dev_candidates = [s for s in _wave_dev_candidates if "sụt áp" not in s] or _wave_dev_candidates
         wave_sent = _pick_tpl(_wave_dev_candidates, f"wave_{cat}")
 
     parts: list[str] = []
@@ -1506,6 +1520,8 @@ def _compose_remarks_from_excel_fields(
 
     if volt_sent:
         parts.append(volt_sent)
+    if volt_cause_sent:
+        parts.append(volt_cause_sent)
     if unbalance_sent:
         parts.append(unbalance_sent)
     if harm_sent:

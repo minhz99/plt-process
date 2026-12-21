@@ -22,6 +22,8 @@ def get_unb_both_ok_templates(unb_both_ok_vals: str) -> list[str]:
         f"Kết quả đo kiểm cho thấy độ lệch pha điện áp và dòng điện đều nằm trong giới hạn cho phép ({unb_both_ok_vals}).",
         f"Mức độ mất cân bằng pha của cả điện áp và dòng điện đều được kiểm soát tốt ({unb_both_ok_vals}).",
         f"Hệ thống duy trì độ đối xứng pha tốt, độ lệch pha điện áp và dòng điện đều ở mức thấp ({unb_both_ok_vals}).",
+        f"Độ lệch pha điện áp và dòng điện đều ở mức khuyến cáo ({unb_both_ok_vals}).",
+        f"Hệ thống duy trì độ đối xứng pha tốt, độ lệch pha điện áp và dòng điện đều ở mức khuyến cáo ({unb_both_ok_vals}).",
     ]
 
 
@@ -315,6 +317,8 @@ def get_volt_verdict_ok_templates() -> list[str]:
         "được kiểm soát tốt trong phạm vi cho phép (-5,0% ≤ δU ≤ 5,0%)",
         "phù hợp với quy định về dao động điện áp (-5,0% ≤ δU ≤ 5,0%)",
         "đáp ứng ngưỡng tiêu chuẩn cho phép (-5,0% ≤ δU ≤ 5,0%)",
+        "thuộc ngưỡng tiêu chuẩn điện áp (-5,0% ≤ δU ≤ 5,0%)",
+        "hiện nằm trong ngưỡng tiêu chuẩn (-5,0% ≤ δU ≤ 5,0%)",
     ]
 
 
@@ -327,6 +331,7 @@ def get_volt_verdict_bad_templates() -> list[str]:
         "vượt ngưỡng tiêu chuẩn dao động điện áp (-5,0% ≤ δU ≤ 5,0%)",
         "vượt ra ngoài phạm vi cho phép về dao động điện áp (-5,0% ≤ δU ≤ 5,0%)",
         "chưa phù hợp với ngưỡng tiêu chuẩn quy định (-5,0% ≤ δU ≤ 5,0%)",
+        "chưa đạt tiêu chuẩn (-5,0% ≤ δU ≤ 5,0%)",
     ]
 
 
@@ -341,6 +346,7 @@ def get_volt_templates(umin_s: str, umax_s: str, dlo_s: str, dhi_s: str, verdict
         f"Kết quả đo cho thấy điện áp biến động trong khoảng {umin_s} ÷ {umax_s} V (δU = {dlo_s}% ÷ {dhi_s}%), {verdict}.",
         f"Kết quả đo kiểm ghi nhận điện áp trong khoảng {umin_s} ÷ {umax_s} V, độ lệch điện áp δU = {dlo_s}% ÷ {dhi_s}%, {verdict}.",
         f"Điện áp cấp cho thiết bị dao động trong khoảng {umin_s} ÷ {umax_s} V, độ lệch điện áp δU = {dlo_s}% ÷ {dhi_s}%, {verdict}.",
+        f"Thông số điện áp dao động từ {umin_s} đến {umax_s} V, độ lệch điện áp δU = {dlo_s}% ÷ {dhi_s}%, {verdict}.",
     ]
 
 
@@ -691,4 +697,29 @@ def get_mba_volt_bad_templates(dlo_s: str, dhi_s: str) -> list[str]:
     """Mẫu câu độ lệch điện áp δU của MBA nằm ngoài ngưỡng tiêu chuẩn."""
     return [
         f"Độ lệch điện áp δU = {dlo_s}% ÷ {dhi_s}% nằm ngoài ngưỡng tiêu chuẩn (-5,0% ≤ δU ≤ 5,0%).",
+    ]
+
+
+# ── 7. NGUYÊN NHÂN ĐỘ LỆCH ĐIỆN ÁP δU (THIẾT BỊ) ────────────────────────────
+def get_volt_cause_low_templates() -> list[str]:
+    """Nguyên nhân khi δU dưới -5% (viết thận trọng)."""
+    return [
+        "Điện áp thấp hơn ngưỡng cho phép có thể do sụt áp trên đường dây cấp nguồn, đặc biệt khi khoảng cách cấp nguồn đến thiết bị lớn.",
+        "Nguyên nhân điện áp thấp có thể do tổn thất trên đường dây truyền tải gây sụt áp tại điểm cấp nguồn cho thiết bị.",
+        "Hiện tượng sụt áp có thể xuất phát từ tổn thất trên đường dây truyền tải hoặc khoảng cách cấp nguồn xa.",
+    ]
+
+
+def get_volt_cause_high_templates() -> list[str]:
+    """Nguyên nhân khi δU trên +5% (viết thận trọng)."""
+    return [
+        "Điện áp cao hơn ngưỡng cho phép có thể do nấc phân áp của máy biến áp nguồn đang đặt ở mức cao hoặc phụ tải trên lưới vận hành nhẹ.",
+        "Nguyên nhân điện áp cao có thể do nấc phân áp máy biến áp được chỉnh ở mức cao hoặc do phụ tải nhẹ tại thời điểm khảo sát.",
+    ]
+
+
+def get_volt_cause_both_templates() -> list[str]:
+    """Nguyên nhân khi δU vượt cả hai phía ±5% (viết thận trọng)."""
+    return [
+        "Điện áp biến động vượt cả hai phía ngưỡng cho phép: phía thấp có thể do sụt áp trên đường dây cấp nguồn, phía cao có thể do nấc phân áp máy biến áp đặt ở mức cao hoặc phụ tải nhẹ.",
     ]
