@@ -511,6 +511,8 @@ def _infer_nominal_voltage(
 ) -> float:
     """Tự động nhận diện điện áp danh định (110V, 220V, 380V, 400V) dựa trên điện áp đo được.
 
+    Phân dải theo Umax (giá trị lớn nhất hợp lệ); chỉ có một giá trị thì dùng giá trị đó.
+
     Quy tắc phân loại dải điện áp:
     - Dải 110V (U < 160V): 110.0 V (thiết bị Nhật/Mỹ, mạch điều khiển, đo qua PT 100V/110V).
     - Dải 220V (160V <= U < 300V): 220.0 V (1 pha 220V, hoặc 3 pha 200V/220V máy CNC, máy may, máy mài...).
@@ -524,11 +526,11 @@ def _infer_nominal_voltage(
     if not vals:
         return default
 
-    u_mid = sum(vals) / len(vals)
+    u_ref = max(vals)
 
-    if u_mid < 160.0:
+    if u_ref < 160.0:
         return 110.0
-    elif u_mid < 300.0:
+    elif u_ref < 300.0:
         return 220.0
     else:
         return 400.0
@@ -912,9 +914,8 @@ def _pf_phrase(cos_phi: float | None, kind: str = "device") -> str:
 # ──────────────────────────────────────────────────────────────────────────────
 
 _DI_LIMIT_PCT = 10.0          # ΔI
+_V_DEV_WARN_PCT = 10.0        # cảnh báo δU vượt ±10%
 _LOAD_LIMIT_PCT = 100.0       # quá tải
-_TDD_12_CATS = ("vsd_compressor", "vfd_inverter", "general_compressor", "chiller_hvac",
-                "ups_datacenter", "solar_inverter", "welding_furnace")
 _TDD_NONLINEAR_CATS = ("vsd_compressor", "vfd_inverter", "servo_sewing", "lighting",
                        "chiller_hvac", "welding_furnace")
 _DI_TOLERANT_CATS = ("servo_sewing", "lighting", "building_commercial")
@@ -1026,9 +1027,7 @@ def _assess_power_quality(
 
     if is_mba:
         tdd_lim = _TDD_LIMIT_PCT
-    elif f_p is not None:
-        tdd_lim = 12.0 if f_p > 50.0 else 20.0
-    elif cat in _TDD_12_CATS:
+    elif f_p is not None and f_p > 50.0:
         tdd_lim = 12.0
     else:
         tdd_lim = 20.0
@@ -1059,7 +1058,7 @@ def _assess_power_quality(
         bad["delta_i"] = True
         di_high = 25.0 if cat in _DI_TOLERANT_CATS else 20.0
         pts += 2 if f_di > di_high else 1
-    # Sóng hài (MBA vẫn bị nêu ở nhận xét ngắn/Bảng 6.3 nhưng không tính điểm)
+    # Sóng hài (MBA: không tính điểm và không nêu ở nhận xét nào — Word, nhận xét ngắn, Bảng 6.3)
     if f_thd is not None and f_thd > _THDV_LIMIT_PCT:
         bad["thd"] = True
         if not is_mba:
@@ -1095,6 +1094,27 @@ def _assess_power_quality(
     )
 
 
+def _voltage_deviation_warning(
+    name: str,
+    u_min: float | None,
+    u_max: float | None,
+    vref: float | None,
+) -> str | None:
+    """Cảnh báo khi δU (so với vref) vượt ±10%; None nếu không đủ dữ liệu hoặc trong ngưỡng."""
+    def _bad(x):
+        return x is None or (isinstance(x, float) and x != x)
+    if _bad(u_min) or _bad(u_max) or _bad(vref) or vref <= 0:
+        return None
+    lo = round((u_min - vref) / vref * 100.0, 2)
+    hi = round((u_max - vref) / vref * 100.0, 2)
+    if not (lo < -_V_DEV_WARN_PCT or hi > _V_DEV_WARN_PCT):
+        return None
+    lo_s = f"{lo:.2f}".replace(".", ",")
+    hi_s = f"{hi:.2f}".replace(".", ",")
+    return (f"«{name}»: độ lệch điện áp δU = {lo_s}% ÷ {hi_s}% vượt ±10%, "
+            "kiểm tra lại điện áp danh định/số liệu đo.")
+
+
 def _compose_short_remark_for_table(
     *,
     name: str,
@@ -1119,9 +1139,13 @@ def _compose_short_remark_for_table(
         thd_max=thd_max, tdd_max=tdd_max, pdm=pdm_kva,
     )
     # Đã loại bỏ hoàn toàn nhận xét về cos phi thấp theo yêu cầu
-    if not a.violations:
+    keys = [k for k in a.violations if not (a.is_mba and k in ("thd", "tdd"))]
+    if not keys:
         return "Đạt tiêu chuẩn, vận hành ổn định."
-    names = [_PQ_LABELS[k][0] for k in a.violations]
+    names = [_PQ_LABELS[k][0] for k in keys]
+    if a.quality == "tốt":
+        # quality "tốt" ⇒ keys chỉ còn "overload"
+        return "Chất lượng điện tốt; ghi nhận vận hành quá tải."
     if a.quality == "chưa thực sự tốt":
         return f"Chất lượng điện chưa đạt tối ưu: {'; '.join(names)}."
     return f"Chất lượng điện tương đối tốt; ghi nhận {_join_vi(names)}."
@@ -1148,13 +1172,10 @@ def _compose_remarks_from_excel_fields(
     is_repeat_category: bool = False,
 ) -> str:
     """Sinh nội dung nhận xét tự động dựa trên các thông số kỹ thuật đo được."""
-    ct_reversed_in_fields = False
     if p_kw is not None and p_kw < 0:
         p_kw = abs(p_kw)
-        ct_reversed_in_fields = True
     if cos_phi is not None and cos_phi < 0:
         cos_phi = abs(cos_phi)
-        ct_reversed_in_fields = True
 
     wave = _wave_phrase_from_char(current_char)
     name_mid = _format_name_mid(name)
@@ -1640,6 +1661,7 @@ def _resolve_remarks_field(
     excel_params: dict | None = None,
     raw_kind: str | None = None,
     is_repeat_category: bool = False,
+    warnings: list[str] | None = None,
 ) -> str:
     """Quyết định nội dung nhận xét dựa trên dữ liệu Excel hiện trường hoặc tự động."""
     raw = (user_remarks or "").strip()
@@ -1710,6 +1732,11 @@ def _resolve_remarks_field(
             nominal_voltage = _MBA_NOMINAL_VOLTAGE_V
         else:
             nominal_voltage = _infer_nominal_voltage(u_min, u_max, default=None)
+
+    if warnings is not None:
+        _w = _voltage_deviation_warning(name, u_min, u_max, nominal_voltage)
+        if _w is not None:
+            warnings.append(_w)
 
     has_data = any(v is not None for v in [
         current_char, u_min, u_max, delta_u, delta_i, cos_phi, thd_max, tdd_max_v
@@ -2076,6 +2103,7 @@ def mba_kwargs_from_folder(
     excel_params: dict | None = None,
     raw_kind: str | None = None,
     is_repeat_category: bool = False,
+    warnings: list[str] | None = None,
 ) -> dict:
     """Tự động chọn ảnh và dữ liệu từ thư mục để dựng tham số cho template MBA."""
     folder = Path(folder)
@@ -2101,6 +2129,7 @@ def mba_kwargs_from_folder(
         excel_params=excel_params,
         raw_kind=raw_kind,
         is_repeat_category=is_repeat_category,
+        warnings=warnings,
     )
     return kw
 
@@ -2114,6 +2143,7 @@ def device_kwargs_from_folder(
     excel_params: dict | None = None,
     raw_kind: str | None = None,
     is_repeat_category: bool = False,
+    warnings: list[str] | None = None,
 ) -> dict:
     """Tự động chọn ảnh và dữ liệu từ thư mục để dựng tham số cho template thiết bị đo kiểm."""
     images = auto_pick_device_images(folder)
@@ -2130,6 +2160,7 @@ def device_kwargs_from_folder(
             excel_params=excel_params,
             raw_kind=raw_kind,
             is_repeat_category=is_repeat_category,
+            warnings=warnings,
         ),
         **images,
     }
@@ -2422,6 +2453,7 @@ def build_field_word_report(
                     folder, name=name, remarks_mba=remarks,
                     excel_params=excel_params, raw_kind=raw_k,
                     is_repeat_category=is_repeat,
+                    warnings=warnings,
                 )
                 kwargs["ds_mba"] = ds_mba
             else:  # "device" or "device4"
@@ -2433,6 +2465,7 @@ def build_field_word_report(
                     excel_params=excel_params,
                     raw_kind=raw_k,
                     is_repeat_category=is_repeat,
+                    warnings=warnings,
                 )
             sections.append((kind, kwargs))
 
