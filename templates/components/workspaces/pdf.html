@@ -1,5 +1,13 @@
 <!-- ══════════════════ PDF SPLIT WORKSPACE ══════════════════ -->
 <div id="workspace-pdf" class="workspace" role="tabpanel" aria-labelledby="btn-tool-pdf" style="display:none;">
+  <div class="page">
+    <div class="page-head">
+      <div>
+        <h2 class="page-title">Xử lý PDF</h2>
+        <p class="page-desc">Tách file để in, hoặc chuyển PDF thành bản scan.</p>
+      </div>
+    </div>
+
   <div class="tool-subtabs" role="tablist" aria-label="Xử lý PDF"
     data-subtab-tool="pdf" onkeydown="handleToolSubtabKeydown(event)">
     {% for subtab, label, url in [('split', 'Tách file in', '/pdf'), ('scan', 'PDF → Scan', '/pdf-scan')] %}
@@ -11,171 +19,82 @@
   </div>
 
   <div id="pdf-panel-split" role="tabpanel" aria-labelledby="pdf-tab-split" tabindex="0">
-  <div id="app-container" style="padding: 1.5rem;">
-
-    <div class="card excel-hero"
-      style="background: var(--upload-card); border-color: rgba(59, 130, 246, 0.35); box-shadow: var(--elev-shadow); margin-bottom: 1.5rem; padding: 1.5rem; border-radius: 14px; border: 1px solid var(--border);">
-      <h2
-        style="font-size: 1.5rem; font-weight: 700; margin-bottom: 0.5rem; background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
-        ⚡ Tách file in</h2>
-      <p style="font-size: 0.85rem; color: var(--text-muted); margin: 0; line-height: 1.5;">
-        Tính năng hỗ trợ tách một file PDF gốc thành các file phục vụ in ấn tối ưu chi phí:
-        1 file bìa (trang 1 để in bìa cứng), 1 file màu (chứa riêng các trang còn lại có màu), và 1 file không màu (chứa
-        riêng các trang còn lại không có màu).
-        Tất cả sẽ được đóng gói tự động thành file ZIP và tải xuống máy tính của bạn.
-      </p>
-    </div>
-
-    <!-- Vùng tải file -->
-    <div class="chart-card"
-      style="margin-bottom: 1.5rem; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 1.5rem;">
-      <h3
-        style="font-size: 0.95rem; font-weight: 600; color: var(--text); margin-bottom: 1rem; display: flex; align-items: center; gap: 8px;">
-        <i class="bi bi-file-earmark-pdf" style="color: var(--accent2)"></i> Tải lên tệp PDF gốc (.pdf)
-      </h3>
+  <div id="app-container" class="stack">
+    <div class="panel">
+      <h3 class="panel-title"><i class="bi bi-file-earmark-pdf"></i> Tải lên tệp PDF gốc (.pdf)</h3>
 
       <input type="file" id="pdf-file-input" accept=".pdf,application/pdf" multiple style="display:none">
-
-      <div id="pdf-drop-area"
-        style="border: 2px dashed rgba(109, 40, 217, 0.45); border-radius: 12px; padding: 2.5rem 1.5rem; text-align: center; cursor: pointer; margin-bottom: 1.5rem; background: var(--upload-bg); transition: all 0.2s;"
-        ondragover="event.preventDefault(); this.style.borderColor='var(--accent)';"
-        ondragleave="this.style.borderColor='rgba(109, 40, 217, 0.45)';"
+      <div id="pdf-drop-area" class="dropzone" tabindex="0" role="button"
         onclick="document.getElementById('pdf-file-input').click()">
-        <div style="font-size: 2.5rem; margin-bottom: 0.6rem;">🖨️</div>
-        <div style="font-weight: 600; color: var(--text); font-size: 1rem;">Chọn hoặc kéo thả một hoặc nhiều file PDF cần tách vào đây
-        </div>
-        <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 6px;">Yêu cầu file PDF chứa từ 2 trang trở
-          lên. Chọn nhiều file để tách hàng loạt</div>
+        <i class="bi bi-file-earmark-arrow-up"></i>
+        <div class="dropzone-title">Chọn hoặc kéo thả file PDF</div>
+        <div class="dropzone-sub">Từ 2 trang trở lên, chọn được nhiều file</div>
       </div>
 
-      <div id="pdf-batch-list" style="display:none; flex-direction:column; gap:6px; margin-bottom:1rem;"></div>
+      <div id="pdf-batch-list" class="file-list" style="display:none"></div>
 
-      <!-- Tùy chọn chế độ in -->
-      <div
-        style="margin-top: 1rem; border-top: 1px solid var(--border); padding-top: 1.2rem; display: flex; flex-direction: column; gap: 8px;">
-        <label
-          style="display: block; font-size: 0.82rem; font-weight: 600; color: var(--text);">
-          📄 Chế độ in dự kiến
-        </label>
-        <div style="display: flex; gap: 20px; align-items: center;">
-          <label style="display: flex; align-items: center; gap: 6px; font-size: 0.82rem; color: var(--text); cursor: pointer;">
-            <input type="radio" name="pdf-two-sided" value="false" checked style="accent-color: var(--accent);"> In 1 mặt (Tách độc lập từng trang)
-          </label>
-          <label style="display: flex; align-items: center; gap: 6px; font-size: 0.82rem; color: var(--text); cursor: pointer;">
-            <input type="radio" name="pdf-two-sided" value="true" style="accent-color: var(--accent);"> In 2 mặt (Ghép cặp mặt tờ giấy)
-          </label>
+      <div class="field divider">
+        <span class="field-label">Chế độ in dự kiến</span>
+        <div class="checks">
+          <label class="check"><input type="radio" name="pdf-two-sided" value="false" checked> In 1 mặt (Tách độc lập từng trang)</label>
+          <label class="check"><input type="radio" name="pdf-two-sided" value="true"> In 2 mặt (Ghép cặp mặt tờ giấy)</label>
         </div>
-        <div style="font-size: 0.72rem; color: var(--text-muted);">
-          * Nếu in 2 mặt, hệ thống sẽ gộp 2 mặt của cùng một tờ giấy vào chung tệp in màu (nếu có 1 mặt chứa màu).
+        <p class="hint">In 2 mặt: hai mặt của cùng một tờ được gộp vào tệp in màu nếu có một mặt chứa màu.</p>
+      </div>
+
+      <div class="field divider">
+        <span class="field-label">Xử lý trang bìa (Trang 1)</span>
+        <div class="checks">
+          <label class="check"><input type="radio" name="pdf-separate-cover" value="true" checked> Tách riêng trang 1 làm bìa</label>
+          <label class="check"><input type="radio" name="pdf-separate-cover" value="false"> Không tách bìa (Chỉ chia màu/không màu)</label>
         </div>
       </div>
 
-      <!-- Tùy chọn xử lý bìa -->
-      <div
-        style="margin-top: 1rem; border-top: 1px solid var(--border); padding-top: 1.2rem; display: flex; flex-direction: column; gap: 8px;">
-        <label
-          style="display: block; font-size: 0.82rem; font-weight: 600; color: var(--text);">
-          📘 Xử lý trang bìa (Trang 1)
-        </label>
-        <div style="display: flex; gap: 20px; align-items: center;">
-          <label style="display: flex; align-items: center; gap: 6px; font-size: 0.82rem; color: var(--text); cursor: pointer;">
-            <input type="radio" name="pdf-separate-cover" value="true" checked style="accent-color: var(--accent);"> Tách riêng trang 1 làm bìa
-          </label>
-          <label style="display: flex; align-items: center; gap: 6px; font-size: 0.82rem; color: var(--text); cursor: pointer;">
-            <input type="radio" name="pdf-separate-cover" value="false" style="accent-color: var(--accent);"> Không tách bìa (Chỉ chia màu/không màu)
-          </label>
+      <div class="grid-2 divider">
+        <div class="field">
+          <label class="field-label" for="pdf-gray-exceptions">Ngoại lệ không màu</label>
+          <input type="text" class="input" id="pdf-gray-exceptions" placeholder="Ví dụ: 5, 9, 10, 75">
+          <p class="hint">Đưa các trang này vào tệp không màu</p>
+        </div>
+        <div class="field">
+          <label class="field-label" for="pdf-color-exceptions">Ngoại lệ màu (ép in màu)</label>
+          <input type="text" class="input" id="pdf-color-exceptions" placeholder="Ví dụ: 2, 3, 81-83">
+          <p class="hint">Ép các trang này sang trang in màu (bỏ qua nhận diện tự động)</p>
         </div>
       </div>
 
-      <!-- Khu vực nhập ngoại lệ thủ công -->
-      <div
-        style="margin-top: 1rem; border-top: 1px solid var(--border); padding-top: 1.2rem; display: flex; gap: 16px; flex-wrap: wrap;">
-        <div style="flex: 1; min-width: 250px;">
-          <label for="pdf-gray-exceptions"
-            style="display: block; font-size: 0.82rem; font-weight: 600; color: var(--text); margin-bottom: 6px;">
-            ⚠️ Ngoại lệ không màu
-          </label>
-          <input type="text" id="pdf-gray-exceptions" placeholder="Ví dụ: 5, 9, 10, 75"
-            style="width: 100%; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface2); color: var(--text); font-size: 0.8rem; outline: none; box-sizing: border-box;">
-          <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 4px;">Đưa các trang này vào tệp không màu
-          </div>
-        </div>
-
-        <div style="flex: 1; min-width: 250px;">
-          <label for="pdf-color-exceptions"
-            style="display: block; font-size: 0.82rem; font-weight: 600; color: var(--text); margin-bottom: 6px;">
-            🎨 Ngoại lệ màu (ép in màu)
-          </label>
-          <input type="text" id="pdf-color-exceptions" placeholder="Ví dụ: 2, 3, 81-83"
-            style="width: 100%; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface2); color: var(--text); font-size: 0.8rem; outline: none; box-sizing: border-box;">
-          <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 4px;">Ép các trang này sang trang in màu
-            (bỏ qua nhận diện tự động)</div>
-        </div>
+      <div class="field divider">
+        <label class="field-label" for="pdf-custom-name">Tên file ZIP xuất ra (Tùy chọn)</label>
+        <input type="text" class="input" id="pdf-custom-name" placeholder="Ví dụ: Tai-lieu-in-an">
+        <p class="hint">Để trống thì dùng tên file PDF gốc. Khi tách nhiều file: đây là tên ZIP gộp (mặc định <code>tach-file-in-hang-loat.zip</code>); mỗi file gốc nằm trong một thư mục con.</p>
       </div>
 
-      <!-- Khu vực đổi tên file xuất -->
-      <div style="margin-top: 1rem; border-top: 1px solid var(--border); padding-top: 1.2rem;">
-        <label for="pdf-custom-name" style="display: block; font-size: 0.82rem; font-weight: 600; color: var(--text); margin-bottom: 6px;">
-          🏷️ Tên file ZIP xuất ra (Tùy chọn)
-        </label>
-        <input type="text" id="pdf-custom-name" placeholder="Ví dụ: Tai-lieu-in-an"
-          style="width: 100%; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface2); color: var(--text); font-size: 0.8rem; outline: none; box-sizing: border-box;">
-        <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 4px;">
-          Nếu để trống, hệ thống sẽ tự động dùng tên của file PDF gốc.
-          Khi tách nhiều file: đây là tên ZIP gộp (mặc định <code>tach-file-in-hang-loat.zip</code>); mỗi file gốc nằm trong một thư mục con.
-        </div>
-      </div>
-
-      <!-- Khu vực điều khiển & hiển thị trạng thái -->
-      <div
-        style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 1.5rem; border-top: 1px solid var(--border); padding-top: 1.2rem;">
-        <button type="button" class="btn" id="btn-pdf-process"
-          style="background: linear-gradient(135deg, var(--accent), var(--accent2)); border: none; color: white; padding: 10px 24px; border-radius: 8px; font-weight: 600; font-size: 0.85rem; cursor: pointer; display: flex; align-items: center; gap: 8px;"
-          disabled>
-          <span id="pdf-spinner"
-            style="display:none; width:14px; height:14px; border:2px solid rgba(255,255,255,0.3); border-radius:50%; border-top-color:white; animation:spin 0.8s linear infinite;"></span>
-          <span id="pdf-btn-text">🚀 Bắt đầu tách file</span>
+      <div class="actions divider">
+        <button type="button" class="btn-primary" id="btn-pdf-process" disabled>
+          <span id="pdf-spinner" class="spin" style="display:none"></span>
+          <span id="pdf-btn-text">Bắt đầu tách file</span>
         </button>
-
-        <button type="button" class="btn" id="btn-pdf-download-all"
-          style="display:none; background: transparent; border: 1px solid var(--border); color: var(--text); padding: 10px 18px; border-radius: 8px; font-weight: 600; font-size: 0.85rem; cursor: pointer;">⬇️ Tải ZIP gộp</button>
-        <button type="button" class="btn" id="btn-pdf-clear"
-          style="display:none; background: transparent; border: 1px solid var(--border); color: var(--text-muted); padding: 10px 18px; border-radius: 8px; font-size: 0.85rem; cursor: pointer;">Xóa danh sách</button>
-
-        <span id="pdf-file-label" style="font-size: 0.85rem; color: var(--text-muted); font-weight: 500;">Chưa chọn file
-          PDF</span>
-        <span id="pdf-status" style="font-size: 0.85rem; color: var(--text-muted); margin-left: auto;"></span>
+        <button type="button" class="btn-ghost" id="btn-pdf-download-all" style="display:none"><i class="bi bi-download"></i> Tải ZIP gộp</button>
+        <button type="button" class="btn-ghost" id="btn-pdf-clear" style="display:none">Xóa danh sách</button>
+        <span id="pdf-file-label" class="hint">Chưa chọn file PDF</span>
+        <span id="pdf-status" class="hint push"></span>
       </div>
 
-      <!-- Cảnh báo lỗi -->
-      <div id="pdf-error" class="kew-upload-feedback is-error"
-        style="display:none; margin-top: 1rem; padding: 10px 12px; border-radius: 10px; font-size: 0.8rem; border: 1px solid rgba(248, 113, 113, 0.4); background: rgba(127, 29, 29, 0.24); color: var(--state-error-text);">
-      </div>
+      <div id="pdf-error" class="alert-error" style="display:none"></div>
 
-      <!-- Thanh tiến trình xử lý giả lập hoặc tải lên -->
-      <div id="pdf-progress-container"
-        style="display:none; margin-top: 1.5rem; border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; background: var(--surface2)">
-        <div style="display:flex; justify-content:space-between; font-size:0.8rem; margin-bottom:6px;">
-          <span id="pdf-progress-step" style="color:var(--text-muted)">Đang tải file lên máy chủ...</span>
-          <span id="pdf-progress-percent" style="font-weight:600; color:var(--accent2)">0%</span>
+      <div id="pdf-progress-container" class="progress-box" style="display:none">
+        <div class="plt-progress-head">
+          <span id="pdf-progress-step" class="muted">Đang tải file lên máy chủ...</span>
+          <span id="pdf-progress-percent" class="value">0%</span>
         </div>
-        <div
-          style="width:100%; height:8px; background:var(--grid); border-radius:4px; overflow:hidden; border:1px solid var(--border)">
-          <div id="pdf-progress-bar"
-            style="width:0%; height:100%; background:linear-gradient(90deg, var(--accent), var(--accent2)); transition: width 0.3s ease;">
-          </div>
-        </div>
+        <div class="plt-progress-track"><div id="pdf-progress-bar" class="plt-progress-fill"></div></div>
       </div>
     </div>
 
-    <!-- Hướng dẫn sử dụng chi tiết -->
-    <div class="chart-card"
-      style="background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 1.5rem;">
-      <h3
-        style="font-size: 0.9rem; font-weight: 600; color: var(--text); margin-bottom: 0.75rem; display: flex; align-items: center; gap: 6px;">
-        💡 Thông tin thêm về cách hoạt động
-      </h3>
-      <ul style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.6; margin-bottom: 0; padding-left: 20px;">
+    <details class="more">
+      <summary>Cách hoạt động</summary>
+      <ul>
+        <li><strong>Kết quả:</strong> một file ZIP gồm tệp bìa, tệp màu và tệp không màu để in với chi phí tối ưu.</li>
         <li><strong>Tệp bìa (<code>00-bia-[tên].pdf</code>):</strong> (Tuỳ chọn) Tách riêng trang 1 để in màu trên bìa cứng. Nếu chọn in 2 mặt, trang 2 (mặt sau bìa) sẽ tự động được loại bỏ để không làm lộn xộn nội dung ruột.</li>
         <li><strong>Tệp màu (<code>01-mau-[tên].pdf</code>):</strong> Chứa các trang nội dung có chứa màu sắc để đem đi in riêng.</li>
         <li><strong>Tệp không màu (<code>02-khong-mau-[tên].pdf</code>):</strong> Chứa các trang nội dung hoàn toàn trắng đen để in laser.</li>
@@ -184,10 +103,10 @@
         <li><strong>Tách hàng loạt:</strong> Chọn hoặc kéo thả nhiều file PDF, hệ thống tách lần lượt từng file với cùng một bộ tùy chọn và hiện tiến trình file i/N. File lỗi không làm dừng cả lô; lỗi hiện ở từng dòng. Cuối lô tải về một ZIP gộp, mỗi file gốc nằm trong một thư mục con, các file lỗi được liệt kê trong <code>_LOI.txt</code>.</li>
         <li><strong>Ngoại lệ thủ công:</strong> Bạn có thể nhập số trang (`5, 9`) hoặc dải trang (`81-83`) để ép một số trang vào tệp màu hoặc không màu nhằm ghi đè nhận diện tự động.</li>
       </ul>
-    </div>
-
+    </details>
   </div>
   </div>
 
   {% include 'components/workspaces/pdf_scan.html' %}
+  </div>
 </div>

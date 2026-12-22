@@ -1,93 +1,64 @@
 <!-- Xử lý KEW -->
 <div id="workspace-kew" class="workspace" role="tabpanel" aria-labelledby="btn-tool-kew" tabindex="0">
-  <div id="app-container">
-    <style>
-      .kew1-wrap { padding: 1rem; max-width: 60rem; }
-      .kew1-wrap [hidden] { display: none !important; }
-      .kew1-wrap h3 { margin: 0 0 6px; color: var(--text); }
-      .kew1-muted { color: var(--text-muted); font-size: 0.82rem; line-height: 1.55; }
-      .kew1-drop { border: 2px dashed var(--border); border-radius: 12px; padding: 1.75rem 1rem; text-align: center; cursor: pointer; background: var(--surface2); color: var(--text); margin: 12px 0 8px; }
-      .kew1-drop:hover, .kew1-drop.kew1-over { border-color: var(--accent); }
-      .kew1-drop[aria-disabled="true"] { cursor: default; opacity: 0.6; }
-      .kew1-wrap :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-      .kew1-name { overflow-wrap: anywhere; word-break: break-word; }
-      .kew1-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
-      .kew1-row input[type="text"] { flex: 1; min-width: 14rem; padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface2); color: var(--text); }
-      .kew1-reports { border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; font-size: 0.85rem; color: var(--text); margin: 10px 0; }
-      .kew1-reports legend { float: left; width: auto; margin: 0; padding: 0; color: var(--text-muted); font-size: inherit; line-height: inherit; }
-      .kew1-reports label { margin: 0; }
-      .kew1-run { font-weight: 600; }
-      .kew1-wrap .kew1-run:disabled { background: var(--surface2); border-color: var(--border); color: var(--text-muted); cursor: not-allowed; }
-      .kew1-status { color: var(--text-muted); font-size: 0.82rem; min-height: 1.2em; margin: 6px 0; }
-      .kew1-box { border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; margin: 10px 0; background: var(--surface2); color: var(--text); font-size: 0.85rem; line-height: 1.55; }
-      .kew1-error { border-color: var(--danger); color: var(--state-error-text); }
-      .kew1-notice { color: var(--state-warning-text); margin: 6px 0; }
-      .kew1-table { width: 100%; border-collapse: collapse; }
-      .kew1-table th, .kew1-table td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
-      .kew1-table tbody tr:last-child, .kew1-table tbody tr:last-child td { border-bottom: 0; }
-      .kew1-failed { color: var(--state-error-text); }
-      .kew1-box summary { cursor: pointer; font-weight: 600; }
-      .kew1-box ul { margin: 6px 0; padding-left: 1.2rem; overflow-wrap: anywhere; }
-      .kew1-box details { margin: 8px 0; }
-      .kew1-tree { overflow-x: auto; white-space: pre; font-family: Consolas, Monaco, monospace; font-size: 0.76rem; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin: 6px 0 12px; }
-      @media (max-width: 640px) {
-        .kew1-table thead { display: none; }
-        .kew1-table, .kew1-table tbody, .kew1-table tr, .kew1-table td { display: block; width: 100%; box-sizing: border-box; }
-        .kew1-table tr { border-bottom: 1px solid var(--border); padding: 6px 0; }
-        .kew1-table td { border-bottom: 0; padding: 3px 0; }
-        .kew1-table .btn, .kew1-run { width: 100%; }
-        .kew1-row input[type="text"] { min-width: 0; flex-basis: 100%; }
-      }
-    </style>
+  <div id="app-container" class="page kew1-wrap">
+    <div class="page-head">
+      <div>
+        <h2 class="page-title">Xử lý KEW và tạo báo cáo</h2>
+        <p class="page-desc">Nạp một file ZIP, hệ thống tự nhận loại hồ sơ, xử lý và tạo báo cáo trong một lần.</p>
+      </div>
+    </div>
 
-    <div class="kew1-wrap">
-      <h3>Xử lý KEW và tạo báo cáo</h3>
-      <div class="kew1-muted">Nạp một file ZIP, hệ thống tự nhận loại hồ sơ, xử lý và tạo báo cáo trong một lần.</div>
-
+    <div class="panel">
       <input type="file" id="kew1-zip-input" accept=".zip,application/zip" hidden>
-      <div id="kew1-drop" class="kew1-drop" role="button" tabindex="0">
-        <div><strong>Chọn hoặc kéo thả file ZIP hồ sơ KEW6315</strong></div>
-        <div class="kew1-muted">ZIP thô, ZIP đã sắp xếp hoặc ZIP đã xử lý</div>
+      <div id="kew1-drop" class="dropzone" role="button" tabindex="0">
+        <i class="bi bi-file-earmark-zip" aria-hidden="true"></i>
+        <div class="dropzone-title">Chọn hoặc kéo thả file ZIP hồ sơ KEW6315</div>
+        <div class="dropzone-sub">ZIP thô, ZIP đã sắp xếp hoặc ZIP đã xử lý</div>
       </div>
-      <div id="kew1-file-label" class="kew1-muted kew1-name">Chưa chọn file</div>
+      <div id="kew1-file-label" class="hint kew1-name">Chưa chọn file</div>
 
-      <div class="kew1-row">
-        <label for="kew1-project-name">Tên dự án</label>
-        <input type="text" id="kew1-project-name" maxlength="80" placeholder="Lấy theo tên file ZIP">
+      <div class="field">
+        <label class="field-label" for="kew1-project-name">Tên dự án</label>
+        <input type="text" class="input" id="kew1-project-name" maxlength="80" placeholder="Lấy theo tên file ZIP">
       </div>
 
-      <fieldset id="kew1-reports" class="kew1-reports">
-        <legend>Báo cáo cần tạo</legend>
-        <label><input type="checkbox" value="chapter4" checked> Chương 4</label>
-        <label><input type="checkbox" value="chapter5" checked> Chương 5</label>
-        <label><input type="checkbox" value="excel_mba" checked> Excel MBA</label>
-        <label><input type="checkbox" value="table6" checked> Bảng 6.3</label>
+      <fieldset id="kew1-reports" class="checks kew1-reports">
+        <legend class="field-label">Báo cáo cần tạo</legend>
+        <label class="check"><input type="checkbox" value="chapter4" checked> Chương 4</label>
+        <label class="check"><input type="checkbox" value="chapter5" checked> Chương 5</label>
+        <label class="check"><input type="checkbox" value="excel_mba" checked> Excel MBA</label>
+        <label class="check"><input type="checkbox" value="table6" checked> Bảng 6.3</label>
       </fieldset>
 
-      <button type="button" class="btn active kew1-run" id="btn-kew1-run" disabled>Xử lý và tạo báo cáo</button>
-      <div id="kew1-progress"></div>
-      <div id="kew1-status" class="kew1-status" role="status" aria-live="polite"></div>
-      <button type="button" class="btn" id="btn-kew1-resume" hidden>Kiểm tra lại tiến trình</button>
-      <div id="kew1-error" class="kew1-box kew1-error" role="alert" hidden></div>
-
-      <div id="kew1-result" class="kew1-box" hidden>
-        <div id="kew1-kind"></div>
-        <div id="kew1-notice" class="kew1-notice" hidden></div>
-        <table id="kew1-files" class="kew1-table">
-          <thead>
-            <tr><th>Tệp</th><th>Trạng thái</th><th>Tải</th></tr>
-          </thead>
-          <tbody></tbody>
-        </table>
+      <div class="actions">
+        <button type="button" class="btn-primary kew1-run" id="btn-kew1-run" disabled>Xử lý và tạo báo cáo</button>
       </div>
+      <div class="progress-slot">
+        <div id="kew1-progress"></div>
+        <div id="kew1-status" class="hint" role="status" aria-live="polite"></div>
+      </div>
+      <button type="button" class="btn-ghost btn-sm" id="btn-kew1-resume" hidden>Kiểm tra lại tiến trình</button>
+      <div id="kew1-error" class="alert-error" role="alert" hidden></div>
+    </div>
 
-      <details id="kew1-warnings" class="kew1-box" hidden>
-        <summary>Cảnh báo (<span id="kew1-warnings-count">0</span>)</summary>
-        <ul id="kew1-warnings-list"></ul>
-      </details>
+    <div id="kew1-result" class="panel" hidden>
+      <div id="kew1-kind" class="panel-title"></div>
+      <div id="kew1-notice" class="alert-warn" hidden></div>
+      <table id="kew1-files" class="table-plain kew1-table">
+        <thead>
+          <tr><th>Tệp</th><th>Trạng thái</th><th>Tải</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
 
-      <details id="kew1-help" class="kew1-box">
-        <summary>Cấu trúc ZIP và các cột Excel</summary>
+    <details id="kew1-warnings" class="more" hidden>
+      <summary>Cảnh báo (<span id="kew1-warnings-count">0</span>)</summary>
+      <ul id="kew1-warnings-list" class="kew1-name"></ul>
+    </details>
+
+    <details id="kew1-help" class="more">
+      <summary>Cấu trúc ZIP và các cột Excel</summary>
 
         <p>Hệ thống tự nhận ba loại ZIP. Báo cáo mặc định tự vẽ đồ thị dòng điện 3 pha từ file <code>INPSxxxx.KEW</code> và lưu thành <code>a.png</code> trong từng thư mục thiết bị. Muốn dùng ảnh khác: giải nén ZIP trọn bộ, thay <code>a.png</code>, nén lại rồi nạp.</p>
 
@@ -169,7 +140,6 @@
             <li>Tổng 0–1 điểm: Tốt; 2–3 điểm: Tương đối tốt; từ 4 điểm: chỉ ghi nhận thông số.</li>
           </ul>
         </details>
-      </details>
-    </div>
+    </details>
   </div>
 </div>

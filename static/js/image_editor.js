@@ -10,6 +10,12 @@ let SLOT_MAPPING = [null, null, null, null, null, null]; // slot index → PENDI
     document.getElementById('ei-bulk-upload-area').onclick = () => document.getElementById('ei-bulk-input').click();
     document.getElementById('ei-param-box')?.addEventListener('input', e => e.target.classList?.remove('ei-auto'));
 
+    /** Thoát ký tự HTML cho tên file và thông báo lỗi. */
+    function eiEsc(s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, c => (
+        { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
     /**
      * Xử lý khi kéo thả nhiều file vào vùng tải lên.
      * @param {File[]} files - Danh sách các file.
@@ -28,10 +34,9 @@ let SLOT_MAPPING = [null, null, null, null, null, null]; // slot index → PENDI
         el.id = id;
         el.draggable = true;
         el.ondragstart = (e) => e.dataTransfer.setData('text/plain', id);
-        el.style = 'border: 1px solid var(--border); border-radius: 6px; padding: 5px; background: var(--surface); text-align: center; cursor: grab;';
         el.innerHTML = `
-        <img src="${url}" style="width: 100%; aspect-ratio: 4/3; object-fit: contain; border-radius: 4px; margin-bottom: 5px;">
-        <div style="font-size: 0.65rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${file.name}</div>
+        <img src="${url}" alt="">
+        <div class="ei-caption">${eiEsc(file.name)}</div>
     `;
         container.appendChild(el);
       });
@@ -53,10 +58,10 @@ let SLOT_MAPPING = [null, null, null, null, null, null]; // slot index → PENDI
       const slot = document.querySelectorAll('.ei-slot')[slotIdx];
       const content = slot.querySelector('.ei-slot-content');
       content.innerHTML = `
-    <div style="position: relative; width: 100%;">
-        <img src="${fileObj.url}" style="width: 100%; aspect-ratio: 4/3; object-fit: contain; border-radius: 4px;">
-        <div style="font-size: 0.6rem; margin-top: 2px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${fileObj.file.name}</div>
-        <button onclick="clearSlot(${slotIdx}); event.stopPropagation();" style="position: absolute; top: -5px; right: -5px; background: var(--danger); color: white; border: none; border-radius: 50%; width: 15px; height: 15px; font-size: 10px; cursor: pointer;">×</button>
+    <div class="ei-slot-image">
+        <img src="${fileObj.url}" alt="">
+        <div class="ei-caption">${eiEsc(fileObj.file.name)}</div>
+        <button type="button" class="slot-clear" title="Bỏ ảnh" aria-label="Bỏ ảnh" onclick="clearSlot(${slotIdx}); event.stopPropagation();"><i class="bi bi-x-lg"></i></button>
     </div>
   `;
     }
@@ -95,7 +100,7 @@ let SLOT_MAPPING = [null, null, null, null, null, null]; // slot index → PENDI
 
       errorEl.style.display = 'none';
       gallery.innerHTML = '';
-      resultsContainer.style.display = 'block';
+      resultsContainer.style.display = 'flex';
       btnSubmit.disabled = true;
       btnZip.style.display = 'none';
       spinner.style.display = 'inline-block';
@@ -140,7 +145,7 @@ let SLOT_MAPPING = [null, null, null, null, null, null]; // slot index → PENDI
         errorEl.style.display = 'block';
         btnSubmit.disabled = false;
         spinner.style.display = 'none';
-        btnText.textContent = '📸 Tiếp tục xử lý';
+        btnText.textContent = 'Tiếp tục xử lý';
         return;
       }
 
@@ -152,11 +157,10 @@ let SLOT_MAPPING = [null, null, null, null, null, null]; // slot index → PENDI
         const i = item.idx;
         const imageTimestamp = timestampsForFiles[order];
         const card = document.createElement('div');
-        card.className = 'chart-card';
-        card.style.padding = '10px';
+        card.className = 'result-card';
         card.innerHTML = `
-      <div style="font-size:0.75rem; color:var(--text-muted); margin-bottom:5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${file.name}</div>
-      <div class="skeleton" style="width:100%; aspect-ratio:4/3; border-radius:6px; background:var(--surface2); animation: pulse 1.5s infinite;"></div>
+      <div class="ei-caption">${eiEsc(file.name)}</div>
+      <div class="skeleton"></div>
     `;
         gallery.appendChild(card);
         card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -176,20 +180,20 @@ let SLOT_MAPPING = [null, null, null, null, null, null]; // slot index → PENDI
 
           const url = URL.createObjectURL(blob);
           const tsLabel = (clearTs || imageTimestamp)
-            ? `<div style="font-size:0.63rem; color:var(--text-muted); margin-top:3px; text-align:center;">⏱ ${clearTs ? 'Đã xoá thời gian' : imageTimestamp}</div>`
+            ? `<div class="result-time"><i class="bi bi-clock"></i> ${clearTs ? 'Đã xoá thời gian' : imageTimestamp}</div>`
             : '';
 
           card.innerHTML = `
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
-          <div style="font-size:0.75rem; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:70%;">${file.name}</div>
-          <a href="${url}" download="${file.name}" style="font-size:0.7rem; color:var(--accent); text-decoration:none;">Lưu ⬇️</a>
+        <div class="result-head">
+          <div class="ei-caption">${eiEsc(file.name)}</div>
+          <a href="${url}" download="${eiEsc(file.name)}"><i class="bi bi-download"></i> Lưu</a>
         </div>
-        <img src="${url}" style="width:100%; border-radius:4px; cursor:pointer;" onclick="window.open('${url}')" />
+        <img src="${url}" alt="" onclick="window.open('${url}')" />
         ${tsLabel}
       `;
           EDITED_FILES.push({ blob, name: file.name });
         } catch (err) {
-          card.innerHTML = `<div style="color:var(--danger); font-size:0.75rem; padding:20px;">Lỗi: ${err.message}</div>`;
+          card.innerHTML = `<div class="alert-error">Lỗi: ${eiEsc(err.message)}</div>`;
         }
         eiProg.set(((order + 1) / selectedFiles.length) * 100, `Đã xử lý ${order + 1}/${selectedFiles.length} ảnh`);
       }
@@ -197,8 +201,8 @@ let SLOT_MAPPING = [null, null, null, null, null, null]; // slot index → PENDI
       eiProg.done(`Đã xử lý ${selectedFiles.length}/${selectedFiles.length} ảnh`);
       btnSubmit.disabled = false;
       spinner.style.display = 'none';
-      btnText.textContent = '📸 Tiếp tục xử lý';
-      btnZip.style.display = EDITED_FILES.length > 0 ? 'block' : 'none';
+      btnText.textContent = 'Tiếp tục xử lý';
+      btnZip.style.display = EDITED_FILES.length > 0 ? 'inline-flex' : 'none';
     }
 
     async function downloadEditedZip() {
@@ -206,7 +210,7 @@ let SLOT_MAPPING = [null, null, null, null, null, null]; // slot index → PENDI
       const btn = document.getElementById('btn-edit-img-zip');
       const originalText = btn.innerHTML;
       btn.disabled = true;
-      btn.textContent = '⏳ Đang nén...';
+      btn.textContent = 'Đang nén...';
 
       const zip = new JSZip();
       EDITED_FILES.forEach(item => {
@@ -683,15 +687,9 @@ function generateAndFillParameters() {
             el.value = val.toFixed(dec);
             el.classList.add('ei-auto');
 
-            // Hiệu ứng nháy xanh nhẹ cho ô vừa được điền
-            const oldTransition = el.style.transition;
-            const oldBg = el.style.background;
-            el.style.transition = 'background 0.3s ease';
-            el.style.background = 'rgba(46, 204, 113, 0.2)';
-            setTimeout(() => {
-                el.style.background = oldBg;
-                setTimeout(() => { el.style.transition = oldTransition; }, 300);
-            }, 800);
+            // Nháy nhẹ ô vừa được điền
+            el.classList.add('ei-flash');
+            setTimeout(() => el.classList.remove('ei-flash'), 800);
         });
 
     } catch (err) {

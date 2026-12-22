@@ -88,36 +88,37 @@ def find(rules, sel, media=False):
     for m, sels, body in rules:
         if media is False and m is not None:
             continue
+        if media is None and m is None:
+            continue
         if media is True and not (m and "max-width: 900px" in m):
             continue
         out.append((sels, body)) if sel in sels else None
     return out
 
 
-# ---------- TC1 ----------
-SHARED = [".main-wrapper", ".card", ".excel-hero", ".excel-hero-sub", ".excel-heading",
-          ".excel-step-title", ".form-row", ".form-col", "button", "button:hover",
-          ".btn-outline", ".btn-small", 'input[type="number"]', 'input[type="file"]']
+# ---------- TC1: class dùng chung thay cho khối .ktnl-workspace cũ ----------
+SHARED = [".page", ".page-head", ".page-title", ".panel", ".panel-title", ".btn-primary", ".btn-ghost",
+          ".btn-danger", ".dropzone", ".field", ".field-label", ".input", ".actions", ".grid-2"]
 
 
 @pytest.mark.parametrize("x", SHARED)
 def test_tc1_shared_selectors(rules, x):
-    ok = any(m is None and f".ktnl-workspace {x}" in s for m, s, _ in rules)
-    assert ok, f"Không có rule .ktnl-workspace cho {x}"
+    assert find(rules, x), f"Không có rule dùng chung {x}"
 
 
 # ---------- TC2 ----------
 def test_tc2_root_vars(rules):
-    ok = any(m is None and ".ktnl-workspace" in s and "--excel-primary" in b
-             for m, s, b in rules)
-    assert ok
+    for sel in (":root", '[data-bs-theme="light"]'):
+        bodies = " ".join(b for _, b in find(rules, sel))
+        for var in ("--bg", "--surface", "--surface2", "--text", "--text-muted", "--accent", "--accent-text"):
+            assert decl(bodies, var), (sel, var)
 
 
 # ---------- TC3 ----------
-def test_tc3_mobile_ktnl(rules):
-    fr = find(rules, ".ktnl-workspace .form-row", media=True)
-    assert fr and any(decl(b, "flex-direction", "column") for _, b in fr)
-    assert find(rules, ".ktnl-workspace .card", media=True)
+def test_tc3_mobile_layout(rules):
+    assert any(decl(b, "grid-template-columns", "minmax(0, 1fr)") for s, b in find(rules, ".grid-2", media=None))
+    assert any(decl(b, "display", "block") for _, b in find(rules, ".app-shell", media=True))
+    assert any(decl(b, "padding", "14px") for _, b in find(rules, ".panel", media=True))
 
 
 # ---------- TC4 ----------
@@ -129,44 +130,39 @@ def test_tc4_no_workspace_excel(css_text):
     assert "--excel-history-head-bg" not in css_text
 
 
-def test_tc4_ktnl_card_values(rules):
-    r = find(rules, ".ktnl-workspace .card")
-    assert r
-    assert any(decl(b, "padding", "1.5rem") and decl(b, "border-radius", "16px") for _, b in r)
+def test_tc4_panel_values(rules):
+    r = find(rules, ".panel")
+    assert any(decl(b, "padding", "18px 20px") and decl(b, "border-radius", "10px") for _, b in r)
 
 
-def test_tc4_ktnl_button_padding(rules):
-    r = find(rules, ".ktnl-workspace button")
-    assert r and any(decl(b, "padding", "10px 22px") for _, b in r)
-
-
-def test_tc4_card_secondary_var_kept(css_text):
-    assert css_text.count("--excel-card-secondary") >= 2
+def test_tc4_button_padding(rules):
+    r = find(rules, ".btn-primary")
+    assert any(decl(b, "padding", "0 16px") and decl(b, "min-height", "38px") for _, b in r)
 
 
 # ---------- TC5 ----------
-def test_tc5_no_uppercase_ktnl_label(rules):
-    for m, s, b in rules:
-        if ".ktnl-workspace label" in s:
-            assert not decl(b, "text-transform", "uppercase")
+def test_tc5_no_uppercase_label(rules):
+    r = find(rules, ".field-label")
+    assert r
+    for _, b in r:
+        assert not decl(b, "text-transform", "uppercase")
 
 
 # ---------- TC6 ----------
-def test_tc6_ktnl_block(rules):
-    a = find(rules, ".ktnl-workspace a.btn-small")
-    assert any(decl(b, "text-decoration", "none") for _, b in a)
-    assert find(rules, ".ktnl-workspace button:disabled")
-    assert find(rules, ".ktnl-workspace .form-col > label")
+def test_tc6_button_states(rules):
+    assert any(decl(b, "text-decoration", "none") for _, b in find(rules, ".btn-primary"))
+    disabled = [b for _, sels, b in rules
+                if re.search(r"\.btn-ghost\b[^{]*:disabled$", ", ".join(sels))]
+    assert disabled and any(decl(b, "cursor", "not-allowed") for b in disabled)
 
 
 # ---------- TC7 ----------
 def test_tc7_sidebar_mobile(rules):
-    tabs = [b for m, s, b in rules if m and "max-width: 900px" in m and any("tool-tabs" in x for x in s)]
+    tabs = [b for _, b in find(rules, ".tool-tabs", media=True)]
     assert any(decl(b, "flex-direction", "row") and decl(b, "overflow-x", "auto") for b in tabs)
-    tag = [b for m, s, b in rules if m and "max-width: 900px" in m and any("sidebar-tagline" in x for x in s)]
-    assert any(decl(b, "display", "none") for b in tag)
-    tt = [b for m, s, b in rules if m and "max-width: 900px" in m and any(x.endswith(".tool-tab") for x in s)]
-    assert any(decl(b, "white-space", "nowrap") for b in tt)
+    assert any(decl(b, "display", "none") for _, b in find(rules, ".nav-label", media=True))
+    assert any(decl(b, "white-space", "nowrap") for _, b in find(rules, ".tool-tab", media=True))
+    assert any(decl(b, "position", "sticky") for _, b in find(rules, ".app-sidebar", media=True))
 
 
 # ---------- TC8 ----------
@@ -261,8 +257,8 @@ def test_tc11_html_structure(client):
     for x in TOOLS:
         assert toolbar.count(f'id="btn-tool-{x}"') == 1, x
         assert html.count(f'id="workspace-{x}"') == 1, x
-    assert "sidebar-tagline" in html
-    assert "sidebar-theme" in html
+    assert "sidebar-tagline" not in html
+    assert 'id="theme-toggle"' in html
     assert toolbar.count('role="tab"') == len(TOOLS)
     assert toolbar.count('aria-selected="true"') == 1
     assert '> Xử lý ảnh' in toolbar and '> Sửa ảnh đo' in toolbar
