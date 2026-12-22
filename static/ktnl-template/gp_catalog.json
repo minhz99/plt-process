@@ -369,20 +369,20 @@
        "default": null
       },
       {
-       "label": "Tỉ lệ rò rỉ",
-       "unit": "%",
+       "label": "Tổn thất áp suất qua lọc hiện tại",
+       "unit": "mmH2O",
        "input": true,
-       "default": 15
+       "default": 600
       },
       {
-       "label": "Lượng khí nén tổn thất",
-       "unit": "m3/năm",
+       "label": "Điện năng tăng do lọc bẩn",
+       "unit": "%",
        "input": false,
        "default": null
       },
       {
-       "label": "Lượng khí nén thực cần sử dụng",
-       "unit": "m3/năm",
+       "label": "Điện năng khi không có tổn thất qua lọc",
+       "unit": "kWh/năm",
        "input": false,
        "default": null
       }
@@ -392,20 +392,20 @@
      "label": "Thông tin giải pháp",
      "params": [
       {
-       "label": "Ước lượng tỉ lệ rò rỉ sau khi khắc phục",
-       "unit": "%",
+       "label": "Tổn thất áp suất qua lọc sau khi vệ sinh, thay lõi",
+       "unit": "mmH2O",
        "input": true,
-       "default": 10
+       "default": 150
       },
       {
-       "label": "Lượng khí cần sản xuất sau khi thực hiện giải pháp",
-       "unit": "m3/năm",
+       "label": "Điện năng tăng do lọc sau khi vệ sinh, thay lõi",
+       "unit": "%",
        "input": false,
        "default": null
       },
       {
-       "label": "Thời gian máy hoạt động có tải sau khi thực hiện giải pháp",
-       "unit": "%",
+       "label": "Mức giảm tổn thất áp suất qua lọc",
+       "unit": "mmH2O",
        "input": false,
        "default": null
       },
@@ -421,8 +421,8 @@
      "label": "Tính toán TKNL",
      "params": [
       {
-       "label": "Lượng khí nén tiết kiệm được",
-       "unit": "m3/năm",
+       "label": "Suất tiêu hao điện hiện tại",
+       "unit": "kWh/m3",
        "input": false,
        "default": null
       },
@@ -911,8 +911,8 @@
       {
        "label": "Hệ số hoạt động đồng thời",
        "unit": "%",
-       "input": false,
-       "default": null
+       "input": true,
+       "default": 60
       },
       {
        "label": "Tổng công suất trung bình của trạm trước khi thực hiện giải pháp",
@@ -1045,7 +1045,7 @@
     "lap bien tan cho mot may nen khi ket hop bo dieu khien san co dieu khien chung cho tram khi nen"
    ],
    "n_params": 23,
-   "n_inputs": 9
+   "n_inputs": 10
   },
   {
    "name": "Lắp bộ điều khiển trung tâm cho cụm máy nén khí đã có biến tần",
@@ -1078,73 +1078,73 @@
      "label": "Thông tin hiện trạng",
      "params": [
       {
-       "label": "Năng suất của máy 2 khi hoạt động ở tốc độ tối đa",
+       "label": "Năng suất của máy 1 khi hoạt động ở tốc độ tối đa",
        "unit": "m3/ph",
        "input": true,
        "default": 10.52
       },
       {
-       "label": "Công suất trung bình của máy 2 khi hoạt động ở tốc độ tối đa",
+       "label": "Công suất trung bình của máy 1 khi hoạt động ở tốc độ tối đa",
        "unit": "kW",
        "input": true,
        "default": 76.1
       },
       {
-       "label": "Năng suất hiện tại của máy nén số 2",
+       "label": "Năng suất hiện tại của máy nén số 1",
        "unit": "%",
        "input": true,
        "default": 73
       },
       {
-       "label": "Công suất tiêu thụ của máy nén số 2 ứng với mức tải trên",
+       "label": "Công suất tiêu thụ của máy nén số 1 ứng với mức tải trên",
        "unit": "kW",
        "input": true,
        "default": 63
       },
       {
-       "label": "Năng suất máy 3 khi hoạt động đầy tải",
+       "label": "Năng suất máy 2 khi hoạt động đầy tải",
        "unit": "m3/ph",
        "input": true,
        "default": 11.3
       },
       {
-       "label": "Công suất trung bình của máy 3 khi hoạt động ở tốc độ tối đa",
+       "label": "Công suất trung bình của máy 2 khi hoạt động ở tốc độ tối đa",
        "unit": "kW",
        "input": true,
        "default": 79.4
       },
       {
-       "label": "Năng suất hiện tại của máy nén số 3",
+       "label": "Năng suất hiện tại của máy nén số 2",
        "unit": "%",
        "input": true,
        "default": 74
       },
       {
-       "label": "Công suất tiêu thụ của máy nén số 3 ứng với mức tải trên",
+       "label": "Công suất tiêu thụ của máy nén số 2 ứng với mức tải trên",
        "unit": "kW",
        "input": true,
        "default": 65.9
       },
       {
-       "label": "Năng suất của máy số 5 khi hoạt động ở tốc độ tối đa",
+       "label": "Năng suất của máy số 3 khi hoạt động ở tốc độ tối đa",
        "unit": "m3/ph",
        "input": true,
        "default": 10.9
       },
       {
-       "label": "Công suất trung bình của máy 5 khi hoạt động ở tốc độ tối đa",
+       "label": "Công suất trung bình của máy 3 khi hoạt động ở tốc độ tối đa",
        "unit": "kW",
        "input": true,
        "default": 76.3
       },
       {
-       "label": "Năng suất hiện tại của máy nén khí số 5",
+       "label": "Năng suất hiện tại của máy nén khí số 3",
        "unit": "%",
        "input": true,
        "default": 72
       },
       {
-       "label": "Công suất tiêu thụ của máy nén số 5 ứng với mức tải trên",
+       "label": "Công suất tiêu thụ của máy nén số 3 ứng với mức tải trên",
        "unit": "kW",
        "input": true,
        "default": 60.2
@@ -1167,13 +1167,13 @@
      "label": "Thông tin giải pháp",
      "params": [
       {
-       "label": "Năng suất trung bình của máy 5 sau khi thực hiện giải pháp",
+       "label": "Năng suất trung bình của máy 3 sau khi thực hiện giải pháp",
        "unit": "m3/ph",
        "input": false,
        "default": null
       },
       {
-       "label": "Công suất trung bình của máy 5 sau khi thực hiện giải pháp",
+       "label": "Công suất trung bình của máy 3 sau khi thực hiện giải pháp",
        "unit": "kW",
        "input": false,
        "default": null
@@ -2424,7 +2424,7 @@
       },
       {
        "label": "Số động cơ bơm",
-       "unit": "kW",
+       "unit": "động cơ",
        "input": true,
        "default": 4
       },
@@ -3819,10 +3819,10 @@
        "default": 68.5
       },
       {
-       "label": "Hiệu suất động cơ bơm hiện tại",
+       "label": "Hiệu suất thực tế của động cơ hiện tại ở mức tải làm việc",
        "unit": "%",
-       "input": false,
-       "default": null
+       "input": true,
+       "default": 88
       },
       {
        "label": "Công suất có ích",
@@ -3858,6 +3858,12 @@
        "unit": "kWh/năm",
        "input": false,
        "default": null
+      },
+      {
+       "label": "Đơn giá động cơ mới (theo báo giá)",
+       "unit": "triệu VNĐ/bộ",
+       "input": true,
+       "default": 200
       }
      ]
     },
@@ -3865,7 +3871,7 @@
      "label": "Tính toán TKNL",
      "params": [
       {
-       "label": "Tỉ lệ tiết kiệm của động cơ khi trang bị biến tần",
+       "label": "Tỉ lệ tiết kiệm khi thay động cơ",
        "unit": "%",
        "input": false,
        "default": null
@@ -3917,8 +3923,8 @@
     "thay the dong co bom cap i he cu (cap nuoc cho nha may nuoc san bay), hieu suat thap bang dong co moi hieu suat cao",
     "thay the dong co cu hieu suat thap bang dong co hieu suat cao"
    ],
-   "n_params": 15,
-   "n_inputs": 5
+   "n_params": 16,
+   "n_inputs": 7
   },
   {
    "name": "Thay động cơ bơm giếng bằng động cơ có công suất phù hợp năng suất khai thác",
@@ -3951,31 +3957,31 @@
      "label": "Thông tin hiện trạng",
      "params": [
       {
-       "label": "Công suất định mức động cơ",
+       "label": "Công suất định mức động cơ (động cơ 1)",
        "unit": "kW",
        "input": true,
        "default": 44.5
       },
       {
-       "label": "Công suất tiêu thụ hiện tại",
+       "label": "Công suất tiêu thụ hiện tại (động cơ 1)",
        "unit": "kW",
        "input": true,
        "default": 23.1
       },
       {
-       "label": "Hiệu suất động cơ giảm do hoạt động ở mức tải thấp",
+       "label": "Hiệu suất động cơ giảm do hoạt động ở mức tải thấp (động cơ 1)",
        "unit": "%",
        "input": false,
        "default": null
       },
       {
-       "label": "Công suất hữu ích",
+       "label": "Công suất hữu ích (động cơ 1)",
        "unit": "kW",
        "input": false,
        "default": null
       },
       {
-       "label": "Tiêu thụ điện hiện tại",
+       "label": "Tiêu thụ điện hiện tại (tổng các động cơ)",
        "unit": "kWh/năm",
        "input": false,
        "default": null
@@ -3986,25 +3992,25 @@
      "label": "Thông tin giải pháp",
      "params": [
       {
-       "label": "Công suất định mức động cơ thay thế",
-       "unit": "",
+       "label": "Công suất định mức động cơ thay thế (động cơ 1)",
+       "unit": "kW",
        "input": true,
        "default": 30
       },
       {
-       "label": "Hiệu suất động cơ sau khi thay thế",
+       "label": "Hiệu suất động cơ sau khi thay thế (động cơ 1)",
        "unit": "%",
        "input": false,
        "default": null
       },
       {
-       "label": "Công suất tiêu thụ của động cơ mới",
-       "unit": "",
+       "label": "Công suất tiêu thụ của động cơ mới (động cơ 1)",
+       "unit": "kW",
        "input": false,
        "default": null
       },
       {
-       "label": "Điện năng tiêu thụ sau khi thực hiện giải pháp",
+       "label": "Điện năng tiêu thụ sau khi thực hiện giải pháp (tổng các động cơ)",
        "unit": "kWh/năm",
        "input": false,
        "default": null
@@ -4015,13 +4021,13 @@
      "label": "Tính toán TKNL",
      "params": [
       {
-       "label": "Tỷ lệ tiết kiệm khi thực hiện giải pháp",
+       "label": "Tỷ lệ tiết kiệm khi thực hiện giải pháp (tổng các động cơ)",
        "unit": "%",
        "input": false,
        "default": null
       },
       {
-       "label": "Điện năng tiết kiệm được sau khi thực hiện giải pháp",
+       "label": "Điện năng tiết kiệm được sau khi thực hiện giải pháp (tổng các động cơ)",
        "unit": "kWh/năm",
        "input": false,
        "default": null
@@ -4968,7 +4974,7 @@
      "label": "Thông tin hiện trạng",
      "params": [
       {
-       "label": "Tiêu thụ than năm 2016",
+       "label": "Tiêu thụ than năm cơ sở",
        "unit": "tấn",
        "input": false,
        "default": null
@@ -5056,7 +5062,7 @@
      "label": "Thông tin hiện trạng",
      "params": [
       {
-       "label": "Tiêu thụ than năm 2017",
+       "label": "Tiêu thụ than năm cơ sở",
        "unit": "tấn",
        "input": false,
        "default": null
@@ -5121,13 +5127,13 @@
      "label": "Thông tin vận hành",
      "params": [
       {
-       "label": "Tiêu thụ than năm 2018",
+       "label": "Tiêu thụ than năm cơ sở",
        "unit": "tấn/năm",
        "input": false,
        "default": null
       },
       {
-       "label": "Chi phí than năm 2018",
+       "label": "Chi phí than năm cơ sở",
        "unit": "triệu VNĐ/năm",
        "input": false,
        "default": null
@@ -5222,13 +5228,13 @@
      "label": "Thông tin vận hành",
      "params": [
       {
-       "label": "Tiêu thụ CNG năm 2018",
+       "label": "Tiêu thụ CNG năm cơ sở",
        "unit": "m3/năm",
        "input": false,
        "default": null
       },
       {
-       "label": "Chi phí CNG năm 2018",
+       "label": "Chi phí CNG năm cơ sở",
        "unit": "triệu VNĐ/năm",
        "input": false,
        "default": null
@@ -5373,10 +5379,10 @@
        "default": 7
       },
       {
-       "label": "Hệ số tải trung bình",
-       "unit": "%",
+       "label": "Nhiệt độ nước cấp lò",
+       "unit": "oC",
        "input": true,
-       "default": 40
+       "default": 30
       },
       {
        "label": "Hiệu suất lò trung bình",
@@ -5385,10 +5391,10 @@
        "default": 85
       },
       {
-       "label": "Mức tiêu thụ nhiên liệu trung bình",
-       "unit": "m3/s",
-       "input": false,
-       "default": null
+       "label": "Mức tiêu thụ nhiên liệu trung bình khi lò có tải",
+       "unit": "m3/h",
+       "input": true,
+       "default": 417
       },
       {
        "label": "Công suất bơm cấp",
@@ -5408,8 +5414,8 @@
        "default": null
       },
       {
-       "label": "Mức tiêu thụ nhiên liệu trung bình",
-       "unit": "m3/s",
+       "label": "Mức tiêu thụ nhiên liệu trung bình sau khi giảm áp",
+       "unit": "m3/h",
        "input": false,
        "default": null
       }
@@ -5474,7 +5480,7 @@
     "lap bien tan cho bom cap nuoc ket hop bo dieu khien cho bom quat he thong lo hoi"
    ],
    "n_params": 13,
-   "n_inputs": 6
+   "n_inputs": 7
   },
   {
    "name": "Lắp bơm và tuyến ống thu hồi nước ngưng về lò hơi",
@@ -5702,8 +5708,8 @@
       {
        "label": "Nhiệt độ hơi bão hòa",
        "unit": "oC",
-       "input": true,
-       "default": 165
+       "input": false,
+       "default": null
       },
       {
        "label": "Nhiệt độ nước cấp",
@@ -5801,7 +5807,7 @@
        "default": null
       },
       {
-       "label": "Lượng than tiết kiệm được trong năm",
+       "label": "Lượng than cám tiết kiệm được trong năm",
        "unit": "kg/s",
        "input": false,
        "default": null
@@ -5859,7 +5865,7 @@
     "lap dat bo ham nuoc tan dung nhiet tu khoi thai lo hoi"
    ],
    "n_params": 26,
-   "n_inputs": 12
+   "n_inputs": 11
   },
   {
    "name": "Tận dụng khí nóng vùng làm nguội lò nung để sấy sơ bộ sản phẩm",
@@ -6304,8 +6310,8 @@
       {
        "label": "Nhiệt độ hơi bão hòa",
        "unit": "oC",
-       "input": true,
-       "default": 170.43
+       "input": false,
+       "default": null
       },
       {
        "label": "Nhiệt độ nước cấp",
@@ -6508,7 +6514,7 @@
     "chuyen doi nguon cap nhiet cho may say san pham"
    ],
    "n_params": 37,
-   "n_inputs": 11
+   "n_inputs": 10
   },
   {
    "name": "Cải thiện điều kiện giải nhiệt dàn nóng điều hòa và Chiller giải nhiệt gió",
@@ -6559,10 +6565,10 @@
        "default": 1651
       },
       {
-       "label": "Số giờ nắng trung bình trong năm tại TP. Hồ Chí Minh",
+       "label": "Số giờ nắng trung bình trong năm tại địa phương",
        "unit": "giờ",
-       "input": false,
-       "default": null
+       "input": true,
+       "default": 1500
       },
       {
        "label": "Điện năng tiêu thụ trước khi thực hiện giải pháp",
@@ -6589,7 +6595,7 @@
       },
       {
        "label": "Điện năng tiêu thụ cho bơm phun ẩm",
-       "unit": "kW",
+       "unit": "kWh/năm",
        "input": false,
        "default": null
       }
@@ -6670,7 +6676,7 @@
     "tang cuong hieu qua giai nhiet dan nong dieu hoa va chiller"
    ],
    "n_params": 16,
-   "n_inputs": 8
+   "n_inputs": 9
   },
   {
    "name": "Lắp bộ điều khiển tiết kiệm điện cho máy điều hòa không khí cục bộ",
@@ -6829,14 +6835,14 @@
       {
        "label": "Số giờ vận hành trung bình trong ngày",
        "unit": "giờ",
-       "input": true,
-       "default": 24
+       "input": false,
+       "default": null
       },
       {
        "label": "Số ngày hoạt động trung bình trong năm",
        "unit": "ngày",
-       "input": true,
-       "default": 330
+       "input": false,
+       "default": null
       },
       {
        "label": "Hệ số thời gian thiết bị hoạt động theo điều kiện tính toán",
@@ -6870,8 +6876,8 @@
       {
        "label": "Hệ số truyền nhiệt của lớp panel",
        "unit": "W/m2.K",
-       "input": true,
-       "default": 0.3
+       "input": false,
+       "default": null
       },
       {
        "label": "Diện tích bề mặt trao đồi nhiệt",
@@ -7067,7 +7073,7 @@
     "tinh gp"
    ],
    "n_params": 36,
-   "n_inputs": 17
+   "n_inputs": 14
   },
   {
    "name": "Thay thế dàn ngưng tụ đã xuống cấp của Chiller giải nhiệt gió",
@@ -7285,8 +7291,8 @@
       {
        "label": "Tổng % tiết kiệm sau khi thực hiện giải pháp",
        "unit": "%",
-       "input": true,
-       "default": 5
+       "input": false,
+       "default": null
       },
       {
        "label": "Điện năng tiêu thụ sau khi thực hiện giải pháp",
@@ -7341,7 +7347,7 @@
     "thay the thap giai nhiet cho he thong chiller"
    ],
    "n_params": 16,
-   "n_inputs": 7
+   "n_inputs": 6
   },
   {
    "name": "Tận dụng khí thải AHU để làm mát trạm biến áp thay cho quạt thông gió",
@@ -8186,10 +8192,10 @@
      "label": "Thông tin giải pháp",
      "params": [
       {
-       "label": "Tiêu thụ điện năm 2018",
+       "label": "Tiêu thụ điện năm cơ sở",
        "unit": "kWh/năm",
-       "input": true,
-       "default": 5000000
+       "input": false,
+       "default": null
       },
       {
        "label": "Tỉ lệ tiết kiệm ước tính",
@@ -8271,7 +8277,7 @@
     "xay dung he thong quan ly toa nha bms"
    ],
    "n_params": 10,
-   "n_inputs": 4
+   "n_inputs": 3
   },
   {
    "name": "Lắp đặt hệ thống tụ bù tự động để nâng cao hệ số công suất",
@@ -8304,8 +8310,8 @@
      "label": "Thông tin hiện trạng",
      "params": [
       {
-       "label": "Công suất máy biến áp",
-       "unit": "kVAr",
+       "label": "Công suất biểu kiến trung bình qua máy biến áp",
+       "unit": "kVA",
        "input": true,
        "default": 400
       },
@@ -8328,32 +8334,32 @@
        "default": null
       },
       {
-       "label": "% tổn thất nhiệt trên roto do dòng điện gây ra",
+       "label": "Tỷ lệ tổn thất tải trên máy biến áp và cáp hạ áp",
        "unit": "%",
        "input": true,
-       "default": 34
+       "default": 3
       },
       {
-       "label": "% tổn thất nhiệt trên stato do dòng điện gây ra",
-       "unit": "%",
+       "label": "Tiền mua công suất phản kháng hiện tại",
+       "unit": "triệu VNĐ/năm",
        "input": true,
-       "default": 21
+       "default": 75
       },
       {
-       "label": "Hiệu suất trung bình các động cơ",
-       "unit": "%",
-       "input": true,
-       "default": 82
+       "label": "Điện năng tiêu thụ hiện tại",
+       "unit": "kWh/năm",
+       "input": false,
+       "default": null
       },
       {
-       "label": "Tổn thất điện năng của động cơ",
+       "label": "Tổn thất tải hiện tại",
        "unit": "kW",
        "input": false,
        "default": null
       },
       {
-       "label": "Tổn thất nhiệt trên stato và roto",
-       "unit": "kW",
+       "label": "Tỷ lệ tổn thất còn lại (cosφ1/cosφ2)²",
+       "unit": "",
        "input": false,
        "default": null
       }
@@ -8366,10 +8372,10 @@
        "label": "Hệ số công suất sau khi bù",
        "unit": "",
        "input": true,
-       "default": 0.9
+       "default": 0.95
       },
       {
-       "label": "Tổn thất nhiệt trên stato và roto sau bù",
+       "label": "Tổn thất tải sau khi bù",
        "unit": "kW",
        "input": false,
        "default": null
@@ -8386,13 +8392,13 @@
      "label": "Tính toán TKNL",
      "params": [
       {
-       "label": "Công suất điện tiêu thụ giảm đi",
+       "label": "Công suất tổn thất giảm đi",
        "unit": "kW",
        "input": false,
        "default": null
       },
       {
-       "label": "Tỉ lệ tiết kiệm",
+       "label": "Tỉ lệ tiết kiệm so với điện năng tiêu thụ",
        "unit": "%",
        "input": false,
        "default": null
@@ -8449,7 +8455,7 @@
     "lap dat he thong tu dong bu cong suat phan khang tai nha may bac hoi"
    ],
    "n_params": 20,
-   "n_inputs": 8
+   "n_inputs": 7
   },
   {
    "name": "Lắp bộ lọc sóng hài tích cực tại các máy biến áp phân phối",
@@ -9003,7 +9009,7 @@
      "label": "Thông tin hiện trạng",
      "params": [
       {
-       "label": "Lượng tiêu thụ điện năm 2018",
+       "label": "Lượng tiêu thụ điện năm cơ sở",
        "unit": "kWh/năm",
        "input": false,
        "default": null
@@ -9413,7 +9419,7 @@
      "params": [
       {
        "label": "Tổng bức xạ 1 m2 tấm hấp thụ NLMT nhận được",
-       "unit": "kW/m2/năm",
+       "unit": "kWh/m2/năm",
        "input": false,
        "default": null
       },
@@ -9433,7 +9439,7 @@
        "label": "Hiệu suất thiết bị",
        "unit": "%",
        "input": true,
-       "default": 85
+       "default": 50
       },
       {
        "label": "Tổng lượng nhiệt nước nhận được từ hệ thống",
@@ -9444,7 +9450,7 @@
       {
        "label": "Tính toán TKNL",
        "unit": "",
-       "input": true,
+       "input": false,
        "default": null
       },
       {
@@ -9498,7 +9504,7 @@
     "su dung nang luong sach (binh gia nhiet nuoc nong nang luong mat troi) nham tang cuong quang ba thuong hieu"
    ],
    "n_params": 11,
-   "n_inputs": 4
+   "n_inputs": 3
   },
   {
    "name": "Điều chỉnh kế hoạch sản xuất để chuyển phụ tải lớn sang giờ thấp điểm",
@@ -9543,7 +9549,7 @@
        "default": 902
       },
       {
-       "label": "Điện năng vận hành trong giờ cao điểm (Lấy theo số liệu năm 2018)",
+       "label": "Điện năng vận hành trong giờ cao điểm trong năm cơ sở",
        "unit": "kWh/năm",
        "input": true,
        "default": 3500000
@@ -9650,7 +9656,7 @@
        "default": 70
       },
       {
-       "label": "Mức tiêu thụ nhiên liệu (dầu DO) ước tính đến hết năm 2018",
+       "label": "Mức tiêu thụ nhiên liệu (dầu DO) trong năm cơ sở",
        "unit": "lít",
        "input": false,
        "default": null
@@ -9744,25 +9750,25 @@
        "default": null
       },
       {
-       "label": "Lượng than sử dụng năm 2018",
+       "label": "Lượng than sử dụng năm cơ sở",
        "unit": "kg",
        "input": false,
        "default": null
       },
       {
-       "label": "Chi phí tiêu thụ than năm 2018",
+       "label": "Chi phí tiêu thụ than năm cơ sở",
        "unit": "triệu VNĐ",
        "input": false,
        "default": null
       },
       {
-       "label": "Lượng CNG sử dụng năm 2018",
+       "label": "Lượng CNG sử dụng năm cơ sở",
        "unit": "m3",
        "input": false,
        "default": null
       },
       {
-       "label": "Chi phí tiêu thụ CNG năm 2018",
+       "label": "Chi phí tiêu thụ CNG năm cơ sở",
        "unit": "triệu VNĐ",
        "input": false,
        "default": null
@@ -10012,31 +10018,31 @@
      "label": "Thông tin hiện trạng",
      "params": [
       {
-       "label": "Công suất định mức động cơ",
+       "label": "Công suất định mức động cơ (động cơ 1)",
        "unit": "kW",
        "input": true,
        "default": 44.5
       },
       {
-       "label": "Công suất tiêu thụ hiện tại",
+       "label": "Công suất tiêu thụ hiện tại (động cơ 1)",
        "unit": "kW",
        "input": true,
        "default": 23.1
       },
       {
-       "label": "Hiệu suất động cơ giảm do hoạt động ở mức tải thấp",
+       "label": "Hiệu suất động cơ giảm do hoạt động ở mức tải thấp (động cơ 1)",
        "unit": "%",
        "input": false,
        "default": null
       },
       {
-       "label": "Công suất hữu ích",
+       "label": "Công suất hữu ích (động cơ 1)",
        "unit": "kW",
        "input": false,
        "default": null
       },
       {
-       "label": "Tiêu thụ điện hiện tại",
+       "label": "Tiêu thụ điện hiện tại (tổng các động cơ)",
        "unit": "kWh/năm",
        "input": false,
        "default": null
@@ -10047,25 +10053,25 @@
      "label": "Thông tin giải pháp",
      "params": [
       {
-       "label": "Công suất định mức động cơ thay thế",
+       "label": "Công suất định mức động cơ thay thế (động cơ 1)",
        "unit": "kW",
        "input": true,
        "default": 30
       },
       {
-       "label": "Hiệu suất động cơ sau khi thay thế",
+       "label": "Hiệu suất động cơ sau khi thay thế (động cơ 1)",
        "unit": "%",
        "input": false,
        "default": null
       },
       {
-       "label": "Công suất tiêu thụ của động cơ mới",
+       "label": "Công suất tiêu thụ của động cơ mới (động cơ 1)",
        "unit": "kW",
        "input": false,
        "default": null
       },
       {
-       "label": "Điện năng tiêu thụ sau khi thực hiện giải pháp",
+       "label": "Điện năng tiêu thụ sau khi thực hiện giải pháp (tổng các động cơ)",
        "unit": "kWh/năm",
        "input": false,
        "default": null
@@ -10076,13 +10082,13 @@
      "label": "Tính toán TKNL",
      "params": [
       {
-       "label": "Tỷ lệ tiết kiệm khi thực hiện giải pháp",
+       "label": "Tỷ lệ tiết kiệm khi thực hiện giải pháp (tổng các động cơ)",
        "unit": "%",
        "input": false,
        "default": null
       },
       {
-       "label": "Điện năng tiết kiệm được sau khi thực hiện giải pháp",
+       "label": "Điện năng tiết kiệm được sau khi thực hiện giải pháp (tổng các động cơ)",
        "unit": "kWh/năm",
        "input": false,
        "default": null
@@ -10241,7 +10247,7 @@
        "default": null
       },
       {
-       "label": "% tiết kiệm của động cơ quạt khi trang bị biến tần",
+       "label": "Tỉ lệ tiết kiệm khi thay động cơ",
        "unit": "%",
        "input": false,
        "default": null
@@ -10300,7 +10306,7 @@
        "label": "Số giờ vận hành trung bình trong ngày",
        "unit": "giờ",
        "input": true,
-       "default": 8
+       "default": 24
       },
       {
        "label": "Số ngày hoạt động trung bình trong năm",
@@ -10332,7 +10338,7 @@
        "default": null
       },
       {
-       "label": "% tiết kiệm của động cơ quạt khi trang bị biến tần",
+       "label": "Tỉ lệ tiết kiệm khi thay động cơ",
        "unit": "%",
        "input": false,
        "default": null
@@ -10354,6 +10360,12 @@
        "unit": "tấn/năm",
        "input": false,
        "default": null
+      },
+      {
+       "label": "Đơn giá động cơ mới (theo báo giá)",
+       "unit": "triệu VNĐ/bộ",
+       "input": true,
+       "default": 200
       }
      ]
     }
@@ -10383,8 +10395,8 @@
     "6-thay dong co",
     "thay the dong co bom cap ii cu, hieu suat thap (bom 5p01 - yen phu) bang dong co moi hieu suat cao"
    ],
-   "n_params": 9,
-   "n_inputs": 2
+   "n_params": 10,
+   "n_inputs": 3
   },
   {
    "name": "Lắp thiết bị bổ sung khí HHO cho động cơ diesel của xe vận tải",
@@ -10406,7 +10418,7 @@
        "default": 80
       },
       {
-       "label": "Mức tiêu thụ nhiên liệu (dầu DO) ước tính đến hết năm 2018",
+       "label": "Mức tiêu thụ nhiên liệu (dầu DO) trong năm cơ sở",
        "unit": "lít",
        "input": false,
        "default": null
@@ -10505,7 +10517,7 @@
      "label": "Thông tin hiện trạng",
      "params": [
       {
-       "label": "Ước tính số lượng bò tại cụm trại số 2",
+       "label": "Ước tính số lượng bò của trang trại",
        "unit": "con",
        "input": true,
        "default": 20000
@@ -10517,7 +10529,7 @@
        "default": 30
       },
       {
-       "label": "Tổng lượng phân tươi toàn cụm 2",
+       "label": "Tổng lượng phân tươi toàn trang trại",
        "unit": "kg/ngày",
        "input": false,
        "default": null
@@ -10686,7 +10698,7 @@
        "label": "Qui mô tính cho số lượng bò sữa",
        "unit": "con",
        "input": true,
-       "default": 200
+       "default": 1000
       },
       {
        "label": "Lượng phân tươi trung bình mỗi con bò sữa",
@@ -10695,7 +10707,7 @@
        "default": 30
       },
       {
-       "label": "Tổng lượng phân tươi toàn cụm 2",
+       "label": "Tổng lượng phân tươi toàn trang trại",
        "unit": "kg/ngày",
        "input": false,
        "default": null

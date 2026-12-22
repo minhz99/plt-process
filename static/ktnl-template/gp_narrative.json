@@ -110,7 +110,7 @@
     },
     {
      "t": "p",
-     "text": "Khi lõi lọc sạch, máy đạt lại năng suất danh định nên cùng một nhu cầu khí nén, máy chạy ít thời gian có tải hơn. Phần suy giảm năng suất do lọc bẩn được xem như lượng khí hao hụt cần bù, từ đó quy ra điện năng tiết kiệm được."
+     "text": "Khi lõi lọc sạch, máy đạt lại năng suất danh định nên cùng một nhu cầu khí nén, máy chạy ít thời gian có tải hơn. Điện năng tiết kiệm được tính theo mức giảm chênh áp qua lõi lọc trên đường hút: theo kinh nghiệm, mỗi 250 mmH2O tổn thất áp suất đường hút làm điện năng tiêu thụ tăng khoảng 2%. Chênh áp được đo trước và sau khi vệ sinh, thay lõi lọc."
     },
     {
      "t": "h",
@@ -140,7 +140,7 @@
     },
     {
      "t": "ph",
-     "text": "Quy đổi mức suy giảm năng suất do lọc bẩn sang tỷ lệ tổn thất khí nén để nhập vào file tính toán của giải pháp"
+     "text": "Đo chênh áp qua lõi lọc trước và sau khi vệ sinh, thay lõi để nhập vào file tính toán của giải pháp"
     }
    ],
    "flags": [],
@@ -3203,7 +3203,7 @@
     },
     {
      "t": "p",
-     "text": "Dùng thiết bị đun nước nóng bằng điện, như điện trở, vận hành vào khung giờ thấp điểm để đun nước và tích trữ nhiệt trong các bồn có bảo ôn. Nước nóng đã tích trữ được sử dụng vào các giờ cao điểm."
+     "text": "Dùng thiết bị đun nước nóng bằng điện, như điện trở, vận hành vào khung giờ thấp điểm để đun nước và tích trữ nhiệt trong các bồn có bảo ôn. Theo khung giờ hiện hành, việc đun thực hiện trong giờ thấp điểm 0h-6h và nước nóng đã tích trữ được dùng dần trong ngày."
     },
     {
      "t": "p",
@@ -3239,7 +3239,7 @@
      "t": "b",
      "items": [
       "Bảo ôn bồn chứa tốt để giảm tổn thất nhiệt trong thời gian tích trữ.",
-      "Kiểm tra nhiệt độ nước tại điểm sử dụng vào cuối giờ cao điểm.",
+      "Kiểm tra nhiệt độ nước tại điểm sử dụng vào cuối ngày sử dụng.",
       "Cập nhật biểu giá điện hiện hành khi đánh giá hiệu quả kinh tế."
      ]
     },
@@ -3789,7 +3789,7 @@
    "hien_trang": [
     {
      "t": "p",
-     "text": "Chiller vận hành cả trong giờ cao điểm của lưới điện, khi giá điện cao nhất. Phụ tải lạnh tập trung vào ban ngày trùng với khung giờ này nên chi phí điện cho hệ thống lạnh lớn."
+     "text": "Chiller vận hành cả trong giờ cao điểm của lưới điện, khi giá điện cao nhất. Phụ tải lạnh kéo dài sang khung cao điểm buổi tối nên chi phí điện cho hệ thống lạnh lớn."
     },
     {
      "t": "p",
@@ -3807,7 +3807,7 @@
     },
     {
      "t": "p",
-     "text": "Bể tích lạnh lưu trữ lạnh dưới dạng nước lạnh hoặc nước đá vào ban đêm, giờ thấp điểm. Ban ngày giờ cao điểm, lạnh được xả ra cấp cho tải, Chiller giảm công suất hoặc tạm dừng."
+     "text": "Bể tích lạnh lưu trữ lạnh dưới dạng nước lạnh hoặc nước đá. Theo khung giờ hiện hành, hệ thống nạp lạnh trong giờ thấp điểm 0h-6h, xả trong khung cao điểm 17h30-22h30; phần còn dư xả ban ngày để giảm công suất đỉnh. Khi xả lạnh, Chiller giảm công suất hoặc tạm dừng."
     },
     {
      "t": "p",
@@ -3844,7 +3844,8 @@
      "items": [
       "Bảo ôn tốt bể và đường ống để hạn chế tổn thất lạnh trong thời gian tích trữ.",
       "Kiểm tra mặt bằng và kết cấu chịu tải của vị trí đặt bể.",
-      "Đánh giá kỹ hiệu quả kinh tế theo chênh lệch giá điện, vì lợi ích không đến từ giảm điện năng."
+      "Đánh giá kỹ hiệu quả kinh tế theo chênh lệch giá điện, vì lợi ích không đến từ giảm điện năng.",
+      "Cơ sở chỉ chạy lạnh ban ngày thì chênh lệch giá chỉ còn giữa giờ bình thường và giờ thấp điểm, hiệu quả giảm nhiều, phải tính lại."
      ]
     },
     {
@@ -4295,7 +4296,7 @@
     },
     {
      "t": "p",
-     "text": "Giảm công suất phản kháng làm giảm dòng điện truyền tải nên giảm tổn thất điện năng trên cáp và máy biến áp. Đơn vị còn tránh được chi phí phạt do hệ số công suất thấp."
+     "text": "Tụ bù đặt tại tủ điện tổng làm giảm dòng điện qua máy biến áp và cáp phía trước điểm đấu tụ. Phần điện năng giảm được chỉ là tổn thất trên máy biến áp và đoạn cáp này, điện năng tiêu thụ của các phụ tải không thay đổi, vì vậy lượng điện tiết kiệm nhỏ. Lợi ích chính là tránh được tiền mua công suất phản kháng và giải phóng công suất của máy biến áp."
     },
     {
      "t": "h",
@@ -4838,7 +4839,8 @@
      "items": [
       "Bảo đảm tiến độ giao hàng và chất lượng sản phẩm không bị ảnh hưởng.",
       "Cân nhắc chi phí nhân công ca đêm và an toàn lao động khi thay đổi lịch sản xuất.",
-      "Cập nhật biểu giá điện hiện hành khi đánh giá hiệu quả."
+      "Cập nhật biểu giá điện hiện hành khi đánh giá hiệu quả.",
+      "Theo khung giờ hiện hành, giờ cao điểm là 17h30-22h30 từ thứ hai đến thứ bảy, giờ thấp điểm là 0h-6h mọi ngày, chủ nhật không có giờ cao điểm. Việc dời phụ tải từ buổi sáng sang buổi chiều trước 17h30 không còn làm giảm tiền điện; cần ưu tiên tránh chạy phụ tải lớn trong khung 17h30-22h30."
      ]
     },
     {
