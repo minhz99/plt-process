@@ -196,7 +196,7 @@ return {okLoad, again};
 
 
 GENERATE = """
-for (const id of ['ktnl_chapter_material', 'ktnl_chapter_energy', 'ktnl_chapter_gp',
+for (const id of ['ktnl_chapter_material', 'ktnl_chapter_energy',
                   'ktnl_photo_slots']) els[id] = {value: ''};
 document.getElementById('ktnl_include_summary');
 document.getElementById('ktnl_update_fields');

@@ -298,13 +298,6 @@ def tag_of(html, id_):
     return m.group(0)
 
 
-@pytest.mark.parametrize("id_,val,mn,mx", [
-    ("ktnl_chapter_gp", "7", "1", "20")])
-def test_tc13_numeric_defaults(ktnl_html, id_, val, mn, mx):
-    t = tag_of(ktnl_html, id_)
-    assert f'value="{val}"' in t and f'min="{mn}"' in t and f'max="{mx}"' in t
-
-
 @pytest.mark.parametrize("id_", ["ktnl_with_excel", "ktnl_sankey_legend",
                                  "ktnl_gp_with_excel"])
 def test_tc13_checked(ktnl_html, id_):
@@ -312,7 +305,8 @@ def test_tc13_checked(ktnl_html, id_):
 
 
 @pytest.mark.parametrize("id_", ["ktnl_update_fields", "ktnl_include_tariff", "ktnl_sec_term",
-                                 "ktnl_chapter_material", "ktnl_chapter_energy"])
+                                 "ktnl_chapter_material", "ktnl_chapter_energy",
+                                 "ktnl_chapter_gp"])
 def test_tc13_removed_dlnl_options(ktnl_html, id_):
     assert f'id="{id_}"' not in ktnl_html
 
@@ -327,11 +321,6 @@ def test_tc13_select_and_links(ktnl_html):
 def test_tc14_drop_zone_keyboard(ktnl_html, id_):
     t = tag_of(ktnl_html, id_)
     assert 'tabindex="0"' in t and 'role="button"' in t
-
-
-@pytest.mark.parametrize("id_", ["ktnl_chapter_gp"])
-def test_tc14_no_inline_style(ktnl_html, id_):
-    assert "style=" not in tag_of(ktnl_html, id_)
 
 
 # ---------- TC15 ----------
@@ -393,7 +382,7 @@ def test_energy_workspace_controls_belong_to_their_tools(ktnl_html):
         "kew": ["kew-field-zip-input", "kew-word-zip-input"],
         "ktnl": ["ktnl_dlnl_input", "ktnl_inspect_progress", "ktnl_progress", "ktnl_with_excel"],
         "ktnl-gp": ["ktnl_gp_input", "ktnl_gp_inspect_progress", "ktnl_gp_progress",
-                    "ktnl_chapter_gp", "ktnl_gp_with_excel"],
+                    "ktnl_gp_with_excel"],
         "ktnl-sankey": ["ktnl_sankey_legend"],
     }
     workspaces = re.split(r'<div\s+id="workspace-([^"]+)"', ktnl_html)
