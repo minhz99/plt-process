@@ -125,10 +125,11 @@ Quy tắc:
 
 Thứ tự ảnh để OCR:
 
-- Ảnh hợp lệ đầu tiên sau khi bỏ `imgomit` được xem là màn hình `SD140`.
-- Ảnh thứ 2 là `SD141`.
-- Ảnh thứ 5 là `SD144`.
-- Ảnh thứ 6 là `SD145`.
+- Màn hình của từng ảnh (sau khi bỏ `imgomit`) được nhận diện theo nội dung ảnh, nên chụp đảo thứ tự hoặc thừa ảnh vẫn đọc đúng màn.
+- Vị trí chỉ là mặc định khi không nhận diện được: ảnh thứ 1 là `SD140`, thứ 2 là `SD141`, thứ 5 là `SD144`, thứ 6 là `SD145`.
+- Nhiều ảnh cùng một màn (vd hai ảnh `SD140`): ưu tiên ảnh nằm trong chuỗi liên tiếp dài nhất theo thứ tự `SD140` → `SD145`; hòa thì lấy ảnh đứng trước.
+- Thiếu ảnh của một màn (ảnh ở vị trí mặc định là màn khác hoặc không có): để trống các giá trị của màn đó.
+- Có cảnh báo khi dùng ảnh khác vị trí mặc định, khi có nhiều ảnh `SD140` (nêu ảnh được dùng) và khi thiếu màn.
 - OCR điền các cột: `p`, `cos_phi`, `i_max`, `u_min`, `u_max`, `delta_u`, `delta_i`, `thd`, `tdd`.
 
 Output:

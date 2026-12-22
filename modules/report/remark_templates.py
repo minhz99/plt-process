@@ -260,9 +260,70 @@ def get_wave_mba_map(wave: str) -> dict[str, list[str]]:
             "Dòng điện tiêu thụ tại máy biến áp dao động theo chu kỳ nạp/xả khí nén (Load/Unload) của nhóm phụ tải máy nén.",
             "Biểu đồ dòng điện thể hiện rõ chu kỳ đóng/ngắt tải phía hạ áp máy biến áp.",
         ],
+        "biến đổi liên tục": [
+            "Biểu đồ dòng điện tiêu thụ tại máy biến áp biến đổi liên tục trong thời gian đo kiểm.",
+            "Dòng điện tải phía hạ áp máy biến áp biến đổi liên tục theo hoạt động của các phụ tải.",
+            "Đồ thị dòng điện đo được tại máy biến áp có sự biến đổi liên tục trong suốt quá trình khảo sát.",
+        ],
+        "biến đổi liên tục theo tải": [
+            "Biểu đồ dòng điện tiêu thụ tại máy biến áp biến đổi liên tục theo phụ tải trong thời gian đo kiểm.",
+            "Dòng điện tải máy biến áp thay đổi tương ứng với mức huy động phụ tải của nhà máy.",
+            "Đồ thị dòng điện tại máy biến áp biến đổi bám theo nhu cầu sử dụng điện của các phụ tải phía sau.",
+        ],
+        "biến đổi liên tục với biên độ nhỏ": [
+            "Biểu đồ dòng điện tiêu thụ tại máy biến áp biến đổi liên tục với biên độ nhỏ.",
+            "Dòng điện tải phía hạ áp máy biến áp dao động liên tục nhưng biên độ không lớn.",
+            "Đồ thị dòng điện tại máy biến áp biến đổi nhẹ và liên tục quanh mức tải trung bình.",
+        ],
+        "dao động liên tục với biên độ lớn": [
+            "Biểu đồ dòng điện tiêu thụ tại máy biến áp dao động liên tục với biên độ lớn trong thời gian đo kiểm.",
+            "Dòng điện tải phía hạ áp máy biến áp biến động mạnh với biên độ rộng theo chế độ vận hành của phụ tải.",
+            "Đồ thị dòng điện tại máy biến áp ghi nhận các dao động biên độ lớn, phản ánh sự thay đổi phụ tải thường xuyên.",
+        ],
+        "cao đột biến và có tính chu kỳ": [
+            "Biểu đồ dòng điện tiêu thụ tại máy biến áp có những thời điểm cao đột biến và có tính chu kỳ.",
+            "Đồ thị dòng điện phía hạ áp máy biến áp xuất hiện các đỉnh dòng cao đột biến lặp lại theo chu kỳ.",
+            "Dòng điện tải máy biến áp ghi nhận các xung dòng tăng cao có tính chu kỳ, tương ứng với chu kỳ vận hành của phụ tải lớn.",
+        ],
+        "xuất hiện các đỉnh nhọn cao đột biến": [
+            "Biểu đồ dòng điện tiêu thụ tại máy biến áp xuất hiện một số đỉnh nhọn cao đột biến trong thời gian đo kiểm.",
+            "Dòng điện tải phía hạ áp máy biến áp nhìn chung ổn định, ghi nhận một vài đỉnh dòng tăng đột biến rải rác.",
+        ],
+        "biến đổi theo ca sản xuất": [
+            "Biểu đồ dòng điện tiêu thụ tại máy biến áp biến đổi theo ca sản xuất: tăng cao trong giờ làm việc và giảm vào các khoảng nghỉ.",
+            "Đồ thị dòng điện tại máy biến áp phản ánh rõ nhịp độ các ca làm việc trong ngày của nhà máy.",
+        ],
+        "biến đổi theo bậc tải": [
+            "Biểu đồ dòng điện tiêu thụ tại máy biến áp biến đổi theo từng bậc tải, tương ứng với việc đóng/cắt các nhóm phụ tải.",
+            "Đồ thị dòng điện phía hạ áp máy biến áp chuyển nấc rõ rệt giữa các cấp tải vận hành.",
+        ],
+        "biến đổi mượt mà theo tần số": [
+            "Biểu đồ dòng điện tiêu thụ tại máy biến áp biến đổi mượt mà, không ghi nhận biến động đột ngột trong thời gian đo kiểm.",
+            "Dòng điện tải phía hạ áp máy biến áp thay đổi liên tục và mượt mà theo nhu cầu phụ tải.",
+        ],
+        "biến đổi tuần hoàn theo chu kỳ công nghệ": [
+            "Biểu đồ dòng điện tiêu thụ tại máy biến áp biến đổi tuần hoàn theo chu kỳ công nghệ của các phụ tải sản xuất.",
+            "Đồ thị dòng điện tại máy biến áp lặp lại đều đặn theo nhịp vận hành của dây chuyền.",
+        ],
+        "dòng đỉnh nhọn khi khởi động": [
+            "Biểu đồ dòng điện tiêu thụ tại máy biến áp xuất hiện các đỉnh dòng ngắn hạn khi khởi động phụ tải lớn, sau đó trở về mức vận hành ổn định.",
+            "Đồ thị dòng điện phía hạ áp máy biến áp nhìn chung ổn định, ngoại trừ các xung dòng khởi động ngắn hạn của phụ tải.",
+        ],
+        "biến đổi theo chu kỳ đóng/ngắt tải giữa hai mức": [
+            "Biểu đồ dòng điện tiêu thụ tại máy biến áp biến đổi theo chu kỳ đóng/ngắt tải, luân phiên giữa hai mức tải trong thời gian đo kiểm.",
+            "Đồ thị dòng điện phía hạ áp máy biến áp dao động luân phiên giữa mức tải cao và mức tải thấp theo chu kỳ vận hành của phụ tải.",
+            "Dòng điện tải tại máy biến áp thay đổi tuần hoàn giữa hai mức, phản ánh chu kỳ đóng/ngắt của các nhóm phụ tải phía sau.",
+        ],
     }
     mba_map["ổn định nhưng có biến đổi"] = mba_map["ổn định nhưng có sự biến đổi trong quá trình đo"]
     mba_map["dao động quanh ngưỡng"] = mba_map["dao động liên tục quanh ngưỡng nhất định"]
+    mba_map["dao động biên độ lớn"] = mba_map["dao động liên tục với biên độ lớn"]
+    mba_map["biên độ nhỏ"] = mba_map["biến đổi liên tục với biên độ nhỏ"]
+    mba_map["biến đổi nhẹ"] = mba_map["ổn định nhưng có sự biến đổi trong quá trình đo"]
+    mba_map["ổn định nhưng có sự điều chỉnh trong quá trình đo"] = mba_map["ổn định nhưng có sự biến đổi trong quá trình đo"]
+    mba_map["có sự dao động nhẹ"] = mba_map["tương đối ổn định"]
+    mba_map["dao động nhẹ"] = mba_map["tương đối ổn định"]
+    mba_map["đột biến có tính chu kỳ"] = mba_map["cao đột biến và có tính chu kỳ"]
     w_key = wave.lower().strip()
     if w_key in mba_map:
         return mba_map
@@ -599,6 +660,13 @@ def get_wave_dev_by_category(cat: str, wave: str) -> list[str]:
             "Đồ thị dòng điện biến động nhấp nhô theo từng công đoạn thao tác thực tế trên chuyền.",
             "Dòng điện tiêu thụ duy trì trạng thái tải nhấp nhô với tần suất thay đổi cao trong ca làm việc.",
             "Công suất tiêu thụ tức thời biến đổi nhấp nhô liên tục theo nhịp vận hành sản xuất trên chuyền.",
+        ],
+        "biến đổi theo chu kỳ đóng/ngắt tải giữa hai mức": [
+            "Biểu đồ dòng điện tiêu thụ biến đổi theo chu kỳ đóng/ngắt tải, luân phiên giữa hai mức tải rõ rệt trong thời gian đo kiểm.",
+            "Đồ thị dòng điện đo được dao động luân phiên giữa mức tải cao và mức tải thấp theo chu kỳ vận hành của thiết bị.",
+            "Dòng điện tiêu thụ chuyển đổi tuần hoàn giữa hai mức tải, phản ánh chu kỳ đóng/ngắt tải trong quá trình vận hành.",
+            "Biểu đồ dòng điện thể hiện rõ các chu kỳ đóng/ngắt tải lặp lại trong suốt thời gian khảo sát.",
+            "Công suất tiêu thụ tức thời thay đổi theo chu kỳ giữa hai mức tải, tương ứng với các giai đoạn đóng/ngắt tải của thiết bị.",
         ],
         "biến đổi theo chu kỳ load/unload": [
             "Biểu đồ dòng điện tiêu thụ cho thấy thiết bị vận hành theo chế độ Load/Unload.",

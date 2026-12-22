@@ -338,6 +338,8 @@ def _format_name_mid(name: str) -> str:
 
     Quy tắc:
     - Nếu từ đầu tiên viết hoa toàn bộ (VD: MBA, MSB, T1...), giữ nguyên hoa.
+    - Nếu tên mở đầu bằng ít nhất 2 chữ hoa liên tiếp mà ngay sau đó không phải
+      chữ thường (VD: "MBA-1250kVA", "PCCC-Bơm", "MSB1"), coi là viết tắt và giữ nguyên.
     - Ngược lại, chuyển chữ cái đầu tiên sang chữ thường (VD: "Máy bơm" -> "máy bơm").
 
     Args:
@@ -351,6 +353,11 @@ def _format_name_mid(name: str) -> str:
     w = name.split()
     first_upper = w[0].isupper() if w else False
     if first_upper:
+        return name
+    run = 0
+    while run < len(name) and name[run].isupper():
+        run += 1
+    if run >= 2 and (run == len(name) or not name[run].islower()):
         return name
     return name[0].lower() + name[1:]
 
@@ -771,6 +778,10 @@ def _device_tdd_limit_from_name(name: str) -> float:
 # Sinh nhận xét từ các trường Excel hiện trường
 # ──────────────────────────────────────────────────────────────────────────────
 
+# Đặc tính hai mức cho thiết bị không phải máy nén (không suy đoán chu kỳ Load/Unload).
+_WAVE_TWO_LEVEL = "biến đổi theo chu kỳ đóng/ngắt tải giữa hai mức"
+_COMPRESSOR_CATS = ("general_compressor", "vsd_compressor")
+
 _CURRENT_CHAR_MAP: dict[str, str] = {
     # Đặc tính trend ổn định nhưng có biến đổi / dao động quanh ngưỡng
     "ổn định nhưng có sự biến đổi trong quá trình đo": "ổn định nhưng có sự biến đổi trong quá trình đo",
@@ -821,6 +832,7 @@ _CURRENT_CHAR_MAP: dict[str, str] = {
     "biến đổi liên tục theo tải": "biến đổi liên tục theo tải",
     "biên độ nhỏ": "biến đổi liên tục với biên độ nhỏ",
     "biến đổi liên tục": "biến đổi liên tục",
+    "đóng/ngắt tải": _WAVE_TWO_LEVEL,
     "load/unload": "biến đổi theo chu kỳ Load/Unload",
     "dao động nhẹ": "có sự dao động nhẹ",
     "biến đổi nhẹ": "biến đổi nhẹ",
@@ -1170,6 +1182,47 @@ def _voltage_deviation_warning(
             "kiểm tra lại điện áp danh định/số liệu đo.")
 
 
+# Ngưỡng "vô lý" (nghi OCR đọc sai) — chỉ để cảnh báo trên giao diện, không đổi nhận xét.
+_SANITY_THD_PCT = 50.0   # THD điện áp lưới hiếm khi > 20%
+_SANITY_TDD_PCT = 200.0  # TDD có thể > 100% với tải phi tuyến nhẹ tải
+_SANITY_DU_PCT = 20.0    # ΔU > 20% không thể có với nguồn đang cấp
+_SANITY_DI_PCT = 100.0   # tải 1 pha thuần cho tối đa ~100%
+_SANITY_PF_MIN = 0.05
+
+
+def _implausible_value_warnings(
+    name: str,
+    *,
+    thd: float | None,
+    tdd: float | None,
+    delta_u: float | None,
+    delta_i: float | None,
+    cos_phi: float | None,
+) -> list[str]:
+    """Cảnh báo các số liệu đo vô lý (âm, vượt ngưỡng, cosφ ngoài [0,05; 1])."""
+    def _missing(x):
+        return x is None or x != x
+
+    def _num(x):
+        return f"{x:.2f}".replace(".", ",")
+
+    tail = "có thể OCR đọc sai — kiểm tra lại ảnh đo/số liệu Excel."
+    out: list[str] = []
+    for label, val, limit in (
+        ("THDmax", thd, _SANITY_THD_PCT),
+        ("TDDmax", tdd, _SANITY_TDD_PCT),
+        ("độ lệch pha điện áp ΔU", delta_u, _SANITY_DU_PCT),
+        ("độ lệch pha dòng điện ΔI", delta_i, _SANITY_DI_PCT),
+    ):
+        if _missing(val) or 0 <= val <= limit:
+            continue
+        note = "(giá trị âm)" if val < 0 else f"(ngưỡng hợp lý ≤ {limit:.0f}%)"
+        out.append(f"«{name}»: {label} = {_num(val)}% bất thường {note}, {tail}")
+    if not _missing(cos_phi) and (abs(cos_phi) > 1.0 or abs(cos_phi) < _SANITY_PF_MIN):
+        out.append(f"«{name}»: hệ số công suất cosφ = {_num(cos_phi)} bất thường, {tail}")
+    return out
+
+
 def _compose_short_remark_for_table(
     *,
     name: str,
@@ -1235,6 +1288,8 @@ def _compose_remarks_from_excel_fields(
     wave = _wave_phrase_from_char(current_char)
     name_mid = _format_name_mid(name)
     cat = _detect_equipment_category(name, kind=raw_kind or kind)
+    if "load/unload" in wave.lower() and cat not in _COMPRESSOR_CATS:
+        wave = _WAVE_TWO_LEVEL
     is_servo = (cat == "servo_sewing") or (_norm_kind(kind) in ("servo", "4servo"))
 
     a = _assess_power_quality(
@@ -1473,13 +1528,13 @@ def _compose_remarks_from_excel_fields(
 
         # Biểu đồ dòng điện
         _wave_mba_map = remark_templates.get_wave_mba_map(wave)
-        _wave_key_mba = wave.lower()
+        _wave_key_mba = wave.strip().lower()
         if _wave_key_mba in _wave_mba_map:
             mba_wave_sent = _pick_tpl(
                 _wave_mba_map[_wave_key_mba], "wave_mba", variant=_wave_mba_map[_wave_key_mba][0]
             )
         else:
-            mba_wave_sent = f"Biểu đồ dòng điện tiêu thụ tại thời điểm đo kiểm {wave}."
+            mba_wave_sent = f"Biểu đồ dòng điện tiêu thụ tại máy biến áp {wave} trong thời gian đo kiểm."
         mba_parts.append(mba_wave_sent)
 
         # Chất lượng điện + ΔU/ΔI + cosφ (chỉ nêu chỉ số có số liệu)
@@ -1628,10 +1683,20 @@ def _estimate_current_char_from_df(df, name: str = "", kind: str = "") -> str | 
 
     Phân tích chuỗi dòng điện đo được từ các cột AVG_A1[A], AVG_A2[A], AVG_A3[A]
     kết hợp với từ khóa tên/loại thiết bị để đưa ra đặc tính dòng điện chính xác nhất.
+
+    Trước khi thống kê, đoạn khởi động/dừng ở hai đầu chuỗi được cắt bỏ
+    (:func:`modules.kew.current_trend.trim_transients`). Chế độ hai mức chỉ được nhận khi
+    có ít nhất ``LU_MIN_TRANSITIONS`` lần chuyển mức; máy nén trả ``load/unload``,
+    thiết bị khác trả ``_WAVE_TWO_LEVEL``.
     """
     import pandas as pd
     import numpy as np
     import unicodedata
+    from modules.kew.current_trend import (
+        LU_MIN_TRANSITIONS,
+        count_level_transitions,
+        trim_transients,
+    )
 
     nm = unicodedata.normalize("NFKC", str(name)).lower()
     k = (kind or "").lower()
@@ -1676,6 +1741,9 @@ def _estimate_current_char_from_df(df, name: str = "", kind: str = "") -> str | 
     if mean_val < 0.1:  # Dòng cực nhỏ
         return "ổn định"
 
+    mean_currents = pd.Series(trim_transients(mean_currents.to_numpy(dtype=float)))
+    mean_val = float(mean_currents.mean())
+
     std_val = float(mean_currents.std())
     cv = std_val / mean_val if mean_val > 0 else 0.0
 
@@ -1697,8 +1765,13 @@ def _estimate_current_char_from_df(df, name: str = "", kind: str = "") -> str | 
     mid_ratio = in_middle / total if total > 0 else 0.0
 
     is_compressor = any(x in k for x in ("máy nén", "may nen", "compressor", "load/unload"))
-    if (is_compressor or mid_ratio < 0.12) and p90 > 0 and (p10 / p90) < 0.70:
-        return "load/unload"
+    if (
+        (is_compressor or mid_ratio < 0.12)
+        and p90 > 0
+        and (p10 / p90) < 0.70
+        and count_level_transitions(mean_currents.to_numpy()) >= LU_MIN_TRANSITIONS
+    ):
+        return "load/unload" if is_compressor else _WAVE_TWO_LEVEL
 
     # 3. Phụ tải có đỉnh nhọn / xung ngắt đột biến có tính chu kỳ
     if max_val > p95 * 1.35 and (max_val - mean_val) / mean_val > 0.40:
@@ -1818,6 +1891,9 @@ def _resolve_remarks_field(
         _w = _voltage_deviation_warning(name, u_min, u_max, nominal_voltage)
         if _w is not None:
             warnings.append(_w)
+        warnings.extend(_implausible_value_warnings(
+            name, thd=thd_max, tdd=tdd_max_v, delta_u=delta_u, delta_i=delta_i, cos_phi=cos_phi,
+        ))
 
     has_data = any(v is not None for v in [
         current_char, u_min, u_max, delta_u, delta_i, cos_phi, thd_max, tdd_max_v
@@ -3155,6 +3231,30 @@ def _find_project_root(extract_root: Path) -> Path:
             return current
 
 
+_ZIP_NAME_ENCODINGS = ("utf-8", "cp437", "cp1258", "cp1252")  # thứ tự ưu tiên khi hoà điểm
+_VI_COMBINING = frozenset("\u0300\u0301\u0303\u0309\u0323\u0302\u0306\u031b")
+
+
+def _vi_name_score(s: str) -> int:
+    """Chấm điểm "giống tên tiếng Việt" của một chuỗi đã giải mã (càng cao càng hợp lý)."""
+    score = 0
+    for ch in unicodedata.normalize("NFC", s):
+        if ch < "\x80":
+            if ch < " " or ch == "\x7f":
+                score -= 5
+            continue
+        base, *marks = unicodedata.normalize("NFD", ch)
+        if ch in "đĐ" or (
+            base.isascii() and base.isalpha() and marks and all(m in _VI_COMBINING for m in marks)
+        ):
+            score += 2
+        elif ch.isalpha():
+            score -= 3
+        else:
+            score -= 5
+    return score
+
+
 def safe_extract_zip(
     zip_source: bytes | bytearray | io.BytesIO | Path | str,
     extract_dir: Path | str,
@@ -3162,9 +3262,10 @@ def safe_extract_zip(
     """
     Giải nén file ZIP an toàn và tương thích đa bảng mã (UTF-8, CP1258, CP1252, CP437):
     - Thử metadata_encoding='utf-8' trước để ưu tiên chuẩn tên file tiếng Việt UTF-8.
-    - Nếu gặp lỗi giải mã UTF-8, tự động fallback sang CP437 mặc định và phục hồi
-      tên tiếng Việt thông minh cho từng entry (UTF-8 → CP1258 → CP1252 → giữ nguyên).
-    - Hỗ trợ ZIP hỗn hợp: một số entry có UTF-8 flag, một số dùng CP1258/CP1252 raw bytes.
+    - Nếu gặp lỗi giải mã UTF-8, tự động fallback sang CP437 mặc định và phục hồi tên
+      từng entry: chọn giữa UTF-8 / CP437 / CP1258 / CP1252 theo điểm hợp lệ tiếng Việt
+      (:func:`_vi_name_score`), hoà điểm thì theo thứ hạng điểm của cả ZIP.
+    - Hỗ trợ ZIP hỗn hợp: một số entry có UTF-8 flag, một số là raw bytes bảng mã khác.
     """
     extract_path = Path(extract_dir)
     extract_path.mkdir(parents=True, exist_ok=True)
@@ -3182,27 +3283,43 @@ def safe_extract_zip(
     else:
         raise TypeError(f"Nguồn ZIP không hợp lệ: {type(zip_source)}")
 
-    def _decode_name(member: zipfile.ZipInfo) -> str:
-        """Giải mã tên entry đúng encoding.
-
-        Entry có flag UTF-8 (bit 11): tên đã được Python decode đúng → giữ nguyên.
-        Entry không có flag: Python decode bằng CP437 (mặc định). Ta encode ngược
-        về raw bytes rồi thử UTF-8 → CP1258 → CP1252 → giữ nguyên.
-        """
+    def _candidates(member: zipfile.ZipInfo) -> dict[str, str] | None:
+        """Các cách giải mã tên entry không có cờ UTF-8; None nếu phải giữ nguyên."""
         if member.flag_bits & 0x800:
-            return member.filename
-        # Encode ngược từ CP437-decoded string về raw bytes
+            return None
+        # Python đã decode bằng CP437 → encode ngược về raw bytes
         try:
             raw = member.filename.encode("cp437")
         except UnicodeEncodeError:
             # Tên không encode được sang CP437 → đã là Unicode thực, giữ nguyên
-            return member.filename
-        for enc in ("utf-8", "cp1258", "cp1252"):
+            return None
+        out: dict[str, str] = {}
+        for enc in _ZIP_NAME_ENCODINGS:
             try:
-                return raw.decode(enc)
-            except (UnicodeDecodeError, UnicodeError):
+                out[enc] = unicodedata.normalize("NFC", raw.decode(enc))
+            except UnicodeDecodeError:
                 pass
-        return member.filename
+        return out
+
+    def _rank_encodings(members: list[zipfile.ZipInfo]) -> list[str]:
+        """Xếp hạng bảng mã theo tổng điểm trên cả ZIP (khoá phụ khi hoà)."""
+        totals = dict.fromkeys(_ZIP_NAME_ENCODINGS, 0)
+        for member in members:
+            cands = _candidates(member)
+            if cands is None:
+                continue
+            for enc in _ZIP_NAME_ENCODINGS:
+                totals[enc] += _vi_name_score(cands[enc]) if enc in cands else -1000
+        return sorted(_ZIP_NAME_ENCODINGS, key=lambda e: -totals[e])
+
+    def _decode_name(member: zipfile.ZipInfo, ranking: list[str]) -> str:
+        """Giải mã tên entry: có cờ UTF-8 (bit 11) thì giữ nguyên, không thì chọn
+        trong UTF-8 / CP437 / CP1258 / CP1252 theo điểm hợp lệ tiếng Việt."""
+        cands = _candidates(member)
+        if not cands:
+            return member.filename
+        best = min(cands, key=lambda e: (-_vi_name_score(cands[e]), ranking.index(e)))
+        return cands[best]
 
     # 1. Thử mở và giải nén trực tiếp với UTF-8 (chuẩn cho zip mới)
     try:
@@ -3218,8 +3335,9 @@ def safe_extract_zip(
     #    ZIP hỗn hợp CP1258 sẽ "giải mã thành công" nhưng làm méo tên UTF-8 (mojibake).
     bio.seek(0)
     with zipfile.ZipFile(bio, "r") as zf:
+        ranking = _rank_encodings(zf.infolist())
         for member in zf.infolist():
-            member.filename = _decode_name(member)
+            member.filename = _decode_name(member, ranking)
             zf.extract(member, extract_path)
 
 

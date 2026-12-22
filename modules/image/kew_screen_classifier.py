@@ -21,6 +21,12 @@ TITLE_BOX = (230, 0, 319, 20)  # x0, y0, x1, y1 (gồm cả hai đầu)
 # Hộp vùng đồ thị biến động của SD142..SD145: {sid: [(x0, y0, x1, y1), ...]}
 DYNAMIC_BOXES = {}
 
+# Hộp nhãn tĩnh để phân định các cặp màn dễ nhầm: x0, y0, x1, y1 (gồm cả hai đầu)
+PAIR_LABEL_BOXES = {
+    ("SD144", "SD145"): ((248, 31, 269, 47), (272, 95, 319, 200), (242, 222, 319, 239)),
+    ("SD142", "SD143"): ((272, 75, 319, 200), (0, 222, 159, 239)),
+}
+
 _CACHE = {}
 
 
@@ -89,6 +95,28 @@ def score_screens(img, templates_dir=None):
     return scores
 
 
+def _resolve_pair(arr, best, templates):
+    """Phân định lại cặp màn giống nhau, chỉ trên pixel nhãn mà hai ảnh mẫu khác nhau."""
+    for pair, boxes in PAIR_LABEL_BOXES.items():
+        if best not in pair:
+            continue
+        other = pair[1] if best == pair[0] else pair[0]
+        in_box = np.zeros(arr.shape[:2], dtype=bool)
+        for x0, y0, x1, y1 in boxes:
+            in_box[y0:y1 + 1, x0:x1 + 1] = True
+        diff = np.abs(templates[best]["arr"] - templates[other]["arr"]).sum(axis=2)
+        mask = in_box & (diff > MATCH_THRESHOLD)
+        if not mask.any():
+            return best
+
+        def hits(sid):
+            match = np.abs(arr - templates[sid]["arr"]).sum(axis=2) <= MATCH_THRESHOLD
+            return int((match & mask).sum())
+
+        return other if hits(other) > hits(best) else best
+    return best
+
+
 def classify_kew_screen(img, templates_dir=None):
     if tuple(img.size) != KEW_SIZE:
         return None, 0.0
@@ -101,4 +129,6 @@ def classify_kew_screen(img, templates_dir=None):
         others = max(scores[s] for s in SCREEN_IDS if s != "SD140")
         if best_score - others < SD140_MIN_MARGIN:
             return None, best_score
-    return best, best_score
+    arr = np.array(img.convert('RGB'), dtype=np.int16)
+    # Điểm trả về vẫn là của best ban đầu (luôn >= KEW_MIN_SCORE)
+    return _resolve_pair(arr, best, load_templates(templates_dir)), best_score

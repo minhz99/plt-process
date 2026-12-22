@@ -6,7 +6,7 @@ import re
 from flask import Blueprint, jsonify, current_app, request, send_file
 from PIL import Image, ImageDraw
 from modules.compress.rust_backend import ImgcoreMissingError
-from modules.image.kew6315_layout import SCREENS
+from modules.image.kew6315_layout import SCREENS, KEW6315_REF_WIDTH, KEW6315_REF_HEIGHT
 
 image_bp = Blueprint('image_bp', __name__)
 
@@ -82,12 +82,26 @@ FONT_SPECS = {
 }
 BLANK_CHARS = {'_', ' '}
 
+# Hàng mờ trên SD142/SD143: nút V/A ở cột phải được chọn thì có màu xanh tại điểm dò.
+KEW_REF_SIZE = (KEW6315_REF_WIDTH, KEW6315_REF_HEIGHT)
+DIM_DIR = 'digits-b-dim'
+DIM_BUTTON_PIXELS = {'V': (275, 108), 'A': (275, 128)}
+DIM_BUTTON_RGB = (0, 0, 255)
+
 
 def _font_dir(digits_dir, font):
     """Thư mục chữ số của font; font 'a' dùng đúng digits_dir, font khác là thư mục anh em."""
     if font == 'a' or font not in FONT_SPECS:
         return digits_dir
     return os.path.join(os.path.dirname(os.path.normpath(digits_dir)), FONT_SPECS[font]['dir'])
+
+
+def _is_dim(img, config) -> bool:
+    """True nếu overlay thuộc hàng đang mờ theo nút được chọn trong ảnh."""
+    button = config.get('dim_when')
+    if button is None or img.size != KEW_REF_SIZE or img.mode not in ('RGB', 'RGBA'):
+        return False
+    return img.getpixel(DIM_BUTTON_PIXELS[button])[:3] == DIM_BUTTON_RGB
 
 
 def get_digit_img(char, color, digits_dir):
@@ -141,6 +155,8 @@ def apply_text_to_image(img, img_draw, config, text, digits_dir):
         font = 'a'
     spec = FONT_SPECS[font]
     fdir = _font_dir(digits_dir, font)
+    if _is_dim(img, config):
+        fdir = os.path.join(os.path.dirname(os.path.normpath(digits_dir)), DIM_DIR)
 
     w_clear = config.get('w_clear', 50)
     h = spec['h']
