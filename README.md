@@ -6,7 +6,7 @@ Hệ thống Web (Flask) tích hợp các công cụ hỗ trợ xử lý dữ li
 
 ### Đo chất lượng điện & báo cáo
 - **Phân tích KEW** (`/kew`): Xử lý dữ liệu điện năng từ máy đo Kyoritsu, sắp xếp ZIP dữ liệu hiện trường, phát hiện sự cố PQ, sinh báo cáo Word (chương 4, chương 5, bảng 6) và Excel MBA. Xem [docs/huong-dan-xu-ly-kew.md](docs/huong-dan-xu-ly-kew.md).
-- **Kiểm toán năng lượng – KTNL** (`/ktnl`): Sinh các phần Word cho báo cáo kiểm toán năng lượng: Dữ liệu năng lượng (DLNL) và Giải pháp tiết kiệm năng lượng (GP-TKNL) từ file Excel. Có bước xem, sửa và duyệt nội dung trước khi xuất Word; phần nhờ AI viết lại tắt mặc định, bật bằng biến môi trường `ANTHROPIC_API_KEY` và `PLT_KTNL_AI=1` (đổi mô hình bằng `PLT_KTNL_AI_MODEL`). Xem [docs/huong-dan-ktnl.md](docs/huong-dan-ktnl.md).
+- **Kiểm toán năng lượng – KTNL** (`/ktnl`): Sinh các phần Word cho báo cáo kiểm toán năng lượng: Dữ liệu năng lượng (DLNL) và Giải pháp tiết kiệm năng lượng (GP-TKNL) từ file Excel. Có bước xem, sửa và duyệt nội dung trước khi xuất Word; phần nhờ AI viết lại tắt mặc định, bật bằng khoá API của dịch vụ do bạn chọn. Xem [docs/huong-dan-ktnl.md](docs/huong-dan-ktnl.md).
 - **Chỉnh sửa ảnh** (`/img`): Thay đổi thông số trực tiếp trên ảnh `.BMP` của máy đo, xử lý hàng loạt, đóng dấu thời gian, sửa đảo chiều CT.
 
 ### Tiện ích văn phòng

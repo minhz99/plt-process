@@ -391,7 +391,7 @@ def test_tc21_endpoint_uses_original_and_facts():
     [], {"text": 1}, {"text": "a" * 20001}, {"original": "a" * 20001}, {"title": "a" * 501},
     {"instruction": "a" * 2001}, {"facts": "1"}, {"facts": [1]}, {"facts": ["a"] * 401},
     {"facts": ["a" * 5001]}])
-@pytest.mark.parametrize("ep", ["check-numbers", "ai/prompt", "ai/rewrite"])
+@pytest.mark.parametrize("ep", ["check-numbers", "ai/rewrite"])
 def test_tc21_payload_rejected(ep, payload):
     r = make_client().post("/api/ktnl/" + ep, json=payload)
     assert r.status_code == 400 and r.get_json()["error"]

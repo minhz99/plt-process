@@ -61,8 +61,7 @@ Phụ thuộc thêm so với các module khác: `matplotlib` (đã thêm vào `r
 | `/api/ktnl/generate-all` | POST | Sinh cả hai phần, trả về một ZIP gồm 2 file Word và 2 file Excel |
 | `/api/ktnl/draft` | POST | Cùng form với `generate-*` và `kind`=`dlnl`/`gp`: trả `{kind, company, warnings, sections}` (mỗi mục có `id, group, title, text, facts, source, sig`) |
 | `/api/ktnl/check-numbers` | POST | JSON `{text, original, facts}`: trả các số không có trong dữ liệu |
-| `/api/ktnl/ai/prompt` | POST | JSON `{title, text, original, facts, instruction}`: trả prompt để chép sang AI |
-| `/api/ktnl/ai/rewrite` | POST | Cùng JSON trên: AI viết lại (503 nếu chưa bật, 502 nếu dịch vụ lỗi) |
+| `/api/ktnl/ai/rewrite` | POST | JSON `{title, text, original, facts, instruction}`: AI viết lại (503 nếu chưa bật, 502 nếu dịch vụ lỗi) |
 | `/api/ktnl/sankey` | POST | Vẽ Sankey từ Excel bảng luồng, trả PNG (xem `huong-dan-sankey.md`) |
 | `/api/ktnl/sankey-template` | GET | Tải file Excel mẫu cho Sankey |
 | `/api/ktnl/template/<kind>` | GET | Tải file Excel mẫu: `kind` = `dlnl` (`Mau DLNL.xlsx`) hoặc `gp` (`Mau GP TKNL.xlsx`); giá trị khác trả 404 kèm `error` |
@@ -121,18 +120,25 @@ Cú pháp văn bản (dùng cả cho file trong ZIP nội dung):
 
 ### Bật nhờ AI viết lại
 
-Mặc định tắt. Nút **Chép prompt cho AI** luôn dùng được và không cần khoá. Nút **Nhờ AI viết lại**
-chỉ hiện khi máy chủ có gói `anthropic` (Python 3.10 trở lên) và hai biến môi trường:
+Mặc định tắt. Nút **Nhờ AI viết lại** chỉ hiện khi máy chủ có đủ ba biến môi trường, dùng dịch vụ
+nào hỗ trợ giao thức Chat Completions cũng được. Ví dụ:
+
+| Dịch vụ | `PLT_KTNL_AI_URL` |
+| --- | --- |
+| Google Gemini | `https://generativelanguage.googleapis.com/v1beta/openai` |
+| OpenAI | `https://api.openai.com/v1` |
 
 ```
-setx ANTHROPIC_API_KEY <khoá API>
-setx PLT_KTNL_AI 1
+setx PLT_KTNL_AI_URL <địa chỉ ở bảng trên>
+setx PLT_KTNL_AI_KEY <khoá API>
+setx PLT_KTNL_AI_MODEL <tên mô hình của dịch vụ>
 ```
 
-Đóng cửa sổ lệnh, mở lại rồi chạy `START.cmd`. Đổi mô hình bằng `PLT_KTNL_AI_MODEL`.
+Đóng cửa sổ lệnh, mở lại rồi chạy `START.cmd`. Địa chỉ phải là `https` (trừ mô hình chạy ngay trên máy).
 
-**Lưu ý:** bấm nút này sẽ gửi nội dung và số liệu khách hàng của mục đó tới dịch vụ AI bên ngoài,
-trong khi máy chủ không có đăng nhập. Chỉ bật khi được phép. Kết quả AI không tự áp dụng.
+**Lưu ý:** bấm nút này sẽ gửi nội dung và số liệu khách hàng của mục đó tới dịch vụ đã chọn, trong
+khi máy chủ không có đăng nhập. Gemini gói miễn phí dùng nội dung gửi lên để cải thiện sản phẩm và có
+thể có người đọc, nên dùng khoá trả phí. Kết quả AI không tự áp dụng.
 
 ---
 

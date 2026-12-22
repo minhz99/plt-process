@@ -2,20 +2,19 @@
 """
 Hỗ trợ viết lại một mục của bản nháp bằng AI (tuỳ chọn, tắt mặc định).
 
-Chỉ gọi dịch vụ ngoài khi có đủ: PLT_KTNL_AI=1, ANTHROPIC_API_KEY và gói
-`anthropic`. Không bật vẫn dùng được `copy_prompt` để người dùng tự dán sang AI.
+Gọi dịch vụ do người dùng chọn, theo giao thức Chat Completions mà nhiều nhà cung cấp hỗ trợ.
+Chỉ bật khi có đủ PLT_KTNL_AI_URL, PLT_KTNL_AI_KEY và PLT_KTNL_AI_MODEL.
 """
 from __future__ import annotations
 
-import importlib.util
 import logging
 import os
 import re
-import sys
+from urllib.parse import urlsplit
+
+import requests
 
 log = logging.getLogger(__name__)
-
-DEFAULT_MODEL = "claude-opus-5-6"
 
 SYSTEM_PROMPT = """Bạn biên tập một đoạn trong báo cáo kiểm toán năng lượng bằng tiếng Việt.
 
@@ -41,16 +40,28 @@ class AiDisabled(AiError):
     """Chức năng gọi AI chưa được bật (HTTP 503)."""
 
 
-def enabled() -> bool:
-    """Đã bật chủ ý, có khoá và có gói `anthropic`."""
-    if os.environ.get("PLT_KTNL_AI") != "1" or not os.environ.get("ANTHROPIC_API_KEY"):
-        return False
-    if "anthropic" in sys.modules:
-        return sys.modules["anthropic"] is not None
+def _config() -> tuple[str, str, str] | None:
+    """(địa chỉ gọi, khoá, mô hình) khi đủ ba biến môi trường và địa chỉ hợp lệ."""
+    url, key, model = (os.environ.get(name, "").strip() for name in
+                       ("PLT_KTNL_AI_URL", "PLT_KTNL_AI_KEY", "PLT_KTNL_AI_MODEL"))
+    if not (url and key and model):
+        return None
     try:
-        return importlib.util.find_spec("anthropic") is not None
-    except (ImportError, ValueError):
-        return False
+        parts = urlsplit(url)
+        host = parts.hostname
+    except ValueError:
+        return None
+    # khoá và số liệu khách hàng chỉ đi qua https, trừ mô hình chạy ngay trên máy
+    if not host or not (parts.scheme == "https" or (
+            parts.scheme == "http" and host in ("localhost", "127.0.0.1", "::1"))):
+        return None
+    return url.rstrip("/") + "/chat/completions", key, model
+
+
+def host() -> str:
+    """Tên máy chủ sẽ nhận nội dung; rỗng khi chức năng chưa bật."""
+    config = _config()
+    return urlsplit(config[0]).hostname if config else ""
 
 
 def _data(text: str) -> str:
@@ -86,10 +97,10 @@ def build_user_message(title: str, text: str, original: str, facts: list[str],
     return body + "\n\nHãy viết lại đoạn trong <ban_dang_soan>."
 
 
-def copy_prompt(title: str, text: str, original: str, facts: list[str],
-                instruction: str = "") -> str:
-    """Prompt đầy đủ để người dùng chép sang công cụ AI."""
-    return SYSTEM_PROMPT + "\n\n" + build_user_message(title, text, original, facts, instruction)
+def _fail(exc: Exception, message: str) -> AiError:
+    """Lỗi báo người dùng; nhật ký chỉ ghi loại lỗi, không ghi khoá hay nội dung."""
+    log.warning("Gọi AI lỗi: %s", type(exc).__name__)
+    return AiError(message)
 
 
 def rewrite(title: str, text: str, original: str, facts: list[str],
@@ -101,41 +112,43 @@ def rewrite(title: str, text: str, original: str, facts: list[str],
         AiDisabled: Chức năng chưa được bật.
         AiError: Dịch vụ lỗi hoặc không trả về kết quả dùng được.
     """
-    if not enabled():
+    config = _config()
+    if config is None:
         raise AiDisabled("Chức năng nhờ AI viết lại chưa được bật trên máy chủ.")
+    url, key, model = config
     try:
-        import anthropic
-    except ImportError as exc:
-        raise AiDisabled("Máy chủ chưa cài gói anthropic.") from exc
-
-    def fail(exc: Exception, message: str):
-        log.warning("Gọi AI lỗi: %s", type(exc).__name__)
-        return AiError(message)
-
-    message = build_user_message(title, text, original, facts, instruction)
+        # không theo chuyển hướng: nội dung chỉ tới đúng địa chỉ đã cấu hình
+        response = requests.post(
+            url, headers={"Authorization": f"Bearer {key}"}, timeout=(10, 180),
+            allow_redirects=False,
+            json={"model": model, "messages": [
+                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "user", "content": build_user_message(
+                    title, text, original, facts, instruction)}]})
+    except requests.Timeout as exc:
+        raise _fail(exc, "Dịch vụ AI không trả lời kịp, hãy thử lại sau.") from exc
+    except (requests.RequestException, ValueError) as exc:
+        raise _fail(exc, "Không kết nối được dịch vụ AI, hãy kiểm tra mạng.") from exc
+    code = response.status_code
+    if code != 200:
+        log.warning("Dịch vụ AI trả mã %s", code)
+        if code in (401, 403):
+            raise AiError("Khoá API không hợp lệ hoặc không có quyền dùng mô hình.")
+        if code == 404:
+            raise AiError("Sai địa chỉ dịch vụ AI hoặc tên mô hình.")
+        if code == 429:
+            raise AiError("Dịch vụ AI đang giới hạn tần suất hoặc hết hạn mức, hãy thử lại sau.")
+        raise AiError(f"Dịch vụ AI trả về lỗi (mã {code}), hãy thử lại sau.")
     try:
-        client = anthropic.Anthropic(timeout=120.0, max_retries=2)
-        response = client.beta.messages.create(
-            model=os.environ.get("PLT_KTNL_AI_MODEL") or DEFAULT_MODEL,
-            max_tokens=16000,
-            system=SYSTEM_PROMPT,
-            messages=[{"role": "user", "content": message}],
-            output_config={"effort": "medium"},
-            betas=["server-side-fallback-2026-07-01"],
-            fallbacks="default")
-    except (anthropic.AuthenticationError, anthropic.PermissionDeniedError) as exc:
-        raise fail(exc, "Khoá API không hợp lệ hoặc không có quyền dùng mô hình.") from exc
-    except anthropic.RateLimitError as exc:
-        raise fail(exc, "Dịch vụ AI đang giới hạn tần suất, hãy thử lại sau.") from exc
-    except anthropic.APIStatusError as exc:
-        raise fail(exc, "Dịch vụ AI trả về lỗi, hãy thử lại sau.") from exc
-    except anthropic.APIConnectionError as exc:
-        raise fail(exc, "Không kết nối được dịch vụ AI, hãy kiểm tra mạng.") from exc
-    if response.stop_reason == "refusal":
+        choice = response.json()["choices"][0]
+        message, reason = choice["message"], choice.get("finish_reason")
+        result, refusal = message.get("content"), message.get("refusal")
+    except (ValueError, KeyError, IndexError, TypeError, AttributeError) as exc:
+        raise _fail(exc, "Dịch vụ AI trả về dữ liệu không đọc được.") from exc
+    if refusal or reason == "content_filter":
         raise AiError("AI từ chối viết lại đoạn này.")
-    if response.stop_reason == "max_tokens":
+    if reason == "length":
         raise AiError("Kết quả AI bị cắt do quá dài, hãy rút ngắn đoạn rồi thử lại.")
-    result = "".join(b.text for b in response.content if b.type == "text").strip()
-    if not result:
+    if not isinstance(result, str) or not result.strip():
         raise AiError("AI không trả về nội dung.")
-    return result
+    return result.strip()

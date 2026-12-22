@@ -1,79 +1,46 @@
-"""Nghiệm thu KTNL 1.6.0, hỗ trợ AI (TC22-TC25). SDK giả, không gọi dịch vụ thật."""
+"""Nghiệm thu KTNL 1.6.0, nhờ AI viết lại (TC22-TC25). Dịch vụ giả, không gọi mạng thật."""
 from __future__ import annotations
 
-import sys
-import types
-
 import pytest
+import requests
 
 from modules.ktnl import ai_assist
 from tests.test_ktnl_gp_layouts import make_client
 
-SECRET = "sk-ant-khoa-gia-123456"
+SECRET = "khoa-gia-123456"
+URL = "https://ai.vi-du.test/v1"
 PAYLOAD = {"title": "Tiêu đề giả", "text": "Đang soạn 10.", "original": "Bản gốc 10.",
            "facts": ["Số liệu giả: 10"], "instruction": "Viết ngắn hơn"}
 
 
-class _ApiError(Exception):
-    pass
+class Reply:
+    def __init__(self, body, status_code=200):
+        self.body, self.status_code = body, status_code
+
+    def json(self):
+        if isinstance(self.body, Exception):
+            raise self.body
+        return self.body
 
 
-class APIConnectionError(_ApiError):
-    pass
+def answer(content="Kết quả 10.", reason="stop", **message):
+    return Reply({"choices": [{"finish_reason": reason,
+                               "message": {"content": content, **message}}]})
 
 
-class APIStatusError(_ApiError):
-    pass
+def enable(monkeypatch, reply=None, error=None):
+    calls = []
 
+    def post(url, **kwargs):
+        calls.append((url, kwargs))
+        if error is not None:
+            raise error
+        return reply or answer()
 
-class AuthenticationError(APIStatusError):
-    pass
-
-
-class PermissionDeniedError(APIStatusError):
-    pass
-
-
-class RateLimitError(APIStatusError):
-    pass
-
-
-def _block(kind, text=""):
-    return types.SimpleNamespace(type=kind, text=text)
-
-
-def _reply(*blocks, stop="end_turn"):
-    return types.SimpleNamespace(stop_reason=stop, content=list(blocks))
-
-
-def fake_sdk(reply=None, error=None):
-    mod = types.ModuleType("anthropic")
-    mod.calls, mod.inits = [], []
-
-    class Anthropic:
-        def __init__(self, **kwargs):
-            mod.inits.append(kwargs)
-
-            def create(**kw):
-                mod.calls.append(kw)
-                if error is not None:
-                    raise error
-                return reply if reply is not None else _reply(_block("text", "Kết quả 10."))
-
-            self.beta = types.SimpleNamespace(messages=types.SimpleNamespace(create=create))
-
-    mod.Anthropic = Anthropic
-    for cls in (APIConnectionError, APIStatusError, AuthenticationError, PermissionDeniedError,
-                RateLimitError):
-        setattr(mod, cls.__name__, cls)
-    return mod
-
-
-def enable(monkeypatch, mod):
-    monkeypatch.setitem(sys.modules, "anthropic", mod)
-    monkeypatch.setenv("PLT_KTNL_AI", "1")
-    monkeypatch.setenv("ANTHROPIC_API_KEY", SECRET)
-    monkeypatch.delenv("PLT_KTNL_AI_MODEL", raising=False)
+    monkeypatch.setattr(ai_assist.requests, "post", post)
+    for name, value in (("URL", URL), ("KEY", SECRET), ("MODEL", "mo-hinh-gia")):
+        monkeypatch.setenv("PLT_KTNL_AI_" + name, value)
+    return calls
 
 
 def rewrite(payload=PAYLOAD):
@@ -81,77 +48,60 @@ def rewrite(payload=PAYLOAD):
 
 
 def health():
-    return make_client().get("/api/ktnl/health").get_json()["ai"]
+    return make_client().get("/api/ktnl/health").get_json()["ai_host"]
 
 
 # ══════════════════════ TC22 ══════════════════════
 
-def test_tc22_enabled_with_all_three(monkeypatch):
-    enable(monkeypatch, fake_sdk())
-    assert health() is True
+@pytest.mark.parametrize("url", [URL, URL + "/", "http://localhost:11434/v1"])
+def test_tc22_enabled(monkeypatch, url):
+    calls = enable(monkeypatch)
+    monkeypatch.setenv("PLT_KTNL_AI_URL", url)
+    assert health() == ("localhost" if "localhost" in url else "ai.vi-du.test")
+    assert rewrite().status_code == 200
+    assert calls[0][0] == url.rstrip("/") + "/chat/completions"
 
 
-@pytest.mark.parametrize("missing", ["flag-unset", "flag-true", "key-unset", "key-empty",
-                                     "package"])
-def test_tc22_disabled(monkeypatch, missing):
-    mod = fake_sdk()
-    enable(monkeypatch, mod)
-    if missing == "flag-unset":
-        monkeypatch.delenv("PLT_KTNL_AI")
-    elif missing == "flag-true":
-        monkeypatch.setenv("PLT_KTNL_AI", "true")
-    elif missing == "key-unset":
-        monkeypatch.delenv("ANTHROPIC_API_KEY")
-    elif missing == "key-empty":
-        monkeypatch.setenv("ANTHROPIC_API_KEY", "")
-    else:
-        monkeypatch.setitem(sys.modules, "anthropic", None)
-    assert health() is False
+@pytest.mark.parametrize("name,value", [
+    ("URL", ""), ("KEY", ""), ("KEY", "  "), ("MODEL", ""), ("URL", "ai.vi-du.test/v1"),
+    ("URL", "http://ai.vi-du.test/v1"), ("URL", "file:///etc"), ("URL", "https://[sai")])
+def test_tc22_disabled(monkeypatch, name, value):
+    calls = enable(monkeypatch)
+    monkeypatch.setenv("PLT_KTNL_AI_" + name, value)
+    assert health() == ""
     r = rewrite()
     assert r.status_code == 503 and r.get_json()["error"]
-    assert mod.calls == [] and mod.inits == []
+    assert calls == []
 
 
-def test_tc22_prompt_works_without_package(monkeypatch):
-    enable(monkeypatch, None)
-    client = make_client()
-    assert client.get("/api/ktnl/health").status_code == 200
-    r = client.post("/api/ktnl/ai/prompt", json=PAYLOAD)
-    assert r.status_code == 200 and "Đang soạn 10." in r.get_json()["prompt"]
+def test_tc22_other_keys_do_not_enable(monkeypatch):
+    calls = enable(monkeypatch)
+    for name in ("URL", "KEY", "MODEL"):
+        monkeypatch.delenv("PLT_KTNL_AI_" + name)
+    monkeypatch.setenv("ANTHROPIC_API_KEY", SECRET)
+    monkeypatch.setenv("OPENAI_API_KEY", SECRET)
+    assert health() == "" and rewrite().status_code == 503 and calls == []
 
 
 # ══════════════════════ TC23 ══════════════════════
 
 def test_tc23_call_parameters(monkeypatch):
-    mod = fake_sdk(_reply(_block("thinking", "nghĩ"), _block("text", "Phần một 10. "),
-                          _block("fallback", "bỏ"), _block("text", "Phần hai 77.")))
-    enable(monkeypatch, mod)
+    calls = enable(monkeypatch, answer(" Phần một 10. Phần hai 77.\n", refusal=None))
     r = rewrite()
     assert r.status_code == 200
     assert r.get_json() == {"text": "Phần một 10. Phần hai 77.", "numbers": ["77"],
                             "warnings": []}
-    assert mod.inits == [{"timeout": 120.0, "max_retries": 2}]
-    (kw,) = mod.calls
-    assert set(kw) == {"model", "max_tokens", "system", "messages", "output_config", "betas",
-                       "fallbacks"}
-    assert kw["model"] == "claude-opus-5-6" and kw["max_tokens"] == 16000
-    assert kw["output_config"] == {"effort": "medium"}
-    assert kw["betas"] == ["server-side-fallback-2026-07-01"]
-    assert kw["fallbacks"] == "default"
-    assert kw["system"] == ai_assist.SYSTEM_PROMPT
-    assert [m["role"] for m in kw["messages"]] == ["user"]
-
-
-def test_tc23_model_override(monkeypatch):
-    mod = fake_sdk()
-    enable(monkeypatch, mod)
-    monkeypatch.setenv("PLT_KTNL_AI_MODEL", "mo-hinh-gia")
-    assert rewrite().status_code == 200
-    assert mod.calls[0]["model"] == "mo-hinh-gia"
+    ((_, kw),) = calls
+    assert kw["headers"] == {"Authorization": "Bearer " + SECRET}
+    assert kw["allow_redirects"] is False and kw["timeout"]
+    assert set(kw["json"]) == {"model", "messages"} and kw["json"]["model"] == "mo-hinh-gia"
+    system, user = kw["json"]["messages"]
+    assert system == {"role": "system", "content": ai_assist.SYSTEM_PROMPT}
+    assert user == {"role": "user", "content": ai_assist.build_user_message(**PAYLOAD)}
 
 
 def test_tc23_lost_table_token_warns(monkeypatch):
-    enable(monkeypatch, fake_sdk())
+    enable(monkeypatch)
     r = rewrite({**PAYLOAD, "text": "A\n\n[[BẢNG 1: x]]\n\n[[BẢNG 2: y]]"})
     warnings = r.get_json()["warnings"]
     assert len(warnings) == 2 and "BẢNG 1" in warnings[0] and "BẢNG 2" in warnings[1]
@@ -160,27 +110,35 @@ def test_tc23_lost_table_token_warns(monkeypatch):
 # ══════════════════════ TC24 ══════════════════════
 
 @pytest.mark.parametrize("reply", [
-    _reply(_block("text", "nửa chừng"), stop="refusal"),
-    _reply(_block("text", "nửa chừng"), stop="max_tokens"),
-    _reply(), _reply(_block("text", "  \n ")), _reply(_block("thinking", "chỉ nghĩ")),
-], ids=["refusal", "max_tokens", "khong-block", "rong", "khong-text"])
+    answer("nửa chừng", "content_filter"), answer("nửa chừng", "length"),
+    answer(None, refusal="nửa chừng"), answer(None), answer("  \n "), answer([1]),
+    Reply({}), Reply({"choices": []}), Reply([]), Reply({"choices": [{"message": None}]}),
+    Reply(ValueError("nửa chừng"))])
 def test_tc24_unusable_reply(monkeypatch, reply):
-    enable(monkeypatch, fake_sdk(reply))
+    enable(monkeypatch, reply)
     r = rewrite()
     assert r.status_code == 502
     body = r.get_json()
     assert set(body) == {"error"} and "AI" in body["error"] and "nửa chừng" not in body["error"]
 
 
-@pytest.mark.parametrize("cls,needle", [
-    (AuthenticationError, "Khoá API"), (PermissionDeniedError, "Khoá API"),
-    (RateLimitError, "giới hạn tần suất"), (APIStatusError, "trả về lỗi"),
-    (APIConnectionError, "Không kết nối được"), (RuntimeError, "Không gọi được")])
-def test_tc24_sdk_errors_do_not_leak(monkeypatch, caplog, cls, needle):
-    enable(monkeypatch, fake_sdk(error=cls(f"bi mat noi bo {SECRET}")))
+@pytest.mark.parametrize("status,needle", [
+    (401, "Khoá API"), (403, "Khoá API"), (404, "tên mô hình"), (429, "giới hạn tần suất"),
+    (307, "mã 307"), (400, "mã 400"), (500, "mã 500")])
+def test_tc24_http_errors(monkeypatch, caplog, status, needle):
+    enable(monkeypatch, Reply({"error": f"bi mat {SECRET}"}, status))
     r = rewrite()
-    assert r.status_code == 502
-    assert needle in r.get_json()["error"]
+    assert r.status_code == 502 and needle in r.get_json()["error"]
+    assert SECRET not in r.get_data(as_text=True) and SECRET not in caplog.text
+
+
+@pytest.mark.parametrize("cls,needle", [
+    (requests.ConnectionError, "Không kết nối được"), (requests.ReadTimeout, "không trả lời kịp"),
+    (RuntimeError, "Không gọi được")])
+def test_tc24_errors_do_not_leak(monkeypatch, caplog, cls, needle):
+    enable(monkeypatch, error=cls(f"bi mat noi bo {SECRET}"))
+    r = rewrite()
+    assert r.status_code == 502 and needle in r.get_json()["error"]
     raw = r.get_data(as_text=True)
     for leaked in (SECRET, "bi mat noi bo"):
         assert leaked not in raw and leaked not in caplog.text
@@ -188,10 +146,8 @@ def test_tc24_sdk_errors_do_not_leak(monkeypatch, caplog, cls, needle):
 
 # ══════════════════════ TC25 ══════════════════════
 
-def test_tc25_prompt_contains_everything():
-    prompt = make_client().post("/api/ktnl/ai/prompt", json=PAYLOAD).get_json()["prompt"]
-    assert prompt.startswith(ai_assist.SYSTEM_PROMPT)
-    body = prompt[len(ai_assist.SYSTEM_PROMPT):]
+def test_tc25_message_contains_everything():
+    body = ai_assist.build_user_message(**PAYLOAD)
     for tag, value in (("tieu_de", "Tiêu đề giả"), ("so_lieu", "Số liệu giả: 10"),
                        ("ban_goc", "Bản gốc 10."), ("ban_dang_soan", "Đang soạn 10."),
                        ("yeu_cau_them", "Viết ngắn hơn")):

@@ -13,7 +13,7 @@ const ktnlDraftRev = { dlnl: 0, gp: 0 };       // tăng khi lựa chọn đổi
 const KTNL_STALE_LABEL = 'Bản gốc đã thay đổi - bản bạn sửa trước đó';
 const KTNL_LIB_LABEL = 'Bản bạn sửa ở báo cáo trước';
 const KTNL_MAX_TEXT = 20000;                   // khớp review.MAX_TEXT phía máy chủ
-let ktnlAiEnabled = false;
+let ktnlAiHost = '';                          // máy chủ AI nhận nội dung, rỗng là tắt
 
 /** Thoát ký tự HTML cho chữ lấy từ file người dùng. */
 function ktnlEsc(s) {
@@ -339,7 +339,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const status = document.querySelectorAll('[data-ktnl-status]');
   if (!status.length) return;
   fetch('/api/ktnl/health').then(r => r.json()).then(d => {
-    ktnlAiEnabled = d.ai === true;
+    ktnlAiHost = d.ai_host || '';
     ['dlnl', 'gp'].forEach(k => { if (ktnlDraft[k]) ktnlDraftRender(k); });
     const parts = ['Module ktnl v' + ktnlEsc(d.version)];
     parts.push(d.base_docx ? 'mẫu Word: có' : 'mẫu Word: THIẾU base.docx');
@@ -884,23 +884,6 @@ async function ktnlDraftCheck(sec, box, line) {
   }
 }
 
-/** Chép vào bộ nhớ tạm, có đường dự phòng khi trang mở bằng http://IP-LAN. */
-async function ktnlCopyText(text) {
-  if (window.isSecureContext && navigator.clipboard) {
-    try {
-      await navigator.clipboard.writeText(text);
-      return true;
-    } catch (e) { /* thử cách dự phòng */ }
-  }
-  const tmp = ktnlTextBox(text, true);
-  document.body.appendChild(tmp);
-  tmp.select();
-  let ok = false;
-  try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
-  tmp.remove();
-  return ok;
-}
-
 /** Dựng khung một mục của bản nháp. */
 function ktnlDraftBlock(kind, sec) {
   const st = ktnlDraft[kind];
@@ -939,7 +922,6 @@ function ktnlDraftBlock(kind, sec) {
   ask.placeholder = 'Yêu cầu thêm cho AI';
   const status = ktnlEl('div', '', muted);
   const candidateHost = ktnlEl('div');
-  const promptHost = ktnlEl('div');
 
   const refresh = () => {
     edited.style.display = item.text === null ? 'none' : '';
@@ -996,23 +978,8 @@ function ktnlDraftBlock(kind, sec) {
         box.value = sec.text;
         numbers.textContent = '';
         refresh();
-      }),
-      ask,
-      ktnlButton('Chép prompt cho AI', async () => {
-        try {
-          const d = await ktnlPostJson('/api/ktnl/ai/prompt', ktnlSectionPayload(sec, box.value, ask.value));
-          promptHost.replaceChildren();
-          if (await ktnlCopyText(d.prompt)) {
-            status.textContent = 'Đã chép prompt, hãy dán vào công cụ AI rồi dán kết quả vào ô nội dung.';
-          } else {
-            status.textContent = 'Không chép tự động được, hãy chọn và chép nội dung trong ô dưới.';
-            promptHost.append(ktnlTextBox(d.prompt, true));
-          }
-        } catch (err) {
-          status.textContent = 'Lỗi: ' + err.message;
-        }
       }));
-    if (ktnlAiEnabled) {
+    if (ktnlAiHost) {
       const rewrite = ktnlButton('Nhờ AI viết lại', async () => {
         rewrite.disabled = true;
         status.textContent = 'Đang gửi tới dịch vụ AI…';
@@ -1031,13 +998,13 @@ function ktnlDraftBlock(kind, sec) {
           rewrite.disabled = false;
         }
       });
-      actions.append(rewrite, ktnlEl('div',
-        'Bấm nút này sẽ gửi nội dung và số liệu của mục tới dịch vụ AI bên ngoài.', muted));
+      actions.append(ask, rewrite, ktnlEl('div',
+        'Bấm nút này sẽ gửi nội dung và số liệu của mục tới ' + ktnlAiHost + '.', muted));
     }
 
   }
 
-  block.append(head, box, numbers, facts, actions, status, promptHost, candidateHost);
+  block.append(head, box, numbers, facts, actions, status, candidateHost);
   edited.style.display = item.text === null ? 'none' : '';
   showCandidate();
   if (item.text !== null) ktnlDraftCheck(sec, box, numbers);

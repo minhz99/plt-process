@@ -275,7 +275,7 @@ def health():
         "word_com": word_post.word_available(),
         "catalog": len(catalog.load_catalog(CATALOG_PATH).get("solutions", [])),
         "narratives": len(narrative.load(NARRATIVE_PATH).get("items", {})),
-        "ai": ai_assist.enabled(),
+        "ai_host": ai_assist.host(),
     })
 
 
@@ -694,17 +694,6 @@ def check_numbers():
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 400
     return jsonify({"numbers": review.new_numbers(p["text"], [p["original"], *p["facts"]])})
-
-
-@ktnl_bp.route('/ai/prompt', methods=['POST'])
-def ai_prompt():
-    """Dựng prompt để người dùng chép sang công cụ AI; không gọi dịch vụ nào."""
-    try:
-        p = _section_payload()
-    except ValueError as exc:
-        return jsonify({"error": str(exc)}), 400
-    return jsonify({"prompt": ai_assist.copy_prompt(
-        p["title"], p["text"], p["original"], p["facts"], p["instruction"])})
 
 
 @ktnl_bp.route('/ai/rewrite', methods=['POST'])
