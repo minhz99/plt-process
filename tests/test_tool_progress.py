@@ -87,15 +87,14 @@ def test_tc13_other_tools_static():
         assert "PltProgress." in _read(JS_DIR / f), f
     assert "setInterval" not in _read(JS_DIR / "pdf_splitter.js")
     assert "typeof PltProgress" in _read(JS_DIR / "ktnl_handler.js")
-    assert "typeof PltProgress" in _read(
-        ROOT / "templates" / "components" / "workspaces" / "kew.html")
+    assert "typeof PltProgress" in _read(JS_DIR / "kew_tool.js")
 
 
 def test_tc14_hosts_present(client):
     k = client.get("/ktnl").get_data(as_text=True)
     assert 'id="ktnl_progress_bar"' in k and 'id="ktnl_gp_progress_bar"' in k
     h = client.get("/").get_data(as_text=True)
-    for i in ["ei-progress", "ei-docx-progress", "kew-word-progress"]:
+    for i in ["ei-progress", "ei-docx-progress", "kew1-progress"]:
         assert f'id="{i}"' in h, i
 
 

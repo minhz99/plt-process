@@ -502,3 +502,64 @@ def generate_mba_excel_from_devices(
     # Lưu kết quả
     wb.save(str(output_path))
     return Path(output_path)
+
+
+NO_MBA_MESSAGE = (
+    "Không có thiết bị MBA nào trong file ZIP (cần ít nhất một thiết bị "
+    "có cột type = MBA trong file Excel hiện trường)."
+)
+
+
+def is_mba_device(d: Mapping) -> bool:
+    """Thiết bị có cột ``type`` nhận diện là MBA hay không."""
+    from modules.report.gen_word import _resolve_word_section_kind
+
+    k = d.get("kind")
+    spec = {"kind": k} if k is not None else {}
+    return _resolve_word_section_kind(spec, name=d.get("name", ""), default_kind=None) == "mba"
+
+
+def collect_report_devices(extract_root: Path) -> list[dict]:
+    """Danh sách thiết bị (MBA trước, rồi theo STT) từ thư mục hồ sơ đã giải nén.
+
+    Raises:
+        ValueError: File Excel thiếu cột bắt buộc.
+    """
+    from modules.report.gen_word import (
+        _find_first_excel,
+        _find_project_root,
+        _lookup_device_metadata,
+        _resolve_word_section_kind,
+        read_device_metadata_from_excel,
+    )
+
+    extract_root = Path(extract_root)
+    project_root = _find_project_root(extract_root)
+    excel_path = _find_first_excel(extract_root)
+    metadata = read_device_metadata_from_excel(excel_path) if excel_path else {}
+
+    raw_dirs = [
+        d for d in project_root.iterdir()
+        if d.is_dir() and not d.name.startswith(".") and d.name != "__MACOSX"
+    ]
+
+    stt_fallback = 10**9
+
+    def _sort_key(p: Path) -> tuple[int, int, str]:
+        m = _lookup_device_metadata(metadata, p.name)
+        display = _nfc(m.get("name") or p.name)
+        kind = _resolve_word_section_kind({"kind": m.get("kind")}, name=display, default_kind=None)
+        st = m.get("stt")
+        st_val = st if isinstance(st, int) else stt_fallback
+        return (0 if kind == "mba" else 1, st_val, p.name.lower())
+
+    devices = []
+    for d in sorted(raw_dirs, key=_sort_key):
+        meta = _lookup_device_metadata(metadata, d.name)
+        devices.append({
+            "name": _nfc(meta.get("name") or d.name),
+            "folder": d,
+            "kind": meta.get("kind"),
+            "excel_params": meta.get("excel_params") or {},
+        })
+    return devices

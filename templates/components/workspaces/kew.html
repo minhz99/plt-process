@@ -1,812 +1,175 @@
 <!-- Xử lý KEW -->
 <div id="workspace-kew" class="workspace" role="tabpanel" aria-labelledby="btn-tool-kew" tabindex="0">
   <div id="app-container">
-    <div
-      style="display:flex;gap:8px;padding:0.75rem 1rem 0;flex-wrap:wrap;align-items:center;border-bottom:1px solid var(--border)">
-      <button type="button" class="btn" id="kew-subtab-field-btn"
-        onclick="window.switchKewSubtab && window.switchKewSubtab('field')"
-        style="font-size:0.85rem;border-color:var(--border)">Xử lý file sơ bộ</button>
-      <button type="button" class="btn" id="kew-subtab-word-btn"
-        onclick="window.switchKewSubtab && window.switchKewSubtab('word')"
-        style="font-size:0.85rem;border-color:var(--border)">Tạo báo cáo Word</button>
+    <style>
+      .kew1-wrap { padding: 1rem; max-width: 60rem; }
+      .kew1-wrap [hidden] { display: none !important; }
+      .kew1-wrap h3 { margin: 0 0 6px; color: var(--text); }
+      .kew1-muted { color: var(--text-muted); font-size: 0.82rem; line-height: 1.55; }
+      .kew1-drop { border: 2px dashed var(--border); border-radius: 12px; padding: 1.75rem 1rem; text-align: center; cursor: pointer; background: var(--surface2); color: var(--text); margin: 12px 0 8px; }
+      .kew1-drop:hover, .kew1-drop.kew1-over { border-color: var(--accent); }
+      .kew1-drop[aria-disabled="true"] { cursor: default; opacity: 0.6; }
+      .kew1-wrap :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      .kew1-name { overflow-wrap: anywhere; word-break: break-word; }
+      .kew1-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
+      .kew1-row input[type="text"] { flex: 1; min-width: 14rem; padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface2); color: var(--text); }
+      .kew1-reports { border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; font-size: 0.85rem; color: var(--text); margin: 10px 0; }
+      .kew1-reports legend { float: left; width: auto; margin: 0; padding: 0; color: var(--text-muted); font-size: inherit; line-height: inherit; }
+      .kew1-reports label { margin: 0; }
+      .kew1-run { font-weight: 600; }
+      .kew1-wrap .kew1-run:disabled { background: var(--surface2); border-color: var(--border); color: var(--text-muted); cursor: not-allowed; }
+      .kew1-status { color: var(--text-muted); font-size: 0.82rem; min-height: 1.2em; margin: 6px 0; }
+      .kew1-box { border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; margin: 10px 0; background: var(--surface2); color: var(--text); font-size: 0.85rem; line-height: 1.55; }
+      .kew1-error { border-color: var(--danger); color: var(--state-error-text); }
+      .kew1-notice { color: var(--state-warning-text); margin: 6px 0; }
+      .kew1-table { width: 100%; border-collapse: collapse; }
+      .kew1-table th, .kew1-table td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+      .kew1-table tbody tr:last-child, .kew1-table tbody tr:last-child td { border-bottom: 0; }
+      .kew1-failed { color: var(--state-error-text); }
+      .kew1-box summary { cursor: pointer; font-weight: 600; }
+      .kew1-box ul { margin: 6px 0; padding-left: 1.2rem; overflow-wrap: anywhere; }
+      .kew1-box details { margin: 8px 0; }
+      .kew1-tree { overflow-x: auto; white-space: pre; font-family: Consolas, Monaco, monospace; font-size: 0.76rem; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin: 6px 0 12px; }
+      @media (max-width: 640px) {
+        .kew1-table thead { display: none; }
+        .kew1-table, .kew1-table tbody, .kew1-table tr, .kew1-table td { display: block; width: 100%; box-sizing: border-box; }
+        .kew1-table tr { border-bottom: 1px solid var(--border); padding: 6px 0; }
+        .kew1-table td { border-bottom: 0; padding: 3px 0; }
+        .kew1-table .btn, .kew1-run { width: 100%; }
+        .kew1-row input[type="text"] { min-width: 0; flex-basis: 100%; }
+      }
+    </style>
 
-    </div>
+    <div class="kew1-wrap">
+      <h3>Xử lý KEW và tạo báo cáo</h3>
+      <div class="kew1-muted">Nạp một file ZIP, hệ thống tự nhận loại hồ sơ, xử lý và tạo báo cáo trong một lần.</div>
 
-    <div id="kew-panel-field" class="kew-subpanel" style="display:block;padding:1rem;">
-      <div class="chart-card" style="border-color:rgba(16,185,129,0.35)">
-        <div
-          style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:1rem;flex-wrap:wrap;gap:12px">
-          <div>
-            <h3 style="margin:0;color:var(--accent2, #10b981)">📦 Xử lý KEW thô</h3>
-            <p style="font-size:0.76rem;color:var(--text-muted);margin:6px 0 8px;max-width:52rem;line-height:1.5">
-              Upload file <strong>.zip</strong> chứa file <strong>Excel hiện trường</strong> (.xlsx), các thư mục record
-              <code>Sxxxx</code> và ảnh gốc <code>PS-SDxxx.BMP</code>. Hệ thống sẽ tự động đồng bộ dải ảnh vào đúng
-              thiết bị, chạy OCR để trích xuất số liệu đo đạc, và <strong>tự động phân tích file INPS để nhận diện &
-                điền cột đặc tính dòng điện (<code>current_char</code>)</strong>.
-            </p>
-            <div
-              style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px 16px;margin-bottom:12px;max-width:54rem;font-size:0.73rem;line-height:1.55">
-              <div style="margin-bottom:8px;color:var(--text);font-weight:600;display:flex;align-items:center;gap:6px;font-size:0.8rem">
-                📋 Cấu trúc các cột Excel kế hoạch hiện trường (không phân biệt hoa thường):
-              </div>
-              <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">
-                <span
-                  style="background:rgba(16,185,129,0.1);color:#34d399;padding:3px 9px;border-radius:6px;border:1px solid rgba(16,185,129,0.25);font-family:monospace;font-weight:600">stt</span>
-                <span
-                  style="background:rgba(16,185,129,0.1);color:#34d399;padding:3px 9px;border-radius:6px;border:1px solid rgba(16,185,129,0.25);font-family:monospace;font-weight:600">name</span>
-                <span
-                  style="background:rgba(16,185,129,0.1);color:#34d399;padding:3px 9px;border-radius:6px;border:1px solid rgba(16,185,129,0.25);font-family:monospace;font-weight:600">file</span>
-                <span
-                  style="background:rgba(16,185,129,0.1);color:#34d399;padding:3px 9px;border-radius:6px;border:1px solid rgba(16,185,129,0.25);font-family:monospace;font-weight:600">img</span>
-                <span
-                  style="background:rgba(16,185,129,0.1);color:#34d399;padding:3px 9px;border-radius:6px;border:1px solid rgba(16,185,129,0.25);font-family:monospace;font-weight:600">imgend</span>
-                <span
-                  style="background:rgba(139,92,246,0.15);color:#a78bfa;padding:3px 9px;border-radius:6px;border:1px solid rgba(139,92,246,0.3);font-family:monospace;font-weight:600">type</span>
-                <span
-                  style="background:rgba(59,130,246,0.15);color:#60a5fa;padding:3px 9px;border-radius:6px;border:1px solid rgba(59,130,246,0.3);font-family:monospace;font-weight:600">pdm</span>
-                <span
-                  style="background:rgba(16,185,129,0.1);color:#34d399;padding:3px 9px;border-radius:6px;border:1px solid rgba(16,185,129,0.25);font-family:monospace;font-weight:600">current_char</span>
-              </div>
-              <div style="color:var(--text-muted);font-size:0.71rem;line-height:1.65">
-                • <strong>Các cột cơ bản:</strong> <code>stt</code> (Số thứ tự), <code>name</code> (Tên thiết bị/MBA), <code>file</code> (Tên thư mục record dạng <code>S0001</code>, <code>S0002</code>), <code>img</code> & <code>imgend</code> (File ảnh bắt đầu và kết thúc dạng <code>PS-SDxxx.BMP</code>).<br>
-
-                • <strong>Cột <code>type</code> (Loại thiết bị & Phân chương Báo cáo Word):</strong> Quy định xuất thiết bị vào Chương 4 hay Chương 5 và kích hoạt mẫu nhận xét chuyên biệt.
-                <details style="margin: 6px 0 8px 8px; background: rgba(139,92,246,0.06); padding: 9px 13px; border-radius: 6px; border: 1px solid rgba(139,92,246,0.25);">
-                  <summary style="cursor: pointer; font-weight: 600; color: #8b5cf6;">🔍 Chi tiết các giá trị chuẩn của cột <code>type</code> (Xuất Chương 4 & Chương 5)</summary>
-                  <div style="margin-top: 8px; font-size: 0.71rem; line-height: 1.65;">
-                    <div>• <strong>Nhóm xuất Chương 5 (Đánh giá Tổng thể & Thiết bị chính):</strong><br>
-                      - <code>mba</code> / <code>5mba</code>: Máy biến áp (dùng sinh Excel MBA & Bảng tổng hợp MBA)<br>
-                      - <code>vfd</code>: Động cơ / Bơm / Quạt chạy qua Biến tần (VFD)<br>
-                      - <code>vsd</code>: Máy nén khí biến tần VSD<br>
-                      - <code>servo</code>: Chuyền máy may Servo / Động cơ servo đóng ngắt nhanh<br>
-                      - <code>cs</code> / <code>lighting</code>: Hệ thống chiếu sáng xưởng / tòa nhà<br>
-                      - <code>building</code> / <code>1pha</code>: Khối văn phòng / Tòa nhà / Tải 1 pha<br>
-                      - <code>chiller</code> / <code>hvac</code>: Hệ thống Chiller & HVAC trung tâm<br>
-                      - <code>nontai</code> / <code>lightload</code>: Động cơ / phụ tải chạy non tải (Kích hoạt đánh giá cosφ thấp do vận hành nhẹ tải)<br>
-                      - <code>device</code>: Thiết bị / Tủ điện tổng hợp thường (mặc định)
-                    </div>
-                    <div style="margin-top:6px">• <strong>Nhóm xuất Chương 4 (Đánh giá Thiết bị Điển hình / Đặc thù):</strong><br>
-                      Thêm tiền tố <code>4</code> vào trước nhãn thiết bị:<br>
-                      <code>4</code> / <code>device4</code>, <code>4vfd</code>, <code>4vsd</code>, <code>4servo</code>, <code>4cs</code> / <code>4lighting</code>, <code>4building</code>, <code>4chiller</code>, <code>4nontai</code>
-                    </div>
-                    <div style="margin-top:6px; color: var(--text-muted); font-style: italic;">
-                      💡 <em>Lưu ý: Nếu để trống cột `type`, hệ thống sẽ tự động đoán loại thiết bị dựa trên từ khóa trong tên (`name`). Khuyến cáo nên nhập tường minh `type` để báo cáo đạt độ chính xác cao nhất.</em>
-                    </div>
-                  </div>
-                </details>
-
-                • <strong>Cột <code>pdm</code> (Công suất định mức kW / kVA):</strong> Khai báo công suất danh định. Khi thiết bị có khai báo <code>pdm</code> và công suất đo được <code>p</code>, hệ thống sẽ <strong>tự động tính toán % mang tải thực tế (P/P<sub>đm</sub> hoặc S/S<sub>đm</sub>)</strong> và hiển thị tỷ lệ mang tải tương ứng.<br>
-
-                • <strong>Cột <code>current_char</code> (Đặc tính dòng điện):</strong> Phân loại dạng đồ thị dòng điện. Tự động phân tích từ file <code>INPS</code> (nếu để trống) hoặc nhận nhập tay.
-                <details style="margin: 6px 0 8px 8px; background: rgba(16,185,129,0.06); padding: 9px 13px; border-radius: 6px; border: 1px solid rgba(16,185,129,0.25);">
-                  <summary style="cursor: pointer; font-weight: 600; color: var(--accent2, #10b981);">🔍 Chi tiết các nhóm giá trị <code>current_char</code> hợp lệ & Loại phụ tải phù hợp</summary>
-                  <div style="margin-top: 8px; font-size: 0.71rem; line-height: 1.65;">
-                    <div>• <strong>Nhóm Phụ tải Ổn định (Chạy nền, Chiếu sáng, MBA):</strong><br>
-                      <code>ổn định</code>, <code>tương đối ổn định</code>, <code>biên độ nhỏ</code>
-                    </div>
-                    <div style="margin-top:4px">• <strong>Nhóm Phụ tải Biến đổi & Dao động (Động cơ, Văn phòng, Bơm/Quạt):</strong><br>
-                      <code>biến đổi nhẹ</code>, <code>dao động nhẹ</code>, <code>ổn định nhưng có biến đổi</code>, <code>dao động quanh ngưỡng</code>, <code>biến đổi liên tục</code>, <code>biến đổi liên tục theo tải</code>, <code>dao động biên độ lớn</code>
-                    </div>
-                    <div style="margin-top:4px">• <strong>Nhóm Máy nén khí (Compressor):</strong><br>
-                      <code>load/unload</code> (Tự động nhận diện phụ tải 2 mức Chạy tải / Không tải)
-                    </div>
-                    <div style="margin-top:4px">• <strong>Nhóm Biến tần (VFD / VSD / Chiller VSD):</strong><br>
-                      <code>biến đổi mượt mà theo tần số</code>
-                    </div>
-                    <div style="margin-top:4px">• <strong>Nhóm Dây chuyền & Chu kỳ Công nghệ:</strong><br>
-                      <code>biến đổi theo bậc tải</code>, <code>biến đổi theo ca sản xuất</code>, <code>biến đổi tuần hoàn theo chu kỳ công nghệ</code>
-                    </div>
-                    <div style="margin-top:4px">• <strong>Nhóm Phụ tải Xung & Khởi động:</strong><br>
-                      <code>cao đột biến và có tính chu kỳ</code>, <code>dòng đỉnh nhọn khi khởi động</code>
-                    </div>
-                    <div style="margin-top:6px; color: var(--text-muted); font-style: italic;">
-                      💡 <em>Lưu ý: Thuật toán DSP tiên tiến sẽ phân tích độ lệch chuẩn & biên độ dòng điện 3 pha trong file <code>INPS</code> để tự động ước tính đặc tính nếu ô này bị bỏ trống.</em>
-                    </div>
-                  </div>
-                </details>
-
-                • <strong>Thuật toán Đánh giá Chất lượng & Cờ báo lỗi (<code>LoiDem</code> nâng cấp):</strong>
-                <details style="margin: 6px 0 4px 8px; background: rgba(59,130,246,0.06); padding: 9px 13px; border-radius: 6px; border: 1px solid rgba(59,130,246,0.25);">
-                  <summary style="cursor: pointer; font-weight: 600; color: #3b82f6;">🔍 Quy tắc tính điểm trọng số cờ báo lỗi & Xếp loại chất lượng điện năng</summary>
-                  <div style="margin-top: 8px; font-size: 0.71rem; line-height: 1.65;">
-                    <div>• <strong>Thang điểm trọng số lỗi (Weighted Severity Scoring):</strong><br>
-                      - <strong>Hệ số cosφ:</strong> &lt; 0,80 (+2 điểm); 0,80 ≤ cosφ &lt; 0,90 (+1 điểm).<br>
-                      - <strong>Phụ tải non tải:</strong> Thiết bị có nhãn <code>nontai</code> hoặc mang tải &lt; 50% P<sub>đm</sub> được ghi nhận thông số cosφ ở chế độ vận hành nhẹ tải.<br>
-                      - <strong>Độ lệch điện áp δU:</strong> Vượt quá ±10% (+2 điểm); Vượt quá ±5% (+1 điểm).<br>
-                      - <strong>Mất cân bằng dòng ΔI:</strong> &gt; 20% (+2 điểm); &gt; 10% (+1 điểm).<br>
-                      - <strong>Mất cân bằng áp ΔU:</strong> &gt; 5% (+2 điểm); &gt; 3% (+1 điểm).<br>
-                      - <strong>Sóng hài điện áp THD<sub>V</sub>:</strong> &gt; 12% (+2 điểm); &gt; 8% (+1 điểm).<br>
-                      - <strong>Sóng hài dòng TDD<sub>I</sub>:</strong> &gt; 2 × TDD<sub>lim</sub> (+2 điểm); &gt; TDD<sub>lim</sub> (+1 điểm). Bỏ phạt cờ lỗi khi thiếu dữ liệu TDD.<br>
-                      - <strong>Quá tải công suất:</strong> &gt; 115% (+2 điểm); &gt; 100% (+1 điểm).
-                    </div>
-                    <div style="margin-top:6px">• <strong>Phân cấp đánh giá tổng quan:</strong><br>
-                      - <code>0 ÷ 1 điểm</code>: Đánh giá vận hành <strong>Tốt</strong><br>
-                      - <code>2 ÷ 3 điểm</code>: Đánh giá vận hành <strong>Tương đối tốt</strong><br>
-                      - <code>≥ 4 điểm</code>: Ghi nhận đầy đủ thông số kỹ thuật (không đưa đánh giá tiêu cực)
-                    </div>
-                  </div>
-                </details>
-                * <strong>Tùy chọn phụ trợ Excel:</strong> <code>imgomit</code> (Loại bỏ bớt ảnh nhiễu/ảnh hỏng khỏi OCR), <code>imglu</code> (Dải ảnh chạy tải/không tải máy nén).
-              </div>
-            </div>
-
-            <div style="display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; max-width: 54rem;">
-              <!-- Chế độ 1: Có Excel kế hoạch -->
-              <div class="zip-tree-container"
-                style="flex: 1; min-width: 240px; background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.25); border-radius: 10px; padding: 12px 16px; font-family: Consolas, Monaco, 'Courier New', monospace; font-size: 0.78rem; line-height: 1.5; color: var(--text-muted); box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.2);">
-                <div style="border-bottom: 1px dashed rgba(16, 185, 129, 0.2); padding-bottom: 8px; margin-bottom: 8px;">
-                  <span style="font-weight: 600; color: #10b981; display: flex; align-items: center; gap: 6px;">
-                    📂 Chế độ 1: Có Excel kế hoạch
-                  </span>
-                  <span style="font-size: 0.7rem; color: var(--text-muted);">Đổi tên thư mục + di chuyển ảnh + OCR</span>
-                </div>
-                <div style="color: var(--text); overflow-x: auto; white-space: pre;">📁 KEW.zip
-├── <span style="color: var(--text); font-weight: 600;">📊 file-hien-truong.xlsx</span>
-├── <span style="color: var(--text); font-weight: 600;">📁 S0001/</span>
-│   └── <span style="color: var(--text);">📄 INPS0001.KEW</span>
-├── <span style="color: var(--text); font-weight: 600;">📁 S0002/</span>
-│   └── <span style="color: var(--text);">📄 INPS0002.KEW</span>
-├── <span style="color: var(--text); font-weight: 600;">🖼️ PS-SD641.BMP</span>
-├── <span style="color: var(--text); font-weight: 600;">🖼️ PS-SD642.BMP</span>
-└── <span style="color: var(--text-muted);">...</span></div>
-              </div>
-
-              <!-- Chế độ 2: Không có Excel, file đã sắp xếp sẵn -->
-              <div class="zip-tree-container"
-                style="flex: 1; min-width: 240px; background: rgba(245, 158, 11, 0.06); border: 1px solid rgba(245, 158, 11, 0.3); border-radius: 10px; padding: 12px 16px; font-family: Consolas, Monaco, 'Courier New', monospace; font-size: 0.78rem; line-height: 1.5; color: var(--text-muted); box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.2);">
-                <div style="border-bottom: 1px dashed rgba(245, 158, 11, 0.25); padding-bottom: 8px; margin-bottom: 8px;">
-                  <span style="font-weight: 600; color: #f59e0b; display: flex; align-items: center; gap: 6px;">
-                    ✨ Chế độ 2: Đã sắp xếp sẵn (không có Excel)
-                  </span>
-                  <span style="font-size: 0.7rem; color: var(--text-muted);">Tạo Excel mới + OCR (giữ nguyên cấu trúc)</span>
-                </div>
-                <div style="color: var(--text); overflow-x: auto; white-space: pre;">📁 KEW.zip
-├── <span style="color: var(--text); font-weight: 600;">📁 MBA T1/</span>  <span style="color: var(--text-muted); font-size:0.7rem;">(thư mục đã đặt tên sẵn)</span>
-│   ├── <span style="color: var(--text);">📄 INPS0001.KEW</span>
-│   ├── <span style="color: var(--text);">🖼️ PS-SD100.BMP</span>
-│   └── <span style="color: var(--text);">🖼️ PS-SD101.BMP</span>
-├── <span style="color: var(--text); font-weight: 600;">📁 Máy nén khí 2/</span>
-│   ├── <span style="color: var(--text);">📄 INPS0002.KEW</span>
-│   └── <span style="color: var(--text);">🖼️ PS-SD200.BMP</span>
-└── <span style="color: #f59e0b; font-size:0.72rem; font-style:italic;">← Không có file .xlsx</span></div>
-                <div style="margin-top: 8px; font-size: 0.7rem; color: #f59e0b; line-height: 1.4;">
-                  💡 Hệ thống tự tạo <code>field.xlsx</code> với cột <code>name</code>, <code>img</code>, <code>imgend</code>, <code>imgomit</code>, <code>current_char</code> và tất cả cột OCR.
-                  Cột <code>file</code>, <code>type</code>, <code>pdm</code> để trống — điền thủ công trước khi tạo báo cáo Word.
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <input type="file" id="kew-field-zip-input" accept=".zip,application/zip" style="display:none">
-
-        <div id="kew-field-drop" onclick="document.getElementById('kew-field-zip-input').click()"
-          style="border:2px dashed rgba(16,185,129,0.45);border-radius:12px;padding:1.75rem 1rem;text-align:center;cursor:pointer;margin-bottom:1rem;background:var(--surface2)">
-          <div data-icon="📁" style="font-size:2rem;margin-bottom:0.35rem">📁</div>
-          <div style="font-weight:500;color:var(--text)">Chọn hoặc kéo thả file ZIP hồ sơ KEW6315</div>
-          <div style="font-size:0.82rem;color:var(--text-muted);margin-top:6px">Excel .xlsx/.xlsm + thư mục Sxxxx + ảnh
-            BMP</div>
-        </div>
-
-        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-          <button type="button" class="btn" id="btn-kew-field-process"
-            style="border-color:var(--accent2, #10b981);color:var(--accent2, #10b981);font-weight:600"
-            onclick="window.kewFieldProcessZip && window.kewFieldProcessZip()" disabled>
-            <span id="kew-field-spinner"
-              style="display:none;width:12px;height:12px;border:2px solid rgba(0,0,0,0.15);border-radius:50%;border-top-color:var(--accent2, #10b981);animation:spin 0.8s linear infinite;vertical-align:middle;margin-right:6px"></span>
-            Xử lý và tải ZIP
-          </button>
-          <span id="kew-field-file-label" style="font-size:0.8rem;color:var(--text-muted)">Chưa chọn file</span>
-          <span id="kew-field-status" style="font-size:0.78rem;color:var(--text-muted);margin-left:auto"></span>
-        </div>
-
-        <!-- Thanh tiến trình xử lý sơ bộ -->
-        <div id="kew-field-progress-container"
-          style="display:none; margin-top: 15px; border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; background: var(--surface2)">
-          <div style="display:flex; justify-content:space-between; font-size:0.78rem; margin-bottom:6px;">
-            <span id="kew-field-progress-step" style="color:var(--text-muted)">Đang chuẩn bị...</span>
-            <span id="kew-field-progress-percent" style="font-weight:600; color:var(--accent2, #10b981)">0%</span>
-          </div>
-          <div
-            style="width:100%; height:8px; background:var(--surface3, #e5e7eb); border-radius:4px; overflow:hidden; border:1px solid var(--border)">
-            <div id="kew-field-progress-bar"
-              style="width:0%; height:100%; background:var(--accent2, #10b981); transition: width 0.3s ease;"></div>
-          </div>
-        </div>
+      <input type="file" id="kew1-zip-input" accept=".zip,application/zip" hidden>
+      <div id="kew1-drop" class="kew1-drop" role="button" tabindex="0">
+        <div><strong>Chọn hoặc kéo thả file ZIP hồ sơ KEW6315</strong></div>
+        <div class="kew1-muted">ZIP thô, ZIP đã sắp xếp hoặc ZIP đã xử lý</div>
       </div>
-    </div>
+      <div id="kew1-file-label" class="kew1-muted kew1-name">Chưa chọn file</div>
 
-    <div id="kew-panel-word" class="kew-subpanel" style="display:none;padding:1rem;">
-      <div class="chart-card" style="border-color:rgba(139,92,246,0.35)">
-        <div
-          style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:1rem;flex-wrap:wrap;gap:12px">
-          <div>
-            <h3 style="margin:0;color:#8b5cf6">📝 Tạo báo cáo Word</h3>
-            <p style="font-size:0.76rem;color:var(--text-muted);margin:6px 0 0;max-width:52rem">
-              Upload ZIP chứa file Excel thông số và các thư mục thiết bị đã phân loại, có <code>INPSxxxx.KEW</code> +
-              ảnh <code>PS-SDxxx.BMP</code> tương ứng (Thường là file ZIP tải về từ bước <strong>Xử lý file sơ
-                bộ</strong>).
-            </p>
-            <div
-              style="display:flex;align-items:center;gap:8px;background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.25);border-radius:8px;padding:10px 14px;margin:10px 0;max-width:52rem;font-size:0.75rem;line-height:1.45;color:var(--text)">
-              <span style="font-size:1.3rem;color:#f59e0b;align-self:flex-start;margin-top:2px">💡</span>
-              <div>
-                <strong style="color:#f59e0b">Quy trình tạo Báo cáo Word / Excel MBA:</strong><br>
-                <span style="color:var(--text-muted)">[1] Chạy <strong>Xử lý file sơ bộ</strong> ở tab bên cạnh & tải
-                  file ZIP về → [2] Tải trực tiếp file ZIP đó lên đây (mặc định tự vẽ đồ thị dòng điện 3 pha từ file
-                  <code>INPSxxxx.KEW</code>). Nếu muốn dùng ảnh tổng quan khác, giải nén ZIP → thêm file
-                  <code>a.png</code> vào thư mục thiết bị → nén lại rồi tải lên.</span>
-              </div>
-            </div>
-            <div class="zip-tree-container"
-              style="margin-top: 12px; background: rgba(139, 92, 246, 0.08); border: 1px solid rgba(139, 92, 246, 0.25); border-radius: 10px; padding: 12px 16px; font-family: Consolas, Monaco, 'Courier New', monospace; font-size: 0.78rem; line-height: 1.5; color: var(--text-muted); max-width: 52rem; box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.2);">
-              <div
-                style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px dashed rgba(139, 92, 246, 0.2); padding-bottom: 8px; margin-bottom: 8px;">
-                <span style="font-weight: 600; color: #a78bfa; display: flex; align-items: center; gap: 6px;">
-                  📦 Cấu trúc ZIP đầu vào tiêu chuẩn:
-                </span>
-                <span
-                  style="font-size: 0.7rem; background: rgba(139, 92, 246, 0.15); color: #a78bfa; padding: 2px 8px; border-radius: 99px; border: 1px solid rgba(139, 92, 246, 0.25);">
-                  Đúng cấu trúc này mới tạo được Word/Excel MBA
-                </span>
-              </div>
-              <div style="color: var(--text); overflow-x: auto; white-space: pre;">📁 file_processed.zip
-                ├── <span style="color: var(--text); font-weight: 600;">📊 file-hien-truong.xlsx</span> <span
-                  style="color: var(--text); font-size: 0.72rem;">(Excel chứa thông số đã qua OCR)</span>
-                ├── <span style="color: var(--text); font-weight: 600;">📁 MBA T1/</span> <span
-                  style="color: var(--text); font-size: 0.72rem;">(Thư mục thiết bị 1 - trùng với cột
-                  <i>name</i>)</span>
-                │ ├── <span style="color: var(--text); ">📄 INPS0001.KEW</span> <span
-                  style="color: var(--text); font-size: 0.72rem;">(File đo đạc của thiết bị)</span>
-                │ ├── <span style="color: #fbbf24; font-weight: bold;">🖼️ a.png</span> <span
-                  style="color: #fbbf24; font-size: 0.72rem; font-weight: bold;">(không bắt buộc, thiếu thì tự vẽ từ INPS)</span>
-                │ ├── <span style="color: var(--text);">🖼️ PS-SD641.BMP</span> <span
-                  style="color: var(--text); font-size: 0.72rem;">(Ảnh biểu đồ đo đạc thứ 1)</span>
-                │ ├── <span style="color: var(--text);">🖼️ PS-SD642.BMP</span>
-                │ └── <span style="color: var(--text);">...</span>
-                └── <span style="color: var(--text); font-weight: 600;">📁 Máy nén khí 2/</span> <span
-                  style="color: var(--text); font-size: 0.72rem;">(Thư mục thiết bị 2)</span>
-                │ ├── <span style="color: var(--text); ">📄 INPS0002.KEW</span>
-                │ ├── <span style="color: #fbbf24; font-weight: bold;">🖼️ a.png</span> <span
-                  style="color: #fbbf24; font-size: 0.72rem; font-weight: bold;">(không bắt buộc, thiếu thì tự vẽ từ INPS)</span>
-                │ ├── <span style="color: var(--text); ">🖼️ PS-SD643.BMP</span>
-                │ └── <span style="color: var(--text);">...</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <input type="file" id="kew-word-zip-input" accept=".zip,application/zip" style="display:none">
-
-        <div id="kew-word-drop" onclick="document.getElementById('kew-word-zip-input').click()"
-          style="border:2px dashed rgba(139,92,246,0.45);border-radius:12px;padding:1.75rem 1rem;text-align:center;cursor:pointer;margin-bottom:1rem;background:var(--surface2)">
-          <div data-icon="📄" style="font-size:2rem;margin-bottom:0.35rem">📄</div>
-          <div style="font-weight:500;color:var(--text)">Chọn hoặc kéo thả file ZIP</div>
-          <div style="font-size:0.82rem;color:var(--text-muted);margin-top:6px">ZIP chứa file Excel thông số + các
-            thư mục thiết bị
-          </div>
-        </div>
-
-        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:0.5rem">
-          <input type="text" id="kew-word-out-filename" class="btn"
-            style="width:220px;padding:5px 10px;font-size:0.8rem" placeholder="Tên dự án (VD: Nhà máy A)">
-          <button type="button" class="btn" id="btn-kew-chapter4-process"
-            style="border-color:#6366f1;color:#6366f1;font-weight:600"
-            onclick="window.kewChapter4ProcessZip && window.kewChapter4ProcessZip()" disabled>
-            <span id="kew-chapter4-spinner"
-              style="display:none;width:12px;height:12px;border:2px solid rgba(0,0,0,0.15);border-radius:50%;border-top-color:#6366f1;animation:spin 0.8s linear infinite;vertical-align:middle;margin-right:6px"></span>
-            Tạo chương 4
-          </button>
-          <button type="button" class="btn" id="btn-kew-chapter5-process"
-            style="border-color:#8b5cf6;color:#8b5cf6;font-weight:600"
-            onclick="window.kewChapter5ProcessZip && window.kewChapter5ProcessZip()" disabled>
-            <span id="kew-chapter5-spinner"
-              style="display:none;width:12px;height:12px;border:2px solid rgba(0,0,0,0.15);border-radius:50%;border-top-color:#8b5cf6;animation:spin 0.8s linear infinite;vertical-align:middle;margin-right:6px"></span>
-            Tạo chương 5
-          </button>
-          <button type="button" class="btn" id="btn-kew-excelmba-process"
-            style="border-color:#10b981;color:#10b981;font-weight:600"
-            onclick="window.kewExcelMbaProcessZip && window.kewExcelMbaProcessZip()" disabled>
-            <span id="kew-excelmba-spinner"
-              style="display:none;width:12px;height:12px;border:2px solid rgba(0,0,0,0.15);border-radius:50%;border-top-color:#10b981;animation:spin 0.8s linear infinite;vertical-align:middle;margin-right:6px"></span>
-            Tạo Excel MBA
-          </button>
-          <button type="button" class="btn" id="btn-kew-table6-process"
-            style="border-color:#1071e0;color:#1071e0;font-weight:600"
-            onclick="window.kewTable6ProcessZip && window.kewTable6ProcessZip()" disabled>
-            <span id="kew-table6-spinner"
-              style="display:none;width:12px;height:12px;border:2px solid rgba(0,0,0,0.15);border-radius:50%;border-top-color:#1071e0;animation:spin 0.8s linear infinite;vertical-align:middle;margin-right:6px"></span>
-            Tạo Bảng 6.3
-          </button>
-          <span id="kew-word-file-label" style="font-size:0.8rem;color:var(--text-muted)">Chưa chọn file</span>
-          <span id="kew-word-status" style="font-size:0.78rem;color:var(--text-muted);margin-left:auto"></span>
-        </div>
-        <div id="kew-word-progress"></div>
+      <div class="kew1-row">
+        <label for="kew1-project-name">Tên dự án</label>
+        <input type="text" id="kew1-project-name" maxlength="80" placeholder="Lấy theo tên file ZIP">
       </div>
-    </div>
 
+      <fieldset id="kew1-reports" class="kew1-reports">
+        <legend>Báo cáo cần tạo</legend>
+        <label><input type="checkbox" value="chapter4" checked> Chương 4</label>
+        <label><input type="checkbox" value="chapter5" checked> Chương 5</label>
+        <label><input type="checkbox" value="excel_mba" checked> Excel MBA</label>
+        <label><input type="checkbox" value="table6" checked> Bảng 6.3</label>
+      </fieldset>
+
+      <button type="button" class="btn active kew1-run" id="btn-kew1-run" disabled>Xử lý và tạo báo cáo</button>
+      <div id="kew1-progress"></div>
+      <div id="kew1-status" class="kew1-status" role="status" aria-live="polite"></div>
+      <button type="button" class="btn" id="btn-kew1-resume" hidden>Kiểm tra lại tiến trình</button>
+      <div id="kew1-error" class="kew1-box kew1-error" role="alert" hidden></div>
+
+      <div id="kew1-result" class="kew1-box" hidden>
+        <div id="kew1-kind"></div>
+        <div id="kew1-notice" class="kew1-notice" hidden></div>
+        <table id="kew1-files" class="kew1-table">
+          <thead>
+            <tr><th>Tệp</th><th>Trạng thái</th><th>Tải</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <details id="kew1-warnings" class="kew1-box" hidden>
+        <summary>Cảnh báo (<span id="kew1-warnings-count">0</span>)</summary>
+        <ul id="kew1-warnings-list"></ul>
+      </details>
+
+      <details id="kew1-help" class="kew1-box">
+        <summary>Cấu trúc ZIP và các cột Excel</summary>
+
+        <p>Hệ thống tự nhận ba loại ZIP. Báo cáo mặc định tự vẽ đồ thị dòng điện 3 pha từ file <code>INPSxxxx.KEW</code> và lưu thành <code>a.png</code> trong từng thư mục thiết bị. Muốn dùng ảnh khác: giải nén ZIP trọn bộ, thay <code>a.png</code>, nén lại rồi nạp.</p>
+
+        <div><strong>1. ZIP thô</strong>: Excel hiện trường, thư mục record và ảnh gốc. Hệ thống sắp xếp ảnh vào thiết bị và đọc số liệu.</div>
+        <div class="kew1-tree">KEW.zip
+├── file-hien-truong.xlsx
+├── S0001/
+│   └── INPS0001.KEW
+├── S0002/
+│   └── INPS0002.KEW
+├── PS-SD641.BMP
+└── PS-SD642.BMP ...</div>
+
+        <div><strong>2. ZIP đã sắp xếp, chưa có Excel</strong>: hệ thống tạo Excel và đọc số liệu. Cột <code>type</code>, <code>pdm</code> để trống nên mọi thiết bị vào Chương 5.</div>
+        <div class="kew1-tree">KEW.zip
+├── MBA T1/
+│   ├── INPS0001.KEW
+│   └── PS-SD100.BMP ...
+└── Máy nén khí 2/
+    ├── INPS0002.KEW
+    └── PS-SD200.BMP ...</div>
+
+        <div><strong>3. ZIP đã xử lý</strong> (kể cả ZIP trọn bộ): giữ nguyên Excel, không đọc lại ảnh, chỉ tạo lại báo cáo. Tên thư mục trùng cột <code>name</code>.</div>
+        <div class="kew1-tree">du-an_tron_bo.zip
+├── KEW_du-an/
+│   ├── file-hien-truong.xlsx
+│   ├── MBA T1/
+│   │   ├── INPS0001.KEW
+│   │   ├── a.png   (không bắt buộc, thiếu thì tự vẽ từ INPS)
+│   │   └── PS-SD641.BMP ...
+│   └── Máy nén khí 2/
+│       ├── INPS0002.KEW
+│       ├── a.png   (không bắt buộc, thiếu thì tự vẽ từ INPS)
+│       └── PS-SD643.BMP ...
+└── BAO_CAO/   (bị bỏ qua khi nạp lại)</div>
+
+        <div><strong>Các cột Excel</strong> (không phân biệt hoa thường):</div>
+        <ul>
+          <li><code>stt</code> (thứ tự), <code>name</code> (tên thiết bị/MBA), <code>file</code> (thư mục record dạng <code>S0001</code>), <code>img</code> và <code>imgend</code> (ảnh đầu và cuối dạng <code>PS-SDxxx.BMP</code>).</li>
+          <li><code>type</code>: loại thiết bị, quyết định Chương 4 hay Chương 5.</li>
+          <li><code>pdm</code>: công suất định mức (kW/kVA), dùng tính % mang tải khi có thêm <code>p</code>.</li>
+          <li><code>current_char</code>: đặc tính dòng điện. Với ZIP thô, số liệu đọc từ ảnh và <code>current_char</code> luôn được tính lại và ghi đè; muốn giữ số sửa tay thì nạp lại ZIP đã xử lý.</li>
+          <li>Tùy chọn: <code>imgomit</code> (ảnh bỏ qua trong dải), <code>imglu</code> (ảnh load/unload máy nén).</li>
+        </ul>
+
+        <details>
+          <summary>Giá trị của cột type</summary>
+          <ul>
+            <li>Chương 5: <code>mba</code>/<code>5mba</code> (máy biến áp, có Excel MBA), <code>vfd</code> (qua biến tần), <code>vsd</code> (máy nén khí VSD), <code>servo</code>, <code>cs</code>/<code>lighting</code> (chiếu sáng), <code>building</code>/<code>1pha</code>, <code>chiller</code>/<code>hvac</code>, <code>nontai</code>/<code>lightload</code> (non tải), <code>device</code> (thiết bị thường).</li>
+            <li>Chương 4: <code>4</code>/<code>device4</code>, <code>4vfd</code>, <code>4vsd</code>, <code>4servo</code>, <code>4cs</code>/<code>4lighting</code>, <code>4building</code>, <code>4chiller</code>, <code>4nontai</code>.</li>
+            <li>Để trống <code>type</code>: vào Chương 5 như thiết bị thường, không tự đoán MBA hay Chương 4 theo tên.</li>
+          </ul>
+        </details>
+
+        <details>
+          <summary>Giá trị của cột current_char</summary>
+          <ul>
+            <li>Ổn định: <code>ổn định</code>, <code>tương đối ổn định</code>, <code>biên độ nhỏ</code>.</li>
+            <li>Biến đổi, dao động: <code>biến đổi nhẹ</code>, <code>dao động nhẹ</code>, <code>ổn định nhưng có biến đổi</code>, <code>dao động quanh ngưỡng</code>, <code>biến đổi liên tục</code>, <code>biến đổi liên tục theo tải</code>, <code>dao động biên độ lớn</code>.</li>
+            <li>Máy nén khí: <code>load/unload</code>.</li>
+            <li>Biến tần: <code>biến đổi mượt mà theo tần số</code>.</li>
+            <li>Chu kỳ công nghệ: <code>biến đổi theo bậc tải</code>, <code>biến đổi theo ca sản xuất</code>, <code>biến đổi tuần hoàn theo chu kỳ công nghệ</code>.</li>
+            <li>Xung, khởi động: <code>cao đột biến và có tính chu kỳ</code>, <code>dòng đỉnh nhọn khi khởi động</code>.</li>
+            <li>Để trống: tự ước lượng từ dòng điện 3 pha trong file <code>INPS</code> (khi xử lý ZIP thô hoặc ZIP chưa có Excel).</li>
+          </ul>
+        </details>
+
+        <details>
+          <summary>Thang điểm đánh giá chất lượng điện</summary>
+          <ul>
+            <li>cosφ: &lt; 0,80 (+2); 0,80 ≤ cosφ &lt; 0,90 (+1).</li>
+            <li>Thiết bị <code>nontai</code> hoặc mang tải &lt; 50% P<sub>đm</sub>: ghi nhận cosφ ở chế độ nhẹ tải.</li>
+            <li>Độ lệch điện áp δU: vượt ±10% (+2); vượt ±5% (+1).</li>
+            <li>Mất cân bằng dòng ΔI: &gt; 20% (+2); &gt; 10% (+1).</li>
+            <li>Mất cân bằng áp ΔU: &gt; 5% (+2); &gt; 3% (+1).</li>
+            <li>THD<sub>V</sub>: &gt; 12% (+2); &gt; 8% (+1).</li>
+            <li>TDD<sub>I</sub>: &gt; 2 × TDD<sub>lim</sub> (+2); &gt; TDD<sub>lim</sub> (+1). Thiếu TDD thì không phạt.</li>
+            <li>Quá tải: &gt; 115% (+2); &gt; 100% (+1).</li>
+            <li>Tổng 0–1 điểm: Tốt; 2–3 điểm: Tương đối tốt; từ 4 điểm: chỉ ghi nhận thông số.</li>
+          </ul>
+        </details>
+      </details>
+    </div>
   </div>
 </div>
-
-<script>
-  (function () {
-    var TABS = {
-      field: { panel: 'kew-panel-field', btn: 'kew-subtab-field-btn', color: 'var(--accent2, #10b981)' },
-      word: { panel: 'kew-panel-word', btn: 'kew-subtab-word-btn', color: '#8b5cf6' }
-    };
-
-    window.switchKewSubtab = function (which) {
-      if (!TABS[which]) which = 'field';
-      Object.keys(TABS).forEach(function (key) {
-        var cfg = TABS[key];
-        var panel = document.getElementById(cfg.panel);
-        var btn = document.getElementById(cfg.btn);
-        var active = key === which;
-        if (panel) panel.style.display = active ? 'block' : 'none';
-        if (btn) {
-          btn.style.fontWeight = active ? '600' : '400';
-          btn.style.borderColor = active ? cfg.color : 'var(--border)';
-          btn.style.color = active ? cfg.color : 'inherit';
-        }
-      });
-      try { localStorage.setItem('plt_kew_subtab', which); } catch (e) { }
-    };
-
-    document.addEventListener('DOMContentLoaded', function () {
-      try {
-        var s = localStorage.getItem('plt_kew_subtab');
-        if (s && TABS[s]) window.switchKewSubtab(s);
-      } catch (e) { }
-    });
-  })();
-</script>
-
-
-<script>
-  (function () {
-    var _kewFieldFile = null;
-
-    function _setBtnState() {
-      var btn = document.getElementById('btn-kew-field-process');
-      if (btn) btn.disabled = !_kewFieldFile;
-    }
-
-    function _label(name) {
-      var el = document.getElementById('kew-field-file-label');
-      if (el) el.textContent = name ? ('Đã chọn: ' + name) : 'Chưa chọn file';
-      var d = document.getElementById('kew-field-drop');
-      if (d && d.children[1]) {
-        d.children[1].textContent = name ? ('✔ Đã chọn: ' + name) : 'Chọn hoặc kéo thả file ZIP hồ sơ KEW6315';
-        d.children[0].textContent = name ? '✅' : d.children[0].dataset.icon;
-      }
-    }
-
-    setTimeout(function () {
-      var inp = document.getElementById('kew-field-zip-input');
-      var drop = document.getElementById('kew-field-drop');
-      if (inp) {
-        inp.addEventListener('change', function () {
-          var f = inp.files && inp.files[0];
-          _kewFieldFile = f || null;
-          _label(f ? f.name : '');
-          _setBtnState();
-          inp.value = '';
-        });
-      }
-      if (drop) {
-        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(function (ev) {
-          drop.addEventListener(ev, function (e) { e.preventDefault(); e.stopPropagation(); }, false);
-        });
-        ['dragenter', 'dragover'].forEach(function (ev) {
-          drop.addEventListener(ev, function () { drop.style.borderColor = 'var(--accent2, #10b981)'; });
-        });
-        ['dragleave', 'drop'].forEach(function (ev) {
-          drop.addEventListener(ev, function () { drop.style.borderColor = 'rgba(16,185,129,0.45)'; });
-        });
-        drop.addEventListener('drop', function (e) {
-          var files = e.dataTransfer && e.dataTransfer.files;
-          if (!files || !files.length) return;
-          var f = files[0];
-          if (!f.name.toLowerCase().endsWith('.zip')) {
-            alert('Vui lòng chọn file .zip');
-            return;
-          }
-          _kewFieldFile = f;
-          _label(f.name);
-          _setBtnState();
-        });
-      }
-    }, 0);
-
-    window.kewFieldProcessZip = function () {
-      if (!_kewFieldFile) {
-        alert('Chưa chọn file ZIP.');
-        return;
-      }
-      var btn = document.getElementById('btn-kew-field-process');
-      var spin = document.getElementById('kew-field-spinner');
-      var st = document.getElementById('kew-field-status');
-
-      var progressContainer = document.getElementById('kew-field-progress-container');
-      var progressBar = document.getElementById('kew-field-progress-bar');
-      var progressPercent = document.getElementById('kew-field-progress-percent');
-      var progressStep = document.getElementById('kew-field-progress-step');
-
-      if (btn) btn.disabled = true;
-      if (spin) spin.style.display = 'inline-block';
-      if (st) st.textContent = 'Đang khởi tạo…';
-
-      if (progressContainer) progressContainer.style.display = 'block';
-      if (progressBar) progressBar.style.width = '0%';
-      if (progressPercent) progressPercent.textContent = '0%';
-      if (progressStep) progressStep.textContent = 'Đang kết nối server...';
-
-      var fd = new FormData();
-      fd.append('zip', _kewFieldFile, _kewFieldFile.name);
-
-      fetch('/api/kew/organize-field-zip', { method: 'POST', body: fd })
-        .then(function (r) {
-          if (!r.ok) {
-            return r.json().then(function (j) {
-              throw new Error(j.error || ('HTTP ' + r.status));
-            });
-          }
-          return r.json();
-        })
-        .then(function (res) {
-          var taskId = res.task_id;
-          pollProgress(taskId);
-        })
-        .catch(function (err) {
-          alert('Lỗi khởi tạo: ' + err.message);
-          resetUI('❌ Khởi tạo thất bại');
-        });
-
-      function pollProgress(taskId) {
-        fetch('/api/kew/task-status/' + taskId)
-          .then(function (r) {
-            if (!r.ok) throw new Error('Không lấy được trạng thái task.');
-            return r.json();
-          })
-          .then(function (data) {
-            if (data.status === 'processing') {
-              if (progressBar) progressBar.style.width = data.progress + '%';
-              if (progressPercent) progressPercent.textContent = data.progress + '%';
-              if (progressStep) progressStep.textContent = data.step;
-              if (st) st.textContent = 'Đang xử lý (' + data.progress + '%)…';
-
-              setTimeout(function () { pollProgress(taskId); }, 800);
-            } else if (data.status === 'completed') {
-              if (progressBar) progressBar.style.width = '100%';
-              if (progressPercent) progressPercent.textContent = '100%';
-              if (progressStep) progressStep.textContent = 'Hoàn tất!';
-
-              downloadResult(taskId);
-            } else if (data.status === 'failed') {
-              var errMsg = (data.errors && data.errors.length) ? data.errors.join('\n') : 'Lỗi không xác định.';
-              alert('Xử lý thất bại:\n' + errMsg);
-              resetUI('❌ Xử lý thất bại');
-            }
-          })
-          .catch(function (err) {
-            console.error(err);
-            // Tiếp tục poll trong trường hợp mất kết nối mạng tạm thời
-            setTimeout(function () { pollProgress(taskId); }, 2000);
-          });
-      }
-
-      function downloadResult(taskId) {
-        if (st) st.textContent = 'Đang tải file ZIP kết quả…';
-
-        fetch('/api/kew/download-task/' + taskId)
-          .then(function (r) {
-            if (!r.ok) throw new Error('Không thể tải file kết quả.');
-            var headerWarnings = r.headers.get('X-KEW-Field-Warnings');
-            return r.blob().then(function (blob) {
-              return { blob: blob, warnings: headerWarnings };
-            });
-          })
-          .then(function (res) {
-            var url = URL.createObjectURL(res.blob);
-            var a = document.createElement('a');
-            a.href = url;
-            var origName = _kewFieldFile ? _kewFieldFile.name : 'KEW';
-            if (origName.toLowerCase().endsWith('.zip')) {
-              origName = origName.slice(0, -4);
-            }
-            a.download = origName + '_processed.zip';
-            document.body.appendChild(a);
-            a.click();
-            setTimeout(function () { document.body.removeChild(a); URL.revokeObjectURL(url); }, 400);
-
-            if (st) st.textContent = '✅ Đã hoàn thành!';
-
-            if (res.warnings) {
-              var decoded = decodeURIComponent(res.warnings);
-              alert('Cảnh báo trong quá trình xử lý:\n' + decoded.split('; ').join('\n'));
-            }
-
-            setTimeout(function () {
-              if (progressContainer) progressContainer.style.display = 'none';
-            }, 3000);
-          })
-          .catch(function (err) {
-            alert('Lỗi tải file: ' + err.message);
-            resetUI('❌ Lỗi tải file');
-          })
-          .finally(function () {
-            if (btn) btn.disabled = !_kewFieldFile;
-            if (spin) spin.style.display = 'none';
-          });
-      }
-
-      function resetUI(statusText) {
-        if (btn) btn.disabled = !_kewFieldFile;
-        if (spin) spin.style.display = 'none';
-        if (st) st.textContent = statusText;
-        if (progressContainer) progressContainer.style.display = 'none';
-      }
-    };
-
-    _setBtnState();
-  })();
-</script>
-
-<script>
-  (function () {
-    var _kewWordFile = null;
-
-    function _allWordBtns() {
-      return [
-        document.getElementById('btn-kew-chapter4-process'),
-        document.getElementById('btn-kew-chapter5-process'),
-        document.getElementById('btn-kew-excelmba-process'),
-        document.getElementById('btn-kew-table6-process'),
-      ];
-    }
-
-    function _setBtnState() {
-      _allWordBtns().forEach(function (btn) {
-        if (btn) btn.disabled = !_kewWordFile;
-      });
-    }
-
-    function _disableAll() {
-      _allWordBtns().forEach(function (btn) {
-        if (btn) btn.disabled = true;
-      });
-    }
-
-    function _label(name) {
-      var el = document.getElementById('kew-word-file-label');
-      if (el) el.textContent = name ? ('Đã chọn: ' + name) : 'Chưa chọn file';
-      var d = document.getElementById('kew-word-drop');
-      if (d && d.children[1]) {
-        d.children[1].textContent = name ? ('✔ Đã chọn: ' + name) : 'Chọn hoặc kéo thả file ZIP';
-        d.children[0].textContent = name ? '✅' : d.children[0].dataset.icon;
-      }
-    }
-
-    setTimeout(function () {
-      var inp = document.getElementById('kew-word-zip-input');
-      var drop = document.getElementById('kew-word-drop');
-      if (inp) {
-        inp.addEventListener('change', function () {
-          var f = inp.files && inp.files[0];
-          _kewWordFile = f || null;
-          _label(f ? f.name : '');
-          _setBtnState();
-          inp.value = '';
-        });
-      }
-      if (drop) {
-        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(function (ev) {
-          drop.addEventListener(ev, function (e) { e.preventDefault(); e.stopPropagation(); }, false);
-        });
-        ['dragenter', 'dragover'].forEach(function (ev) {
-          drop.addEventListener(ev, function () { drop.style.borderColor = '#8b5cf6'; });
-        });
-        ['dragleave', 'drop'].forEach(function (ev) {
-          drop.addEventListener(ev, function () { drop.style.borderColor = 'rgba(139,92,246,0.45)'; });
-        });
-        drop.addEventListener('drop', function (e) {
-          var files = e.dataTransfer && e.dataTransfer.files;
-          if (!files || !files.length) return;
-          var f = files[0];
-          if (!f.name.toLowerCase().endsWith('.zip')) {
-            alert('Vui lòng chọn file .zip');
-            return;
-          }
-          _kewWordFile = f;
-          _label(f.name);
-          _setBtnState();
-        });
-      }
-    }, 0);
-
-    /* ─── gửi request kèm thanh tiến trình (PltProgress nếu có) ───── */
-    function _postWithProgress(endpoint, fd) {
-      var host = document.getElementById('kew-word-progress');
-      var prog = (typeof PltProgress !== 'undefined' && host) ? PltProgress.create(host) : null;
-      var req = (typeof PltProgress !== 'undefined')
-        ? PltProgress.request(endpoint, { body: fd, expectedMs: 30000, onProgress: function (info) { if (prog) prog.update(info); } })
-        : fetch(endpoint, { method: 'POST', body: fd });
-      return req.then(function (r) {
-        if (prog && !r.ok) prog.fail('Thất bại');
-        return r;
-      }, function (e) {
-        if (prog) prog.fail('Thất bại');
-        throw e;
-      });
-    }
-
-    /* ─── helper gọi API Word ──────────────────────────────────────── */
-    function _fetchWordDoc(endpoint, outName, spinEl, statusEl) {
-      if (!_kewWordFile) { alert('Chưa chọn file ZIP.'); return; }
-      _disableAll();
-      if (spinEl) spinEl.style.display = 'inline-block';
-      if (statusEl) statusEl.textContent = 'Đang xử lý…';
-
-      var fd = new FormData();
-      fd.append('zip', _kewWordFile, _kewWordFile.name);
-      fd.append('filename', outName);
-
-      _postWithProgress(endpoint, fd)
-        .then(function (r) {
-          if (!r.ok) {
-            return r.json().then(function (j) {
-              throw new Error((j.error || j.errors && j.errors.join('\n')) || ('HTTP ' + r.status));
-            });
-          }
-          return r.blob().then(function (blob) { return { blob: blob }; });
-        })
-        .then(function (res) {
-          var url = URL.createObjectURL(res.blob);
-          var a = document.createElement('a');
-          a.href = url;
-          a.download = outName;
-          document.body.appendChild(a);
-          a.click();
-          setTimeout(function () { document.body.removeChild(a); URL.revokeObjectURL(url); }, 400);
-          if (statusEl) statusEl.textContent = '✅ Đã tải ' + outName;
-        })
-        .catch(function (err) {
-          alert('Lỗi: ' + err.message);
-          if (statusEl) statusEl.textContent = '❌ Thất bại';
-        })
-        .finally(function () {
-          _setBtnState();
-          if (spinEl) spinEl.style.display = 'none';
-        });
-    }
-
-    /* ─── Tạo chương 4 ────────────────────────────────────────────── */
-    window.kewChapter4ProcessZip = function () {
-      var baseName = (document.getElementById('kew-word-out-filename').value || '').trim() || 'Nhà Máy A';
-      var outName = 'Chương 4 ' + (baseName.toLowerCase().endsWith('.docx') ? baseName : baseName + '.docx');
-      _fetchWordDoc(
-        '/api/kew/generate-chapter4',
-        outName,
-        document.getElementById('kew-chapter4-spinner'),
-        document.getElementById('kew-word-status')
-      );
-    };
-
-    /* ─── Tạo chương 5 ────────────────────────────────────────────── */
-    window.kewChapter5ProcessZip = function () {
-      var baseName = (document.getElementById('kew-word-out-filename').value || '').trim() || 'Nhà Máy A';
-      var outName = 'Chương 5 ' + (baseName.toLowerCase().endsWith('.docx') ? baseName : baseName + '.docx');
-      _fetchWordDoc(
-        '/api/kew/generate-chapter5',
-        outName,
-        document.getElementById('kew-chapter5-spinner'),
-        document.getElementById('kew-word-status')
-      );
-    };
-
-    /* ─── Tạo Bảng 6.3 ───────────────────────────────────────────── */
-    window.kewTable6ProcessZip = function () {
-      if (!_kewWordFile) { alert('Chưa chọn file ZIP.'); return; }
-      var btn1 = document.getElementById('btn-kew-chapter4-process');
-      var btn2 = document.getElementById('btn-kew-chapter5-process');
-      var btn3 = document.getElementById('btn-kew-table6-process');
-      var spin = document.getElementById('kew-table6-spinner');
-      var st = document.getElementById('kew-word-status');
-
-      if (btn1) btn1.disabled = true;
-      if (btn2) btn2.disabled = true;
-      if (btn3) btn3.disabled = true;
-      if (spin) spin.style.display = 'inline-block';
-      if (st) st.textContent = 'Đang tạo Bảng 6.3…';
-
-      var baseName = (document.getElementById('kew-word-out-filename').value || '').trim() || 'Nhà Máy A';
-      var outName = 'Bảng 6.3 ' + (baseName.toLowerCase().endsWith('.docx') ? baseName : baseName + '.docx');
-
-      var fd = new FormData();
-      fd.append('zip', _kewWordFile, _kewWordFile.name);
-
-      _postWithProgress('/api/kew/generate-table6', fd)
-        .then(function (r) {
-          if (!r.ok) {
-            return r.json().then(function (j) {
-              throw new Error((j.error || j.errors && j.errors.join('\n')) || ('HTTP ' + r.status));
-            });
-          }
-          return r.blob().then(function (blob) { return { blob: blob }; });
-        })
-        .then(function (res) {
-          var url = URL.createObjectURL(res.blob);
-          var a = document.createElement('a');
-          a.href = url;
-          a.download = outName;
-          document.body.appendChild(a);
-          a.click();
-          setTimeout(function () { document.body.removeChild(a); URL.revokeObjectURL(url); }, 400);
-          if (st) st.textContent = '✅ Đã tải Bảng 6.3';
-        })
-        .catch(function (err) {
-          alert('Lỗi: ' + err.message);
-          if (st) st.textContent = '❌ Tạo Bảng 6.3 thất bại';
-        })
-        .finally(function () {
-          _setBtnState();
-          if (spin) spin.style.display = 'none';
-        });
-    };
-
-    /* ─── Tạo Excel MBA ───────────────────────────────────────────── */
-    window.kewExcelMbaProcessZip = function () {
-      if (!_kewWordFile) { alert('Chưa chọn file ZIP.'); return; }
-      var btn1 = document.getElementById('btn-kew-chapter4-process');
-      var btn2 = document.getElementById('btn-kew-chapter5-process');
-      var btn3 = document.getElementById('btn-kew-excelmba-process');
-      var btn4 = document.getElementById('btn-kew-table6-process');
-      var spin = document.getElementById('kew-excelmba-spinner');
-      var st = document.getElementById('kew-word-status');
-
-      if (btn1) btn1.disabled = true;
-      if (btn2) btn2.disabled = true;
-      if (btn3) btn3.disabled = true;
-      if (btn4) btn4.disabled = true;
-      if (spin) spin.style.display = 'inline-block';
-      if (st) st.textContent = 'Đang tạo Excel MBA…';
-
-      var baseName = (document.getElementById('kew-word-out-filename').value || '').trim() || 'Nhà Máy A';
-      var outName = 'NX MBA ' + baseName + '.xlsm';
-
-      var fd = new FormData();
-      fd.append('zip', _kewWordFile, _kewWordFile.name);
-      fd.append('filename', outName);
-
-      _postWithProgress('/api/kew/generate-excel-mba', fd)
-        .then(function (r) {
-          if (!r.ok) {
-            return r.json().then(function (j) {
-              throw new Error((j.error || j.errors && j.errors.join('\n')) || ('HTTP ' + r.status));
-            });
-          }
-          return r.blob().then(function (blob) { return { blob: blob }; });
-        })
-        .then(function (res) {
-          var url = URL.createObjectURL(res.blob);
-          var a = document.createElement('a');
-          a.href = url;
-          a.download = outName;
-          document.body.appendChild(a);
-          a.click();
-          setTimeout(function () { document.body.removeChild(a); URL.revokeObjectURL(url); }, 400);
-          if (st) st.textContent = '✅ Đã tải ' + outName;
-        })
-        .catch(function (err) {
-          alert('Lỗi: ' + err.message);
-          if (st) st.textContent = '❌ Tạo Excel MBA thất bại';
-        })
-        .finally(function () {
-          _setBtnState();
-          if (spin) spin.style.display = 'none';
-        });
-    };
-
-    _setBtnState();
-  })();
-</script>
