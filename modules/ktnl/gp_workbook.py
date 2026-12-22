@@ -27,7 +27,7 @@ PLT_VERSION = 1
 GP1_SHEET = "1 - GP noi vi"
 INFO_SHEET = "Thong tin chung"
 SUM_SHEET = "Tong hop"
-MAX_IDS = 80
+MAX_IDS = 120
 MAX_COMPANY = 200
 CALC_DIR = os.path.join("static", "ktnl-template")
 

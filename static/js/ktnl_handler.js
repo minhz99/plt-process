@@ -404,8 +404,10 @@ async function ktnlCatalogDetail(id) {
         + e.capex.map(c => '<li>' + ktnlEsc(c.item) + (c.unit ? ' (' + ktnlEsc(c.unit) + ')' : '') + '</li>').join('')
         + '</ul>';
     }
-    html += '<div class="note muted">'
-      + 'File mẫu: ' + ktnlEsc(e.file) + '</div>';
+    if (e.file) {
+      html += '<div class="note muted">'
+        + 'File mẫu: ' + ktnlEsc(e.file) + '</div>';
+    }
     box.innerHTML = html;
   } catch (err) {
     box.textContent = 'Lỗi: ' + err.message;

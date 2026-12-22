@@ -73,7 +73,7 @@ def test_api(tmp_path):
     res = client.post("/api/ktnl/gp-workbook", json={"ids": IDS[:1], "company": "Giả"})
     assert res.status_code == 200
     assert "_PLT" in openpyxl.load_workbook(io.BytesIO(res.data), read_only=True).sheetnames
-    for bad in (["x"], {"ids": "x"}, {"ids": [1]}, {"ids": ["la"]}, {"ids": IDS * 40},
+    for bad in (["x"], {"ids": "x"}, {"ids": [1]}, {"ids": ["la"]}, {"ids": IDS * 41},
                 {"ids": [], "company": 5}):
         res = client.post("/api/ktnl/gp-workbook", data=json.dumps(bad),
                           content_type="application/json")

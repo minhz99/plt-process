@@ -63,7 +63,7 @@ Phụ thuộc thêm so với các module khác: `matplotlib` (đã thêm vào `r
 | `/api/ktnl/generate-dlnl` | POST | Sinh phần dữ liệu năng lượng: ZIP gồm Word + Excel tính toán |
 | `/api/ktnl/generate-gp` | POST | Sinh phần giải pháp: ZIP gồm Word + Excel tính toán |
 | `/api/ktnl/generate-all` | POST | Sinh cả hai phần, trả về một ZIP gồm 2 file Word và 2 file Excel |
-| `/api/ktnl/gp-workbook` | POST | JSON `{ids, company?}`: tải file Excel nhập số liệu (tối đa 80 giải pháp; GP nội vi luôn có) |
+| `/api/ktnl/gp-workbook` | POST | JSON `{ids, company?}`: tải file Excel nhập số liệu (tối đa 120 giải pháp; GP nội vi luôn có) |
 | `/api/ktnl/draft` | POST | Cùng form với `generate-*` và `kind`=`dlnl`/`gp`: trả `{kind, company, warnings, sections}` (mỗi mục có `id, group, title, text, facts, source, sig`) |
 | `/api/ktnl/check-numbers` | POST | JSON `{text, original, facts}`: trả các số không có trong dữ liệu |
 | `/api/ktnl/ai/rewrite` | POST | JSON `{title, text, original, facts, instruction}`: AI viết lại (503 nếu chưa bật, 502 nếu dịch vụ lỗi) |
@@ -256,20 +256,43 @@ Yêu cầu:
 
 Module kèm một danh mục giải pháp dựng sẵn từ thư viện Excel của phòng kỹ thuật
 (thư mục `04 - GP TKNL`), lưu ở `static/ktnl-template/gp_catalog.json`:
-**67 giải pháp Excel thuộc 9 nhóm** (cộng 7 giải pháp chỉ có file mô tả), tổng cộng 1.174 thông số trong đó 502 thông số cần
+**82 giải pháp Excel thuộc 9 nhóm** (cộng 7 giải pháp chỉ có file mô tả), tổng cộng 1.358 thông số trong đó 587 thông số cần
 khảo sát nhập tay.
 
 | Nhóm | Mã | Số giải pháp |
 | --- | --- | --- |
-| Hệ thống khí nén | `khi-nen` | 12 |
+| Hệ thống khí nén | `khi-nen` | 15 |
 | Hệ thống bơm | `bom` | 12 |
-| Quạt và máy thổi khí | `quat` | 5 |
-| Hệ thống nhiệt | `nhiet` | 11 |
-| Hệ thống lạnh và điều hòa | `lanh` | 7 |
-| Hệ thống chiếu sáng | `chieu-sang` | 2 |
-| Hệ thống điện | `dien` | 6 |
-| Năng lượng mặt trời | `nlmt` | 2 |
-| Giải pháp khác | `khac` | 10 |
+| Quạt và máy thổi khí | `quat` | 6 |
+| Hệ thống nhiệt | `nhiet` | 14 |
+| Hệ thống lạnh và điều hòa | `lanh` | 9 |
+| Hệ thống chiếu sáng | `chieu-sang` | 3 |
+| Hệ thống điện | `dien` | 9 |
+| Năng lượng mặt trời | `nlmt` | 3 |
+| Giải pháp khác | `khac` | 11 |
+
+Mười lăm giải pháp bổ sung (bảng tính dùng chung một khuôn):
+
+| Sheet | Nhóm | Giải pháp |
+| --- | --- | --- |
+| GP68 | Năng lượng mặt trời | Lắp hệ thống điện mặt trời mái nhà để tự sử dụng cho sản xuất |
+| GP69 | Hệ thống điện | Lắp hệ thống lưu trữ điện để chuyển điện giờ thấp điểm sang dùng giờ cao điểm |
+| GP70 | Hệ thống khí nén | Thu hồi nhiệt thải máy nén khí để gia nhiệt nước nóng |
+| GP71 | Hệ thống khí nén | Thay máy nén khí cũ bằng máy nén khí hai cấp nén điều khiển tốc độ |
+| GP72 | Hệ thống khí nén | Thay van xả nước ngưng hẹn giờ bằng van xả tự động không tổn thất khí |
+| GP73 | Hệ thống nhiệt | Kiểm tra định kỳ và thay thế bẫy hơi bị rò |
+| GP74 | Hệ thống nhiệt | Thu hồi nhiệt nước xả đáy lò hơi để gia nhiệt nước cấp |
+| GP75 | Hệ thống nhiệt | Chuyển nhiên liệu lò hơi từ than sang sinh khối |
+| GP76 | Hệ thống lạnh và điều hòa | Điều chỉnh nâng nhiệt độ nước lạnh Chiller theo phụ tải |
+| GP77 | Hệ thống lạnh và điều hòa | Thay Chiller cũ bằng Chiller hiệu suất cao |
+| GP78 | Hệ thống điện | Thay máy biến áp cũ bằng máy biến áp tổn hao thấp |
+| GP79 | Hệ thống chiếu sáng | Thay đèn cao áp nhà xưởng bằng đèn LED kết hợp cảm biến |
+| GP80 | Hệ thống điện | Xây dựng hệ thống quản lý năng lượng kết hợp giám sát điện năng trực tuyến |
+| GP81 | Quạt và máy thổi khí | Thay máy thổi khí bể xử lý nước thải bằng máy thổi khí hiệu suất cao điều khiển theo oxy hòa tan |
+| GP82 | Giải pháp khác | Thay xe nâng dầu bằng xe nâng điện |
+
+Nhóm này không có file mẫu gốc trong thư viện Excel (`file` để trống), nên chạy lại
+`tools/build_catalog.py` sẽ làm mất chúng.
 
 Mỗi mục trong danh mục ghi: tên giải pháp, nhóm, danh sách thông số theo từng khối
 (kèm đơn vị, giá trị mẫu và đánh dấu thông số nào phải nhập tay, thông số nào Excel
