@@ -1,15 +1,15 @@
 """Tự vẽ đồ thị dòng điện 3 pha (ảnh tổng quan ``a.png``) từ file INPSxxxx.KEW.
 
-Bố cục mô phỏng màn hình trend của phần mềm KEW để ``modules.image.kew_trend``
-nhận diện và cắt được. Chỉ dùng Pillow + numpy/pandas, không giữ trạng thái
-toàn cục thay đổi được (server đa luồng).
-
-Mọi chữ trong ảnh phải là ASCII: font bitmap mặc định của Pillow không vẽ được
-ký tự ngoài Latin-1.
+Nền và chữ lấy từ ảnh chụp phần mềm KEW (``static/kew-trend``) để ảnh giống màn
+hình trend thật và ``modules.image.kew_trend`` nhận diện, cắt được. Chỉ dùng
+Pillow + numpy/pandas, không giữ trạng thái toàn cục thay đổi được (server đa
+luồng).
 """
 
 from __future__ import annotations
 
+import itertools
+import json
 import math
 import os
 import tempfile
@@ -19,8 +19,9 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageChops, ImageDraw
 
+from modules.image.kew_trend import is_kew_trend
 from modules.kew.analyse_kew import parse_inps
 
 __all__ = [
@@ -32,33 +33,49 @@ __all__ = [
     "x_positions",
     "y_to_px",
     "time_ticks",
-    "format_number",
     "format_value",
     "draw_chart",
     "render_overview_chart",
 ]
 
 IMG_SIZE = (1920, 865)
-PLOT_X0, PLOT_X1 = 515, 1844
-PLOT_Y0, PLOT_Y1 = 128, 801
-BAND_Y = 64
+PLOT_X0, PLOT_X1 = 515.5, 1843.9
+PLOT_Y0, PLOT_Y1 = 128.1, 801.1
 PHASE_COLORS = {"A1": (230, 0, 18), "A2": (143, 195, 31), "A3": (0, 160, 233)}
 
+_ASSET_DIR = Path(__file__).resolve().parents[2] / "static" / "kew-trend"
+_ASSET_ERROR = "thiếu hoặc hỏng tài nguyên vẽ đồ thị KEW"
+_GLYPH_H = 18
+_FONT_CHARS = {
+    "strip": "0123456789/:",
+    "head": "0123456789/:",
+    "val": "0123456789,Ak",
+    "small": "0123456789,/:Ak",
+}
+# Bề rộng chữ của font "small" (tỉ lệ), theo đơn vị cỡ chữ
+_SMALL_SIZE = 12.0
+_SMALL_WIDTHS = {"/": 0.278, ":": 0.278, ",": 0.278, " ": 0.278, "A": 0.667, "k": 0.5}
+
 _WHITE = (255, 255, 255)
-_BLACK = (0, 0, 0)
 _PANEL_GRAY = (240, 240, 240)
-_BORDER_DARK = (100, 100, 100)
-_GRID_GRAY = (170, 170, 170)
-_CURSOR_RED = (230, 0, 18)
+_GRID_GRAY = (160, 160, 160)
+
+# Dòng pha trên thanh trái: (y đầu, y cuối) để xoá khi thiếu pha
+_PANEL_ROWS = {"A1": (96, 123), "A2": (123, 149), "A3": (149, 175)}
+_PANEL_X = (32, 341)
+_VALUE_Y = {"A1": 102, "A2": 128, "A3": 154}
+
+# Vùng đồ thị vẽ ở độ phân giải gấp _SCALE rồi thu nhỏ
+_SCALE = 4
+_AREA_X, _AREA_Y = 498, 120
+_AREA_W, _AREA_H = 1352, 692
+_CURSOR = ((514, (255, 203, 203)), (515, (255, 0, 0)),
+           (516, (255, 0, 0)), (517, (255, 154, 154)))
 
 _TICK_COUNT = 6
-_DENSE_POINTS = PLOT_X1 - PLOT_X0 + 1
-_DENSE_LIMIT = 2 * _DENSE_POINTS  # quá số này thì gom theo cột pixel
+_DENSE_LIMIT = 2660  # quá số này (~2 điểm mỗi cột pixel) thì gom theo cột
 _NICE_STEPS = (1.0, 1.2, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0, 6.0, 8.0)
 _LABEL_GAP = 8
-
-_REGULAR_FONTS = ("arial.ttf", "DejaVuSans.ttf", "LiberationSans-Regular.ttf")
-_BOLD_FONTS = ("arialbd.ttf", "DejaVuSans-Bold.ttf", "LiberationSans-Bold.ttf")
 
 
 class OverviewChartError(RuntimeError):
@@ -76,7 +93,13 @@ class CurrentSeries:
 class YAxis:
     top: float
     ticks: tuple[float, ...]  # 6 giá trị, 0..top
-    decimals: int
+
+
+@dataclass(frozen=True)
+class _Assets:
+    frame: Image.Image
+    atlas: Image.Image
+    glyphs: dict  # font -> ký tự -> [(pha x, vị trí trong atlas, bề rộng)]
 
 
 # ── Đọc dữ liệu ─────────────────────────────────────────────────────
@@ -122,54 +145,50 @@ def read_current_series(inps_path: str | Path) -> CurrentSeries:
 
 # ── Trục và toạ độ ──────────────────────────────────────────────────
 
-def _round_px(value: float) -> int:
+def _round_half_up(value: float) -> int:
     return math.floor(value + 0.5)
-
-
-def _decimals_for(ticks: tuple[float, ...], top: float) -> int:
-    for decimals in range(12):
-        if all(abs(float(f"{t:.{decimals}f}") - t) <= top * 1e-9 for t in ticks):
-            return decimals
-    return 12
 
 
 def y_axis(max_value: float) -> YAxis:
     """Trục Y 6 vạch từ 0 đến ``top`` theo giá trị lớn nhất của mọi pha."""
     if max_value >= 5:
-        m = math.floor(max_value + 0.5)
+        m = _round_half_up(max_value)
         top = float((m * 11 + 5) // 10)
     elif max_value > 0.0001:
         target = max_value * 1.1 / 5
-        exp = math.floor(math.log10(target))
-        step = min(
-            s
-            for s in (base * 10.0 ** k for k in (exp, exp + 1) for base in _NICE_STEPS)
-            if s >= target * (1 - 1e-12)
-        )
+        if target < 0.001:
+            # nhãn chỉ có 4 số lẻ: bước phải là bội của 0,0001
+            step = math.ceil(target / 0.0001) * 0.0001
+        else:
+            exp = math.floor(math.log10(target))
+            step = min(
+                s
+                for s in (base * 10.0 ** k for k in (exp, exp + 1) for base in _NICE_STEPS)
+                if s >= target * (1 - 1e-12)
+            )
         top = 5 * step
     else:
         top = 1.0
     ticks = tuple(top * i / (_TICK_COUNT - 1) for i in range(_TICK_COUNT))
-    return YAxis(top=top, ticks=ticks, decimals=_decimals_for(ticks, top))
+    return YAxis(top=top, ticks=ticks)
 
 
-def y_to_px(value: float, top: float) -> int:
-    return _round_px(PLOT_Y1 - value / top * (PLOT_Y1 - PLOT_Y0))
+def y_to_px(value: float, top: float) -> float:
+    return PLOT_Y1 - value / top * (PLOT_Y1 - PLOT_Y0)
 
 
-def _time_to_x(t: datetime, times: list[datetime]) -> int:
+def _time_to_x(t: datetime, times: list[datetime]) -> float:
     ratio = (t - times[0]).total_seconds() / (times[-1] - times[0]).total_seconds()
-    return _round_px(PLOT_X0 + ratio * (PLOT_X1 - PLOT_X0))
+    return PLOT_X0 + ratio * (PLOT_X1 - PLOT_X0)
 
 
 def x_positions(series: CurrentSeries) -> np.ndarray:
-    """Toạ độ x nguyên của từng bản ghi (theo thời gian, không có thì theo thứ tự)."""
+    """Toạ độ x (số thực) của từng bản ghi: theo thời gian, không có thì theo thứ tự."""
     if series.times is not None:
-        return np.array([_time_to_x(t, series.times) for t in series.times], dtype=int)
+        return np.array([_time_to_x(t, series.times) for t in series.times], dtype=float)
     span = max(series.n - 1, 1)
     return np.array(
-        [_round_px(PLOT_X0 + k / span * (PLOT_X1 - PLOT_X0)) for k in range(series.n)],
-        dtype=int,
+        [PLOT_X0 + k / span * (PLOT_X1 - PLOT_X0) for k in range(series.n)], dtype=float
     )
 
 
@@ -183,12 +202,12 @@ def _time_label(t: datetime) -> tuple[str, str]:
     return f"{t.day:02d}/{t.month:02d}/{t.year:04d}", f"{t:%H:%M:%S}"
 
 
-def time_ticks(series: CurrentSeries) -> list[tuple[int, str, str]]:
+def time_ticks(series: CurrentSeries) -> list[tuple[float, str, str]]:
     """Các mốc trục thời gian ``(x, dòng 1, dòng 2)``."""
     times = series.times
     if times is not None and not _is_uniform(times):
         span = times[-1] - times[0]
-        ticks: list[tuple[int, str, str]] = []
+        ticks: list[tuple[float, str, str]] = []
         seen: set[datetime] = set()
         for i in range(_TICK_COUNT):
             t = times[0] + span * i / (_TICK_COUNT - 1)
@@ -203,53 +222,73 @@ def time_ticks(series: CurrentSeries) -> list[tuple[int, str, str]]:
     xs = x_positions(series)
     step = max(1, series.n // 5)
     if times is None:
-        return [(int(xs[k]), f"#{k + 1}", "") for k in range(0, series.n, step)]
-    return [(int(xs[k]), *_time_label(times[k])) for k in range(0, series.n, step)]
-
-
-def format_number(value: float, decimals: int) -> str:
-    return f"{value:.{decimals}f}".replace(".", ",")
+        return [(float(xs[k]), str(k + 1), "") for k in range(0, series.n, step)]
+    return [(float(xs[k]), *_time_label(times[k])) for k in range(0, series.n, step)]
 
 
 def format_value(value: float) -> str:
-    decimals = 3 if value < 100 else (2 if value < 1000 else 1)
-    return format_number(value, decimals)
+    """Số 5 chữ số kiểu KEW (không gồm " A"); từ 1000 trở lên thêm ``k``."""
+    for scaled, suffix in ((value, ""), (value / 1000, "k")):
+        for decimals in (4, 3, 2):
+            text = f"{scaled:.{decimals}f}"
+            if len(text) == 6:  # 5 chữ số + dấu thập phân, tính sau khi làm tròn
+                return text.replace(".", ",") + suffix
+    return f"{value / 1000:.0f}k"
+
+
+# ── Tài nguyên và chữ ───────────────────────────────────────────────
+
+def _load_assets() -> _Assets:
+    try:
+        with Image.open(_ASSET_DIR / "frame.png") as im:
+            frame = im.convert("RGB")
+        with Image.open(_ASSET_DIR / "glyphs.png") as im:
+            atlas = im.convert("RGB")
+        meta = json.loads((_ASSET_DIR / "glyphs.json").read_text(encoding="utf-8"))
+        if frame.size != IMG_SIZE or atlas.height < _GLYPH_H:
+            raise ValueError("sai kích thước")
+        glyphs: dict = {}
+        for font, chars in _FONT_CHARS.items():
+            glyphs[font] = {}
+            for char in chars:
+                variants = [(float(p), int(x), int(w)) for p, x, w in meta[font][char]]
+                if not variants or any(
+                    x < 0 or w <= 0 or x + w > atlas.width for _, x, w in variants
+                ):
+                    raise ValueError("ô chữ sai")
+                glyphs[font][char] = variants
+    except Exception:  # thiếu file, PNG/JSON hỏng, sai cấu trúc
+        raise OverviewChartError(_ASSET_ERROR) from None
+    return _Assets(frame=frame, atlas=atlas, glyphs=glyphs)
+
+
+def _small_advance(char: str) -> float:
+    return _SMALL_WIDTHS.get(char, 0.556) * _SMALL_SIZE
+
+
+def _small_width(text: str) -> float:
+    return sum(map(_small_advance, text))
+
+
+def _text(img: Image.Image, assets: _Assets, font: str, x: float, y: int, text: str,
+          advance: float | None = None) -> None:
+    """Ghép chữ từ atlas lên ảnh; ``advance=None`` là chữ tỉ lệ (font "small")."""
+    for char in text:
+        if char != " ":
+            phase, left, width = min(
+                assets.glyphs[font][char], key=lambda g: abs(g[0] - x % 1)
+            )
+            if advance is None:
+                px = math.floor(x - phase + 0.5)
+            else:
+                px = math.floor(x + 1e-6)
+            cell = assets.atlas.crop((left, 0, left + width, _GLYPH_H))
+            box = (px, y, px + width, y + _GLYPH_H)
+            img.paste(ImageChops.darker(img.crop(box), cell), box)
+        x += _small_advance(char) if advance is None else advance
 
 
 # ── Vẽ ──────────────────────────────────────────────────────────────
-
-def _load_font(size: int, *, bold: bool = False):
-    for name in _BOLD_FONTS if bold else _REGULAR_FONTS:
-        try:
-            return ImageFont.truetype(name, size)
-        except OSError:
-            continue
-    try:
-        return ImageFont.load_default(size)
-    except (TypeError, OSError):
-        pass
-    try:
-        return ImageFont.load_default()
-    except OSError:
-        # Pillow mới: load_default() cũng đi qua FreeType
-        return ImageFont.load_default_imagefont()
-
-
-def _text_width(draw: ImageDraw.ImageDraw, text: str, font) -> int:
-    box = draw.textbbox((0, 0), text, font=font)
-    return int(math.ceil(box[2] - box[0]))
-
-
-def _text(draw: ImageDraw.ImageDraw, x: float, top: int, text: str, font,
-          fill=_BLACK, align: str = "left") -> None:
-    """Vẽ chữ với đỉnh chữ hoa/số nằm tại ``top``; không dùng anchor (font bitmap)."""
-    ref_top = draw.textbbox((0, 0), "A0", font=font)[1]
-    if align == "right":
-        x -= _text_width(draw, text, font)
-    elif align == "center":
-        x -= _text_width(draw, text, font) / 2
-    draw.text((int(round(x)), int(top - ref_top)), text, font=font, fill=fill)
-
 
 def _runs(values: np.ndarray) -> list[np.ndarray]:
     """Chỉ số của từng đoạn liền (không NaN)."""
@@ -262,7 +301,7 @@ def _runs(values: np.ndarray) -> list[np.ndarray]:
 def _thin_run(run: np.ndarray, xs: np.ndarray, values: np.ndarray) -> list[int]:
     """Mỗi cột pixel giữ điểm đầu, nhỏ nhất, lớn nhất, cuối theo thứ tự bản ghi."""
     keep: list[int] = []
-    cuts = np.flatnonzero(np.diff(xs[run])) + 1
+    cuts = np.flatnonzero(np.diff(np.floor(xs[run]))) + 1
     for column in np.split(run, cuts):
         col_values = values[column]
         picked = {
@@ -275,97 +314,135 @@ def _thin_run(run: np.ndarray, xs: np.ndarray, values: np.ndarray) -> list[int]:
     return keep
 
 
+def _sub(value: float, origin: int) -> float:
+    """Toạ độ ảnh -> toạ độ trên lớp vẽ phóng to."""
+    return (value - origin) * _SCALE
+
+
+def _line_start(centre: float, width: float, origin: int) -> tuple[int, int]:
+    """(điểm con đầu tiên, số điểm con) của một vạch rộng ``width`` px."""
+    size = max(1, round(width * _SCALE))
+    return round(_sub(centre - width / 2, origin)), size
+
+
+def _vline(draw: ImageDraw.ImageDraw, x: float, y0: float, y1: float, width: float,
+           fill, *, crisp: bool = False) -> None:
+    start, size = _line_start(x, width, _AREA_X)
+    if crisp and size == _SCALE and start % _SCALE == _SCALE // 2:
+        start += 1  # rơi đều hai cột thì quá nhạt: dịch 0,25 px
+    draw.rectangle(
+        (start, round(_sub(y0, _AREA_Y)), start + size - 1, round(_sub(y1, _AREA_Y)) - 1),
+        fill=fill,
+    )
+
+
+def _hline(draw: ImageDraw.ImageDraw, y: float, x0: float, x1: float, width: float,
+           fill) -> None:
+    start, size = _line_start(y, width, _AREA_Y)
+    draw.rectangle(
+        (round(_sub(x0, _AREA_X)), start, round(_sub(x1, _AREA_X)) - 1, start + size - 1),
+        fill=fill,
+    )
+
+
+def _minor_step(n: int) -> int:
+    """Số nhỏ nhất trong dãy 1-2-5 sao cho ``n / step < 6,6``."""
+    for exp in itertools.count():
+        for base in (1, 2, 5):
+            step = base * 10 ** exp
+            if n / step < 6.6:
+                return step
+
+
 def _draw_phase(draw: ImageDraw.ImageDraw, xs: np.ndarray, values: np.ndarray,
                 top: float, color) -> None:
     for run in _runs(values):
         indices = _thin_run(run, xs, values) if run.size > _DENSE_LIMIT else run
-        points = [(int(xs[k]), y_to_px(float(values[k]), top)) for k in indices]
+        points = [
+            (_sub(float(xs[k]), _AREA_X), _sub(y_to_px(float(values[k]), top), _AREA_Y))
+            for k in indices
+        ]
         if len(points) > 1:
-            draw.line(points, fill=color, width=1)
+            draw.line(points, fill=color, width=5)
         for x, y in points:
-            draw.rectangle((x - 1, y - 1, x + 1, y + 1), fill=color)
+            draw.ellipse((x - 7.5, y - 7.5, x + 7.5, y + 7.5), fill=color)
+
+
+def _plot_area(series: CurrentSeries, axis: YAxis, xs: np.ndarray,
+               ticks: list[tuple[float, str, str]]) -> Image.Image:
+    big = Image.new("RGB", (_AREA_W * _SCALE, _AREA_H * _SCALE), _WHITE)
+    draw = ImageDraw.Draw(big)
+
+    for value in axis.ticks:
+        _hline(draw, y_to_px(value, axis.top), 500.2, 1844.4, 0.9, _GRID_GRAY)
+    for x, _, _ in ticks[1:]:  # mốc đầu trùng vạch đỏ
+        _vline(draw, x, PLOT_Y0, PLOT_Y1, 0.9, _GRID_GRAY, crisp=True)
+    step = _minor_step(series.n)
+    for k in range(step, series.n, step):
+        _vline(draw, float(xs[k]), PLOT_Y1, 809, 0.6, _GRID_GRAY)
+
+    for phase, color in PHASE_COLORS.items():
+        values = series.phases.get(phase)
+        if values is not None:
+            _draw_phase(draw, xs, values, axis.top, color)
+    return big.resize((_AREA_W, _AREA_H), Image.BOX)
 
 
 def draw_chart(series: CurrentSeries) -> Image.Image:
     """Vẽ đồ thị, trả về ảnh RGB kích thước ``IMG_SIZE``."""
-    width, height = IMG_SIZE
-    img = Image.new("RGB", IMG_SIZE, _WHITE)
-    draw = ImageDraw.Draw(img)
-
-    f_top = _load_font(13)  # cả dải ngày giờ: chữ to hơn làm is_kew_trend trượt khi 9 mốc
-    f_axis = _load_font(16)
-    f_value = _load_font(22)
-    f_name = _load_font(22, bold=True)
-    f_head = _load_font(24, bold=True)
+    assets = _load_assets()
+    img = assets.frame.copy()
 
     max_value = max(float(np.nanmax(v)) for v in series.phases.values())
     axis = y_axis(max_value)
     xs = x_positions(series)
     ticks = time_ticks(series)
 
-    # Nền xám: panel trái, mép phải, đáy
-    draw.rectangle((0, 0, 349, height - 1), fill=_PANEL_GRAY)
-    draw.rectangle((1892, 0, width - 1, height - 1), fill=_PANEL_GRAY)
-    draw.rectangle((0, 828, width - 1, height - 1), fill=_PANEL_GRAY)
+    img.paste(_plot_area(series, axis, xs, ticks), (_AREA_X, _AREA_Y))
+    draw = ImageDraw.Draw(img)
+    for x, color in _CURSOR:
+        draw.line((x, 53, x, 827), fill=color)
 
-    # Dải ngày giờ
+    # Dải ngày giờ và đồng hồ: thời gian hỏng thì để trống
     if series.times is not None:
         first = " ".join(_time_label(series.times[0]))
         last = " ".join(_time_label(series.times[-1]))
-    else:
-        first, last = "#1", f"#{series.n}"
-    _text(draw, 4, 3, first, f_top)
-    _text(draw, width - 4, 3, last, f_top, align="right")
-    draw.line((0, 16, width - 1, 16), fill=_BORDER_DARK, width=1)
+        _text(img, assets, "strip", 4.5, 1, first, 7.5)
+        _text(img, assets, "strip", 1770.5, 1, last, 7.5)
+        _text(img, assets, "head", 83, 32, first, 10)
 
-    head = first if series.times is not None else f"{first} - {last}"
-    _text(draw, 175, 31, head, f_head, align="center")
+    # Thanh trái
+    for phase, (y0, y1) in _PANEL_ROWS.items():
+        values = series.phases.get(phase)
+        if values is None:
+            draw.rectangle((_PANEL_X[0], y0, _PANEL_X[1] - 1, y1 - 1), fill=_PANEL_GRAY)
+        elif math.isfinite(values[0]):
+            number = format_value(float(values[0]))
+            unit = " A" if number.endswith("k") else "  A"
+            _text(img, assets, "val", 217.5, _VALUE_Y[phase], number + unit, 7.5)
+
+    # Mốc thời gian
     prev_right: float | None = None
     for x, line1, line2 in ticks:
-        label_width = max(_text_width(draw, line1, f_top), _text_width(draw, line2, f_top))
+        label_width = max(_small_width(line1), _small_width(line2))
         left = x - label_width / 2
         if prev_right is not None and left < prev_right + _LABEL_GAP:
             continue
         prev_right = left + label_width
-        _text(draw, x, 26, line1, f_top, align="center")
-        if line2:
-            _text(draw, x, 43, line2, f_top, align="center")
+        for line, y in ((line1, 24), (line2, 37)):
+            _text(img, assets, "small", x - 0.5 - _small_width(line) / 2, y, line)
 
-    # Viền
-    draw.rectangle((0, BAND_Y, width - 1, BAND_Y + 1), fill=_BORDER_DARK)
-    draw.line((350, 66, 350, 827), fill=_GRID_GRAY, width=1)
-    draw.rectangle((1890, 66, 1891, 827), fill=_GRID_GRAY)
-    draw.line((350, 827, 1891, 827), fill=_GRID_GRAY, width=1)
-
-    # Lưới và nhãn trục Y
+    # Nhãn trục Y
     for value in axis.ticks:
-        y = y_to_px(value, axis.top)
-        draw.line((500, y, PLOT_X1, y), fill=_GRID_GRAY, width=1)
-        _text(draw, 497, y - 6, f"{format_number(value, axis.decimals)} A", f_axis, align="right")
-    for x, _, _ in ticks:
-        draw.line((x, PLOT_Y0, x, PLOT_Y1), fill=_GRID_GRAY, width=1)
+        label = f"{format_value(value)} A"
+        _text(img, assets, "small", 497.5 - _small_width(label),
+              math.floor(y_to_px(value, axis.top)) - 6, label)
 
-    # Panel trái
-    _text(draw, 24, 86, "Current(A)", f_head)
-    row_y = 128
-    for phase, color in PHASE_COLORS.items():
-        values = series.phases.get(phase)
-        if values is None:
-            continue
-        head_value = float(values[0])
-        value_text = format_value(head_value) if math.isfinite(head_value) else "-"
-        draw.rectangle((24, row_y - 2, 37, row_y + 20), fill=color)
-        _text(draw, 50, row_y, phase, f_name)
-        _text(draw, 290, row_y, value_text, f_value, align="right")
-        _text(draw, 302, row_y, "A", f_value)
-        row_y += 36
-
-    # Số liệu, rồi vạch con trỏ đỏ đè lên trên
-    for phase, color in PHASE_COLORS.items():
-        values = series.phases.get(phase)
-        if values is not None:
-            _draw_phase(draw, xs, values, axis.top, color)
-    draw.rectangle((514, 53, 516, 827), fill=_CURSOR_RED)
+    # Số liệu che mất lưới dọc thì tô lại để kew_trend vẫn nhận ra
+    if not is_kew_trend(img):
+        for x, _, _ in ticks[1:]:
+            column = math.floor(x)
+            draw.line((column, 128, column, 801), fill=_GRID_GRAY)
 
     return img
 
