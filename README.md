@@ -13,7 +13,7 @@ Hệ thống Web (Flask) tích hợp các công cụ hỗ trợ xử lý dữ li
 - **Tách file PDF** (`/pdf`): Phân loại tự động trang bìa, trang màu và trang trắng đen để tối ưu chi phí in.
 - **Nén ảnh** (`/compress`): Nén và thu nhỏ hàng loạt ảnh JPG/PNG/WebP/TIFF/BMP/HEIC hoặc cả file ZIP; chỉnh chất lượng, kích thước tối đa, xóa metadata, tự xoay theo EXIF.
 - **Tạo mã QR** (`/qr`): Tạo QR cho URL, văn bản, email, điện thoại, Wi-Fi, vCard, SMS; tùy chỉnh màu, gradient, logo, nhãn chữ; xuất PNG/SVG; tạo hàng loạt.
-- **Dịch tài liệu Word** (`/translate`): Dịch file `.docx`/`.doc` giữ nguyên định dạng, dịch tự động qua Google/MyMemory (`deep-translator`) hoặc chỉnh tay trước khi áp dụng.
+- **Dịch tài liệu Word** (`/translate`): Dịch file `.docx`/`.docm`/`.doc` bằng cách sửa chữ ngay trong file gốc nên giữ định dạng, ảnh, trường, chú thích và macro; dịch tự động qua Google (dự phòng MyMemory) có tiến trình và báo câu chưa dịch được, hoặc chỉnh tay song ngữ, xuất/nhập CSV.
 - **Chuyển đổi Office ↔ ZIP** (`/office`): Đóng gói Word/Excel/PowerPoint (cả định dạng mới và cũ 97-2003) thành ZIP và chuyển ngược lại. Định dạng cũ (`.doc`, `.xls`, `.ppt`) cần Windows có Microsoft Office.
 
 ## Yêu cầu
