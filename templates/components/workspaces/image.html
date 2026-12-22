@@ -1,208 +1,154 @@
 <!-- ══════════════════ IMAGE WORKSPACE ══════════════════ -->
-<div id="workspace-img" class="workspace" style="display:none;">
-  <div class="content active" id="tab-edit-img">
-    <div class="section-header">Sửa Ảnh Đo (Pixel Replacement)</div>
-    <div class="chart-card" style="margin-bottom: 1.5rem;">
-      <h3>Tải lên dữ liệu ảnh (.BMP)</h3>
+<div id="workspace-img" class="workspace" role="tabpanel" aria-labelledby="btn-tool-img" style="display:none;">
+  <div class="page" id="tab-edit-img">
+    <div class="page-head">
+      <div>
+        <h2 class="page-title">Sửa ảnh đo</h2>
+        <p class="page-desc">Thay số liệu và thời gian trên ảnh màn hình KEW (.BMP).</p>
+      </div>
+    </div>
 
-      <div class="mb-4 mt-3">
-        <label class="form-label text-muted fw-semibold" style="font-size:0.85rem">Chọn loại máy đo</label>
-        <select class="form-select" id="ei-template-select" style="max-width: 300px;">
+    <div class="panel">
+      <h3 class="panel-title"><i class="bi bi-images"></i> Chọn ảnh</h3>
+      <div class="field">
+        <label class="field-label" for="ei-template-select">Loại máy đo</label>
+        <select class="input input--sm input--mid" id="ei-template-select">
           <option value="kew6315" selected>Kyoritsu KEW 6315</option>
           <option value="kew6305" disabled>Kyoritsu KEW 6305</option>
           <option value="hioki3198" disabled>Hioki PQ3198</option>
           <option value="chauvin" disabled>Chauvin Arnoux C.A 8336</option>
         </select>
       </div>
-
-      <div id="ei-bulk-upload-area"
-        style="border: 2px dashed var(--border); border-radius: 12px; padding: 2rem; text-align: center; cursor: pointer; margin-bottom: 1.5rem; transition: all 0.2s;"
-        ondragover="event.preventDefault(); this.style.borderColor='var(--accent)';"
-        ondragleave="this.style.borderColor='var(--border)';" ondrop="handleBulkDrop(event)">
-        <div style="font-size: 2rem; margin-bottom: 0.5rem;">📸</div>
-        <div style="font-size: 0.9rem; font-weight: 600;">Kéo thả nhiều ảnh .BMP vào đây</div>
-        <div style="font-size: 0.75rem; color: var(--text-muted);">Hoặc click để chọn nhiều file</div>
-        <input type="file" id="ei-bulk-input" multiple accept=".bmp" style="display: none"
-          onchange="handleBulkFiles(this.files)">
+      <div id="ei-bulk-upload-area" class="dropzone" tabindex="0" role="button"
+           onclick="document.getElementById('ei-bulk-input').click()"
+           ondragover="event.preventDefault()" ondrop="handleBulkDrop(event)">
+        <i class="bi bi-file-earmark-image"></i>
+        <div class="dropzone-title">Chọn hoặc kéo thả nhiều ảnh</div>
+        <div class="dropzone-sub">Định dạng .BMP</div>
       </div>
-
-      <div id="ei-preview-container"
-        style="display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 15px;">
-        <!-- Previews will appear here -->
-      </div>
-
-      <div id="ei-slots-info"
-        style="margin-top: 1rem; font-size: 0.75rem; color: var(--text-muted); border-top: 1px solid var(--border); padding-top: 10px;">
-        Kéo thả các ảnh vào đúng vị trí bên dưới để sắp xếp chức năng:
-      </div>
-
-      <div
-        style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-top: 10px;">
-        <div class="ei-slot" data-idx="0" ondragover="event.preventDefault()" ondrop="handleDropToSlot(event, 0)"
-          style="border: 1px solid var(--border); border-radius: 8px; padding: 10px; background: var(--surface2); text-align: center; min-height: 80px; display: flex; flex-direction: column; align-items: center; justify-content: center;">
-          <span style="font-size:0.7rem; color:var(--text-muted); margin-bottom:5px;">1. Tổng hợp</span>
-          <div class="ei-slot-content" style="width:100%; height:100%;"></div>
-        </div>
-        <div class="ei-slot" data-idx="1" ondragover="event.preventDefault()" ondrop="handleDropToSlot(event, 1)"
-          style="border: 1px solid var(--border); border-radius: 8px; padding: 10px; background: var(--surface2); text-align: center; min-height: 80px; display: flex; flex-direction: column; align-items: center; justify-content: center;">
-          <span style="font-size:0.7rem; color:var(--text-muted); margin-bottom:5px;">2. Góc pha</span>
-          <div class="ei-slot-content" style="width:100%; height:100%;"></div>
-        </div>
-        <div class="ei-slot" data-idx="2" ondragover="event.preventDefault()" ondrop="handleDropToSlot(event, 2)"
-          style="border: 1px solid var(--border); border-radius: 8px; padding: 10px; background: var(--surface2); text-align: center; min-height: 80px; display: flex; flex-direction: column; align-items: center; justify-content: center;">
-          <span style="font-size:0.7rem; color:var(--text-muted); margin-bottom:5px;">3. Sin áp</span>
-          <div class="ei-slot-content" style="width:100%; height:100%;"></div>
-        </div>
-        <div class="ei-slot" data-idx="3" ondragover="event.preventDefault()" ondrop="handleDropToSlot(event, 3)"
-          style="border: 1px solid var(--border); border-radius: 8px; padding: 10px; background: var(--surface2); text-align: center; min-height: 80px; display: flex; flex-direction: column; align-items: center; justify-content: center;">
-          <span style="font-size:0.7rem; color:var(--text-muted); margin-bottom:5px;">4. Sin dòng</span>
-          <div class="ei-slot-content" style="width:100%; height:100%;"></div>
-        </div>
-        <div class="ei-slot" data-idx="4" ondragover="event.preventDefault()" ondrop="handleDropToSlot(event, 4)"
-          style="border: 1px solid var(--border); border-radius: 8px; padding: 10px; background: var(--surface2); text-align: center; min-height: 80px; display: flex; flex-direction: column; align-items: center; justify-content: center;">
-          <span style="font-size:0.7rem; color:var(--text-muted); margin-bottom:5px;">5. Hài áp</span>
-          <div class="ei-slot-content" style="width:100%; height:100%;"></div>
-        </div>
-        <div class="ei-slot" data-idx="5" ondragover="event.preventDefault()" ondrop="handleDropToSlot(event, 5)"
-          style="border: 1px solid var(--border); border-radius: 8px; padding: 10px; background: var(--surface2); text-align: center; min-height: 80px; display: flex; flex-direction: column; align-items: center; justify-content: center;">
-          <span style="font-size:0.7rem; color:var(--text-muted); margin-bottom:5px;">6. Hài dòng</span>
-          <div class="ei-slot-content" style="width:100%; height:100%;"></div>
-        </div>
+      <input type="file" id="ei-bulk-input" multiple accept=".bmp" style="display:none;"
+             onchange="handleBulkFiles(this.files)">
+      <div id="ei-preview-container" class="ei-thumbs"></div>
+      <p id="ei-slots-info" class="hint divider">Kéo thả các ảnh vào đúng vị trí bên dưới để sắp xếp chức năng:</p>
+      <div class="ei-slots">
+          <div class="ei-slot" data-idx="0" ondragover="event.preventDefault()" ondrop="handleDropToSlot(event, 0)">
+            <span>1. Tổng hợp</span>
+            <div class="ei-slot-content"></div>
+          </div>
+          <div class="ei-slot" data-idx="1" ondragover="event.preventDefault()" ondrop="handleDropToSlot(event, 1)">
+            <span>2. Góc pha</span>
+            <div class="ei-slot-content"></div>
+          </div>
+          <div class="ei-slot" data-idx="2" ondragover="event.preventDefault()" ondrop="handleDropToSlot(event, 2)">
+            <span>3. Sin áp</span>
+            <div class="ei-slot-content"></div>
+          </div>
+          <div class="ei-slot" data-idx="3" ondragover="event.preventDefault()" ondrop="handleDropToSlot(event, 3)">
+            <span>4. Sin dòng</span>
+            <div class="ei-slot-content"></div>
+          </div>
+          <div class="ei-slot" data-idx="4" ondragover="event.preventDefault()" ondrop="handleDropToSlot(event, 4)">
+            <span>5. Hài áp</span>
+            <div class="ei-slot-content"></div>
+          </div>
+          <div class="ei-slot" data-idx="5" ondragover="event.preventDefault()" ondrop="handleDropToSlot(event, 5)">
+            <span>6. Hài dòng</span>
+            <div class="ei-slot-content"></div>
+          </div>
       </div>
     </div>
 
-    <!-- ══ Thông số đưa vào ảnh ══════════════════════════════════════ -->
-    <style>
-      #workspace-img #ei-param-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
-      #workspace-img #ei-param-table th, #workspace-img #ei-param-table td { padding: 2px 3px; text-align: center; }
-      #workspace-img #ei-param-table th { font-weight: 600; color: var(--text-muted); white-space: nowrap; }
-      #workspace-img #ei-param-box input[type="text"] { width: 100%; box-sizing: border-box; padding: 4px; font-size: 0.8rem; background: var(--surface2); border: 1px solid var(--border); color: var(--text); border-radius: 4px; }
-      #workspace-img #ei-param-box input.ei-auto { font-style: italic; color: var(--accent); }
-      #workspace-img .ei-extra-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; font-size: 0.8rem; }
-      #workspace-img .ei-extra-row label { display: flex; align-items: center; gap: 6px; }
-      #workspace-img .ei-extra-row input[type="text"] { width: 80px; }
-      #workspace-img .ei-ts-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; font-size: 0.8rem; }
-      #workspace-img .ei-ts-row input { padding: 4px; font-size: 0.8rem; background: var(--surface2); border: 1px solid var(--border); color: var(--text); border-radius: 4px; }
-      #workspace-img .ei-ts-row input:disabled, #workspace-img .ei-ts-row button:disabled { opacity: 0.45; cursor: not-allowed; }
-    </style>
-    <div class="chart-card" style="margin-bottom: 1.5rem;">
-      <h3>Thông số đưa vào ảnh</h3>
-      <div id="ei-param-box">
-        <p style="font-size: 0.78rem; color: var(--text-muted); margin: 0 0 10px 0;">Để trống = giữ nguyên; gõ _ để xoá ký tự (ô trống)</p>
-        <div style="overflow-x: auto;">
-        <table id="ei-param-table">
-          <tr><th>Đại lượng</th><th>Pha 1</th><th>Pha 2</th><th>Pha 3</th><th>Tổng</th></tr>
-          <tr><th>V (V)</th><td><input type="text" id="ei-V1" autocomplete="off"></td><td><input type="text" id="ei-V2" autocomplete="off"></td><td><input type="text" id="ei-V3" autocomplete="off"></td><td></td></tr>
-          <tr><th>A (A)</th><td><input type="text" id="ei-A1" autocomplete="off"></td><td><input type="text" id="ei-A2" autocomplete="off"></td><td><input type="text" id="ei-A3" autocomplete="off"></td><td></td></tr>
-          <tr><th>P</th><td><input type="text" id="ei-P1" autocomplete="off"></td><td><input type="text" id="ei-P2" autocomplete="off"></td><td><input type="text" id="ei-P3" autocomplete="off"></td><td><input type="text" id="ei-P" autocomplete="off"></td></tr>
-          <tr><th>Q</th><td><input type="text" id="ei-Q1" autocomplete="off"></td><td><input type="text" id="ei-Q2" autocomplete="off"></td><td><input type="text" id="ei-Q3" autocomplete="off"></td><td><input type="text" id="ei-Q" autocomplete="off"></td></tr>
-          <tr><th>S</th><td><input type="text" id="ei-S1" autocomplete="off"></td><td><input type="text" id="ei-S2" autocomplete="off"></td><td><input type="text" id="ei-S3" autocomplete="off"></td><td><input type="text" id="ei-S" autocomplete="off"></td></tr>
-          <tr><th>PF</th><td><input type="text" id="ei-PF1" autocomplete="off"></td><td><input type="text" id="ei-PF2" autocomplete="off"></td><td><input type="text" id="ei-PF3" autocomplete="off"></td><td><input type="text" id="ei-PF" autocomplete="off"></td></tr>
-          <tr><th>Góc V (°)</th><td><input type="text" id="ei-Vdeg1" autocomplete="off"></td><td><input type="text" id="ei-Vdeg2" autocomplete="off"></td><td><input type="text" id="ei-Vdeg3" autocomplete="off"></td><td></td></tr>
-          <tr><th>Góc A (°)</th><td><input type="text" id="ei-Adeg1" autocomplete="off"></td><td><input type="text" id="ei-Adeg2" autocomplete="off"></td><td><input type="text" id="ei-Adeg3" autocomplete="off"></td><td></td></tr>
-          <tr><th>THD V (%)</th><td><input type="text" id="ei-THDV1" autocomplete="off"></td><td><input type="text" id="ei-THDV2" autocomplete="off"></td><td><input type="text" id="ei-THDV3" autocomplete="off"></td><td></td></tr>
-          <tr><th>THD A (%)</th><td><input type="text" id="ei-THDA1" autocomplete="off"></td><td><input type="text" id="ei-THDA2" autocomplete="off"></td><td><input type="text" id="ei-THDA3" autocomplete="off"></td><td></td></tr>
-        </table>
+    <div class="panel">
+      <h3 class="panel-title"><i class="bi bi-sliders"></i> Thông số đưa vào ảnh</h3>
+      <div id="ei-param-box" class="stack">
+        <p class="hint">Để trống = giữ nguyên; gõ _ để xoá ký tự (ô trống)</p>
+        <div class="table-scroll">
+          <table id="ei-param-table">
+            <tr><th>Đại lượng</th><th>Pha 1</th><th>Pha 2</th><th>Pha 3</th><th>Tổng</th></tr>
+            <tr><th>V (V)</th><td><input type="text" class="input" id="ei-V1" autocomplete="off" aria-label="V1"></td><td><input type="text" class="input" id="ei-V2" autocomplete="off" aria-label="V2"></td><td><input type="text" class="input" id="ei-V3" autocomplete="off" aria-label="V3"></td><td></td></tr>
+            <tr><th>A (A)</th><td><input type="text" class="input" id="ei-A1" autocomplete="off" aria-label="A1"></td><td><input type="text" class="input" id="ei-A2" autocomplete="off" aria-label="A2"></td><td><input type="text" class="input" id="ei-A3" autocomplete="off" aria-label="A3"></td><td></td></tr>
+            <tr><th>P</th><td><input type="text" class="input" id="ei-P1" autocomplete="off" aria-label="P1"></td><td><input type="text" class="input" id="ei-P2" autocomplete="off" aria-label="P2"></td><td><input type="text" class="input" id="ei-P3" autocomplete="off" aria-label="P3"></td><td><input type="text" class="input" id="ei-P" autocomplete="off" aria-label="P"></td></tr>
+            <tr><th>Q</th><td><input type="text" class="input" id="ei-Q1" autocomplete="off" aria-label="Q1"></td><td><input type="text" class="input" id="ei-Q2" autocomplete="off" aria-label="Q2"></td><td><input type="text" class="input" id="ei-Q3" autocomplete="off" aria-label="Q3"></td><td><input type="text" class="input" id="ei-Q" autocomplete="off" aria-label="Q"></td></tr>
+            <tr><th>S</th><td><input type="text" class="input" id="ei-S1" autocomplete="off" aria-label="S1"></td><td><input type="text" class="input" id="ei-S2" autocomplete="off" aria-label="S2"></td><td><input type="text" class="input" id="ei-S3" autocomplete="off" aria-label="S3"></td><td><input type="text" class="input" id="ei-S" autocomplete="off" aria-label="S"></td></tr>
+            <tr><th>PF</th><td><input type="text" class="input" id="ei-PF1" autocomplete="off" aria-label="PF1"></td><td><input type="text" class="input" id="ei-PF2" autocomplete="off" aria-label="PF2"></td><td><input type="text" class="input" id="ei-PF3" autocomplete="off" aria-label="PF3"></td><td><input type="text" class="input" id="ei-PF" autocomplete="off" aria-label="PF"></td></tr>
+            <tr><th>Góc V (°)</th><td><input type="text" class="input" id="ei-Vdeg1" autocomplete="off" aria-label="Vdeg1"></td><td><input type="text" class="input" id="ei-Vdeg2" autocomplete="off" aria-label="Vdeg2"></td><td><input type="text" class="input" id="ei-Vdeg3" autocomplete="off" aria-label="Vdeg3"></td><td></td></tr>
+            <tr><th>Góc A (°)</th><td><input type="text" class="input" id="ei-Adeg1" autocomplete="off" aria-label="Adeg1"></td><td><input type="text" class="input" id="ei-Adeg2" autocomplete="off" aria-label="Adeg2"></td><td><input type="text" class="input" id="ei-Adeg3" autocomplete="off" aria-label="Adeg3"></td><td></td></tr>
+            <tr><th>THD V (%)</th><td><input type="text" class="input" id="ei-THDV1" autocomplete="off" aria-label="THDV1"></td><td><input type="text" class="input" id="ei-THDV2" autocomplete="off" aria-label="THDV2"></td><td><input type="text" class="input" id="ei-THDV3" autocomplete="off" aria-label="THDV3"></td><td></td></tr>
+            <tr><th>THD A (%)</th><td><input type="text" class="input" id="ei-THDA1" autocomplete="off" aria-label="THDA1"></td><td><input type="text" class="input" id="ei-THDA2" autocomplete="off" aria-label="THDA2"></td><td><input type="text" class="input" id="ei-THDA3" autocomplete="off" aria-label="THDA3"></td><td></td></tr>
+          </table>
         </div>
-        <div class="ei-extra-row"><label>f (Hz) <input type="text" id="ei-freq" autocomplete="off"></label><label>An (A) <input type="text" id="ei-An" autocomplete="off"></label><label>V% <input type="text" id="ei-V_unb" autocomplete="off"></label><label>A% <input type="text" id="ei-A_unb" autocomplete="off"></label></div>
-        <div style="margin-top: 10px;">
-          <button type="button" onclick="generateAndFillParameters()"
-            style="background: var(--surface2); border: 1px solid var(--border); color: var(--text); padding: 6px 14px; border-radius: 8px; font-size: 0.8rem; cursor: pointer;">Tự tính ô trống</button>
-          <div id="ei-gen-error" style="color: var(--danger); font-size: 0.75rem; margin-top: 8px; display: none;"></div>
+        <div class="ei-extra-row"><label class="inline-field">f (Hz) <input type="text" class="input input--num" id="ei-freq" autocomplete="off"></label><label class="inline-field">An (A) <input type="text" class="input input--num" id="ei-An" autocomplete="off"></label><label class="inline-field">V% <input type="text" class="input input--num" id="ei-V_unb" autocomplete="off"></label><label class="inline-field">A% <input type="text" class="input input--num" id="ei-A_unb" autocomplete="off"></label></div>
+        <div class="actions">
+          <button type="button" class="btn-ghost btn-sm" onclick="generateAndFillParameters()">Tự tính ô trống</button>
+          <div id="ei-gen-error" class="note text-err" style="display:none;"></div>
         </div>
       </div>
       <div class="ei-ts-row">
-        <span>Thời gian</span>
-        <input type="text" id="ei-ts" placeholder="dd/mm/yyyy hh:mm:ss" autocomplete="off" style="width: 190px;">
-        <button type="button" id="ei-ts-now" onclick="fillTimestampNow()"
-          style="background: var(--surface2); border: 1px solid var(--border); color: var(--text); padding: 4px 10px; border-radius: 6px; font-size: 0.8rem; cursor: pointer;">Bây giờ</button>
+        <label class="inline-field">Thời gian <input type="text" class="input input--sm input--mid" id="ei-ts" placeholder="dd/mm/yyyy hh:mm:ss" autocomplete="off"></label>
+        <button type="button" class="btn-ghost btn-sm" id="ei-ts-now" onclick="fillTimestampNow()">Bây giờ</button>
         <span>Trễ giữa ảnh</span>
-        <input type="number" id="ei-ts-step-min" min="0" step="1" value="0" style="width: 60px;">
+        <input type="number" class="input input--sm input--num" id="ei-ts-step-min" aria-label="Trễ tối thiểu (giây)" min="0" step="1" value="0">
         <span>–</span>
-        <input type="number" id="ei-ts-step-max" min="0" step="1" value="0" style="width: 60px;">
+        <input type="number" class="input input--sm input--num" id="ei-ts-step-max" aria-label="Trễ tối đa (giây)" min="0" step="1" value="0">
         <span>giây</span>
-        <label style="display:flex; align-items:center; gap:4px; cursor:pointer; margin-left:8px;">
+        <label class="check">
           <input type="checkbox" id="ei-ts-clear" autocomplete="off" onchange="toggleTimestampClear()"> Xoá thời gian (chèn Wi-Fi/Bluetooth)
         </label>
       </div>
     </div>
 
-    <!-- ══ Submit ══════════════════════════════════════════════════ -->
-    <div class="chart-card"
-      style="display:flex;flex-direction:column;justify-content:center;align-items:center;gap:1rem;text-align:center;">
-      <p style="font-size:0.78rem; color:var(--text-muted); margin:0;">
-        Nếu có nhập thời gian ở trên, thời gian sẽ tự động được áp dụng sau khi xử lý thông số.
-      </p>
-      <div style="display:flex; gap:10px;">
-        <button id="btn-edit-img-submit" onclick="submitEditImages()"
-          style="background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;color:white;padding:12px 28px;border-radius:12px;font-size:0.88rem;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:8px;transition:opacity 0.15s">
-          <div id="ei-spinner"
-            style="width:14px;height:14px;border:2px solid rgba(255,255,255,0.3);border-radius:50%;border-top-color:white;animation:spin 0.8s linear infinite;display:none">
-          </div>
-          <span id="ei-btn-text">📸 Tiếp tục xử lý</span>
+    <div class="panel">
+      <p class="hint">Nếu có nhập thời gian ở trên, thời gian sẽ tự động được áp dụng sau khi xử lý thông số.</p>
+      <div class="actions">
+        <button type="button" class="btn-primary" id="btn-edit-img-submit" onclick="submitEditImages()">
+          <span id="ei-spinner" class="spin" style="display:none;"></span>
+          <span id="ei-btn-text">Tiếp tục xử lý</span>
         </button>
-        <button id="btn-edit-img-zip" onclick="downloadEditedZip()"
-          style="display:none; background:var(--surface2); border:1px solid var(--border); color:var(--text); padding:12px 20px; border-radius:12px; font-size:0.88rem; cursor:pointer;">
-          📦 Tải toàn bộ ZIP
+        <button type="button" class="btn-ghost" id="btn-edit-img-zip" onclick="downloadEditedZip()" style="display:none;">
+          <i class="bi bi-file-earmark-zip"></i> Tải toàn bộ ZIP
         </button>
       </div>
       <div id="ei-progress"></div>
-      <div id="ei-error" style="color:var(--danger);font-size:0.78rem;display:none"></div>
+      <div id="ei-error" class="alert-error" style="display:none;"></div>
     </div>
 
-    <!-- ══ Sửa toàn bộ ảnh KEW trong Word ═══════════════════════════ -->
-    <div class="chart-card" style="margin-top: 1.5rem;">
-      <h3>Sửa toàn bộ ảnh trong Word (.docx)</h3>
-      <div style="display:flex; flex-direction:column; gap:10px; font-size:0.82rem;">
-        <input type="file" id="ei-docx-input" accept=".docx">
-        <label style="display:flex; align-items:center; gap:6px;">
-          <input type="checkbox" id="ei-docx-fixct" checked>
-          Sửa dấu − do đấu ngược CT (màn SD140)
-        </label>
-        <label style="display:flex; align-items:center; gap:6px;">
-          <input type="checkbox" id="ei-docx-croptrend" checked>
-          Cắt ngày tháng ảnh trend
-        </label>
-        <select id="ei-docx-time" onchange="toggleDocxTimeMode()" style="max-width:320px; padding:4px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;">
+    <div class="panel">
+      <h3 class="panel-title"><i class="bi bi-file-earmark-word"></i> Sửa toàn bộ ảnh trong Word (.docx)</h3>
+      <input type="file" class="input" id="ei-docx-input" accept=".docx" aria-label="File Word (.docx)">
+      <div class="checks">
+        <label class="check"><input type="checkbox" id="ei-docx-fixct" checked> Sửa dấu − do đấu ngược CT (màn SD140)</label>
+        <label class="check"><input type="checkbox" id="ei-docx-croptrend" checked> Cắt ngày tháng ảnh trend</label>
+      </div>
+      <div class="field">
+        <label class="field-label" for="ei-docx-time">Thời gian trên ảnh</label>
+        <select id="ei-docx-time" class="input input--sm" onchange="toggleDocxTimeMode()">
           <option value="keep" selected>Giữ nguyên giờ</option>
           <option value="clear">Xoá giờ (chèn Wi-Fi/Bluetooth)</option>
           <option value="shift">Dời mốc thời gian</option>
           <option value="set">Đặt cố định thời gian</option>
         </select>
-        <div id="ei-docx-shift-box" style="display:none">
-          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-          <label>Ngày <input type="number" step="1" id="ei-docx-shift-days" placeholder="0" style="width:64px; padding:4px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;"></label>
-          <label>Giờ <input type="number" step="1" id="ei-docx-shift-hours" placeholder="0" style="width:64px; padding:4px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;"></label>
-          <label>Phút <input type="number" step="1" id="ei-docx-shift-minutes" placeholder="0" style="width:64px; padding:4px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;"></label>
-          </div>
-          <div style="opacity:0.7; margin-top:4px;">Số âm = lùi lại</div>
-        </div>
-        <div id="ei-docx-set-box" style="display:none">
-          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-          <label>Ngày <input type="text" inputmode="numeric" id="ei-docx-set-dd" placeholder="giữ" style="width:64px; padding:4px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;"></label>
-          <label>Tháng <input type="text" inputmode="numeric" id="ei-docx-set-mo" placeholder="giữ" style="width:64px; padding:4px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;"></label>
-          <label>Năm <input type="text" inputmode="numeric" id="ei-docx-set-yyyy" placeholder="giữ" style="width:64px; padding:4px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;"></label>
-          <label>Giờ <input type="text" inputmode="numeric" id="ei-docx-set-hh" placeholder="giữ" style="width:64px; padding:4px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;"></label>
-          <label>Phút <input type="text" inputmode="numeric" id="ei-docx-set-mi" placeholder="giữ" style="width:64px; padding:4px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;"></label>
-          <label>Giây <input type="text" inputmode="numeric" id="ei-docx-set-ss" placeholder="giữ" style="width:64px; padding:4px; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:4px;"></label>
-          </div>
-          <div style="opacity:0.7; margin-top:4px;">Để trống = giữ nguyên giá trị trên ảnh</div>
-        </div>
-        <div>
-          <button type="button" id="ei-docx-btn" onclick="fixDocxImages()"
-            style="background:var(--surface2); border:1px solid var(--border); color:var(--text); padding:10px 20px; border-radius:12px; font-size:0.88rem; cursor:pointer;">Sửa toàn bộ ảnh trong Word</button>
-        </div>
+      </div>
+      <div id="ei-docx-shift-box" style="display:none;">
+        <div class="inline"><label class="inline-field">Ngày <input type="number" step="1" class="input input--sm input--num" id="ei-docx-shift-days" placeholder="0"></label><label class="inline-field">Giờ <input type="number" step="1" class="input input--sm input--num" id="ei-docx-shift-hours" placeholder="0"></label><label class="inline-field">Phút <input type="number" step="1" class="input input--sm input--num" id="ei-docx-shift-minutes" placeholder="0"></label></div>
+        <p class="hint">Số âm = lùi lại</p>
+      </div>
+      <div id="ei-docx-set-box" style="display:none;">
+        <div class="inline"><label class="inline-field">Ngày <input type="text" inputmode="numeric" class="input input--sm input--num" id="ei-docx-set-dd" placeholder="giữ"></label><label class="inline-field">Tháng <input type="text" inputmode="numeric" class="input input--sm input--num" id="ei-docx-set-mo" placeholder="giữ"></label><label class="inline-field">Năm <input type="text" inputmode="numeric" class="input input--sm input--num" id="ei-docx-set-yyyy" placeholder="giữ"></label><label class="inline-field">Giờ <input type="text" inputmode="numeric" class="input input--sm input--num" id="ei-docx-set-hh" placeholder="giữ"></label><label class="inline-field">Phút <input type="text" inputmode="numeric" class="input input--sm input--num" id="ei-docx-set-mi" placeholder="giữ"></label><label class="inline-field">Giây <input type="text" inputmode="numeric" class="input input--sm input--num" id="ei-docx-set-ss" placeholder="giữ"></label></div>
+        <p class="hint">Để trống = giữ nguyên giá trị trên ảnh</p>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn-ghost" id="ei-docx-btn" onclick="fixDocxImages()">Sửa toàn bộ ảnh trong Word</button>
+      </div>
+      <div>
         <div id="ei-docx-progress"></div>
-        <div id="ei-docx-stats"></div>
-        <div id="ei-docx-error" style="color:var(--danger);display:none"></div>
+        <div id="ei-docx-stats" class="note"></div>
+        <div id="ei-docx-error" class="alert-error" style="display:none;"></div>
       </div>
     </div>
-  </div>
 
-  <div id="ei-results-container" style="display:none; margin-top: 2rem;">
-    <div class="section-header">Kết quả chỉnh sửa (Live Gallery)</div>
-    <div id="ei-gallery"
-      style="display:grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.5rem;"></div>
+    <div id="ei-results-container" class="stack" style="display:none;">
+      <h3 class="panel-title"><i class="bi bi-grid"></i> Kết quả</h3>
+      <div id="ei-gallery" class="ei-gallery"></div>
+    </div>
   </div>
-
 </div>

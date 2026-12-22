@@ -49,7 +49,7 @@ function ktnlPickFile(input, kind) {
   const label = document.getElementById('ktnl_' + kind + '_name');
   if (label) label.textContent = f ? f.name : 'Kéo thả hoặc bấm để chọn';
   const zone = document.getElementById('ktnl_' + kind + '_zone');
-  if (zone) zone.style.borderColor = f ? 'var(--accent)' : 'var(--border)';
+  if (zone) zone.classList?.toggle('has-file', !!f);
   const prefix = kind === 'gp' ? 'ktnl_gp_' : 'ktnl_';
   document.getElementById(prefix + 'inspect_card').style.display = 'none';
   ktnlSay('', false, kind, 'inspect_progress');
@@ -80,29 +80,25 @@ function ktnlSay(msg, isError, kind = 'dlnl', target = 'progress') {
   const el = document.getElementById(prefix + target);
   if (!el) return;
   el.textContent = msg || '';
-  el.style.color = isError ? '#d9534f' : 'var(--text-muted)';
+  el.style.color = isError ? 'var(--state-error-text)' : 'var(--text-muted)';
 }
 
 /** Dựng khối cảnh báo. */
 function ktnlWarnBlock(warnings) {
   if (!warnings || !warnings.length) {
-    return '<div style="color:#4b9e5f; margin-top:8px;">Không có cảnh báo nào.</div>';
+    return '<div class="text-ok note">Không có cảnh báo nào.</div>';
   }
-  return '<div style="margin-top:10px; padding:10px; border-radius:6px; '
-    + 'background:rgba(217,83,79,0.08); border:1px solid rgba(217,83,79,0.35);">'
-    + '<b>Cảnh báo (' + warnings.length + ')</b><ul style="margin:6px 0 0 18px;">'
+  return '<div class="alert-warn"><b>Cảnh báo (' + warnings.length + ')</b><ul>'
     + warnings.map(w => '<li>' + ktnlEsc(w) + '</li>').join('') + '</ul></div>';
 }
 
 /** Dựng bảng HTML đơn giản. */
 function ktnlTable(headers, rows) {
-  return '<table style="width:100%; border-collapse:collapse; margin-top:8px; font-size:0.82rem;">'
-    + '<thead><tr>' + headers.map(h =>
-      '<th style="text-align:left; padding:5px 7px; border-bottom:1px solid var(--border);">' + h + '</th>').join('')
+  return '<div class="table-scroll"><table class="table-plain"><thead><tr>'
+    + headers.map(h => '<th>' + h + '</th>').join('')
     + '</tr></thead><tbody>'
-    + rows.map(r => '<tr>' + r.map(c =>
-      '<td style="padding:5px 7px; border-bottom:1px solid var(--border);">' + c + '</td>').join('') + '</tr>').join('')
-    + '</tbody></table>';
+    + rows.map(r => '<tr>' + r.map(c => '<td>' + c + '</td>').join('') + '</tr>').join('')
+    + '</tbody></table></div>';
 }
 
 /** Gọi API kiểm tra dữ liệu và hiển thị tóm tắt. */
@@ -142,7 +138,7 @@ function ktnlRenderDlnl(d) {
     .concat(periods.map(p => ktnlNum(s.totals[p], 0))));
   rows.push(['<b>Quy đổi TOE</b>'].concat(periods.map(p => '<b>' + ktnlNum(d.toe[p], 1) + '</b>')));
   html += ktnlTable(['Dạng năng lượng'].concat(periods.map(p => ktnlEsc(p))), rows);
-  html += '<div style="margin-top:8px;"><b>Sản phẩm:</b> ' + ktnlEsc(d.products.join(', ') || '-')
+  html += '<div class="note"><b>Sản phẩm:</b> ' + ktnlEsc(d.products.join(', ') || '-')
     + '<br><b>Nguyên liệu:</b> ' + ktnlEsc(d.materials.join(', ') || '-')
     + '<br><b>Mức sử dụng:</b> ' + ktnlEsc(d.sec.join(', ') || '-') + '</div>';
   return html + ktnlWarnBlock(d.warnings);
@@ -282,13 +278,8 @@ document.addEventListener('DOMContentLoaded', () => {
   ['dlnl', 'gp'].forEach(kind => {
     const zone = document.getElementById('ktnl_' + kind + '_zone');
     if (!zone) return;
-    ['dragenter', 'dragover'].forEach(ev => zone.addEventListener(ev, e => {
+    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(ev => zone.addEventListener(ev, e => {
       e.preventDefault(); e.stopPropagation();
-      zone.style.borderColor = 'var(--accent)';
-    }));
-    ['dragleave', 'drop'].forEach(ev => zone.addEventListener(ev, e => {
-      e.preventDefault(); e.stopPropagation();
-      zone.style.borderColor = ktnlFiles[kind] ? 'var(--accent)' : 'var(--border)';
     }));
     zone.addEventListener('drop', e => {
       const f = e.dataTransfer.files && e.dataTransfer.files[0];
@@ -309,7 +300,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const parts = ['Module ktnl v' + ktnlEsc(d.version)];
     parts.push(d.base_docx ? 'mẫu Word: có' : 'mẫu Word: THIẾU base.docx');
     parts.push(d.word_com ? 'Word COM: sẵn sàng' : 'Word COM: không có');
-    status.forEach(el => { el.innerHTML = parts.join('<br>'); });
+    status.forEach(el => { el.innerHTML = parts.join(' · '); });
   }).catch(() => {
     status.forEach(el => { el.textContent = 'Không kết nối được API KTNL.'; });
   });
@@ -340,7 +331,7 @@ async function ktnlCatalogSearch() {
     const chips = document.getElementById('ktnl_cat_chips');
     if (chips) {
       chips.innerHTML = (d.categories || []).map(c =>
-        '<button class="btn-small ' + (ktnlCatCategory === c.id ? 'btn-primary' : 'btn-outline')
+        '<button type="button" class="chip' + (ktnlCatCategory === c.id ? ' active' : '')
         + '" onclick="ktnlCatalogPick(' + ktnlJsArg(c.id) + ')">' + ktnlEsc(c.name) + ' (' + ktnlEsc(c.count) + ')</button>'
       ).join('');
     }
@@ -349,7 +340,7 @@ async function ktnlCatalogSearch() {
     const list = document.getElementById('ktnl_cat_list');
     if (!list) return;
     if (!d.solutions.length) {
-      list.innerHTML = '<span style="color:var(--text-muted);">Không có giải pháp nào khớp.</span>';
+      list.innerHTML = '<span class="muted">Không có giải pháp nào khớp.</span>';
       return;
     }
     d.solutions.forEach(e => { ktnlCatMap[e.id] = e; });
@@ -360,13 +351,12 @@ async function ktnlCatalogSearch() {
       else meta.push(e.n_inputs + ' thông số cần nhập');
       if (e.has_narrative && !e.narrative_only) meta.push('có mô tả mẫu');
       if (e.lifetime) meta.push('tuổi thọ ' + e.lifetime + ' năm');
-      return '<div style="display:flex; gap:8px; align-items:flex-start; padding:7px 9px; '
-        + 'border-bottom:1px solid var(--border);">'
+      return '<div class="cat-row">'
         + '<input type="checkbox" aria-label="Chọn" ' + (added ? 'checked' : '')
         + ' onchange="ktnlPickToggle(' + ktnlJsArg(e.id) + ')">'
-        + '<div onclick="ktnlCatalogDetail(' + ktnlJsArg(e.id) + ')" style="flex:1; cursor:pointer;">'
-        + '<div style="font-weight:600;">' + ktnlEsc(e.name) + '</div>'
-        + '<div style="font-size:0.76rem; color:var(--text-muted);">' + ktnlEsc(meta.join(' · '))
+        + '<div class="cat-row-body" tabindex="0" role="button" onclick="ktnlCatalogDetail(' + ktnlJsArg(e.id) + ')">'
+        + '<div class="cat-row-title">' + ktnlEsc(e.name) + '</div>'
+        + '<div class="cat-row-meta">' + ktnlEsc(meta.join(' · '))
         + '</div></div></div>';
     }).join('');
   } catch (err) {
@@ -382,39 +372,39 @@ async function ktnlCatalogDetail(id) {
   try {
     const e = await (await fetch('/api/ktnl/catalog/' + encodeURIComponent(id))).json();
     if (e.error) { box.textContent = e.error; return; }
-    let html = '<div style="font-weight:600; margin-bottom:4px;">' + ktnlEsc(e.name) + '</div>'
-      + '<div style="font-size:0.78rem; color:var(--text-muted); margin-bottom:8px;">'
+    let html = '<div class="cat-row-title">' + ktnlEsc(e.name) + '</div>'
+      + '<div class="cat-row-meta">'
       + ktnlEsc(e.category_name) + ' · vị trí gợi ý: ' + ktnlEsc(e.location)
       + (e.lifetime ? ' · tuổi thọ ' + ktnlEsc(e.lifetime) + ' năm' : '') + '</div>';
     if (e.narrative_info) {
       const n = e.narrative_info, pv = e.narrative_preview || {};
-      html += '<div style="font-weight:600; margin-top:6px;">Mô tả mẫu ('
+      html += '<div class="draft-group">Mô tả mẫu ('
         + ktnlEsc(n.words_hien_trang + n.words_de_xuat) + ' từ)</div>';
       if (pv.hien_trang) {
-        html += '<div style="margin-top:4px;"><i>Hiện trạng:</i> ' + ktnlEsc(ktnlCut(pv.hien_trang, 320)) + '</div>';
+        html += '<div class="note"><i>Hiện trạng:</i> ' + ktnlEsc(ktnlCut(pv.hien_trang, 320)) + '</div>';
       }
       if (pv.de_xuat) {
-        html += '<div style="margin-top:4px;"><i>Đề xuất:</i> ' + ktnlEsc(ktnlCut(pv.de_xuat, 320)) + '</div>';
+        html += '<div class="note"><i>Đề xuất:</i> ' + ktnlEsc(ktnlCut(pv.de_xuat, 320)) + '</div>';
       }
       if (n.flags && n.flags.length) {
-        html += '<div style="margin-top:4px; font-size:0.76rem; color:#b08b2e;">Lưu ý: '
+        html += '<div class="note text-warn">Lưu ý: '
           + ktnlEsc(n.flags.join('; ')) + '</div>';
       }
     } else {
-      html += '<div style="margin-top:6px; color:var(--text-muted);">Chưa có file mô tả cho giải pháp này.</div>';
+      html += '<div class="note muted">Chưa có file mô tả cho giải pháp này.</div>';
     }
     if (e.checklist && e.checklist.length) {
-      html += '<div style="font-weight:600; margin-top:10px;">Thông số cần khảo sát ('
-        + e.checklist.length + ')</div><ul style="margin:4px 0 0 18px; padding:0;">'
+      html += '<div class="draft-group">Thông số cần khảo sát ('
+        + e.checklist.length + ')</div><ul class="ms-3">'
         + e.checklist.map(x => '<li>' + ktnlEsc(x) + '</li>').join('') + '</ul>';
     }
     if (e.capex && e.capex.length) {
-      html += '<div style="font-weight:600; margin-top:10px;">Hạng mục đầu tư thường có</div>'
-        + '<ul style="margin:4px 0 0 18px; padding:0;">'
+      html += '<div class="draft-group">Hạng mục đầu tư thường có</div>'
+        + '<ul class="ms-3">'
         + e.capex.map(c => '<li>' + ktnlEsc(c.item) + (c.unit ? ' (' + ktnlEsc(c.unit) + ')' : '') + '</li>').join('')
         + '</ul>';
     }
-    html += '<div style="margin-top:10px; font-size:0.76rem; color:var(--text-muted);">'
+    html += '<div class="note muted">'
       + 'File mẫu: ' + ktnlEsc(e.file) + '</div>';
     box.innerHTML = html;
   } catch (err) {
@@ -454,16 +444,16 @@ function ktnlRenderPicks() {
   if (!ktnlFiles.gp) ktnlDraftStale('gp');
   const host = document.getElementById('ktnl_pick_list');
   if (!host) return;
-  const row = 'display:flex; gap:6px; align-items:center; padding:5px 0; border-bottom:1px solid var(--border);';
-  const first = ktnlEl('div', '🔒 1. Quản lý nội vi và bảo dưỡng (luôn có)', row);
+  const first = ktnlEl('div', '', 'pick-row');
+  first.append(ktnlEl('i', '', 'bi bi-lock'), ktnlEl('span', '1. Quản lý nội vi và bảo dưỡng (luôn có)', 'pick-name'));
   const rows = ktnlPicks.map((x, i) => {
-    const line = ktnlEl('div', '', row);
-    const up = ktnlButton('↑', () => ktnlPickMove(i, -1));
-    const down = ktnlButton('↓', () => ktnlPickMove(i, 1));
+    const line = ktnlEl('div', '', 'pick-row');
+    const up = ktnlIconButton('bi-arrow-up', 'Đưa lên', () => ktnlPickMove(i, -1));
+    const down = ktnlIconButton('bi-arrow-down', 'Đưa xuống', () => ktnlPickMove(i, 1));
     up.disabled = i === 0;
     down.disabled = i === ktnlPicks.length - 1;
-    line.append(ktnlEl('span', (i + 2) + '. ' + x.name, 'flex:1;'), up, down,
-      ktnlButton('×', () => ktnlPickRemove(i)));
+    line.append(ktnlEl('span', (i + 2) + '. ' + x.name, 'pick-name'), up, down,
+      ktnlIconButton('bi-x-lg', 'Bỏ', () => ktnlPickRemove(i)));
     return line;
   });
   host.replaceChildren(first, ...rows);
@@ -518,9 +508,7 @@ function ktnlNarrSelect(i, it) {
   const auto = (it.narr_ok && best)
     ? 'Tự động: ' + ktnlCut(best.title, 56) + ' (khớp ' + pct + '%)'
     : 'Tự động: không dùng, chưa có mẫu đủ khớp';
-  let h = '<select onchange="ktnlSelNarr(' + i + ', this.value)" '
-    + 'style="max-width:290px; padding:4px 6px; border-radius:6px; border:1px solid var(--border); '
-    + 'background:var(--surface); color:var(--text); font-size:0.8rem;">'
+  let h = '<select class="input input--sm" onchange="ktnlSelNarr(' + i + ', this.value)">'
     + '<option value="auto"' + (it.narr === 'auto' ? ' selected' : '') + '>' + ktnlEsc(auto) + '</option>'
     + '<option value="none"' + (it.narr === 'none' ? ' selected' : '') + '>Không dùng mô tả mẫu</option>';
   opts.forEach(o => {
@@ -543,8 +531,6 @@ function ktnlRenderSel() {
   }
 
   const nhom = { 1: 'I', 2: 'II', 3: 'III' };
-  const th = 'text-align:left; padding:5px 7px; border-bottom:1px solid var(--border); white-space:nowrap;';
-  const td = 'padding:5px 7px; border-bottom:1px solid var(--border); vertical-align:middle;';
   let n = 0, invest = 0, save = 0;
   const rows = ktnlSel.map((x, i) => {
     let pos = '';
@@ -553,32 +539,31 @@ function ktnlRenderSel() {
       if (typeof x.invest === 'number') invest += x.invest;
       if (typeof x.save_cost === 'number') save += x.save_cost;
     }
-    const dim = x.checked ? '' : 'opacity:0.45;';
+    const dim = x.checked ? '' : 'off';
     const up = i === 0 || ktnlSel[i - 1].locked;
-    const moves = x.locked ? '' : '<button class="btn-small btn-outline" title="Đưa lên" onclick="ktnlSelMove(' + i + ',-1)"'
-      + (up ? ' disabled' : '') + '>↑</button> '
-      + '<button class="btn-small btn-outline" title="Đưa xuống" onclick="ktnlSelMove(' + i + ',1)"'
-      + (i === ktnlSel.length - 1 ? ' disabled' : '') + '>↓</button>';
-    return '<tr style="' + dim + '">'
-      + '<td style="' + td + '"><input type="checkbox" ' + (x.checked ? 'checked' : '')
+    const moves = x.locked ? '' : '<button type="button" class="icon-btn" title="Đưa lên" aria-label="Đưa lên" onclick="ktnlSelMove(' + i + ',-1)"'
+      + (up ? ' disabled' : '') + '><i class="bi bi-arrow-up"></i></button>'
+      + '<button type="button" class="icon-btn" title="Đưa xuống" aria-label="Đưa xuống" onclick="ktnlSelMove(' + i + ',1)"'
+      + (i === ktnlSel.length - 1 ? ' disabled' : '') + '><i class="bi bi-arrow-down"></i></button>';
+    return '<tr class="' + dim + '">'
+      + '<td><input type="checkbox" ' + (x.checked ? 'checked' : '')
       + (x.locked ? ' disabled' : '') + ' onchange="ktnlSelToggle(' + i + ', this.checked)"></td>'
-      + '<td style="' + td + ' text-align:center;">' + (pos || '–') + '</td>'
-      + '<td style="' + td + '">' + ktnlEsc(x.name) + '</td>'
-      + '<td style="' + td + '">' + (x.group ? 'Nhóm ' + ktnlEsc(nhom[x.group] || x.group) : '–') + '</td>'
-      + '<td style="' + td + ' text-align:right;">' + ktnlNum(x.invest, 1) + '</td>'
-      + '<td style="' + td + ' text-align:right;">' + ktnlNum(x.save_cost, 1) + '</td>'
-      + '<td style="' + td + ' text-align:right;">' + ktnlNum(x.payback, 1) + '</td>'
-      + '<td style="' + td + '">' + (x.locked ? 'Nội dung cố định' : ktnlNarrSelect(i, x)) + '</td>'
-      + '<td style="' + td + ' white-space:nowrap;">' + moves + '</td></tr>';
+      + '<td>' + (pos || '–') + '</td>'
+      + '<td class="sol-name">' + ktnlEsc(x.name) + '</td>'
+      + '<td class="nowrap">' + (x.group ? 'Nhóm ' + ktnlEsc(nhom[x.group] || x.group) : '–') + '</td>'
+      + '<td class="num">' + ktnlNum(x.invest, 1) + '</td>'
+      + '<td class="num">' + ktnlNum(x.save_cost, 1) + '</td>'
+      + '<td class="num">' + ktnlNum(x.payback, 1) + '</td>'
+      + '<td>' + (x.locked ? 'Nội dung cố định' : ktnlNarrSelect(i, x)) + '</td>'
+      + '<td class="nowrap">' + moves + '</td></tr>';
   }).join('');
 
-  body.innerHTML = '<div style="overflow:auto;"><table style="width:100%; border-collapse:collapse; font-size:0.82rem;">'
-    + '<thead><tr><th style="' + th + '"></th><th style="' + th + '">TT</th>'
-    + '<th style="' + th + '">Giải pháp</th><th style="' + th + '">Nhóm</th>'
-    + '<th style="' + th + ' text-align:right;">Đầu tư<br>(tr.VNĐ)</th>'
-    + '<th style="' + th + ' text-align:right;">Tiết kiệm<br>(tr.VNĐ/năm)</th>'
-    + '<th style="' + th + ' text-align:right;">Hoàn vốn<br>(tháng)</th>'
-    + '<th style="' + th + '">Mẫu mô tả</th><th style="' + th + '"></th></tr></thead>'
+  body.innerHTML = '<div class="table-scroll"><table class="table-plain">'
+    + '<thead><tr><th></th><th>TT</th><th>Giải pháp</th><th>Nhóm</th>'
+    + '<th class="num">Đầu tư<br>(tr.VNĐ)</th>'
+    + '<th class="num">Tiết kiệm<br>(tr.VNĐ/năm)</th>'
+    + '<th class="num">Hoàn vốn<br>(tháng)</th>'
+    + '<th>Mẫu mô tả</th><th></th></tr></thead>'
     + '<tbody>' + rows + '</tbody></table></div>';
   if (sum) {
     sum.innerHTML = 'Đã chọn <b>' + n + '</b>/' + ktnlSel.length + ' giải pháp'
@@ -743,11 +728,11 @@ async function ktnlDraftLoad(kind) {
   }
 }
 
-/** Tạo phần tử kèm chữ (luôn dùng textContent) và style. */
-function ktnlEl(tag, text, style) {
+/** Tạo phần tử kèm chữ (luôn dùng textContent) và class. */
+function ktnlEl(tag, text, cls) {
   const el = document.createElement(tag);
   if (text) el.textContent = text;
-  if (style) el.style.cssText = style;
+  if (cls) el.className = cls;
   return el;
 }
 
@@ -755,15 +740,25 @@ function ktnlEl(tag, text, style) {
 function ktnlButton(text, onClick) {
   const btn = ktnlEl('button', text);
   btn.type = 'button';
-  btn.className = 'btn-small btn-outline';
+  btn.className = 'btn-ghost btn-sm';
+  btn.addEventListener('click', onClick);
+  return btn;
+}
+
+/** Nút chỉ có icon; nhãn dùng cho title và trình đọc màn hình. */
+function ktnlIconButton(icon, label, onClick) {
+  const btn = ktnlEl('button', '', 'icon-btn');
+  btn.type = 'button';
+  btn.title = label;
+  btn.ariaLabel = label;
+  btn.append(ktnlEl('i', '', 'bi ' + icon));
   btn.addEventListener('click', onClick);
   return btn;
 }
 
 /** Ô văn bản nhiều dòng. */
 function ktnlTextBox(value, readOnly) {
-  const box = ktnlEl('textarea', '', 'width:100%; box-sizing:border-box; padding:8px; border-radius:6px; '
-    + 'border:1px solid var(--border); background:var(--surface); color:var(--text); font-size:0.84rem;');
+  const box = ktnlEl('textarea', '', 'input');
   box.value = value;
   box.readOnly = !!readOnly;
   box.rows = Math.min(14, Math.max(3, value.split('\n').length + Math.floor(value.length / 110)));
@@ -814,14 +809,14 @@ async function ktnlDraftCheck(sec, box, line) {
 function ktnlDraftBlock(kind, sec) {
   const st = ktnlDraft[kind];
   const item = st.items[sec.id];
-  const muted = 'font-size:0.76rem; color:var(--text-muted);';
-  const warnStyle = 'font-size:0.78rem; color:#d9534f;';
+  const muted = 'hint';
+  const warnStyle = 'hint text-err';
   const sources = { auto: 'Tự động từ số liệu', slot: 'File nội dung', library: 'Thư viện',
                     placeholder: 'Khung nhắc' };
-  const block = ktnlEl('div', '', 'border:1px solid var(--border); border-radius:8px; padding:10px; margin-top:8px;');
+  const block = ktnlEl('div', '', 'draft-item');
 
-  const head = ktnlEl('div', '', 'display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:6px;');
-  const edited = ktnlEl('span', 'Đã sửa', 'font-size:0.76rem; color:#b08b2e;');
+  const head = ktnlEl('div', '', 'draft-head');
+  const edited = ktnlEl('span', 'Đã sửa', 'hint text-warn');
   head.append(ktnlEl('b', sec.title), ktnlEl('span', sources[sec.source] || sec.source, muted), edited);
 
   const tooLong = sec.text.length > KTNL_MAX_TEXT;     // máy chủ không nhận bản sửa dài hơn
@@ -831,18 +826,17 @@ function ktnlDraftBlock(kind, sec) {
   const numbers = ktnlEl('div', '', warnStyle);
 
   const facts = ktnlEl('details', '', muted);
-  const list = ktnlEl('ul', '', 'margin:4px 0 0 18px;');
+  const list = ktnlEl('ul');
   sec.facts.forEach(f => list.append(ktnlEl('li', f)));
   facts.append(ktnlEl('summary', 'Số liệu nguồn'), list);
 
-  const actions = ktnlEl('div', '', 'display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:6px;');
-  const approve = ktnlEl('label', '', 'display:flex; gap:5px; align-items:center; font-size:0.84rem; cursor:pointer;');
+  const actions = ktnlEl('div', '', 'draft-actions');
+  const approve = ktnlEl('label', '', 'check');
   const check = ktnlEl('input');
   check.type = 'checkbox';
   check.checked = !!item.approved;
   approve.append(check, ktnlEl('span', 'Đã duyệt'));
-  const ask = ktnlEl('input', '', 'flex:1; min-width:180px; padding:5px 8px; border-radius:6px; '
-    + 'border:1px solid var(--border); background:var(--surface); color:var(--text); font-size:0.8rem;');
+  const ask = ktnlEl('input', '', 'input input--sm draft-ask');
   ask.type = 'text';
   ask.maxLength = 2000;
   ask.placeholder = 'Yêu cầu thêm cho AI';
@@ -872,7 +866,7 @@ function ktnlDraftBlock(kind, sec) {
     const view = ktnlTextBox(cand.text, true);
     const lost = ktnlEl('div', (cand.warnings || []).join(' '), warnStyle);
     const found = ktnlEl('div', '', warnStyle);
-    const row = ktnlEl('div', '', 'display:flex; gap:8px; margin-top:4px;');
+    const row = ktnlEl('div', '', 'draft-actions');
     row.append(
       ktnlButton('Dùng bản này', () => {
         if (cand.text.length > KTNL_MAX_TEXT) {
@@ -888,7 +882,7 @@ function ktnlDraftBlock(kind, sec) {
         ktnlDraftCheck(sec, box, numbers);
       }),
       ktnlButton('Bỏ', () => { item.candidate = null; refresh(); showCandidate(); }));
-    candidateHost.append(ktnlEl('div', cand.label, 'font-weight:600; font-size:0.8rem; margin-top:8px;'),
+    candidateHost.append(ktnlEl('div', cand.label, 'draft-group'),
       view, lost, found, row);
     ktnlDraftCheck(sec, view, found);
   };
@@ -948,7 +942,7 @@ function ktnlDraftRender(kind) {
   st.sections.forEach(sec => {
     if (sec.group !== group) {
       group = sec.group;
-      body.append(ktnlEl('div', group, 'font-weight:600; margin-top:14px;'));
+      body.append(ktnlEl('div', group, 'draft-group'));
     }
     body.append(ktnlDraftBlock(kind, sec));
   });

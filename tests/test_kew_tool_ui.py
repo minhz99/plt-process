@@ -81,10 +81,17 @@ def test_tc19_script_order(page):
 
 
 def test_css_no_hardcoded_colors():
-    css = re.search(r"<style>(.*?)</style>", _read(HTML), re.S).group(1)
-    assert not re.findall(r":[^;{}]*#[0-9a-fA-F]{3,8}\b", css)
-    assert not re.search(r"\b(rgb|rgba|hsl)\(", css)
-    assert ":focus-visible" in css and "max-width: 640px" in css
+    """Trang KEW không còn CSS riêng trong template; phần riêng nằm ở style.css, chỉ dùng token."""
+    html = _read(HTML)
+    assert "<style" not in html and not re.search(r"\sstyle=", html)
+    css = re.sub(r"/\*.*?\*/", "", _read(CSS), flags=re.S)
+    rules = [(sel, body) for sel, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css) if ".kew1-" in sel]
+    assert rules
+    for sel, body in rules:
+        assert not re.findall(r"#[0-9a-fA-F]{3,8}\b", body), sel
+        assert not re.search(r"\b(rgb|rgba|hsl)\(", body), sel
+    assert re.search(r"@media \(max-width: 640px\)\s*\{\s*\.kew1-table thead", css)
+    assert re.search(r":is\([^)]*\.btn-primary[^)]*\.dropzone[^)]*\):focus-visible", css)
 
 
 # ───────────────────────── B2 ─────────────────────────
@@ -109,13 +116,12 @@ def _contrast(a: str, b: str) -> float:
 def test_b2_primary_button_contrast(selector):
     v = _theme_vars(selector)
     button = _tag(_read(HTML), "btn-kew1-run")
-    assert re.search(r'class="[^"]*\bbtn\b[^"]*\bactive\b', button)
-    active = re.search(r"\.btn\.active\s*\{(.*?)\}", _read(CSS), re.S).group(1)
-    assert "background: var(--accent)" in active and "color: white" in active
+    assert re.search(r'class="[^"]*\bbtn-primary\b', button)
+    primary = re.search(r"^\.btn-primary\s*\{(.*?)\}", _read(CSS), re.S | re.M).group(1)
+    assert "background: var(--accent)" in primary and "color: #fff" in primary
     assert _contrast(v["--accent"], "#ffffff") >= 4.5
-    disabled = re.search(r"\.kew1-run:disabled\s*\{(.*?)\}", _read(HTML), re.S).group(1)
-    assert "var(--surface2)" in disabled and "var(--text-muted)" in disabled
-    assert _contrast(v["--text-muted"], v["--surface2"]) >= 4.5
+    disabled = re.search(r":is\([^)]*\.btn-primary[^)]*\):disabled\s*\{(.*?)\}", _read(CSS), re.S).group(1)
+    assert "opacity: .5" in disabled and "cursor: not-allowed" in disabled
 
 
 # ───────────────────────── TC20 ─────────────────────────
