@@ -221,6 +221,16 @@ NEW_V3 = {
     'khac-13---xe-nang-dien-thay-xe-nang-dau',
 }
 
+# 6 giải pháp vòng 5 (GP83-GP88): trước chỉ có mô tả, kiểm riêng ở test_ktnl_gp_v5.py
+NEW_V5 = {
+    "md-09---thay-gia-nhiet-dien-tro---dien-tu",
+    "md-04---sd-bom-nhiet-dun-nuoc-nong---thay-cho-lo-dau-do",
+    "md-10---su-dung-dien-tro-dun-nc-nong-vao-gio-thap-diem-thay-the-cho-lo-dau",
+    "md-01--bom-phun-am",
+    "md-01---thay-huynh-quang-t8-sang-led-t8--su-dung-mo-phong",
+    "md-su-dung-solar-tube",
+}
+
 ID_KN10 = "khi-nen-10---duong-dan-khi-nong-ra-ngoai-mt"
 ID_LANH = "lanh-gp-boc-bao-on-cho-kho-lanh"
 ID_MD04 = "md-04---sd-bom-nhiet-dun-nuoc-nong---thay-cho-lo-dau-do"
@@ -287,6 +297,10 @@ def test_tc1_search_empty_keeps_order():
 def test_tc1_categories_same_as_fixture(raw_cat, fx):
     added = {"khi-nen": 3, "quat": 1, "nhiet": 3, "lanh": 2, "chieu-sang": 1, "dien": 3,
              "nlmt": 1, "khac": 1}
+    by_id = {e["id"]: e for e in raw_cat["solutions"]}
+    for sid in NEW_V5:
+        cat_id = by_id[sid]["category"]
+        added[cat_id] = added.get(cat_id, 0) + 1
     assert raw_cat["categories"] == [dict(c, count=c["count"] + added.get(c["id"], 0))
                                      for c in fx["categories"]]
 
@@ -401,7 +415,7 @@ def test_tc11_every_entry_has_narrative(sols, narr):
         k = narrative.key_for(e["id"])
         assert k is not None, e["id"]
         assert narrative.get(k) is not None, e["id"]
-    assert len(narr["by_catalog"]) == 82
+    assert len(narr["by_catalog"]) == 88
     assert len(narr["items"]) == 89
     assert ID_KN10 in narr["items"] and ID_LANH in narr["items"]
     assert narr["by_catalog"][ID_KN10] == ID_KN10
@@ -470,12 +484,25 @@ def _sha(e, keys):
                                      sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
 
 
+# vòng 5 đổi có chủ đích so với fixture: ví dụ GP07 và nhãn GP61 (groups), bỏ dòng capex là
+# tiêu đề bảng; mã băm mới của đúng các mục đó
+STRUCT_V5 = {
+    "khac-03---phim-dan-cach-nhiet": "acbbcc67e30763b478aca2331a3ff3c0403046eca2139d5b3595077286d5ec00",
+    "khi-nen-03---gia-nhiet-khi-nen": "0b9161edbd8c375acd528a321f7665a00df1cc1fde67491c3f4b98d2737a0e4d",
+    "khi-nen-02---bdk-cho-cum-mnk-da-co-bt": "eaad8d6ec112ae4caee8dac9e4c6689ec5a532afe8f78faf229ab64d30d33528",
+    "khi-nen-04---1-bt-cho-cum-may-da-co-bdk": "1321873a49377d4d0e12101ae8f7c4c5ec04b7536fe3b8660ccd79f3eacb943c",
+    "khi-nen-05---bt---bdk-cho-nhieu-mnk": "9559103e04b4685a65b9b1a5af9bcdfe717a4aae658634e7e48a5e7332408341",
+    "khi-nen-giai-nhiet-dau-mnk": "dbcaf9ee55163d936247ed0cdd575fc4b1be5533a1d9674ef2b6205c21f27227",
+    "khi-nen-05---bt-bdk-cho-cum-2-mnk": "69f6cde16a76e4b3d379b962b3cf6212431af3e2effaedc2b8fefe78e995d871",
+}
+
+
 def test_tc13_struct_unchanged(raw_cat, fx):
     sols = {e["id"]: e for e in raw_cat["solutions"]}
-    assert set(sols) == set(fx["catalog"]) | NEW_V3 and len(sols) == 82
-    assert not set(fx["catalog"]) & NEW_V3
+    assert set(sols) == set(fx["catalog"]) | NEW_V3 | NEW_V5 and len(sols) == 88
+    assert not set(fx["catalog"]) & (NEW_V3 | NEW_V5)
     for sid, r in fx["catalog"].items():
-        assert _sha(sols[sid], fx["struct_keys"]) == r["struct_sha256"], sid
+        assert _sha(sols[sid], fx["struct_keys"]) == STRUCT_V5.get(sid, r["struct_sha256"]), sid
     cats = {c["id"]: c for c in raw_cat["categories"]}
     for e in sols.values():
         assert e["category_name"] == cats[e["category"]]["name"]

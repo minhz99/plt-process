@@ -256,7 +256,7 @@ Yêu cầu:
 
 Module kèm một danh mục giải pháp dựng sẵn từ thư viện Excel của phòng kỹ thuật
 (thư mục `04 - GP TKNL`), lưu ở `static/ktnl-template/gp_catalog.json`:
-**82 giải pháp Excel thuộc 9 nhóm** (cộng 7 giải pháp chỉ có file mô tả), tổng cộng 1.358 thông số trong đó 587 thông số cần
+**88 giải pháp Excel thuộc 9 nhóm** (cộng 1 giải pháp chỉ có file mô tả), tổng cộng 1.442 thông số trong đó 628 thông số cần
 khảo sát nhập tay.
 
 | Nhóm | Mã | Số giải pháp |
@@ -264,14 +264,14 @@ khảo sát nhập tay.
 | Hệ thống khí nén | `khi-nen` | 15 |
 | Hệ thống bơm | `bom` | 12 |
 | Quạt và máy thổi khí | `quat` | 6 |
-| Hệ thống nhiệt | `nhiet` | 14 |
-| Hệ thống lạnh và điều hòa | `lanh` | 9 |
-| Hệ thống chiếu sáng | `chieu-sang` | 3 |
+| Hệ thống nhiệt | `nhiet` | 17 |
+| Hệ thống lạnh và điều hòa | `lanh` | 10 |
+| Hệ thống chiếu sáng | `chieu-sang` | 5 |
 | Hệ thống điện | `dien` | 9 |
 | Năng lượng mặt trời | `nlmt` | 3 |
 | Giải pháp khác | `khac` | 11 |
 
-Mười lăm giải pháp bổ sung (bảng tính dùng chung một khuôn):
+Hai mươi mốt giải pháp bổ sung (bảng tính dùng chung một khuôn):
 
 | Sheet | Nhóm | Giải pháp |
 | --- | --- | --- |
@@ -290,6 +290,12 @@ Mười lăm giải pháp bổ sung (bảng tính dùng chung một khuôn):
 | GP80 | Hệ thống điện | Xây dựng hệ thống quản lý năng lượng kết hợp giám sát điện năng trực tuyến |
 | GP81 | Quạt và máy thổi khí | Thay máy thổi khí bể xử lý nước thải bằng máy thổi khí hiệu suất cao điều khiển theo oxy hòa tan |
 | GP82 | Giải pháp khác | Thay xe nâng dầu bằng xe nâng điện |
+| GP83 | Hệ thống nhiệt | Thay thế gia nhiệt điện trở bằng gia nhiệt cảm ứng điện từ cho máy đùn, máy ép nhựa |
+| GP84 | Hệ thống nhiệt | Sử dụng bơm nhiệt cấp nước nóng thay thế lò đun nước đốt dầu |
+| GP85 | Hệ thống nhiệt | Chuyển sang đun nước nóng bằng điện vào giờ thấp điểm thay thế lò đốt dầu |
+| GP86 | Hệ thống lạnh và điều hòa | Lắp hệ thống phun sương làm mát dàn nóng điều hòa vào mùa nóng |
+| GP87 | Hệ thống chiếu sáng | Cải tạo chiếu sáng theo thiết kế mô phỏng độ rọi kết hợp chuyển sang đèn LED |
+| GP88 | Hệ thống chiếu sáng | Lắp ống dẫn sáng tự nhiên cho khu vực sản xuất không có cửa lấy sáng |
 
 Nhóm này không có file mẫu gốc trong thư viện Excel (`file` để trống), nên chạy lại
 `tools/build_catalog.py` sẽ làm mất chúng.
@@ -345,8 +351,8 @@ python tools/build_narratives.py "<đường dẫn MD-doc>" static/ktnl-template
 - Giữ đoạn văn, gạch đầu dòng, tiêu đề phụ và bảng tra tham khảo (đánh số lại bằng trường SEQ).
   **Không lấy ảnh** và bỏ caption ảnh. Công thức dạng ảnh được thay bằng khung nhắc
   `[Chèn công thức: …]`.
-- 65 file khớp tên với giải pháp có Excel mẫu; 7 file mô tả không có Excel mẫu được thêm vào
-  danh mục với nhãn *chỉ có mô tả*. Ba file báo cáo đầy đủ (`03 - Tang cuong Cs tu nhien`,
+- 65 file khớp tên với giải pháp có Excel mẫu; 7 file mô tả không có Excel mẫu gốc.
+  Sáu mục trong đó nay có bảng tính GP83 đến GP88, mục còn lại mang nhãn *chỉ có mô tả*. Ba file báo cáo đầy đủ (`03 - Tang cuong Cs tu nhien`,
   `05 - Dung Biogas lam nhien lieu dot`, `10 - Duong dan khi nong ra ngoai mt`) được cắt đúng mục
   giải pháp theo tên; riêng file 10 không chứa giải pháp cùng tên nên bị bỏ qua.
   File `00 - BC KTNL`, `Mau.md` và file ghi *Chua xong* bị bỏ qua.

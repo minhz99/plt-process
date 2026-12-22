@@ -19,17 +19,17 @@
   {
    "id": "nhiet",
    "name": "Hệ thống nhiệt",
-   "count": 14
+   "count": 17
   },
   {
    "id": "lanh",
    "name": "Hệ thống lạnh và điều hòa",
-   "count": 9
+   "count": 10
   },
   {
    "id": "chieu-sang",
    "name": "Hệ thống chiếu sáng",
-   "count": 3
+   "count": 5
   },
   {
    "id": "dien",
@@ -1042,10 +1042,6 @@
     {
      "item": "Chi phí lắp đặt và hiệu chỉnh hệ thống",
      "unit": "trọn bộ"
-    },
-    {
-     "item": "Bảng tính phân tích kinh tế đầu tư thực hiện giải pháp TKNL",
-     "unit": ""
     }
    ],
    "lifetime": 8,
@@ -1247,10 +1243,6 @@
     {
      "item": "Nhân công",
      "unit": "trọn gói"
-    },
-    {
-     "item": "Bảng tính phân tích kinh tế đầu tư thực hiện giải pháp TKNL",
-     "unit": ""
     }
    ],
    "lifetime": 8,
@@ -1308,7 +1300,7 @@
        "label": "Thời gian có tải trung bình",
        "unit": "%",
        "input": true,
-       "default": 10
+       "default": 55
       },
       {
        "label": "Công suất trung bình khi không tải của các máy nén khí",
@@ -1455,10 +1447,6 @@
     {
      "item": "Chi phí lắp đặt và hiệu chỉnh hệ thống",
      "unit": "trọn bộ"
-    },
-    {
-     "item": "Bảng tính phân tích kinh tế đầu tư thực hiện giải pháp TKNL",
-     "unit": ""
     }
    ],
    "lifetime": 8,
@@ -1674,10 +1662,6 @@
     {
      "item": "Chi phí lắp đặt và hiệu chỉnh hệ thống",
      "unit": "trọn bộ"
-    },
-    {
-     "item": "Bảng tính phân tích kinh tế đầu tư thực hiện giải pháp TKNL",
-     "unit": ""
     }
    ],
    "lifetime": 6,
@@ -1890,10 +1874,6 @@
     {
      "item": "Chi phí lắp đặt và hiệu chỉnh hệ thống",
      "unit": "trọn bộ"
-    },
-    {
-     "item": "Bảng tính phân tích kinh tế đầu tư thực hiện giải pháp TKNL",
-     "unit": ""
     }
    ],
    "lifetime": 6,
@@ -2381,10 +2361,6 @@
     {
      "item": "Chi phí cài đặt, hiệu chỉnh, chuyển giao",
      "unit": "trọn bộ"
-    },
-    {
-     "item": "Bảng tính phân tích kinh tế đầu tư thực hiện giải pháp TKNL",
-     "unit": ""
     }
    ],
    "lifetime": 10,
@@ -9914,7 +9890,7 @@
        "default": null
       },
       {
-       "label": "Điện năng tiêu thụ trước khi thực hiện giải pháp",
+       "label": "Điện năng tiêu thụ trước khi thực hiện giải pháp (phần do bức xạ qua kính)",
        "unit": "kWh/năm",
        "input": false,
        "default": null
@@ -9925,7 +9901,7 @@
      "label": "Thông tin giải pháp",
      "params": [
       {
-       "label": "Hiệu quả của phim dán cách nhiệt",
+       "label": "Hiệu quả của phim dán cách nhiệt (tỉ lệ nhiệt mặt trời cản được)",
        "unit": "%",
        "input": true,
        "default": 70
@@ -9943,7 +9919,7 @@
        "default": null
       },
       {
-       "label": "Điện năng tiêu thụ của hệ thống điều hòa sau khi thực hiện giải pháp",
+       "label": "Điện năng tiêu thụ của hệ thống điều hòa sau khi thực hiện giải pháp (phần do bức xạ qua kính)",
        "unit": "kWh/năm",
        "input": false,
        "default": null
@@ -12589,6 +12565,782 @@
    ],
    "n_params": 11,
    "n_inputs": 6
+  },
+  {
+   "name": "Thay thế gia nhiệt điện trở bằng gia nhiệt cảm ứng điện từ cho máy đùn, máy ép nhựa",
+   "sheet": "GP83",
+   "groups": [
+    {
+     "label": "Thông tin vận hành",
+     "params": [
+      {
+       "label": "Số giờ vận hành trung bình trong ngày",
+       "unit": "giờ",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Số ngày hoạt động trung bình trong năm",
+       "unit": "ngày",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Tổng số giờ hoạt động trong năm",
+       "unit": "giờ/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Tỉ lệ thời gian thiết bị hoạt động theo điều kiện đặt ra",
+       "unit": "%",
+       "input": true,
+       "default": 80
+      }
+     ]
+    },
+    {
+     "label": "Thông tin hiện trạng",
+     "params": [
+      {
+       "label": "Số máy được cải tạo",
+       "unit": "máy",
+       "input": true,
+       "default": 5
+      },
+      {
+       "label": "Công suất gia nhiệt điện trở mỗi máy",
+       "unit": "kW",
+       "input": true,
+       "default": 20
+      },
+      {
+       "label": "Hệ số đóng điện trung bình của gia nhiệt",
+       "unit": "%",
+       "input": true,
+       "default": 50
+      }
+     ]
+    },
+    {
+     "label": "Thông tin giải pháp",
+     "params": [
+      {
+       "label": "Tỉ lệ tiết kiệm điện gia nhiệt",
+       "unit": "%",
+       "input": true,
+       "default": 35
+      }
+     ]
+    },
+    {
+     "label": "Tính toán TKNL",
+     "params": [
+      {
+       "label": "Điện gia nhiệt trước khi thực hiện giải pháp",
+       "unit": "kWh/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Điện gia nhiệt sau khi thực hiện giải pháp",
+       "unit": "kWh/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Điện năng tiết kiệm được sau khi thực hiện giải pháp",
+       "unit": "kWh/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Năng lượng tiết kiệm quy đổi",
+       "unit": "TOE/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Giảm phát thải khí CO2",
+       "unit": "tấn/năm",
+       "input": false,
+       "default": null
+      }
+     ]
+    }
+   ],
+   "capex": [
+    {
+     "item": "Bộ gia nhiệt cảm ứng gồm bo mạch, cuộn dây, bảo ôn và lắp đặt",
+     "unit": "kW"
+    }
+   ],
+   "lifetime": 8,
+   "discount": 10,
+   "id": "md-09---thay-gia-nhiet-dien-tro---dien-tu",
+   "category": "nhiet",
+   "category_name": "Hệ thống nhiệt",
+   "file": "",
+   "aliases": [
+    "09 - thay gia nhiet dien tro = dien tu",
+    "nang cap cong nghe, thay the thiet bi gia nhiet dien tro bang thiet bi gia nhiet dien tu cua cac may dun (khi co chien luoc mo rong quy mo san xuat hoac cai tien cong nghe lon"
+   ],
+   "n_params": 13,
+   "n_inputs": 5
+  },
+  {
+   "name": "Sử dụng bơm nhiệt cấp nước nóng thay thế lò đun nước đốt dầu",
+   "sheet": "GP84",
+   "groups": [
+    {
+     "label": "Thông tin vận hành",
+     "params": [
+      {
+       "label": "Số ngày hoạt động trung bình trong năm",
+       "unit": "ngày",
+       "input": false,
+       "default": null
+      }
+     ]
+    },
+    {
+     "label": "Thông tin hiện trạng",
+     "params": [
+      {
+       "label": "Lượng nước nóng dùng mỗi ngày",
+       "unit": "m3",
+       "input": true,
+       "default": 20
+      },
+      {
+       "label": "Nhiệt độ nước cấp",
+       "unit": "oC",
+       "input": true,
+       "default": 25
+      },
+      {
+       "label": "Nhiệt độ nước nóng yêu cầu",
+       "unit": "oC",
+       "input": true,
+       "default": 55
+      },
+      {
+       "label": "Hiệu suất lò đun nước đốt dầu",
+       "unit": "%",
+       "input": true,
+       "default": 85
+      }
+     ]
+    },
+    {
+     "label": "Thông tin giải pháp",
+     "params": [
+      {
+       "label": "Hệ số COP của bơm nhiệt",
+       "unit": "-",
+       "input": true,
+       "default": 3.5
+      },
+      {
+       "label": "Tổn thất nhiệt bồn và ống",
+       "unit": "%",
+       "input": true,
+       "default": 5
+      },
+      {
+       "label": "Số giờ chạy bơm nhiệt mỗi ngày",
+       "unit": "giờ",
+       "input": true,
+       "default": 12
+      }
+     ]
+    },
+    {
+     "label": "Tính toán TKNL",
+     "params": [
+      {
+       "label": "Nhiệt lượng hữu ích đun nước",
+       "unit": "kWh/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Công suất nhiệt của bơm nhiệt",
+       "unit": "kW",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Khối lượng dầu DO tiết kiệm",
+       "unit": "kg/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Thể tích dầu DO tiết kiệm",
+       "unit": "lít/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Điện năng tiết kiệm (số âm là điện tăng thêm)",
+       "unit": "kWh/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Năng lượng tiết kiệm quy đổi",
+       "unit": "TOE/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Giảm phát thải khí CO2",
+       "unit": "tấn/năm",
+       "input": false,
+       "default": null
+      }
+     ]
+    }
+   ],
+   "capex": [
+    {
+     "item": "Bơm nhiệt, bồn chứa, bơm, đường ống và lắp đặt",
+     "unit": "kW"
+    }
+   ],
+   "lifetime": 10,
+   "discount": 10,
+   "id": "md-04---sd-bom-nhiet-dun-nuoc-nong---thay-cho-lo-dau-do",
+   "category": "nhiet",
+   "category_name": "Hệ thống nhiệt",
+   "file": "",
+   "aliases": [
+    "04 - sd bom nhiet dun nuoc nong - thay cho lo dau do",
+    "su dung bom nhiet de cap nuoc nong cho khu vuc khach san"
+   ],
+   "n_params": 15,
+   "n_inputs": 7
+  },
+  {
+   "name": "Chuyển sang đun nước nóng bằng điện vào giờ thấp điểm thay thế lò đốt dầu",
+   "sheet": "GP85",
+   "groups": [
+    {
+     "label": "Thông tin vận hành",
+     "params": [
+      {
+       "label": "Số ngày hoạt động trung bình trong năm",
+       "unit": "ngày",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Giá điện giờ thấp điểm",
+       "unit": "VNĐ/kWh",
+       "input": true,
+       "default": 1166
+      }
+     ]
+    },
+    {
+     "label": "Thông tin hiện trạng",
+     "params": [
+      {
+       "label": "Lượng nước nóng dùng mỗi ngày",
+       "unit": "m3",
+       "input": true,
+       "default": 20
+      },
+      {
+       "label": "Nhiệt độ nước cấp",
+       "unit": "oC",
+       "input": true,
+       "default": 25
+      },
+      {
+       "label": "Nhiệt độ nước nóng yêu cầu",
+       "unit": "oC",
+       "input": true,
+       "default": 55
+      },
+      {
+       "label": "Hiệu suất lò đun nước đốt dầu",
+       "unit": "%",
+       "input": true,
+       "default": 85
+      }
+     ]
+    },
+    {
+     "label": "Thông tin giải pháp",
+     "params": [
+      {
+       "label": "Hiệu suất đun điện trở",
+       "unit": "%",
+       "input": true,
+       "default": 98
+      },
+      {
+       "label": "Tổn thất tích trữ",
+       "unit": "%",
+       "input": true,
+       "default": 10
+      },
+      {
+       "label": "Số giờ đun trong giờ thấp điểm",
+       "unit": "giờ",
+       "input": true,
+       "default": 6
+      }
+     ]
+    },
+    {
+     "label": "Tính toán TKNL",
+     "params": [
+      {
+       "label": "Nhiệt lượng hữu ích đun nước",
+       "unit": "kWh/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Công suất điện trở cần lắp",
+       "unit": "kW",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Khối lượng dầu DO tiết kiệm",
+       "unit": "kg/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Thể tích dầu DO tiết kiệm",
+       "unit": "lít/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Điện năng tiết kiệm (số âm là điện tăng thêm)",
+       "unit": "kWh/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Năng lượng tiết kiệm quy đổi",
+       "unit": "TOE/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Giảm phát thải khí CO2",
+       "unit": "tấn/năm",
+       "input": false,
+       "default": null
+      }
+     ]
+    }
+   ],
+   "capex": [
+    {
+     "item": "Điện trở đun nước, tủ điện và điều khiển",
+     "unit": "kW"
+    },
+    {
+     "item": "Bồn chứa bảo ôn",
+     "unit": "m3"
+    }
+   ],
+   "lifetime": 10,
+   "discount": 10,
+   "id": "md-10---su-dung-dien-tro-dun-nc-nong-vao-gio-thap-diem-thay-the-cho-lo-dau",
+   "category": "nhiet",
+   "category_name": "Hệ thống nhiệt",
+   "file": "",
+   "aliases": [
+    "10 - su dung dien tro dun nc nong vao gio thap diem thay the cho lo dau",
+    "lap dat he thong dun nuoc nong bang dien thay the cho thiet bi dun dau va chay vao nhung thoi gian thap diem"
+   ],
+   "n_params": 16,
+   "n_inputs": 8
+  },
+  {
+   "name": "Lắp hệ thống phun sương làm mát dàn nóng điều hòa vào mùa nóng",
+   "sheet": "GP86",
+   "groups": [
+    {
+     "label": "Thông tin vận hành",
+     "params": [
+      {
+       "label": "Số giờ nắng nóng chạy phun sương trong năm",
+       "unit": "giờ/năm",
+       "input": true,
+       "default": 2000
+      },
+      {
+       "label": "Giá nước",
+       "unit": "VNĐ/m3",
+       "input": true,
+       "default": 15000
+      }
+     ]
+    },
+    {
+     "label": "Thông tin hiện trạng",
+     "params": [
+      {
+       "label": "Tổng công suất điện trung bình của máy nén các điều hòa lắp phun",
+       "unit": "kW",
+       "input": true,
+       "default": 200
+      }
+     ]
+    },
+    {
+     "label": "Thông tin giải pháp",
+     "params": [
+      {
+       "label": "Mức giảm nhiệt độ không khí vào dàn nóng",
+       "unit": "oC",
+       "input": true,
+       "default": 6
+      },
+      {
+       "label": "Mức giảm điện máy nén khi giảm 1 oC",
+       "unit": "%",
+       "input": true,
+       "default": 2
+      },
+      {
+       "label": "Công suất bơm phun",
+       "unit": "kW",
+       "input": true,
+       "default": 1.5
+      },
+      {
+       "label": "Lượng nước phun",
+       "unit": "m3/h",
+       "input": true,
+       "default": 1
+      }
+     ]
+    },
+    {
+     "label": "Tính toán TKNL",
+     "params": [
+      {
+       "label": "Điện máy nén giảm được",
+       "unit": "kWh/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Điện bơm phun tiêu thụ thêm",
+       "unit": "kWh/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Lượng nước tiêu thụ thêm",
+       "unit": "m3/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Điện năng tiết kiệm được sau khi thực hiện giải pháp",
+       "unit": "kWh/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Năng lượng tiết kiệm quy đổi",
+       "unit": "TOE/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Giảm phát thải khí CO2",
+       "unit": "tấn/năm",
+       "input": false,
+       "default": null
+      }
+     ]
+    }
+   ],
+   "capex": [
+    {
+     "item": "Trọn bộ hệ thống phun sương",
+     "unit": "hệ thống"
+    }
+   ],
+   "lifetime": 8,
+   "discount": 10,
+   "id": "md-01--bom-phun-am",
+   "category": "lanh",
+   "category_name": "Hệ thống lạnh và điều hòa",
+   "file": "",
+   "aliases": [
+    "01- bom phun am",
+    "tang cuong phun am giai nhiet dan nong dieu hoa vao mua nong"
+   ],
+   "n_params": 13,
+   "n_inputs": 7
+  },
+  {
+   "name": "Cải tạo chiếu sáng theo thiết kế mô phỏng độ rọi kết hợp chuyển sang đèn LED",
+   "sheet": "GP87",
+   "groups": [
+    {
+     "label": "Thông tin vận hành",
+     "params": [
+      {
+       "label": "Số giờ vận hành trung bình trong ngày",
+       "unit": "giờ",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Số ngày hoạt động trung bình trong năm",
+       "unit": "ngày",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Tổng số giờ hoạt động trong năm",
+       "unit": "giờ/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Tỉ lệ thời gian thiết bị hoạt động theo điều kiện đặt ra",
+       "unit": "%",
+       "input": true,
+       "default": 80
+      }
+     ]
+    },
+    {
+     "label": "Thông tin hiện trạng",
+     "params": [
+      {
+       "label": "Số đèn hiện có",
+       "unit": "bộ",
+       "input": true,
+       "default": 300
+      },
+      {
+       "label": "Công suất mỗi đèn gồm chấn lưu",
+       "unit": "W",
+       "input": true,
+       "default": 40
+      },
+      {
+       "label": "Diện tích khu vực chiếu sáng",
+       "unit": "m2",
+       "input": true,
+       "default": 1500
+      },
+      {
+       "label": "Độ rọi yêu cầu",
+       "unit": "lux",
+       "input": true,
+       "default": 200
+      }
+     ]
+    },
+    {
+     "label": "Thông tin giải pháp",
+     "params": [
+      {
+       "label": "Số đèn LED theo mô phỏng",
+       "unit": "bộ",
+       "input": true,
+       "default": 280
+      },
+      {
+       "label": "Công suất mỗi đèn LED",
+       "unit": "W",
+       "input": true,
+       "default": 18
+      },
+      {
+       "label": "Hiệu suất sáng của đèn LED",
+       "unit": "lm/W",
+       "input": true,
+       "default": 130
+      },
+      {
+       "label": "Hệ số sử dụng quang thông",
+       "unit": "%",
+       "input": true,
+       "default": 60
+      },
+      {
+       "label": "Hệ số duy trì",
+       "unit": "%",
+       "input": true,
+       "default": 80
+      }
+     ]
+    },
+    {
+     "label": "Tính toán TKNL",
+     "params": [
+      {
+       "label": "Độ rọi trung bình ước tính sau cải tạo",
+       "unit": "lux",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Mức đạt so với yêu cầu",
+       "unit": "%",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Mật độ công suất chiếu sáng sau cải tạo",
+       "unit": "W/m2",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Điện năng tiết kiệm được sau khi thực hiện giải pháp",
+       "unit": "kWh/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Năng lượng tiết kiệm quy đổi",
+       "unit": "TOE/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Giảm phát thải khí CO2",
+       "unit": "tấn/năm",
+       "input": false,
+       "default": null
+      }
+     ]
+    }
+   ],
+   "capex": [
+    {
+     "item": "Đèn LED và công lắp đặt",
+     "unit": "bộ"
+    },
+    {
+     "item": "Khảo sát, mô phỏng và đo nghiệm thu",
+     "unit": "gói"
+    }
+   ],
+   "lifetime": 8,
+   "discount": 10,
+   "id": "md-01---thay-huynh-quang-t8-sang-led-t8--su-dung-mo-phong",
+   "category": "chieu-sang",
+   "category_name": "Hệ thống chiếu sáng",
+   "file": "",
+   "aliases": [
+    "01 - thay huynh quang t8 sang led t8 (su dung mo phong)",
+    "cai tao he thong chieu sang - thay the dan den huynh quang t8 bang den led t8"
+   ],
+   "n_params": 19,
+   "n_inputs": 10
+  },
+  {
+   "name": "Lắp ống dẫn sáng tự nhiên cho khu vực sản xuất không có cửa lấy sáng",
+   "sheet": "GP88",
+   "groups": [
+    {
+     "label": "Thông tin vận hành",
+     "params": [
+      {
+       "label": "Số ngày hoạt động trung bình trong năm",
+       "unit": "ngày",
+       "input": false,
+       "default": null
+      }
+     ]
+    },
+    {
+     "label": "Thông tin hiện trạng",
+     "params": [
+      {
+       "label": "Tổng công suất đèn đang bật ban ngày",
+       "unit": "kW",
+       "input": true,
+       "default": 10
+      },
+      {
+       "label": "Số giờ bật đèn ban ngày mỗi ngày",
+       "unit": "giờ",
+       "input": true,
+       "default": 10
+      }
+     ]
+    },
+    {
+     "label": "Thông tin giải pháp",
+     "params": [
+      {
+       "label": "Tỉ lệ thời gian tắt được đèn nhờ ánh sáng tự nhiên",
+       "unit": "%",
+       "input": true,
+       "default": 65
+      },
+      {
+       "label": "Số ống dẫn sáng",
+       "unit": "ống",
+       "input": true,
+       "default": 40
+      }
+     ]
+    },
+    {
+     "label": "Tính toán TKNL",
+     "params": [
+      {
+       "label": "Điện năng tiết kiệm được sau khi thực hiện giải pháp",
+       "unit": "kWh/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Năng lượng tiết kiệm quy đổi",
+       "unit": "TOE/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Giảm phát thải khí CO2",
+       "unit": "tấn/năm",
+       "input": false,
+       "default": null
+      }
+     ]
+    }
+   ],
+   "capex": [
+    {
+     "item": "Ống dẫn sáng gồm vòm, ống, tấm khuếch tán, chống thấm và lắp đặt",
+     "unit": "bộ"
+    }
+   ],
+   "lifetime": 15,
+   "discount": 10,
+   "id": "md-su-dung-solar-tube",
+   "category": "chieu-sang",
+   "category_name": "Hệ thống chiếu sáng",
+   "file": "",
+   "aliases": [
+    "lap dat he thong chieu sang su dung anh sang tu nhien – solar tube",
+    "su dung solar tube"
+   ],
+   "n_params": 8,
+   "n_inputs": 4
   }
  ]
 }

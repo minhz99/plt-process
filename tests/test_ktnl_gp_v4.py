@@ -113,7 +113,7 @@ def test_v7_gp78_reference_losses_in_solution_group(book, specs, entries):
 
 @pytest.fixture(scope="module")
 def built(tmp_path_factory, calc):
-    """File 82 giải pháp đã điền ví dụ và tính lại: (đường dẫn, workbook chỉ có giá trị)."""
+    """File 88 giải pháp đã điền ví dụ và tính lại: (đường dẫn, workbook chỉ có giá trị)."""
     if SOFFICE is None:
         pytest.skip("không có LibreOffice")
     tmp = tmp_path_factory.mktemp("v4")
@@ -140,7 +140,7 @@ def _cell_of(solution, needle):
 
 def test_word_finance_matches_sheet_for_all(built):
     sols = [s for s in loader_gp.load_gp(built).solutions if not s.noi_vi]
-    assert len(sols) == 82
+    assert len(sols) == 88
     bad = []
     for s in sols:
         npv, irr = _cell_of(s, "hiện tại thuần"), _cell_of(s, "nội tại")
@@ -158,8 +158,8 @@ FUELS = {"LPG": ("D10", "D86", "D67", 1000), "DO": ("D11", "D87", "D68", None),
          "cốc": ("D13", "D89", "D70", 1000), "cám34": ("D15", "D91", "D72", 1000),
          "cám56": ("D16", "D92", "D73", 1000), "khí": ("D17", "D93", "D74", 1000)}
 FUEL_OF = {"khí": (30, 34, 35), "cám56": (31, 32, 37, 38, 73, 74), "cám34": (33,),
-           "LPG": (40,), "DO": (57, 59, 65, 67, 70, 82)}
-MIXED_FUEL = (36, 60, 75)          # trộn điện hoặc hai nhiên liệu: kiểm riêng bên dưới
+           "LPG": (40,), "DO": (57, 59, 65, 67, 70, 82, 84)}
+MIXED_FUEL = (36, 60, 75, 85)          # trộn điện hoặc hai nhiên liệu: kiểm riêng bên dưới
 
 
 def _factors(tt, name):
@@ -220,6 +220,16 @@ def test_v8_mixed_fuel_solutions(values, specs):
     for i, name in ((0, "cost"), (1, "toe"), (2, "co2")):
         got = _key(values, specs, "GP60", name) * (1e6 if name == "cost" else 1)
         assert got == pytest.approx(kg * coal[i] + m3 * gas[i], rel=1e-6), name
+    litres, kwh = _key(values, specs, "GP85", "fuel"), _key(values, specs, "GP85", "elec")
+    assert litres > 0 > kwh
+    assert _key(values, specs, "GP85", "toe") == pytest.approx(
+        litres * toe + kwh * tt["D85"].value, rel=1e-6)
+    assert _key(values, specs, "GP85", "co2") == pytest.approx(
+        litres * co2 + kwh / 1000 * tt["D66"].value, rel=1e-6)
+    off_peak = values["GP85"][next(c for c, v in specs["GP85"]["inputs"].items()
+                                   if v[0] == "Giá điện giờ thấp điểm")].value
+    assert _key(values, specs, "GP85", "cost") == pytest.approx(
+        (litres * price + kwh * off_peak) / 1e6, rel=1e-6)
     biomass = values["GP75"]
     assert _key(values, specs, "GP75", "cost") == pytest.approx(
         (biomass["D9"].value * coal[0] - biomass["D18"].value * biomass["D14"].value
