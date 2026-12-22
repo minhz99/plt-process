@@ -264,7 +264,7 @@ def test_tc11_html_structure(client):
     assert '> Xử lý ảnh' in toolbar and '> Sửa ảnh đo' in toolbar
     assert "btn-tool-energy" not in toolbar
     assert 'aria-selected="true"' in tag_of(toolbar, "btn-tool-ktnl")
-    assert 'id="kew-subtab-field-btn"' in html and 'id="kew-subtab-word-btn"' in html
+    assert html.count('id="kew1-zip-input"') == 1 and "kew-subtab" not in html
     assert "static/css/style.css" in html
 
 
@@ -375,7 +375,7 @@ def test_energy_sidebar_tabs_control_distinct_workspaces(ktnl_html):
 
 def test_energy_workspace_controls_belong_to_their_tools(ktnl_html):
     controls = {
-        "kew": ["kew-field-zip-input", "kew-word-zip-input"],
+        "kew": ["kew1-zip-input", "btn-kew1-run"],
         "ktnl": ["ktnl_dlnl_input", "ktnl_inspect_progress", "ktnl_progress", "ktnl_with_excel"],
         "ktnl-gp": ["ktnl_gp_input", "ktnl_gp_inspect_progress", "ktnl_gp_progress"],
     }
