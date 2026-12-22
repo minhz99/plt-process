@@ -1,8 +1,8 @@
 <script>
 
 /* ── GLOBAL TOOL SWITCHING ── */
-const allowedTools = ['kew', 'ktnl', 'ktnl-gp', 'ktnl-sankey', 'img', 'pdf', 'image-tools', 'qr', 'translate', 'office'];
-const toolPaths = { 'ktnl-gp': '/ktnl/gp', 'ktnl-sankey': '/ktnl/sankey' };
+const allowedTools = ['kew', 'ktnl', 'ktnl-gp', 'img', 'pdf', 'image-tools', 'qr', 'translate'];
+const toolPaths = { 'ktnl-gp': '/ktnl/gp' };
 
 function toolUrl(toolId) {
     const workspace = document.getElementById('workspace-' + toolId);
@@ -139,8 +139,11 @@ function resolveToolRoute(path, fragment = '') {
     if (path === 'image-tools') {
         return { tool: path, subtabId: fragment === '#convert' ? 'image-tab-convert' : 'image-tab-compress' };
     }
-    if (path === 'office-zip') {
-        return { tool: 'office' };
+    if (path === 'pdf') {
+        return { tool: 'pdf', subtabId: 'pdf-tab-split' };
+    }
+    if (path === 'pdf-scan' || path === 'office') {
+        return { tool: 'pdf', subtabId: 'pdf-tab-scan' };
     }
     if (path === 'word-translate') {
         return { tool: 'translate' };

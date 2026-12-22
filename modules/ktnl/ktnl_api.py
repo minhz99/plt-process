@@ -22,7 +22,7 @@ from urllib.parse import quote
 import openpyxl
 from flask import Blueprint, current_app, jsonify, request, send_file
 
-from modules.ktnl import (ai_assist, catalog, gp_workbook, narrative, noi_vi, review, sankey,
+from modules.ktnl import (ai_assist, catalog, gp_workbook, narrative, noi_vi, review,
                           word_post, xlsx_template)
 from modules.ktnl.gen_dlnl import draft_dlnl, generate_dlnl
 from modules.ktnl.gen_gp import draft_gp, generate_gp
@@ -32,7 +32,7 @@ from modules.ktnl.vnnum import is_num, norm_text
 
 ktnl_bp = Blueprint('ktnl_bp', __name__)
 
-KTNL_VERSION = "1.7.1"
+KTNL_VERSION = "1.7.2"
 ALLOWED_EXT = {".xlsx", ".xlsm", ".xls"}
 BASE_DOCX = os.path.join("static", "ktnl-template", "base.docx")
 CATALOG_PATH = catalog.CATALOG_PATH
@@ -298,48 +298,6 @@ def health():
         "narratives": len(narrative.load(NARRATIVE_PATH).get("items", {})),
         "ai_host": ai_assist.host(),
     })
-
-
-@ktnl_bp.route('/sankey', methods=['POST'])
-def sankey_png():
-    """Vẽ Sankey từ file Excel bảng luồng (Nguồn | Đích | Giá trị), trả về ảnh PNG."""
-    f = _get_file("file", "sankey")
-    if f is None:
-        return jsonify({"error": "Chưa chọn file Excel bảng luồng."}), 400
-    workdir = tempfile.mkdtemp(prefix="ktnl_sankey_")
-    try:
-        path = _save_upload(f, workdir)
-        title, edges = sankey.read_sankey_excel(path)
-        form_title = (request.form.get("title") or "").strip()
-        stages, matrices = sankey.from_edges(edges)
-        png = sankey.draw_sankey(workdir, "sankey", stages, matrices,
-                                 title=form_title or title,
-                                 legend=_as_bool(request.form.get("legend"), True))
-        with open(png, "rb") as fh:
-            data = fh.read()
-        base = _safe_name(os.path.splitext(f.filename or "sankey")[0])
-        return send_file(io.BytesIO(data), mimetype="image/png", as_attachment=True,
-                         download_name=f"Sankey - {base}.png")
-    except ValueError as exc:
-        return jsonify({"error": str(exc)}), 400
-    except Exception as exc:  # noqa: BLE001
-        return jsonify({"error": f"Lỗi vẽ Sankey: {exc}"}), 500
-    finally:
-        shutil.rmtree(workdir, ignore_errors=True)
-
-
-@ktnl_bp.route('/sankey-template', methods=['GET'])
-def sankey_template():
-    """Tải file Excel mẫu bảng luồng cho Sankey."""
-    workdir = tempfile.mkdtemp(prefix="ktnl_sankey_")
-    try:
-        path = sankey.write_template(os.path.join(workdir, "mau-sankey.xlsx"))
-        with open(path, "rb") as fh:
-            data = fh.read()
-    finally:
-        shutil.rmtree(workdir, ignore_errors=True)
-    return send_file(io.BytesIO(data), as_attachment=True, download_name="Mau Sankey.xlsx",
-                     mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 
 
 @ktnl_bp.route('/template/<kind>', methods=['GET'])

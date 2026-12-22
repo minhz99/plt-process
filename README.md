@@ -5,20 +5,21 @@ Hệ thống Web (Flask) tích hợp các công cụ hỗ trợ xử lý dữ li
 ## Tính năng chính
 
 ### Đo chất lượng điện & báo cáo
-- **Phân tích KEW** (`/kew`): Xử lý dữ liệu điện năng từ máy đo Kyoritsu, sắp xếp ZIP dữ liệu hiện trường, phát hiện sự cố PQ, sinh báo cáo Word (chương 4, chương 5, bảng 6) và Excel MBA. Xem [docs/huong-dan-xu-ly-kew.md](docs/huong-dan-xu-ly-kew.md).
+- **Phân tích KEW** (`/kew`): Xử lý dữ liệu điện năng từ máy đo Kyoritsu trong một lần nạp ZIP: sắp xếp hồ sơ hiện trường, phát hiện sự cố PQ, sinh báo cáo Word (chương 4, chương 5, bảng 6) và Excel MBA. Xem [docs/huong-dan-xu-ly-kew.md](docs/huong-dan-xu-ly-kew.md).
 - **Kiểm toán năng lượng – KTNL** (`/ktnl`): Sinh các phần Word cho báo cáo kiểm toán năng lượng: Dữ liệu năng lượng (DLNL) và Giải pháp tiết kiệm năng lượng (GP-TKNL) từ file Excel. Có bước xem, sửa và duyệt nội dung trước khi xuất Word; phần nhờ AI viết lại tắt mặc định, bật bằng khoá API của dịch vụ do bạn chọn. Xem [docs/huong-dan-ktnl.md](docs/huong-dan-ktnl.md).
 - **Chỉnh sửa ảnh** (`/img`): Thay đổi thông số trực tiếp trên ảnh `.BMP` của máy đo, xử lý hàng loạt, đóng dấu thời gian, sửa đảo chiều CT.
 
 ### Tiện ích văn phòng
-- **Tách file PDF** (`/pdf`): Phân loại tự động trang bìa, trang màu và trang trắng đen để tối ưu chi phí in.
+- **Xử lý PDF**:
+  - Tách file in (`/pdf`): Phân loại tự động trang bìa, trang màu và trang trắng đen để tối ưu chi phí in.
+  - PDF → Scan (`/pdf-scan`): Chuyển PDF thành bản scan chỉ còn ảnh, bỏ chữ và metadata; xử lý được nhiều file.
 - **Nén ảnh** (`/compress`): Nén và thu nhỏ hàng loạt ảnh JPG/PNG/WebP/TIFF/BMP/HEIC hoặc cả file ZIP; chỉnh chất lượng, kích thước tối đa, xóa metadata, tự xoay theo EXIF.
 - **Tạo mã QR** (`/qr`): Tạo QR cho URL, văn bản, email, điện thoại, Wi-Fi, vCard, SMS; tùy chỉnh màu, gradient, logo, nhãn chữ; xuất PNG/SVG; tạo hàng loạt.
 - **Dịch tài liệu Word** (`/translate`): Dịch file `.docx`/`.docm`/`.doc` bằng cách sửa chữ ngay trong file gốc nên giữ định dạng, ảnh, trường, chú thích và macro; dịch tự động qua Google (dự phòng MyMemory) có tiến trình và báo câu chưa dịch được, hoặc chỉnh tay song ngữ, xuất/nhập CSV.
-- **Chuyển đổi Office ↔ ZIP** (`/office`): Đóng gói Word/Excel/PowerPoint (cả định dạng mới và cũ 97-2003) thành ZIP và chuyển ngược lại. Định dạng cũ (`.doc`, `.xls`, `.ppt`) cần Windows có Microsoft Office.
 
 ## Yêu cầu
 - Python 3.9+.
-- Windows + Microsoft Office (pywin32) cho chức năng chuyển đổi định dạng Office cũ.
+- Windows + Microsoft Office (pywin32) cho dịch file `.doc` và cập nhật mục lục báo cáo KTNL bằng Word.
 
 ## Cài đặt & Khởi chạy
 
@@ -56,7 +57,7 @@ Xuất PNG luôn do lõi `plt-imgcore` (Rust) mã hoá. `requirements.txt` tự 
   - `report/`: sinh báo cáo Word và Excel MBA.
   - `ktnl/`: báo cáo kiểm toán năng lượng (DLNL, GP-TKNL).
   - `image/`, `pdf/`: các công cụ tương ứng.
-  - `compress/`, `qr/`, `translate/`, `office/`: tiện ích văn phòng.
+  - `compress/`, `qr/`, `translate/`, `office/`: tiện ích văn phòng (`office/`: PDF → Scan).
 - `rust/plt_imgcore/`: lõi Rust (PyO3/maturin): mã hoá PNG, OCR chữ số KEW, nhận diện trang màu PDF.
 - `templates/`: Giao diện dashboard (`dashboard.html`) và các workspace con trong `templates/components/`.
 - `static/`: CSS/JS phía client và tài liệu mẫu (`word-template/`, `excel-template/`, `ktnl-template/`).

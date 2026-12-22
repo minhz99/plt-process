@@ -25,7 +25,6 @@ modules/ktnl/
 ├── calc.py            Đường cơ sở, tỷ trọng, tổng hợp theo kỳ
 ├── finance.py         NPV, IRR, B/C, thời gian hoàn vốn
 ├── charts.py          Vẽ biểu đồ bằng matplotlib
-├── sankey.py          Vẽ Sankey (bản Python của excel-macros/modSankey.bas)
 ├── remarks.py         Mẫu câu nhận xét
 ├── review.py          Bản nháp để duyệt: văn bản thuần, áp bản sửa, kiểm tra số lạ
 ├── ai_assist.py       Prompt và gọi AI (tuỳ chọn, tắt mặc định)
@@ -68,8 +67,6 @@ Phụ thuộc thêm so với các module khác: `matplotlib` (đã thêm vào `r
 | `/api/ktnl/draft` | POST | Cùng form với `generate-*` và `kind`=`dlnl`/`gp`: trả `{kind, company, warnings, sections}` (mỗi mục có `id, group, title, text, facts, source, sig`) |
 | `/api/ktnl/check-numbers` | POST | JSON `{text, original, facts}`: trả các số không có trong dữ liệu |
 | `/api/ktnl/ai/rewrite` | POST | JSON `{title, text, original, facts, instruction}`: AI viết lại (503 nếu chưa bật, 502 nếu dịch vụ lỗi) |
-| `/api/ktnl/sankey` | POST | Vẽ Sankey từ Excel bảng luồng, trả PNG (xem `huong-dan-sankey.md`) |
-| `/api/ktnl/sankey-template` | GET | Tải file Excel mẫu cho Sankey |
 | `/api/ktnl/template/<kind>` | GET | Tải file Excel mẫu: `kind` = `dlnl` (`Mau DLNL.xlsx`) hoặc `gp` (`Mau GP TKNL.xlsx`); giá trị khác trả 404 kèm `error` |
 
 Tham số form chính:
@@ -372,7 +369,7 @@ Giao diện GP có 4 bước:
 2. **Nạp file Excel đã nhập**: tự kiểm tra, hiện danh sách giải pháp và cảnh báo. Bỏ tick để bớt
    giải pháp, đổi thứ tự, chọn mẫu mô tả (*Tự động*, *Không dùng*, hoặc mẫu gần nhất).
 3. **Xem và sửa nội dung** (không bắt buộc).
-4. **Tạo Word**: mặc định chương 7, có tuỳ chọn kèm Excel tính toán. Chưa nạp file thì Word chỉ có phần mô tả
+4. **Tạo Word**: mặc định chương 7, luôn kèm Excel tính toán. Chưa nạp file thì Word chỉ có phần mô tả
    của các giải pháp đã chọn.
 
 Tham số gọi API `POST /api/ktnl/generate-gp`:

@@ -68,25 +68,46 @@ import time
 kew_tasks = {}
 kew_tasks_lock = threading.Lock()
 
+_TASK_TTL_SECONDS = 1800
+_ABORTED_MESSAGE = "Lỗi hệ thống: tiến trình dừng bất thường."
+
+
+def _fail_if_unfinished(task_id):
+    """Worker thoát mà chưa ghi trạng thái kết thúc thì đánh dấu ``failed``."""
+    with kew_tasks_lock:
+        task = kew_tasks.get(task_id)
+        if task and task["status"] == "processing":
+            task.update({
+                "status": "failed",
+                "finished_at": time.time(),
+                "errors": [_ABORTED_MESSAGE],
+            })
+
+
 def _cleanup_old_tasks():
-    """Xóa các task cũ để giải phóng tài nguyên hệ thống (temp files & memory)."""
+    """Xóa task đã xong quá hạn (temp files & memory); không đụng task đang chạy."""
     with kew_tasks_lock:
         now = time.time()
-        expired = [tid for tid, task in kew_tasks.items() if now - task.get("created_at", 0) > 1800]
-        for tid in expired:
-            res_path = kew_tasks[tid].get("result_path")
-            if res_path and os.path.isfile(res_path):
-                try:
-                    os.remove(res_path)
-                except Exception:
-                    pass
-            work_dir = kew_tasks[tid].get("work_dir")
-            if work_dir and os.path.exists(work_dir):
-                try:
-                    shutil.rmtree(work_dir, ignore_errors=True)
-                except Exception:
-                    pass
-            del kew_tasks[tid]
+        expired = [
+            tid for tid, task in kew_tasks.items()
+            if task.get("status") != "processing"
+            and now - task.get("finished_at", task.get("created_at", 0)) > _TASK_TTL_SECONDS
+        ]
+        removed = [(tid, kew_tasks.pop(tid)) for tid in expired]
+    for tid, task in removed:
+        res_path = task.get("result_path")
+        if res_path and os.path.isfile(res_path):
+            try:
+                os.remove(res_path)
+            except OSError:
+                pass
+        work_dir = task.get("work_dir")
+        if work_dir and os.path.exists(work_dir):
+            shutil.rmtree(work_dir, ignore_errors=True)
+            # Còn file bị khóa: giữ task để lần dọn sau thử lại
+            if os.path.exists(work_dir):
+                with kew_tasks_lock:
+                    kew_tasks[tid] = task
 
 
 @kew_bp.route("/organize-field-zip", methods=["POST"])
@@ -155,12 +176,14 @@ def organize_field_zip():
                     if fatal:
                         kew_tasks[task_id].update({
                             "status": "failed",
+                            "finished_at": time.time(),
                             "errors": fatal,
                             "warnings": warnings
                         })
                     else:
                         kew_tasks[task_id].update({
                             "status": "completed",
+                            "finished_at": time.time(),
                             "progress": 100,
                             "step": "Hoàn tất xử lý!",
                             "result_path": out_path,
@@ -172,8 +195,11 @@ def organize_field_zip():
                 if task_id in kew_tasks:
                     kew_tasks[task_id].update({
                         "status": "failed",
+                        "finished_at": time.time(),
                         "errors": [f"Lỗi hệ thống: {e}"]
                     })
+        finally:
+            _fail_if_unfinished(task_id)
 
     threading.Thread(target=worker_task, daemon=True).start()
 
@@ -185,16 +211,128 @@ def get_task_status(task_id):
     """API truy vấn trạng thái tiến trình của Task."""
     with kew_tasks_lock:
         task = kew_tasks.get(task_id)
+        if task:
+            keys = ["status", "progress", "step", "warnings", "errors"]
+            if "files" in task:
+                keys += ["input", "files"]
+            data = {k: task[k] for k in keys}
     if not task:
         return jsonify({"error": "Không tìm thấy thông tin tiến trình hoặc tiến trình đã quá hạn."}), 404
-    
-    return jsonify({
-        "status": task["status"],
-        "progress": task["progress"],
-        "step": task["step"],
-        "warnings": task["warnings"],
-        "errors": task["errors"]
-    })
+
+    return jsonify(data)
+
+
+@kew_bp.route("/process", methods=["POST"])
+def process_kew():
+    """Một lần nạp ZIP: xử lý hồ sơ KEW và tạo các báo cáo (chạy nền).
+
+    Form: ``zip`` (hoặc ``file``), ``project_name`` (tùy chọn), ``reports``
+    (khóa ngăn bằng dấu phẩy; không gửi = tất cả, rỗng = chỉ hồ sơ).
+    """
+    from modules.compress.rust_backend import ImgcoreMissingError
+    from modules.kew import pipeline
+
+    _cleanup_old_tasks()
+
+    zf = request.files.get("zip") or request.files.get("file")
+    if zf is None or not getattr(zf, "filename", None):
+        return jsonify({"error": "Cần upload file ZIP (form field zip hoặc file)."}), 400
+    if not str(zf.filename).lower().endswith(".zip"):
+        return jsonify({"error": "Chỉ chấp nhận file .zip."}), 400
+
+    raw_reports = request.form.get("reports")
+    if raw_reports is None:
+        reports = list(pipeline.REPORT_KEYS)
+    else:
+        reports = [r.strip() for r in raw_reports.split(",") if r.strip()]
+        if any(r not in pipeline.REPORT_KEYS for r in reports):
+            return jsonify({"error": "Danh sách báo cáo không hợp lệ."}), 400
+
+    project_name = pipeline.safe_project_name(request.form.get("project_name"), str(zf.filename))
+
+    work_dir = tempfile.mkdtemp(prefix="kew1_")
+    zip_path = Path(work_dir) / "upload.zip"
+    started = False
+    try:
+        zf.save(str(zip_path))
+        if zip_path.stat().st_size == 0:
+            return jsonify({"error": "File ZIP rỗng."}), 400
+        if not zipfile.is_zipfile(zip_path):
+            return jsonify({"error": "File ZIP không hợp lệ hoặc bị hỏng."}), 400
+
+        task_id = str(uuid.uuid4())
+        with kew_tasks_lock:
+            kew_tasks[task_id] = {
+                "status": "processing",
+                "progress": 0,
+                "step": "Giải nén tệp ZIP...",
+                "created_at": time.time(),
+                "work_dir": work_dir,
+                "original_filename": project_name,
+                "result_path": None,
+                "warnings": [],
+                "errors": [],
+                "input": None,
+                "files": [],
+                "paths": {},
+            }
+
+        def update(values):
+            with kew_tasks_lock:
+                if task_id in kew_tasks:
+                    kew_tasks[task_id].update(values)
+
+        def finish(status, **values):
+            update({"status": status, "finished_at": time.time(), **values})
+
+        def worker_task():
+            try:
+                result = pipeline.run_pipeline(
+                    zip_path,
+                    Path(work_dir),
+                    project_name,
+                    reports,
+                    progress=lambda pct, step: update({"progress": pct, "step": step}),
+                    on_input=lambda info: update({"input": info}),
+                )
+                finish("completed", progress=100, step="Hoàn tất", input=result.input,
+                       files=result.files, paths=result.paths, warnings=result.warnings)
+            except pipeline.PipelineError as e:
+                finish("failed", errors=e.errors, warnings=e.warnings)
+            except ImgcoreMissingError as e:
+                finish("failed", errors=[str(e)])
+            except Exception as e:
+                pipeline.log_exception(e)
+                finish("failed", errors=[pipeline.shorten_paths(f"Lỗi hệ thống: {e}")])
+            finally:
+                _fail_if_unfinished(task_id)
+
+        threading.Thread(target=worker_task, daemon=True).start()
+        started = True
+        return jsonify({"task_id": task_id, "project_name": project_name})
+    finally:
+        if not started:
+            shutil.rmtree(work_dir, ignore_errors=True)
+
+
+@kew_bp.route("/task-file/<task_id>/<key>", methods=["GET"])
+def download_task_file(task_id, key):
+    """Tải một file kết quả theo khóa trong danh sách ``files`` của task."""
+    missing = {"error": "Không tìm thấy tệp kết quả hoặc tệp đã bị xóa do hết hạn."}
+    with kew_tasks_lock:
+        task = kew_tasks.get(task_id)
+        status = task["status"] if task else None
+        path = task.get("paths", {}).get(key) if task else None
+    if not task:
+        return jsonify(missing), 404
+    if status == "processing":
+        return jsonify({"error": "Tiến trình chưa hoàn thành."}), 400
+    if not path or not os.path.isfile(path):
+        return jsonify(missing), 404
+    try:
+        return send_file(str(path), as_attachment=True, download_name=Path(path).name)
+    except OSError:  # file bị dọn giữa lúc kiểm tra và lúc mở
+        return jsonify(missing), 404
 
 
 @kew_bp.route("/download-task/<task_id>", methods=["GET"])
@@ -458,13 +596,11 @@ def generate_excel_mba():
     API endpoint để sinh báo cáo Excel MBA từ hồ sơ thiết bị (file ZIP).
     Sử dụng template MBA.xlsm với logic copy sheet và bảng tổng hợp.
     """
-    from modules.report.gen_word import (
-        _find_project_root,
-        _find_first_excel,
-        read_device_metadata_from_excel,
-        _lookup_device_metadata,
-        _nfc,
-        safe_extract_zip,
+    from modules.report.gen_word import safe_extract_zip
+    from modules.report.gen_excel_mba import (
+        NO_MBA_MESSAGE,
+        collect_report_devices,
+        is_mba_device,
     )
     from modules.report.gen_excel_mba import generate_mba_excel_from_devices
 
@@ -490,54 +626,13 @@ def generate_excel_mba():
         except zipfile.BadZipFile as e:
             return jsonify({"error": f"File ZIP không hợp lệ: {e}"}), 400
 
-        project_root = _find_project_root(Path(extract))
-        excel_path = _find_first_excel(Path(extract))
         try:
-            metadata = read_device_metadata_from_excel(excel_path) if excel_path else {}
+            devices = collect_report_devices(Path(extract))
         except ValueError as e:
             return jsonify({"error": str(e)}), 400
 
-        raw_dirs = [
-            d for d in project_root.iterdir()
-            if d.is_dir() and not d.name.startswith(".") and d.name != "__MACOSX"
-        ]
-
-        _stt_fallback = 10**9
-
-        def _device_dir_sort_key(p: Path) -> tuple[int, int, str]:
-            from modules.report.gen_word import _resolve_word_section_kind
-            m = _lookup_device_metadata(metadata, p.name)
-            display = _nfc(m.get("name") or p.name)
-            kind = _resolve_word_section_kind({"kind": m.get("kind")}, name=display, default_kind=None)
-            st = m.get("stt")
-            st_val = st if isinstance(st, int) else _stt_fallback
-            return (0 if kind == "mba" else 1, st_val, p.name.lower())
-
-        device_dirs = sorted(raw_dirs, key=_device_dir_sort_key)
-        
-        devices = []
-        for d in device_dirs:
-            meta = _lookup_device_metadata(metadata, d.name)
-            display = _nfc(meta.get("name") or d.name)
-            devices.append({
-                "name": display,
-                "folder": d,
-                "kind": meta.get("kind"),
-                "excel_params": meta.get("excel_params") or {},
-            })
-
-        from modules.report.gen_word import _resolve_word_section_kind
-
-        def _is_mba(d):
-            k = d.get("kind")
-            spec = {"kind": k} if k is not None else {}
-            return _resolve_word_section_kind(spec, name=d.get("name", ""), default_kind=None) == "mba"
-
-        if not any(_is_mba(d) for d in devices):
-            return jsonify({"error": (
-                "Không có thiết bị MBA nào trong file ZIP (cần ít nhất một thiết bị "
-                "có cột type = MBA trong file Excel hiện trường)."
-            )}), 400
+        if not any(is_mba_device(d) for d in devices):
+            return jsonify({"error": NO_MBA_MESSAGE}), 400
 
         template_path = _MBA_TEMPLATE_PATH
         out_path = os.path.join(work, out_name)

@@ -1184,6 +1184,35 @@ def process_field_zip_bytes(
 
     safe_extract_zip(zip_bytes, extract)
 
+    return process_extracted_field_dir(
+        extract, work_dir, original_filename=original_filename,
+        progress_callback=progress_callback,
+    )
+
+
+def process_extracted_field_dir(
+    extract_root: str,
+    work_dir: str,
+    original_filename: str = "KEW",
+    progress_callback=None,
+    *,
+    make_zip: bool = True,
+) -> tuple[str, list[str], list[str]]:
+    """Xử lý thư mục đã giải nén (phần sau giải nén của ``process_field_zip_bytes``).
+
+    Args:
+        extract_root (str): Thư mục đã giải nén ZIP.
+        work_dir (str): Thư mục làm việc tạm thời.
+        original_filename (str): Tên dùng cho thư mục/ZIP kết quả.
+        progress_callback: Hàm cập nhật tiến độ (%).
+        make_zip (bool): False thì không nén, trả về thư mục hồ sơ trong ``staging``.
+
+    Returns:
+        tuple[str, list[str], list[str]]: (ZIP hoặc thư mục kết quả, cảnh báo, lỗi nghiêm trọng).
+    """
+    warnings: list[str] = []
+    extract = extract_root
+
     if progress_callback:
         progress_callback(10, "Tìm tệp Excel và phân tích thư mục...")
 
@@ -1198,6 +1227,7 @@ def process_field_zip_bytes(
             original_filename=original_filename,
             progress_callback=progress_callback,
             warnings=warnings,
+            make_zip=make_zip,
         )
 
     s_map, s_err = scan_s_folders(extract)
@@ -1294,12 +1324,14 @@ def process_field_zip_bytes(
     if not os.path.exists(excel_dst):
         shutil.copy2(excel_path, excel_dst)
 
-    if progress_callback:
-        progress_callback(99, "Đóng gói kết quả thành tệp ZIP...")
-
-    out_zip = os.path.join(work_dir, f"{original_filename}_processed.zip")
     proj = os.path.join(staging, out_folder_name)
-    zip_directory(proj, out_zip)
+    if make_zip:
+        if progress_callback:
+            progress_callback(99, "Đóng gói kết quả thành tệp ZIP...")
+        out_zip = os.path.join(work_dir, f"{original_filename}_processed.zip")
+        zip_directory(proj, out_zip)
+    else:
+        out_zip = proj
 
     if progress_callback:
         progress_callback(100, "Hoàn tất xử lý sơ bộ!")
@@ -1706,6 +1738,7 @@ def process_prearranged_zip_bytes(
     original_filename: str = "KEW",
     progress_callback=None,
     warnings: Optional[list[str]] = None,
+    make_zip: bool = True,
 ) -> tuple[str, list[str], list[str]]:
     """Xử lý ZIP không có Excel, thư mục thiết bị và ảnh đã sắp xếp sẵn.
 
@@ -1827,7 +1860,7 @@ def process_prearranged_zip_bytes(
         pass  # Module không có — bỏ qua
 
     # ── Nén kết quả ───────────────────────────────────────────────────────────
-    if progress_callback:
+    if make_zip and progress_callback:
         progress_callback(98, "Đóng gói kết quả thành tệp ZIP...")
 
     out_folder_name = f"KEW_{original_filename}"
@@ -1845,8 +1878,11 @@ def process_prearranged_zip_bytes(
     # Copy file Excel đã điền vào out_root
     shutil.copy2(excel_path, os.path.join(out_root, excel_name))
 
-    out_zip = os.path.join(work_dir, f"{original_filename}_processed.zip")
-    zip_directory(out_root, out_zip)
+    if make_zip:
+        out_zip = os.path.join(work_dir, f"{original_filename}_processed.zip")
+        zip_directory(out_root, out_zip)
+    else:
+        out_zip = out_root
 
     if progress_callback:
         progress_callback(100, "Hoàn tất xử lý sơ bộ (chế độ đã sắp xếp sẵn)!")

@@ -1,9 +1,8 @@
-"""Kiểm tĩnh CI, quy ước, synctex, START.cmd (TC4.1, TC4.3, TC5.x, TC6.x, TC8.x)."""
+"""Kiểm tĩnh CI, quy ước, synctex, START.cmd (TC4.1, TC5.x, TC6.x, TC8.x)."""
 from __future__ import annotations
 
 import functools
 import re
-import sys
 from pathlib import Path
 
 import pytest
@@ -45,32 +44,6 @@ def test_tc4_1_workflow_yaml():
     assert cargo["runs-on"] == "ubuntu-latest"
     assert cargo["defaults"]["run"]["working-directory"] == "rust/plt_imgcore"
     assert any("cargo test --no-default-features" in s.get("run", "") for s in cargo["steps"])
-
-
-# ---------------- TC4.3 ----------------
-def test_tc4_3_word_com_unavailable(monkeypatch):
-    import platform
-    from tests import test_office_converter as toc
-    toc._word_com_available.cache_clear()
-    try:
-        monkeypatch.setattr(platform, "system", lambda: "Linux")
-        assert toc._word_com_available() is False
-        toc._word_com_available.cache_clear()
-        monkeypatch.setattr(platform, "system", lambda: "Windows")
-        monkeypatch.setitem(sys.modules, "win32com.client", None)
-        monkeypatch.setitem(sys.modules, "pythoncom", None)
-        assert toc._word_com_available() is False
-    finally:
-        toc._word_com_available.cache_clear()
-
-
-def test_tc4_2_legacy_tests_conditionally_skipped():
-    src = _read("tests/test_office_converter.py")
-    for name in ("test_api_to_office_legacy_doc", "test_api_to_zip_legacy_doc"):
-        m = re.search(r"(@unittest\.skipUnless\([^\n]*\)\n)\s+def %s\(" % name, src)
-        assert m, name
-        assert "_word_com_available()" in m.group(1)
-        assert "Windows" in m.group(1) and "Microsoft Word" in m.group(1)
 
 
 # ---------------- TC5 ----------------

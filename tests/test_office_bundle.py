@@ -29,13 +29,13 @@ def _names(resp):
 
 
 def test_tc1_happy(client):
-    r = _post(client, [('a.pdf', b'%PDF-1 aaa'), ('Báo cáo.zip', b'PK-zipdata')])
+    r = _post(client, [('a.pdf', b'%PDF-1 aaa'), ('Báo cáo.pdf', b'%PDF-1 bbb')])
     assert r.status_code == 200
     assert r.mimetype == 'application/zip'
     z = zipfile.ZipFile(io.BytesIO(r.data))
-    assert sorted(z.namelist()) == sorted(['a.pdf', 'Báo cáo.zip'])
+    assert sorted(z.namelist()) == sorted(['a.pdf', 'Báo cáo.pdf'])
     assert z.read('a.pdf') == b'%PDF-1 aaa'
-    assert z.read('Báo cáo.zip') == b'PK-zipdata'
+    assert z.read('Báo cáo.pdf') == b'%PDF-1 bbb'
     assert all(i.compress_type == zipfile.ZIP_STORED for i in z.infolist())
     assert json.loads(r.headers['X-Office-Stats'])['success'] == 2
 
@@ -47,10 +47,10 @@ def test_tc2_duplicate_names(client):
 
 
 def test_tc3_traversal_via_client(client):
-    r = _post(client, [('../../evil.pdf', b'1'), ('C:\\dir\\y.docx', b'2')])
+    r = _post(client, [('../../evil.pdf', b'1'), ('C:\\dir\\y.pdf', b'2')])
     assert r.status_code == 200
     names = _names(r)
-    assert 'evil.pdf' in names
+    assert 'evil.pdf' in names and len(names) == 2
     for n in names:
         assert '/' not in n and '\\' not in n and '..' not in n
 
@@ -102,3 +102,25 @@ def test_tc6_missing_field(client):
                     content_type='multipart/form-data')
     assert r.status_code == 400
     assert 'error' in r.get_json()
+
+
+@pytest.mark.parametrize('bad', ['b.docx', 'b.zip', 'b.xlsx', 'b.doc', 'b.pptx', 'b'])
+def test_non_pdf_skipped(client, bad):
+    r = _post(client, [('a.pdf', b'ok'), (bad, b'PK-data')])
+    assert r.status_code == 200
+    assert _names(r) == ['a.pdf']
+    stats = json.loads(r.headers['X-Office-Stats'])
+    assert stats['success'] == 1 and len(stats['skipped']) == 1
+    assert stats['skipped'][0].startswith(bad)
+
+
+def test_all_former_office_types_rejected(client):
+    r = _post(client, [('a.docx', b'PK'), ('b.zip', b'PK')])
+    assert r.status_code == 400
+    j = r.get_json()
+    assert 'error' in j and j['stats']['success'] == 0 and len(j['stats']['skipped']) == 2
+
+
+def test_uppercase_pdf_extension_accepted(client):
+    r = _post(client, [('A.PDF', b'1')])
+    assert r.status_code == 200 and _names(r) == ['A.PDF']
