@@ -9,7 +9,7 @@
         style="font-size: 1.5rem; font-weight: 700; margin-bottom: 0.5rem; background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
         ⚡ Dịch thuật tài liệu Word</h2>
       <p style="font-size: 0.85rem; color: var(--text-muted); margin: 0; line-height: 1.5;">
-        Dịch toàn bộ nội dung tài liệu Word (.docx, .doc) mà <strong>không làm thay đổi hay xô lệch định dạng</strong> (giữ nguyên font chữ, in đậm, in nghiêng, màu sắc, bảng biểu, hình ảnh, header/footer). Hỗ trợ dịch tự động bằng Google Dịch hoặc tự dịch/biên tập song ngữ trực tiếp.
+        Dịch tài liệu Word (.docx, .docm, .doc) ngay trong file gốc nên <strong>giữ font chữ, định dạng, bảng biểu, hình ảnh</strong>. Dịch thân bài, bảng lồng nhau, khung chữ, header/footer, chú thích chân trang. Hỗ trợ dịch tự động bằng Google Dịch hoặc tự dịch/biên tập song ngữ.
       </p>
     </div>
 
@@ -25,6 +25,7 @@
             <select id="trans-src-lang"
               style="padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface2); color: var(--text); font-size: 0.85rem; outline: none; min-width: 170px;">
               <option value="auto" selected>✨ Tự động nhận diện</option>
+              <option value="vi">🇻🇳 Tiếng Việt (Vietnamese)</option>
               <option value="en">🇺🇸 Tiếng Anh (English)</option>
               <option value="zh-CN">🇨🇳 Tiếng Trung (Giản thể)</option>
               <option value="zh-TW">🇨🇳 Tiếng Trung (Phồn thể)</option>
@@ -35,7 +36,8 @@
               <option value="ru">🇷🇺 Tiếng Nga (Russian)</option>
               <option value="es">🇪🇸 Tiếng Tây Ban Nha</option>
               <option value="th">🇹🇭 Tiếng Thái (Thai)</option>
-              <option value="vi">🇻🇳 Tiếng Việt</option>
+              <option value="lo">🇱🇦 Tiếng Lào (Lao)</option>
+              <option value="km">🇰🇭 Tiếng Khmer</option>
             </select>
           </div>
 
@@ -53,11 +55,16 @@
               <option value="vi" selected>🇻🇳 Tiếng Việt (Vietnamese)</option>
               <option value="en">🇺🇸 Tiếng Anh (English)</option>
               <option value="zh-CN">🇨🇳 Tiếng Trung (Giản thể)</option>
+              <option value="zh-TW">🇨🇳 Tiếng Trung (Phồn thể)</option>
               <option value="ja">🇯🇵 Tiếng Nhật (Japanese)</option>
               <option value="ko">🇰🇷 Tiếng Hàn (Korean)</option>
               <option value="fr">🇫🇷 Tiếng Pháp (French)</option>
               <option value="de">🇩🇪 Tiếng Đức (German)</option>
               <option value="ru">🇷🇺 Tiếng Nga (Russian)</option>
+              <option value="es">🇪🇸 Tiếng Tây Ban Nha</option>
+              <option value="th">🇹🇭 Tiếng Thái (Thai)</option>
+              <option value="lo">🇱🇦 Tiếng Lào (Lao)</option>
+              <option value="km">🇰🇭 Tiếng Khmer</option>
             </select>
           </div>
         </div>
@@ -114,6 +121,22 @@
         </button>
       </div>
 
+      <!-- Progress bar (dùng chung cho cả hai tab) -->
+      <div id="trans-progress-container" style="display:none; margin-bottom: 1.2rem; border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; background: var(--surface2);">
+        <div style="display:flex; justify-content:space-between; font-size:0.8rem; margin-bottom:6px;">
+          <span id="trans-progress-text" style="color:var(--text-muted)">Đang dịch tài liệu...</span>
+          <span id="trans-progress-percent" style="font-weight:600; color:var(--accent2)">Vui lòng chờ</span>
+        </div>
+        <div style="width:100%; height:6px; background:var(--grid); border-radius:3px; overflow:hidden;">
+          <div id="trans-progress-bar" style="width:100%; height:100%; background:linear-gradient(90deg, var(--accent), var(--accent2)); animation: pulse 1.5s infinite;"></div>
+        </div>
+        <div style="text-align: right; margin-top: 8px;">
+          <button type="button" class="btn btn-sm" id="btn-trans-cancel" onclick="cancelWordTranslation()"
+            style="background: var(--surface); border: 1px solid var(--border); color: var(--text); border-radius: 6px; font-size: 0.78rem;">Huỷ</button>
+        </div>
+      </div>
+      <div id="trans-warning" role="status" style="display:none; margin-bottom: 1.2rem; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.4); border-radius: 10px; padding: 10px 14px; font-size: 0.82rem; color: var(--text);"></div>
+
       <!-- ══════════════ TAB 1: AUTO GOOGLE TRANSLATE ══════════════ -->
       <div id="trans-pane-auto">
         <div style="background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 1.25rem; margin-bottom: 1.2rem;">
@@ -121,7 +144,7 @@
             🤖 Chế độ dịch tự động toàn tài liệu
           </div>
           <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 1.2rem; line-height: 1.5;">
-            Hệ thống sẽ tự động quét toàn bộ tiêu đề, đoạn văn và ô bảng biểu trong file Word, dịch bằng Google Dịch và tái tạo file Word hoàn chỉnh giữ nguyên 100% định dạng.
+            Trích văn bản, dịch theo từng lô rồi tạo file Word. Cần Internet; nội dung câu được gửi tới Google (hoặc MyMemory) để dịch.
           </p>
 
           <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
@@ -135,21 +158,10 @@
           </div>
         </div>
 
-        <!-- Progress bar -->
-        <div id="trans-progress-container" style="display:none; margin-bottom: 1.2rem; border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; background: var(--surface2);">
-          <div style="display:flex; justify-content:space-between; font-size:0.8rem; margin-bottom:6px;">
-            <span id="trans-progress-text" style="color:var(--text-muted)">Đang dịch tài liệu...</span>
-            <span id="trans-progress-percent" style="font-weight:600; color:var(--accent2)">Vui lòng chờ</span>
-          </div>
-          <div style="width:100%; height:6px; background:var(--grid); border-radius:3px; overflow:hidden;">
-            <div id="trans-progress-bar" style="width:100%; height:100%; background:linear-gradient(90deg, var(--accent), var(--accent2)); animation: pulse 1.5s infinite;"></div>
-          </div>
-        </div>
-
         <!-- Success stats -->
         <div id="trans-success-auto" style="display:none; background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35); border-radius: 10px; padding: 1rem; color: var(--state-success-text);">
           <div style="display:flex; align-items:center; gap:8px; font-weight:600; font-size:0.88rem; margin-bottom:4px;">
-            <i class="bi bi-check-circle-fill"></i> Dịch thành công tài liệu Word!
+            <i class="bi bi-check-circle-fill"></i> Đã tạo file Word đã dịch
           </div>
           <div id="trans-success-auto-detail" style="font-size:0.82rem; color:var(--text);">
             File Word đã được tải về máy tính với toàn bộ định dạng gốc được bảo toàn.
@@ -208,7 +220,7 @@
             </div>
 
             <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-              <button type="button" class="btn btn-sm" onclick="autoFillSuggestions()"
+              <button type="button" class="btn btn-sm" id="btn-trans-suggest" onclick="autoFillSuggestions()"
                 style="background: rgba(109, 40, 217, 0.2); border: 1px solid var(--accent); color: var(--text); border-radius: 6px; font-size: 0.78rem; font-weight: 600;">
                 <i class="bi bi-magic"></i> 🤖 Gợi ý bằng GG Dịch
               </button>
@@ -231,11 +243,15 @@
           <!-- Banner thông báo chế độ ẩn số & ký hiệu -->
           <div id="trans-numeric-banner" style="display:none; background: rgba(59, 130, 246, 0.08); border: 1px solid rgba(59, 130, 246, 0.25); border-radius: 6px; padding: 7px 12px; margin-bottom: 10px; font-size: 0.76rem; color: var(--text-muted); align-items: center; justify-content: space-between;">
             <div>
-              <i class="bi bi-info-circle text-primary"></i> Đang ẩn <strong id="trans-banner-num-count" style="color: var(--text);">0</strong> dòng số & ký hiệu để bảng gọn gàng. Các dòng này sẽ được <strong>tự động giữ nguyên 100%</strong> trong file Word.
+              <i class="bi bi-info-circle text-primary"></i> Đang ẩn <strong id="trans-banner-num-count" style="color: var(--text);">0</strong> dòng số & ký hiệu để bảng gọn gàng. Các dòng này sẽ được <strong>tự động giữ nguyên</strong> trong file Word.
             </div>
             <button type="button" class="btn btn-link btn-sm p-0" onclick="enableNumericRows()" style="font-size: 0.76rem; color: var(--accent2); text-decoration: underline;">
               Hiện tất cả để sửa
             </button>
+          </div>
+
+          <div id="trans-tag-note" style="display:none; margin-bottom: 10px; font-size: 0.76rem; color: var(--text-muted);">
+            Câu có thẻ <code>&lt;1&gt;…&lt;/1&gt;</code>: thẻ đánh dấu phần chữ có định dạng khác nhau. Giữ thẻ thì giữ định dạng từng phần; xoá thẻ thì cả câu dùng một định dạng.
           </div>
 
           <!-- Bảng chi tiết -->
@@ -273,13 +289,13 @@
         <div style="background: var(--surface2); padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border);">
           <div style="font-size: 0.82rem; font-weight: 600; color: var(--accent); margin-bottom: 4px;">🎯 Nguyên lý Bơm chữ (Text Injection)</div>
           <div style="font-size: 0.78rem; color: var(--text-muted); line-height: 1.5;">
-            Hệ thống không chuyển đổi cấu trúc file mà dùng trực tiếp file Word gốc làm khung sườn, chỉ thay thế văn bản bên trong. Do đó <strong>toàn bộ bảng biểu, căn lề, font chữ, hình ảnh</strong> được giữ nguyên 100%.
+            Hệ thống không chuyển đổi cấu trúc file mà dùng trực tiếp file Word gốc làm khung sườn, chỉ thay thế văn bản bên trong. Do đó <strong>bảng biểu, căn lề, font chữ, hình ảnh</strong> được giữ lại. Bản dịch dài hơn có thể làm đổi ngắt dòng, ngắt trang. Chữ trong biểu đồ, SmartArt và trong ảnh không được dịch.
           </div>
         </div>
         <div style="background: var(--surface2); padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border);">
           <div style="font-size: 0.82rem; font-weight: 600; color: var(--accent3); margin-bottom: 4px;">⚡ Khử trùng lặp & Tối ưu tốc độ</div>
           <div style="font-size: 0.78rem; color: var(--text-muted); line-height: 1.5;">
-            Các tiêu đề lặp lại (như tên cột bảng, đề mục chung) chỉ được dịch 1 lần duy nhất, giúp tốc độ dịch cực nhanh và không bị giới hạn số lần gọi Google Translate.
+            Các câu lặp lại (như tên cột bảng, đề mục chung) chỉ được dịch một lần, giúp dịch nhanh hơn và gọi Google Dịch ít hơn.
           </div>
         </div>
         <div style="background: var(--surface2); padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border);">
