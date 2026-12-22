@@ -497,11 +497,11 @@
       }
       line('Tổng số ảnh', String(items.length));
       line('Xong', String(done.length), 'var(--state-success-text)');
-      line('Giữ gốc', String(kept), 'var(--accent2)');
+      line('Giữ gốc', String(kept), 'var(--accent-text)');
       line('Lỗi', String(errs.length), 'var(--state-error-text)');
       line('Dung lượng gốc', formatFileSize(orig));
       line('Sau xử lý', formatFileSize(after));
-      if (saved >= 0) line('Tiết kiệm', formatFileSize(saved) + ' (' + ratio + '%)', 'var(--accent2)', true);
+      if (saved >= 0) line('Tiết kiệm', formatFileSize(saved) + ' (' + ratio + '%)', 'var(--accent-text)', true);
       else line('Tăng', formatFileSize(-saved) + ' (' + ratio + '%)', 'var(--state-error-text)', true);
 
       if (errBox) {
@@ -606,30 +606,11 @@
       }
 
       if (drop) {
-        drop.addEventListener('keydown', (e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            if (inp) inp.click();
-          }
-        });
-
         ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(ev => {
           drop.addEventListener(ev, (e) => {
             e.preventDefault();
             e.stopPropagation();
           }, false);
-        });
-        ['dragenter', 'dragover'].forEach(ev => {
-          drop.addEventListener(ev, () => {
-            drop.style.borderColor = 'var(--accent)';
-            drop.style.background = 'rgba(109, 40, 217, 0.08)';
-          });
-        });
-        ['dragleave', 'drop'].forEach(ev => {
-          drop.addEventListener(ev, () => {
-            drop.style.borderColor = 'rgba(109, 40, 217, 0.45)';
-            drop.style.background = 'var(--upload-bg)';
-          });
         });
         drop.addEventListener('drop', (e) => {
           const files = e.dataTransfer && e.dataTransfer.files;

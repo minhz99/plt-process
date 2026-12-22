@@ -143,17 +143,7 @@ function _qrSwitchType(type) {
 
     // Update tabs
     document.querySelectorAll('#qr-type-tabs .qr-type-btn').forEach(btn => {
-        if (btn.dataset.type === type) {
-            btn.style.background = 'linear-gradient(135deg, var(--accent), var(--accent2))';
-            btn.style.color = 'white';
-            btn.style.borderColor = 'transparent';
-            btn.classList.add('active');
-        } else {
-            btn.style.background = 'var(--surface2)';
-            btn.style.color = 'var(--text)';
-            btn.style.borderColor = 'var(--border)';
-            btn.classList.remove('active');
-        }
+        btn.classList.toggle('active', btn.dataset.type === type);
     });
 
     // Show/hide field groups
@@ -557,17 +547,7 @@ function qrSetLogoFrame(frame) {
 
     // Update button styles
     document.querySelectorAll('#qr-logo-frame-tabs .qr-frame-btn').forEach(btn => {
-        if (btn.dataset.frame === frame) {
-            btn.style.border = '1px solid var(--accent)';
-            btn.style.background = 'rgba(109,40,217,0.15)';
-            btn.style.color = 'var(--accent)';
-            btn.classList.add('active');
-        } else {
-            btn.style.border = '1px solid var(--border)';
-            btn.style.background = 'var(--surface2)';
-            btn.style.color = 'var(--text)';
-            btn.classList.remove('active');
-        }
+        btn.classList.toggle('active', btn.dataset.frame === frame);
     });
 
     _qrSchedulePreview();

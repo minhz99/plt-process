@@ -592,7 +592,7 @@ def test_tc16_html():
     h = (ROOT / 'templates/components/workspaces/pdf_scan.html').read_text(encoding='utf-8')
     for s in ('id="office-scan-card"', 'id="btn-office-pdf-to-scan"', 'id="office-error-scan"',
               'id="office-scan-dpi"', 'id="office-scan-quality"', 'id="office-scan-gray"',
-              'id="office-scan-png"', 'PDF ➔ Scan'):
+              'id="office-scan-png"', 'PDF → Scan'):
         assert s in h, s
     tag = re.search(r'<input[^>]*id="office-scan-input"[^>]*>', h)
     assert tag and 'accept=".pdf"' in tag.group(0) and 'multiple' in tag.group(0)

@@ -34,25 +34,27 @@
     if (!multi) return;
     _files.forEach((it, i) => {
       const row = document.createElement('div');
-      row.style.cssText = 'display:flex; align-items:center; gap:10px; padding:6px 10px; border:1px solid var(--border); border-radius:8px; background:var(--surface2); font-size:0.78rem;';
+      row.className = 'file-row';
       const nm = document.createElement('span');
-      nm.style.cssText = 'flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--text);';
+      nm.className = 'file-name';
       nm.textContent = it.file.name;
       const sz = document.createElement('span');
-      sz.style.color = 'var(--text-muted)';
+      sz.className = 'file-meta';
       sz.textContent = fmtSize(it.file.size);
       const st = document.createElement('span');
-      if (it.status === 'running') { st.textContent = 'Đang xử lý…'; st.style.color = 'var(--accent2)'; }
-      else if (it.status === 'done') { st.textContent = '✔ Xong'; st.style.color = 'var(--state-success-text)'; }
-      else if (it.status === 'error') { st.textContent = `⚠️ ${it.error}`; st.style.color = 'var(--state-error-text)'; }
-      else { st.textContent = 'Chờ xử lý'; st.style.color = 'var(--text-muted)'; }
+      if (it.status === 'running') { st.textContent = 'Đang xử lý…'; st.className = 'value'; }
+      else if (it.status === 'done') { st.textContent = 'Xong'; st.className = 'text-ok'; }
+      else if (it.status === 'error') { st.textContent = `Lỗi: ${it.error}`; st.className = 'text-err'; }
+      else { st.textContent = 'Chờ xử lý'; st.className = 'file-meta'; }
       row.appendChild(nm); row.appendChild(sz); row.appendChild(st);
       if (!_running) {
         const x = document.createElement('button');
         x.type = 'button';
-        x.textContent = '✕';
+        const icon = document.createElement('i');
+        icon.className = 'bi bi-x-lg';
+        x.appendChild(icon);
         x.title = 'Xóa khỏi danh sách';
-        x.style.cssText = 'background:transparent; border:none; color:var(--text-muted); cursor:pointer;';
+        x.className = 'icon-btn';
         x.addEventListener('click', () => { _files.splice(i, 1); onListChanged(); });
         row.appendChild(x);
       }
@@ -163,20 +165,6 @@
           e.preventDefault();
           e.stopPropagation();
         }, false);
-      });
-
-      ['dragenter', 'dragover'].forEach(ev => {
-        drop.addEventListener(ev, () => {
-          drop.style.borderColor = 'var(--accent)';
-          drop.style.background = 'rgba(109, 40, 217, 0.08)';
-        });
-      });
-
-      ['dragleave', 'drop'].forEach(ev => {
-        drop.addEventListener(ev, () => {
-          drop.style.borderColor = 'rgba(109, 40, 217, 0.45)';
-          drop.style.background = 'var(--upload-bg)';
-        });
       });
 
       drop.addEventListener('drop', (e) => {
@@ -316,7 +304,7 @@
     } finally {
       if (btn) btn.disabled = false;
       if (spin) spin.style.display = 'none';
-      if (btnText) btnText.textContent = '🚀 Bắt đầu tách file';
+      if (btnText) btnText.textContent = 'Bắt đầu tách file';
     }
   }
 
@@ -453,7 +441,7 @@
     } finally {
       _running = false;
       if (spin) spin.style.display = 'none';
-      if (btnText) btnText.textContent = '🚀 Bắt đầu tách file';
+      if (btnText) btnText.textContent = 'Bắt đầu tách file';
       setBtnState();
       renderBatch();
     }
