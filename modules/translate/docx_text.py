@@ -459,6 +459,7 @@ class _Extractor:
             if field.computed:
                 para.flush(self.part)
 
+
 # ── Ghi bản dịch ───────────────────────────────────────────────────────────
 
 def _clean(text: str) -> str:

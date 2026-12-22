@@ -350,7 +350,9 @@ async function wtFetch(url, options) {
         let data = {};
         try {
             data = (await response.json()) || {};
-        } catch (_) {}
+        } catch (err) {
+            if (err.name === 'AbortError') throw err;
+        }
         const error = new Error(data.error || `Máy chủ báo lỗi (${response.status})`);
         error.status = response.status;
         error.data = data;
