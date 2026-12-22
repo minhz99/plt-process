@@ -6,6 +6,14 @@ let ktnlCatCategory = '';
 let ktnlCatTimer = null;
 let ktnlSel = [];          // giải pháp trong báo cáo, theo thứ tự hiển thị
 const ktnlCatMap = {};     // mục thư viện đã tải, tra theo mã
+// bản nháp nội dung theo phần: {key, sections, items, stale, warnings}
+const ktnlDraft = { dlnl: null, gp: null };
+const ktnlDraftSession = { dlnl: 0, gp: 0 };   // bỏ kết quả tải cũ khi đổi file
+const ktnlDraftRev = { dlnl: 0, gp: 0 };       // tăng khi lựa chọn đổi
+const KTNL_STALE_LABEL = 'Bản gốc đã thay đổi - bản bạn sửa trước đó';
+const KTNL_LIB_LABEL = 'Bản bạn sửa ở báo cáo trước';
+const KTNL_MAX_TEXT = 20000;                   // khớp review.MAX_TEXT phía máy chủ
+let ktnlAiEnabled = false;
 
 /** Thoát ký tự HTML cho chữ lấy từ file người dùng. */
 function ktnlEsc(s) {
@@ -44,6 +52,7 @@ function ktnlPickFile(input, kind) {
   const prefix = kind === 'gp' ? 'ktnl_gp_' : 'ktnl_';
   document.getElementById(prefix + 'inspect_card').style.display = 'none';
   ktnlSay('', false, kind, 'inspect_progress');
+  ktnlDraftDrop(kind);
   if (kind === 'gp') {
     if (f) ktnlInspect('gp');
     else { ktnlSel = ktnlSel.filter(x => x.src === 'library'); ktnlRenderSel(); }
@@ -58,6 +67,7 @@ function ktnlReset(kind) {
   ktnlPickFile(input, kind);
   ktnlSay('', false, kind);
   if (kind === 'gp') {
+    try { localStorage.removeItem(ktnlDraftKey('gp')); } catch (e) { /* trình duyệt chặn: bỏ qua */ }
     document.getElementById('ktnl_cat_detail').textContent = 'Chọn một giải pháp để xem chi tiết.';
     ktnlCatalogSearch();
   }
@@ -163,25 +173,23 @@ function ktnlRenderGp(d) {
   return html + ktnlWarnBlock(d.warnings);
 }
 
-/** Gọi API sinh báo cáo và tải file về. */
-async function ktnlGenerate(what) {
-  const kind = what === 'dlnl' ? 'dlnl' : 'gp';
-  const say = (message, isError) => ktnlSay(message, isError, kind);
+/** Gom các trường form của yêu cầu sinh báo cáo hoặc bản nháp: {fd, error}. */
+function ktnlFormData(what) {
   const needDlnl = (what === 'dlnl' || what === 'all');
   const needGp = (what === 'gp' || what === 'all');
   const hasLib = ktnlSel.some(x => x.src === 'library' && x.checked);
   if (needDlnl && !ktnlFiles.dlnl && what !== 'all') {
-    say('Chưa chọn file dữ liệu năng lượng.', true); return;
+    return { error: 'Chưa chọn file dữ liệu năng lượng.' };
   }
   if (needGp && !ktnlFiles.gp && what !== 'all' && !hasLib) {
-    say('Chưa chọn file giải pháp, cũng chưa thêm giải pháp nào từ thư viện.', true); return;
+    return { error: 'Chưa chọn file giải pháp, cũng chưa thêm giải pháp nào từ thư viện.' };
   }
   if (what === 'all' && !ktnlFiles.dlnl && !ktnlFiles.gp && !hasLib) {
-    say('Chưa chọn file Excel nào.', true); return;
+    return { error: 'Chưa chọn file Excel nào.' };
   }
   const selection = needGp ? ktnlSelectionPayload() : null;
   if (needGp && selection === '[]') {
-    say('Chưa tick giải pháp nào để đưa vào báo cáo.', true); return;
+    return { error: 'Chưa tick giải pháp nào để đưa vào báo cáo.' };
   }
 
   const fd = new FormData();
@@ -210,6 +218,46 @@ async function ktnlGenerate(what) {
   fd.append('with_excel', !withExcel || withExcel.checked ? '1' : '0');
   const slots = document.getElementById('ktnl_slots_input');
   if (slots && slots.files && slots.files[0]) fd.append('slots', slots.files[0]);
+  return { fd: fd };
+}
+
+/** Gọi API sinh báo cáo và tải file về. */
+async function ktnlGenerate(what) {
+  const kind = what === 'dlnl' ? 'dlnl' : 'gp';
+  const say = (message, isError) => ktnlSay(message, isError, kind);
+  const form = ktnlFormData(what);
+  if (form.error) { say(form.error, true); return; }
+  const fd = form.fd;
+  const edits = {};
+  const unused = ['dlnl', 'gp'].some(k => (what === 'all' || what === k)
+    && !ktnlDraft[k] && ktnlFiles[k] && ktnlDraftHasEdits(ktnlDraftRead(ktnlDraftKey(k))));
+  const unusedNote = unused
+    ? '. Bản sửa đã lưu chưa được dùng: bấm "Xem và sửa nội dung" rồi xuất lại nếu cần' : '';
+  const hasSource = {
+    dlnl: !!ktnlFiles.dlnl,
+    gp: !!ktnlFiles.gp || ktnlSel.some(x => x.src === 'library' && x.checked)
+  };
+  for (const k of (what === 'all' ? ['dlnl', 'gp'] : [what])) {
+    if (!ktnlDraft[k] || !hasSource[k]) continue;
+    if (ktnlDraft[k].stale) {
+      say('Đang tải lại nội dung đã sửa…');
+      if (!(await ktnlDraftLoad(k))) {
+        say('Không tải lại được bản nháp, hãy xem lại phần "Xem và sửa nội dung".', true);
+        return;
+      }
+    }
+    const st = ktnlDraft[k];
+    const pending = st.sections.some(sec => {
+      const c = st.items[sec.id] && st.items[sec.id].candidate;
+      return !!c && c.label === KTNL_STALE_LABEL;
+    });
+    if (pending) {
+      say('Có mục mà bản gốc đã thay đổi, hãy xem lại (dùng hoặc bỏ bản sửa cũ) trước khi xuất.', true);
+      return;
+    }
+    Object.assign(edits, ktnlDraftEdits(k));
+  }
+  if (Object.keys(edits).length) fd.append('edits', JSON.stringify(edits));
 
   const url = what === 'all' ? '/api/ktnl/generate-all'
     : (what === 'dlnl' ? '/api/ktnl/generate-dlnl' : '/api/ktnl/generate-gp');
@@ -239,7 +287,12 @@ async function ktnlGenerate(what) {
     a.click();
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
     if (prog) prog.done('Hoàn tất');
-    say('Đã tạo xong: ' + name);
+    let notes = [];
+    const raw = res.headers.get('X-Ktnl-Edit-Warnings');
+    if (raw) {
+      try { notes = JSON.parse(decodeURIComponent(raw)); } catch (e) { /* header hỏng thì bỏ qua */ }
+    }
+    say('Đã tạo xong: ' + name + unusedNote + (notes.length ? '. Lưu ý: ' + notes.join(' ') : ''));
   } catch (err) {
     if (prog) prog.fail('Thất bại');
     say('Lỗi kết nối: ' + err.message, true);
@@ -277,9 +330,17 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }));
 
+  [['ktnl_sec_term', 'dlnl'], ['ktnl_use_library_text', 'gp'], ['ktnl_slots_input', 'gp']]
+    .forEach(pair => {
+      const el = document.getElementById(pair[0]);
+      if (el) el.addEventListener('change', () => ktnlDraftStale(pair[1]));
+    });
+
   const status = document.querySelectorAll('[data-ktnl-status]');
   if (!status.length) return;
   fetch('/api/ktnl/health').then(r => r.json()).then(d => {
+    ktnlAiEnabled = d.ai === true;
+    ['dlnl', 'gp'].forEach(k => { if (ktnlDraft[k]) ktnlDraftRender(k); });
     const parts = ['Module ktnl v' + ktnlEsc(d.version)];
     parts.push(d.base_docx ? 'mẫu Word: có' : 'mẫu Word: THIẾU base.docx');
     parts.push(d.word_com ? 'Word COM: sẵn sàng' : 'Word COM: không có');
@@ -409,7 +470,7 @@ async function ktnlCatalogDetail(id) {
 function ktnlLoadSelection(d) {
   const lib = ktnlSel.filter(x => x.src === 'library');
   const ex = d.solutions.map(s => ({
-    src: 'excel', index: s.index, name: s.name, group: s.group,
+    src: 'excel', index: s.index, key: s.key, name: s.name, group: s.group,
     invest: s.invest, save_cost: s.save_cost, payback: s.payback_months,
     checked: true, narr: 'auto', options: s.narr_options || [],
     narr_ok: !!s.narr_ok, score: s.catalog_score || 0
@@ -472,7 +533,7 @@ function ktnlSelectionPayload() {
   if (!ktnlSel.length) return null;
   return JSON.stringify(ktnlSel.filter(x => x.checked).map(x => x.src === 'library'
     ? { src: 'library', id: x.id, narr: null }
-    : { src: 'excel', index: x.index,
+    : { src: 'excel', index: x.index, key: x.key,
         narr: x.narr === 'auto' ? null : (x.narr === 'none' ? '' : x.narr) }));
 }
 
@@ -498,6 +559,7 @@ function ktnlNarrSelect(i, it) {
 
 /** Vẽ lại danh sách giải pháp đã chọn và dòng tổng hợp. */
 function ktnlRenderSel() {
+  ktnlDraftStale('gp');
   const body = document.getElementById('ktnl_sel_body');
   const tools = document.getElementById('ktnl_sel_tools');
   const sum = document.getElementById('ktnl_sel_summary');
@@ -597,4 +659,405 @@ async function ktnlSankey() {
   } catch (err) {
     say('Lỗi kết nối: ' + err.message, true);
   }
+}
+
+
+/* ══════════════════ Xem và sửa nội dung ══════════════════ */
+
+/** Phần tử trong thẻ nháp của một phần: card, msg, count, body. */
+function ktnlDraftPart(kind, part) {
+  return document.getElementById((kind === 'gp' ? 'ktnl_gp_' : 'ktnl_') + 'draft_' + part);
+}
+
+/** Dòng trạng thái của thẻ nháp. */
+function ktnlDraftSay(kind, msg, isError) {
+  ktnlSay(msg, isError, kind, 'draft_msg');
+}
+
+/** Khoá lưu bản sửa dở theo phần và file nguồn. */
+function ktnlDraftKey(kind) {
+  const f = ktnlFiles[kind];
+  return 'ktnl_draft:' + kind + ':' + (f ? f.name + ':' + f.size + ':' + f.lastModified : 'library');
+}
+
+/** Đọc bản sửa đã lưu trong trình duyệt; null nếu không có hoặc không đọc được. */
+function ktnlDraftRead(key) {
+  try {
+    const v = JSON.parse(localStorage.getItem(key));
+    return v && typeof v === 'object' ? v : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+/** Tự lưu các sửa dở (không lưu số liệu và bản gốc). */
+function ktnlDraftSave(kind) {
+  const st = ktnlDraft[kind];
+  if (!st) return;
+  try {
+    localStorage.setItem(st.key, JSON.stringify(st.items));
+  } catch (e) { /* trình duyệt chặn hoặc đầy bộ nhớ: bỏ qua */ }
+}
+
+/** Bản lưu có mục nào đã sửa hoặc đã duyệt hay không. */
+function ktnlDraftHasEdits(saved) {
+  return Object.values(saved || {}).some(v => !!v && (typeof v.text === 'string' || !!v.approved
+    || (!!v.candidate && (v.candidate.label === KTNL_STALE_LABEL || v.candidate.label === KTNL_LIB_LABEL))));
+}
+
+/** Bản lưu chỉ có giải pháp thư viện thuộc báo cáo trước: không tự áp, chỉ đề xuất. */
+function ktnlDraftHold(saved) {
+  if (!saved) return saved;
+  const held = {};
+  Object.keys(saved).forEach(id => {
+    const old = saved[id];
+    if (!old) return;
+    const cand = old.candidate || null;
+    let text = typeof old.text === 'string' ? old.text : null;
+    if (text === null && cand && (cand.label === KTNL_STALE_LABEL || cand.label === KTNL_LIB_LABEL)) text = cand.text;
+    held[id] = {
+      text: null, approved: false, sig: old.sig,
+      candidate: text === null ? cand : { label: KTNL_LIB_LABEL, text: text }
+    };
+  });
+  return held;
+}
+
+/** Ghép các sửa đã lưu với bản nháp mới tải; sửa trên bản gốc cũ không tự áp dụng. */
+function ktnlDraftMerge(sections, saved) {
+  const items = Object.assign({}, saved || {});
+  sections.forEach(sec => {
+    const old = saved && saved[sec.id];
+    if (old && old.sig === sec.sig) {
+      items[sec.id] = {
+        text: typeof old.text === 'string' ? old.text : null,
+        approved: !!old.approved, sig: sec.sig, candidate: old.candidate || null
+      };
+      return;
+    }
+    let previous = null;
+    if (old && typeof old.text === 'string') previous = old.text;
+    else if (old && old.candidate && old.candidate.label === KTNL_STALE_LABEL) previous = old.candidate.text;
+    const kept = old && old.candidate && old.candidate.label === KTNL_LIB_LABEL ? old.candidate : null;
+    items[sec.id] = {
+      text: null, approved: false, sig: sec.sig,
+      candidate: previous === null ? kept : { label: KTNL_STALE_LABEL, text: previous }
+    };
+  });
+  return items;
+}
+
+/** Các mục đã sửa hoặc đã duyệt của bản nháp, để gửi kèm khi xuất Word. */
+function ktnlDraftEdits(kind) {
+  const st = ktnlDraft[kind];
+  const out = {};
+  if (!st) return out;
+  st.sections.forEach(sec => {
+    const item = st.items[sec.id];
+    if (!item || (item.text === null && !item.approved)) return;
+    const edit = { approved: !!item.approved, sig: item.sig };
+    if (item.text !== null) edit.text = item.text;
+    out[sec.id] = edit;
+  });
+  return out;
+}
+
+/** Xoá bản nháp đang mở khi đổi file nguồn (bản lưu trong trình duyệt vẫn giữ). */
+function ktnlDraftDrop(kind) {
+  ktnlDraft[kind] = null;
+  ktnlDraftSession[kind]++;
+  const body = ktnlDraftPart(kind, 'body');
+  if (body && body.replaceChildren) body.replaceChildren();
+  const count = ktnlDraftPart(kind, 'count');
+  if (count) count.textContent = '';
+  ktnlDraftSay(kind, ktnlFiles[kind] && ktnlDraftRead(ktnlDraftKey(kind))
+    ? 'File này có nội dung đã sửa trước đó, bấm "Xem và sửa nội dung" để dùng lại.' : '');
+}
+
+/** Đánh dấu bản nháp đã cũ vì lựa chọn thay đổi. */
+function ktnlDraftStale(kind) {
+  ktnlDraftRev[kind]++;
+  if (!ktnlDraft[kind]) return;
+  ktnlDraft[kind].stale = true;
+  ktnlDraftSay(kind, 'Lựa chọn đã đổi, hãy tải lại nội dung', true);
+}
+
+/** Tải bản nháp từ máy chủ; trả true nếu thành công. */
+async function ktnlDraftLoad(kind) {
+  const form = ktnlFormData(kind);
+  if (form.error) { ktnlDraftSay(kind, form.error, true); return false; }
+  form.fd.append('kind', kind);
+  const session = ++ktnlDraftSession[kind];
+  const rev = ktnlDraftRev[kind];
+  const key = ktnlDraftKey(kind);
+  ktnlDraftSay(kind, 'Đang đọc nội dung…');
+  try {
+    const res = await fetch('/api/ktnl/draft', { method: 'POST', body: form.fd });
+    const data = await res.json();
+    if (session !== ktnlDraftSession[kind]) return false;
+    if (!res.ok) { ktnlDraftSay(kind, data.error || 'Không tạo được bản nháp.', true); return false; }
+    const prev = ktnlDraft[kind];
+    let saved = prev && prev.key === key ? prev.items : null;
+    if (!saved) {
+      saved = ktnlDraftRead(key);
+      if (kind === 'gp' && !ktnlFiles.gp) saved = ktnlDraftHold(saved);
+    }
+    ktnlDraft[kind] = {
+      key: key, sections: data.sections, items: ktnlDraftMerge(data.sections, saved),
+      warnings: data.warnings, stale: rev !== ktnlDraftRev[kind]
+    };
+    ktnlDraftSave(kind);
+    ktnlDraftRender(kind);
+    ktnlDraftSay(kind, ktnlDraft[kind].stale ? 'Lựa chọn đã đổi, hãy tải lại nội dung'
+      : 'Đã tải ' + data.sections.length + ' mục.', ktnlDraft[kind].stale);
+    return true;
+  } catch (err) {
+    if (session === ktnlDraftSession[kind]) ktnlDraftSay(kind, 'Lỗi kết nối: ' + err.message, true);
+    return false;
+  }
+}
+
+/** Tạo phần tử kèm chữ (luôn dùng textContent) và style. */
+function ktnlEl(tag, text, style) {
+  const el = document.createElement(tag);
+  if (text) el.textContent = text;
+  if (style) el.style.cssText = style;
+  return el;
+}
+
+/** Nút nhỏ gắn hàm xử lý. */
+function ktnlButton(text, onClick) {
+  const btn = ktnlEl('button', text);
+  btn.type = 'button';
+  btn.className = 'btn-small btn-outline';
+  btn.addEventListener('click', onClick);
+  return btn;
+}
+
+/** Ô văn bản nhiều dòng. */
+function ktnlTextBox(value, readOnly) {
+  const box = ktnlEl('textarea', '', 'width:100%; box-sizing:border-box; padding:8px; border-radius:6px; '
+    + 'border:1px solid var(--border); background:var(--surface); color:var(--text); font-size:0.84rem;');
+  box.value = value;
+  box.readOnly = !!readOnly;
+  box.rows = Math.min(14, Math.max(3, value.split('\n').length + Math.floor(value.length / 110)));
+  return box;
+}
+
+/** Cập nhật đếm số mục đã duyệt. */
+function ktnlDraftCount(kind) {
+  const st = ktnlDraft[kind];
+  const el = ktnlDraftPart(kind, 'count');
+  if (!st || !el) return;
+  const done = st.sections.filter(s => st.items[s.id] && st.items[s.id].approved).length;
+  el.textContent = done + '/' + st.sections.length + ' mục đã duyệt';
+}
+
+/** Dữ liệu một mục gửi tới các API kiểm tra số và AI. */
+function ktnlSectionPayload(sec, text, instruction) {
+  return {
+    title: sec.group + ' - ' + sec.title, text: text, original: sec.text,
+    facts: sec.facts, instruction: instruction || ''
+  };
+}
+
+/** Gọi API nhận JSON; ném lỗi kèm thông báo của máy chủ. */
+async function ktnlPostJson(url, payload) {
+  const res = await fetch(url, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Lỗi ' + res.status);
+  return data;
+}
+
+/** Hiện cảnh báo số lạ của văn bản trong ô; bỏ phản hồi đã cũ. */
+async function ktnlDraftCheck(sec, box, line) {
+  const text = box.value;
+  if (text === sec.text) { line.textContent = ''; return; }
+  try {
+    const d = await ktnlPostJson('/api/ktnl/check-numbers', ktnlSectionPayload(sec, text));
+    if (box.value !== text) return;
+    line.textContent = d.numbers.length ? 'Số không có trong dữ liệu: ' + d.numbers.join('; ') : '';
+  } catch (err) {
+    if (box.value === text) line.textContent = 'Không kiểm tra được số: ' + err.message;
+  }
+}
+
+/** Chép vào bộ nhớ tạm, có đường dự phòng khi trang mở bằng http://IP-LAN. */
+async function ktnlCopyText(text) {
+  if (window.isSecureContext && navigator.clipboard) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch (e) { /* thử cách dự phòng */ }
+  }
+  const tmp = ktnlTextBox(text, true);
+  document.body.appendChild(tmp);
+  tmp.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+  tmp.remove();
+  return ok;
+}
+
+/** Dựng khung một mục của bản nháp. */
+function ktnlDraftBlock(kind, sec) {
+  const st = ktnlDraft[kind];
+  const item = st.items[sec.id];
+  const muted = 'font-size:0.76rem; color:var(--text-muted);';
+  const warnStyle = 'font-size:0.78rem; color:#d9534f;';
+  const sources = { auto: 'Tự động từ số liệu', slot: 'File nội dung', library: 'Thư viện',
+                    placeholder: 'Khung nhắc' };
+  const block = ktnlEl('div', '', 'border:1px solid var(--border); border-radius:8px; padding:10px; margin-top:8px;');
+
+  const head = ktnlEl('div', '', 'display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:6px;');
+  const edited = ktnlEl('span', 'Đã sửa', 'font-size:0.76rem; color:#b08b2e;');
+  head.append(ktnlEl('b', sec.title), ktnlEl('span', sources[sec.source] || sec.source, muted), edited);
+
+  const tooLong = sec.text.length > KTNL_MAX_TEXT;     // máy chủ không nhận bản sửa dài hơn
+  if (tooLong) item.text = null;
+  const box = ktnlTextBox(item.text === null ? sec.text : item.text, tooLong);
+  if (!tooLong) box.maxLength = KTNL_MAX_TEXT;
+  const numbers = ktnlEl('div', '', warnStyle);
+
+  const facts = ktnlEl('details', '', muted);
+  const list = ktnlEl('ul', '', 'margin:4px 0 0 18px;');
+  sec.facts.forEach(f => list.append(ktnlEl('li', f)));
+  facts.append(ktnlEl('summary', 'Số liệu nguồn'), list);
+
+  const actions = ktnlEl('div', '', 'display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:6px;');
+  const approve = ktnlEl('label', '', 'display:flex; gap:5px; align-items:center; font-size:0.84rem; cursor:pointer;');
+  const check = ktnlEl('input');
+  check.type = 'checkbox';
+  check.checked = !!item.approved;
+  approve.append(check, ktnlEl('span', 'Đã duyệt'));
+  const ask = ktnlEl('input', '', 'flex:1; min-width:180px; padding:5px 8px; border-radius:6px; '
+    + 'border:1px solid var(--border); background:var(--surface); color:var(--text); font-size:0.8rem;');
+  ask.type = 'text';
+  ask.maxLength = 2000;
+  ask.placeholder = 'Yêu cầu thêm cho AI';
+  const status = ktnlEl('div', '', muted);
+  const candidateHost = ktnlEl('div');
+  const promptHost = ktnlEl('div');
+
+  const refresh = () => {
+    edited.style.display = item.text === null ? 'none' : '';
+    check.checked = !!item.approved;
+    ktnlDraftSave(kind);
+    ktnlDraftCount(kind);
+  };
+  let timer = null;
+  box.addEventListener('input', () => {
+    item.text = box.value === sec.text ? null : box.value;
+    item.approved = false;
+    refresh();
+    clearTimeout(timer);
+    timer = setTimeout(() => ktnlDraftCheck(sec, box, numbers), 600);
+  });
+  check.addEventListener('change', () => { item.approved = check.checked; refresh(); });
+
+  const showCandidate = () => {
+    candidateHost.replaceChildren();
+    const cand = item.candidate;
+    if (!cand || tooLong) return;
+    const view = ktnlTextBox(cand.text, true);
+    const lost = ktnlEl('div', (cand.warnings || []).join(' '), warnStyle);
+    const found = ktnlEl('div', '', warnStyle);
+    const row = ktnlEl('div', '', 'display:flex; gap:8px; margin-top:4px;');
+    row.append(
+      ktnlButton('Dùng bản này', () => {
+        if (cand.text.length > KTNL_MAX_TEXT) {
+          status.textContent = 'Bản này dài quá ' + KTNL_MAX_TEXT + ' ký tự nên không dùng được.';
+          return;
+        }
+        item.text = cand.text === sec.text ? null : cand.text;
+        item.approved = false;
+        item.candidate = null;
+        box.value = cand.text;
+        refresh();
+        showCandidate();
+        ktnlDraftCheck(sec, box, numbers);
+      }),
+      ktnlButton('Bỏ', () => { item.candidate = null; refresh(); showCandidate(); }));
+    candidateHost.append(ktnlEl('div', cand.label, 'font-weight:600; font-size:0.8rem; margin-top:8px;'),
+      view, lost, found, row);
+    ktnlDraftCheck(sec, view, found);
+  };
+
+  if (tooLong) {
+    actions.append(approve, ktnlEl('div', 'Mục quá dài (hơn ' + KTNL_MAX_TEXT
+      + ' ký tự), không sửa được trên web; hãy sửa trong file Word.', warnStyle));
+  } else {
+    actions.append(approve,
+      ktnlButton('Khôi phục bản gốc', () => {
+        item.text = null;
+        item.approved = false;
+        box.value = sec.text;
+        numbers.textContent = '';
+        refresh();
+      }),
+      ask,
+      ktnlButton('Chép prompt cho AI', async () => {
+        try {
+          const d = await ktnlPostJson('/api/ktnl/ai/prompt', ktnlSectionPayload(sec, box.value, ask.value));
+          promptHost.replaceChildren();
+          if (await ktnlCopyText(d.prompt)) {
+            status.textContent = 'Đã chép prompt, hãy dán vào công cụ AI rồi dán kết quả vào ô nội dung.';
+          } else {
+            status.textContent = 'Không chép tự động được, hãy chọn và chép nội dung trong ô dưới.';
+            promptHost.append(ktnlTextBox(d.prompt, true));
+          }
+        } catch (err) {
+          status.textContent = 'Lỗi: ' + err.message;
+        }
+      }));
+    if (ktnlAiEnabled) {
+      const rewrite = ktnlButton('Nhờ AI viết lại', async () => {
+        rewrite.disabled = true;
+        status.textContent = 'Đang gửi tới dịch vụ AI…';
+        try {
+          const d = await ktnlPostJson('/api/ktnl/ai/rewrite', ktnlSectionPayload(sec, box.value, ask.value));
+          const cur = ktnlDraft[kind];
+          const target = cur && cur.key === st.key ? cur.items[sec.id] : null;
+          if (!target || target.sig !== sec.sig) return;    // nháp đã đổi: bỏ kết quả
+          target.candidate = { label: 'Bản AI đề xuất', text: d.text, warnings: d.warnings };
+          ktnlDraftSave(kind);
+          status.textContent = '';
+          if (cur === st) showCandidate(); else ktnlDraftRender(kind);
+        } catch (err) {
+          status.textContent = 'Lỗi: ' + err.message;
+        } finally {
+          rewrite.disabled = false;
+        }
+      });
+      actions.append(rewrite, ktnlEl('div',
+        'Bấm nút này sẽ gửi nội dung và số liệu của mục tới dịch vụ AI bên ngoài.', muted));
+    }
+
+  }
+
+  block.append(head, box, numbers, facts, actions, status, promptHost, candidateHost);
+  edited.style.display = item.text === null ? 'none' : '';
+  showCandidate();
+  if (item.text !== null) ktnlDraftCheck(sec, box, numbers);
+  return block;
+}
+
+/** Vẽ toàn bộ bản nháp của một phần. */
+function ktnlDraftRender(kind) {
+  const st = ktnlDraft[kind];
+  const body = ktnlDraftPart(kind, 'body');
+  if (!st || !body) return;
+  body.replaceChildren();
+  body.insertAdjacentHTML('beforeend', ktnlWarnBlock(st.warnings));
+  let group = null;
+  st.sections.forEach(sec => {
+    if (sec.group !== group) {
+      group = sec.group;
+      body.append(ktnlEl('div', group, 'font-weight:600; margin-top:14px;'));
+    }
+    body.append(ktnlDraftBlock(kind, sec));
+  });
+  ktnlDraftCount(kind);
 }

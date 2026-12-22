@@ -27,6 +27,8 @@ modules/ktnl/
 ├── charts.py          Vẽ biểu đồ bằng matplotlib
 ├── sankey.py          Vẽ Sankey (bản Python của excel-macros/modSankey.bas)
 ├── remarks.py         Mẫu câu nhận xét
+├── review.py          Bản nháp để duyệt: văn bản thuần, áp bản sửa, kiểm tra số lạ
+├── ai_assist.py       Prompt và gọi AI (tuỳ chọn, tắt mặc định)
 ├── gen_dlnl.py        Sinh Word phần dữ liệu năng lượng
 ├── gen_gp.py          Sinh Word phần giải pháp (có chọn giải pháp, đánh số lại)
 ├── catalog.py         Danh mục giải pháp thư viện, ghép tên giải pháp với mẫu
@@ -57,6 +59,10 @@ Phụ thuộc thêm so với các module khác: `matplotlib` (đã thêm vào `r
 | `/api/ktnl/generate-dlnl` | POST | Sinh phần dữ liệu năng lượng: ZIP gồm Word + Excel tính toán |
 | `/api/ktnl/generate-gp` | POST | Sinh phần giải pháp: ZIP gồm Word + Excel tính toán |
 | `/api/ktnl/generate-all` | POST | Sinh cả hai phần, trả về một ZIP gồm 2 file Word và 2 file Excel |
+| `/api/ktnl/draft` | POST | Cùng form với `generate-*` và `kind`=`dlnl`/`gp`: trả `{kind, company, warnings, sections}` (mỗi mục có `id, group, title, text, facts, source, sig`) |
+| `/api/ktnl/check-numbers` | POST | JSON `{text, original, facts}`: trả các số không có trong dữ liệu |
+| `/api/ktnl/ai/prompt` | POST | JSON `{title, text, original, facts, instruction}`: trả prompt để chép sang AI |
+| `/api/ktnl/ai/rewrite` | POST | Cùng JSON trên: AI viết lại (503 nếu chưa bật, 502 nếu dịch vụ lỗi) |
 | `/api/ktnl/sankey` | POST | Vẽ Sankey từ Excel bảng luồng, trả PNG (xem `huong-dan-sankey.md`) |
 | `/api/ktnl/sankey-template` | GET | Tải file Excel mẫu cho Sankey |
 | `/api/ktnl/template/<kind>` | GET | Tải file Excel mẫu: `kind` = `dlnl` (`Mau DLNL.xlsx`) hoặc `gp` (`Mau GP TKNL.xlsx`); giá trị khác trả 404 kèm `error` |
@@ -78,6 +84,55 @@ Tham số form chính:
 | `with_excel` | 1 | Kèm file Excel tính toán; `0` thì `/generate-dlnl` và `/generate-gp` trả về riêng file Word |
 | `sec_term` | `muc_su_dung` | Thuật ngữ mục 5.5: `muc_su_dung` (Mức sử dụng năng lượng, báo cáo từ 2026) hoặc `suat_tieu_hao` (Suất tiêu hao, các năm trước) |
 | `include_tariff` | 1 | Chèn bảng biểu giá điện EVN và ghi chú khung giờ vào mục Giá năng lượng |
+| `edits` | - | JSON `{id: {text?, approved?, sig?}}` cho `generate-dlnl`, `generate-gp`, `generate-all` (xem mục 2A) |
+
+Số mục suy theo số chương (GP: `{ch}.1/.2/.3`; DLNL: `{ch nguyên liệu}.2`, `{ch năng lượng}.3/.4/.5`)
+trừ khi gửi `section_*`. Số chương nhận 1..20, `photo_slots` 0..20.
+
+---
+
+## 2A. Xem, sửa và duyệt nội dung
+
+1. Chọn file, bấm **Xem và sửa nội dung**: danh sách gồm các đoạn "Nhận xét" (DLNL) hoặc hiện
+   trạng, đề xuất, đánh giá hiệu quả đầu tư của từng giải pháp (GP), kèm số liệu nguồn.
+2. Sửa nội dung, đánh dấu **Đã duyệt** nếu muốn. Số không có trong dữ liệu được cảnh báo, không chặn.
+3. Tạo Word như thường: các mục đã sửa hoặc đã duyệt được gửi kèm. Không duyệt vẫn xuất được.
+
+Quy tắc của `edits`: `text` thay nội dung mục (ưu tiên hơn file ZIP nội dung và thư viện); `text`
+rỗng thì bỏ cả đoạn; `approved` bỏ tô vàng nội dung thư viện (khung nhắc vẫn vàng); mục lạ hoặc
+`sig` cũ bị bỏ qua, cảnh báo trả về ở header `X-Ktnl-Edit-Warnings` (JSON, mã hoá URL).
+Tối đa 500 mục, mỗi mục 20.000 ký tự. Bản sửa dở được lưu trong trình duyệt theo tên, kích thước
+và thời điểm sửa của file.
+
+- Báo cáo chỉ gồm giải pháp thư viện (không có file GP): bản sửa lưu từ trước không tự áp, chỉ hiện
+  thành đề xuất *Bản bạn sửa ở báo cáo trước*. Nút xoá lựa chọn xoá luôn bản lưu này.
+- Có bản sửa đã lưu mà chưa mở nháp thì khi xuất Word có lời nhắc ở dòng trạng thái.
+- Mục có bản gốc dài hơn 20.000 ký tự không sửa được trên web.
+
+Cú pháp văn bản (dùng cả cho file trong ZIP nội dung):
+
+| Viết | Thành |
+| --- | --- |
+| Các dòng liền nhau, cách đoạn khác một dòng trống | Đoạn văn |
+| `- ý` | Gạch đầu dòng |
+| `## Tiêu đề` | Tiêu đề phụ |
+| `[Nội dung cần bổ sung]` (riêng một dòng) | Khung nhắc tô vàng |
+| `[[BẢNG 1: tên]]` | Vị trí bảng của thư viện; xoá dòng này thì không in bảng |
+
+### Bật nhờ AI viết lại
+
+Mặc định tắt. Nút **Chép prompt cho AI** luôn dùng được và không cần khoá. Nút **Nhờ AI viết lại**
+chỉ hiện khi máy chủ có gói `anthropic` (Python 3.10 trở lên) và hai biến môi trường:
+
+```
+setx ANTHROPIC_API_KEY <khoá API>
+setx PLT_KTNL_AI 1
+```
+
+Đóng cửa sổ lệnh, mở lại rồi chạy `START.cmd`. Đổi mô hình bằng `PLT_KTNL_AI_MODEL`.
+
+**Lưu ý:** bấm nút này sẽ gửi nội dung và số liệu khách hàng của mục đó tới dịch vụ AI bên ngoài,
+trong khi máy chủ không có đăng nhập. Chỉ bật khi được phép. Kết quả AI không tự áp dụng.
 
 ---
 
@@ -104,6 +159,16 @@ Yêu cầu:
   nhau của cùng một kỳ được quy về một nhãn chuẩn.
 - Tháng chưa có số liệu để trống hoặc ghi `-`; công cụ tự hiển thị dấu gạch ngang
   và chỉ cộng các tháng có số liệu.
+- Các sheet ghi nhãn khác nhau cho cùng một năm (ví dụ `Năm 2026` và `01 - 09/2026`) được gộp
+  vào kỳ của báo cáo, kèm cảnh báo. Số đã có ở kỳ đích không bị ghi đè.
+- Kỳ mới nhất ghi đủ năm nhưng mọi nguồn (điện, TOE, sản lượng) đều chưa đến tháng 12 được đổi
+  thành kỳ dở dang (`01 - 09/2026`), không dùng làm năm cơ sở. Nhãn kỳ dở dang lệch với số liệu
+  cũng được đổi theo số liệu. Tháng cuối lấy theo điện ba giá, không có thì bảng điện, TOE, sản lượng.
+- Nhận xét theo năm bỏ qua các năm đầu chưa có số liệu (trống hoặc 0).
+- Kỳ dở dang bắt đầu từ tháng 1 (`01 - 09/2025`, `01 - 12/2025`) mà số liệu đủ đến tháng 12 được coi
+  là đủ năm (`Năm 2025`).
+- Số liệu tháng nằm ngoài kỳ dở dang không vào biểu đồ và bảng tháng, có cảnh báo; các bảng cộng
+  sẵn theo kỳ (chi phí, giá, tổng, quy đổi TOE) có thể đã gồm cả các tháng này.
 - Đường cơ sở lấy đúng các cặp điểm có cả sản lượng và năng lượng, giống cách Excel
   vẽ đường xu thế trên đồ thị phân tán. Muốn loại một tháng khỏi đường cơ sở thì xoá
   giá trị năng lượng của tháng đó trong sheet `10-Baseline`. Ngoài ra công cụ tự loại
@@ -131,8 +196,22 @@ bố cục khớp bộ đọc nên nạp lại không phát sinh cảnh báo và
 
 Yêu cầu:
 
-- Tên sheet giải pháp bắt đầu bằng số thứ tự, ví dụ `4-BT MNK`, `7 - Thay dây curoa`.
-  Số này dùng để ghép sheet với dòng tương ứng trong `Tong hop`.
+- Cột của bảng `Tong hop` được dò theo tiêu đề (hai hàng, cột `TT` hoặc `STT`): điện, TOE, CO2,
+  đầu tư, tiết kiệm chi phí, hoàn vốn. Thiếu cột nào thì chỉ tiêu đó để trống và có cảnh báo;
+  không nhận ra tiêu đề nào thì đọc theo vị trí D..I. Cột nhiên liệu không trình bày riêng.
+- Tên sheet giải pháp nên bắt đầu bằng số thứ tự, ví dụ `4-BT MNK`, `7 - Thay dây curoa`.
+- Ghép sheet theo số liệu trước: sheet có cả tổng đầu tư và tiết kiệm chi phí khớp (1%) với dòng
+  trong `Tong hop` được ghép, kể cả khi số ở tên sheet khác hoặc sheet đang ẩn (có cảnh báo).
+  Giải pháp còn lại ghép với sheet hiện cùng số TT. Mỗi sheet chỉ thuộc một giải pháp.
+- Thời gian hoàn vốn ghi theo năm hoặc tháng đều được; công cụ đối chiếu với đầu tư / tiết kiệm,
+  không đối chiếu được thì theo đơn vị ở tiêu đề cột.
+- Ô số TT bị lỗi công thức (`#REF!`…) mà dòng vẫn có tên và số liệu thì được đánh số tạm.
+  Số tạm không dùng để ghép sheet: giải pháp đó chỉ ghép được theo số liệu.
+- Giải pháp quản lý (tên có `quản lý`, `nội vi`, `đào tạo`, `nhận thức`, `bảo dưỡng`, hoặc dạng "tắt … khi không …") không cần
+  sheet riêng. Tên có dấu hiệu đầu tư thiết bị (`BMS`, `EMS`, `SCADA`, `hệ thống quản lý`, `phần mềm`,
+  `lắp đặt`, `thay thế`, `đầu tư`) không tính là giải pháp quản lý, dù có các chữ trên. Giải pháp khác có số liệu mà không ghép được sheet thì có cảnh báo; Word chỉ có
+  bảng kinh tế lấy từ `Tong hop` và khung nhắc bổ sung bảng tính kỹ thuật.
+- Bảng tiến độ ghép theo tên giải pháp trước, sau đó theo số TT.
 - Cột đầu tiên bên trái bảng tổng hợp là **nhóm** (1, 2, 3), dùng cho mục kiến nghị
   Nhóm I/II/III. Giải pháp chưa phân nhóm sẽ bị cảnh báo.
 - Bảng trong sheet giải pháp nhận dạng theo tên cột: `TT`, `THÔNG SỐ`, `ĐƠN VỊ`,
@@ -403,6 +482,8 @@ gp2_hien_trang.md
 Dòng bắt đầu bằng `-` được chuyển thành gạch đầu dòng; các đoạn cách nhau bằng một
 dòng trống.
 
+Giới hạn: mỗi file tối đa 2 MB, tối đa 400 file nội dung và tổng giải nén 20 MB.
+
 Ảnh hiện trường **không được sinh tự động**. Nếu đặt *Khung ảnh trống mỗi giải pháp*
 lớn hơn 0, công cụ chèn sẵn khung trống kèm caption có đánh số tự động để dán ảnh vào;
 số hình vẫn liền mạch sau khi dán.
@@ -467,6 +548,14 @@ Các biểu đồ còn lại vẽ theo đúng hình thức của báo cáo mẫu
 | Sheet 07-Energy/04-Product không theo mẫu mới… | File theo mẫu cũ: điện được cộng từ ba khung giờ ở `06-3 Prices`, nhiên liệu khác và sản lượng lấy từ bảng suất tiêu hao, TOE tính bằng lượng tiêu thụ × hệ số quy đổi. Nên soát lại các bảng tiêu thụ trong file Word |
 | Không đọc được bảng suất tiêu hao / đường cơ sở | Kiểm tra tên sheet và dòng tiêu đề |
 | Giải pháp chưa được phân nhóm | Điền cột nhóm (1/2/3) bên trái bảng tổng hợp |
+| Đã ghép sheet theo số liệu… | Soát đúng cặp giải pháp và sheet; nên đổi số ở tên sheet cho khớp số TT |
+| Số liệu trong sheet lệch bảng tổng hợp… | Kiểm tra ghép nhầm sheet, sửa số ở sheet hoặc bảng tổng hợp |
+| Đã đổi thời gian hoàn vốn từ năm sang tháng… | Kiểm tra lại đơn vị cột hoàn vốn |
+| Không tìm thấy sheet tính toán của giải pháp… | Thêm sheet, hoặc sửa số ở tên sheet / số liệu cho khớp `Tong hop` (xem phần "Sheet chưa dùng"); sửa ô TT lỗi nếu có rồi tạo lại |
+| Ô số TT / tên giải pháp bị lỗi công thức… | Sửa công thức trong sheet tổng hợp; dòng lỗi tên bị bỏ |
+| Nhãn kỳ ghi khác nhau giữa các sheet… | Ghi nhãn kỳ thống nhất |
+| Có kỳ không khớp các kỳ của báo cáo… | Số liệu của năm đó không vào báo cáo; kiểm tra nhãn |
+| Kỳ … mới có số liệu đến tháng… / Nhãn kỳ … không khớp số liệu | Đổi nhãn kỳ trong file cho đúng; nếu cả năm đã có số thì điền đủ các tháng |
 | Thời gian hoàn vốn trong Excel lệch so với tính lại | Soát lại vốn đầu tư và tiết kiệm chi phí trong sheet giải pháp |
 
 ---

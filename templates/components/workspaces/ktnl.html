@@ -77,8 +77,21 @@
       <div id="ktnl_inspect_body" style="font-size:0.85rem;"></div>
     </div>
 
+    <div class="card" id="ktnl_draft_card">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+        <h3 class="excel-step-title" style="margin:0;">4. Xem và sửa nội dung (không bắt buộc)</h3>
+        <span id="ktnl_draft_count" style="font-size:0.8rem; color:var(--text-muted);"></span>
+      </div>
+      <p style="font-size:0.82rem; color:var(--text-muted); margin:6px 0 10px;">
+        Sửa và duyệt từng đoạn trước khi xuất Word. Không duyệt vẫn xuất được; mục đã duyệt không còn tô vàng.
+      </p>
+      <button class="btn-small btn-outline" onclick="ktnlDraftLoad('dlnl')">Xem và sửa nội dung</button>
+      <div id="ktnl_draft_msg" role="status" style="margin-top:8px; font-size:0.85rem;"></div>
+      <div id="ktnl_draft_body" style="font-size:0.85rem;"></div>
+    </div>
+
     <div class="card">
-      <h3 class="excel-step-title">4. Sinh file Word và Excel tính toán</h3>
+      <h3 class="excel-step-title">5. Sinh file Word và Excel tính toán</h3>
       <div style="display:flex; gap:10px; flex-wrap:wrap;">
         <button class="btn-primary" onclick="ktnlGenerate('dlnl')">Tạo phần Dữ liệu năng lượng</button>
       </div>
@@ -228,8 +241,21 @@
       <div id="ktnl_gp_inspect_body" style="font-size:0.85rem;"></div>
     </div>
 
+    <div class="card" id="ktnl_gp_draft_card">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+        <h3 class="excel-step-title" style="margin:0;">5. Xem và sửa nội dung (không bắt buộc)</h3>
+        <span id="ktnl_gp_draft_count" style="font-size:0.8rem; color:var(--text-muted);"></span>
+      </div>
+      <p style="font-size:0.82rem; color:var(--text-muted); margin:6px 0 10px;">
+        Sửa và duyệt từng đoạn trước khi xuất Word. Không duyệt vẫn xuất được; mục đã duyệt không còn tô vàng.
+      </p>
+      <button class="btn-small btn-outline" onclick="ktnlDraftLoad('gp')">Xem và sửa nội dung</button>
+      <div id="ktnl_gp_draft_msg" role="status" style="margin-top:8px; font-size:0.85rem;"></div>
+      <div id="ktnl_gp_draft_body" style="font-size:0.85rem;"></div>
+    </div>
+
     <div class="card">
-      <h3 class="excel-step-title">5. Sinh file Word và Excel tính toán</h3>
+      <h3 class="excel-step-title">6. Sinh file Word và Excel tính toán</h3>
       <div style="display:flex; gap:10px; flex-wrap:wrap;">
         <button class="btn-primary" onclick="ktnlGenerate('gp')">Tạo phần Giải pháp</button>
         <button class="btn-primary" onclick="ktnlGenerate('all')">Tạo cả hai (ZIP)</button>

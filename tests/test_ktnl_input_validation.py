@@ -277,3 +277,55 @@ def test_tc14_inspect_shows_text_warnings(client, dlnl_file, gp_file, tmp_path):
 def test_tc15_templates_clean(dlnl_file, gp_file):
     assert load_dlnl(dlnl_file).warnings == []
     assert load_gp(gp_file).warnings == []
+
+
+# ══════════════════════ TC58 (vòng 3): giới hạn file ZIP nội dung ══════════════════════
+
+MB = 1024 * 1024
+
+
+def _zip_slots(entries):
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        for name, data in entries:
+            z.writestr(name, data)
+    buf.seek(0)
+    return buf
+
+
+def _files(n, size=1, prefix=""):
+    return [(f"{prefix}gp{i}_hien_trang.md", b"a" * size) for i in range(n)]
+
+
+def _slots(client, ep, gp_file, entries):
+    field = "gp" if ep == "generate-all" else "file"
+    return _post(client, ep, {field: _up(gp_file, "g.xlsx"), "slots": (_zip_slots(entries), "s.zip")},
+                 {"with_excel": "0"} if ep != "draft" else {"kind": "gp"})
+
+
+def _text_20mb():
+    line = (b"a" * 99 + b"\n")
+    two = (line * (2 * MB // 100 + 1))[:2 * MB]
+    return [(f"gp{i}_hien_trang.md", two) for i in range(100, 110)]     # số TT không có thật
+
+
+@pytest.mark.parametrize("ep", ["generate-gp", "generate-all", "draft"])
+@pytest.mark.parametrize("entries,needle", [
+    (_files(401), "quá 400 file"),
+    (_files(200, prefix="a/") + _files(201, prefix="b/"), "quá 400 file"),
+    (_text_20mb() + [("gp1_de_xuat.md", b"a")], "lớn hơn 20 MB"),
+], ids=["401-file", "401-file-2-thu-muc", "20mb-them-1-byte"])
+def test_tc58_over_limit_rejected(client, gp_file, ep, entries, needle):
+    r = _slots(client, ep, gp_file, entries)
+    assert r.status_code == 400, r.data[:200]
+    assert needle in r.get_json()["error"]
+
+
+@pytest.mark.parametrize("entries", [
+    _files(400),
+    _text_20mb(),
+    _files(400) + [(f"khac{i}.txt", b"a") for i in range(500)],      # file khác tên không tính
+], ids=["400-file", "dung-20mb", "them-file-khong-tinh"])
+def test_tc58_at_limit_accepted(client, gp_file, entries):
+    r = _slots(client, "generate-gp", gp_file, entries)
+    assert r.status_code == 200, r.data[:200]
