@@ -1244,8 +1244,6 @@
 .ktnl-workspace button:disabled { opacity:0.5; cursor:not-allowed; transform:none; filter:none; box-shadow:none; }
 .ktnl-workspace .file-drop-zone { transition:border-color 0.2s ease, background-color 0.2s ease; }
 .ktnl-workspace .file-drop-zone:hover { border-color:var(--accent) !important; }
-.ktnl-workspace .ktnl-inline-row input[type="text"],
-.ktnl-workspace .ktnl-inline-row input[type="file"] { width:auto; flex:1 1 220px; }
 .ktnl-workspace button:focus-visible,
 .ktnl-workspace a.btn-small:focus-visible,
 .ktnl-workspace .file-drop-zone:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }

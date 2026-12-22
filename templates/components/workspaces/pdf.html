@@ -1,5 +1,16 @@
 <!-- ══════════════════ PDF SPLIT WORKSPACE ══════════════════ -->
-<div id="workspace-pdf" class="workspace" style="display:none;">
+<div id="workspace-pdf" class="workspace" role="tabpanel" aria-labelledby="btn-tool-pdf" style="display:none;">
+  <div class="tool-subtabs" role="tablist" aria-label="Xử lý PDF"
+    data-subtab-tool="pdf" onkeydown="handleToolSubtabKeydown(event)">
+    {% for subtab, label, url in [('split', 'Tách file in', '/pdf'), ('scan', 'PDF → Scan', '/pdf-scan')] %}
+    <button type="button" class="btn" id="pdf-tab-{{ subtab }}" role="tab"
+      aria-controls="pdf-panel-{{ subtab }}" data-subtab-url="{{ url }}"
+      aria-selected="{{ 'true' if loop.first else 'false' }}" tabindex="{{ '0' if loop.first else '-1' }}"
+      onclick="switchToolSubtab(this)">{{ label }}</button>
+    {% endfor %}
+  </div>
+
+  <div id="pdf-panel-split" role="tabpanel" aria-labelledby="pdf-tab-split" tabindex="0">
   <div id="app-container" style="padding: 1.5rem;">
 
     <div class="card excel-hero"
@@ -176,4 +187,7 @@
     </div>
 
   </div>
+  </div>
+
+  {% include 'components/workspaces/pdf_scan.html' %}
 </div>

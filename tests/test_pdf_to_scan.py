@@ -589,7 +589,7 @@ def test_tc15_server_error_is_500(client, a4, monkeypatch):
 
 # ---------- TC16 ----------
 def test_tc16_html():
-    h = (ROOT / 'templates/components/workspaces/office.html').read_text(encoding='utf-8')
+    h = (ROOT / 'templates/components/workspaces/pdf_scan.html').read_text(encoding='utf-8')
     for s in ('id="office-scan-card"', 'id="btn-office-pdf-to-scan"', 'id="office-error-scan"',
               'id="office-scan-dpi"', 'id="office-scan-quality"', 'id="office-scan-gray"',
               'id="office-scan-png"', 'PDF ➔ Scan'):
@@ -599,7 +599,7 @@ def test_tc16_html():
 
 
 def test_tc16_js():
-    j = (ROOT / 'static/js/office_converter.js').read_text(encoding='utf-8')
+    j = (ROOT / 'static/js/pdf_scan.js').read_text(encoding='utf-8')
     assert '/api/office/pdf-to-scan' in j and "append('files'" in j
     assert 'initPdfToScanListeners' in j.split('DOMContentLoaded', 1)[1]
 
