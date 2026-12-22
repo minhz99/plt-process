@@ -15,7 +15,7 @@ Hệ thống Web (Flask) tích hợp các công cụ hỗ trợ xử lý dữ li
   - PDF → Scan (`/pdf-scan`): Chuyển PDF thành bản scan chỉ còn ảnh, bỏ chữ và metadata; xử lý được nhiều file.
 - **Nén ảnh** (`/compress`): Nén và thu nhỏ hàng loạt ảnh JPG/PNG/WebP/TIFF/BMP/HEIC hoặc cả file ZIP; chỉnh chất lượng, kích thước tối đa, xóa metadata, tự xoay theo EXIF.
 - **Tạo mã QR** (`/qr`): Tạo QR cho URL, văn bản, email, điện thoại, Wi-Fi, vCard, SMS; tùy chỉnh màu, gradient, logo, nhãn chữ; xuất PNG/SVG; tạo hàng loạt.
-- **Dịch tài liệu Word** (`/translate`): Dịch file `.docx`/`.doc` giữ nguyên định dạng, dịch tự động qua Google/MyMemory (`deep-translator`) hoặc chỉnh tay trước khi áp dụng.
+- **Dịch tài liệu Word** (`/translate`): Dịch file `.docx`/`.docm`/`.doc` bằng cách sửa chữ ngay trong file gốc nên giữ định dạng, ảnh, trường, chú thích và macro; dịch tự động qua Google (dự phòng MyMemory) có tiến trình và báo câu chưa dịch được, hoặc chỉnh tay song ngữ, xuất/nhập CSV.
 
 ## Yêu cầu
 - Python 3.9+.
