@@ -283,3 +283,59 @@ def test_v5_nut_goi_y(mode, failed):
 
 def test_v5_dich_binh_thuong_khong_canh_bao():
     assert flow('ok')['warning'] == ''
+
+
+@pytest.mark.parametrize('toggle', ['syncDedupToggle', 'syncNumericToggle'])
+def test_tc8_tich_o_khi_chua_trich_xuat(toggle):
+    got = node("""
+context.%s({ checked: false });
+out([byId('trans-tbody').innerHTML, byId('trans-table-container').style.display || null]);""" % toggle)
+    assert got == ['', None]
+
+
+def test_tc8_moi_luc_mot_nut_chinh():
+    shown, reset = node("""
+const view = () => [byId('trans-table-container').style.display, byId('trans-pre-options').style.display,
+  byId('btn-trans-extract').className];
+context.renderBilingualTable([{ id: 0, text: 'a', translatable: true, translated: '' }]);
+const shown = view();
+context.wtReset();
+out([shown, view()]);""")
+    assert shown == ['flex', 'none', 'btn-ghost']
+    assert reset == ['none', '', 'btn-primary']
+
+
+def test_tc6_thanh_khong_xac_dinh_ca_lan_hai():
+    states = node("""
+const classes = new Set();
+byId('trans-progress-box').classList = { add: c => classes.add(c), remove: c => classes.delete(c) };
+const bar = byId('trans-progress-bar');
+const progress = context.wtProgress();
+const states = [];
+const snap = () => states.push([classes.has('is-indeterminate'), bar.style.width || '', bar.style.animation || '']);
+progress.indeterminate('a'); snap();
+progress.set(100, 'b'); snap();
+progress.hide();
+progress.indeterminate('c'); snap();
+out(states);""")
+    assert states[0] == [True, '', ''] and states[2] == [True, '', '']
+    assert states[1][0] is False and states[1][1] == '100%'
+
+
+@pytest.mark.parametrize('start,key,want', [
+    ('auto', 'ArrowRight', 'manual'), ('auto', 'ArrowLeft', 'manual'), ('manual', 'ArrowRight', 'auto'),
+    ('manual', 'Home', 'auto'), ('auto', 'End', 'manual'), ('auto', 'a', None), ('auto', 'Enter', None),
+])
+def test_tc5_phim_doi_tab(start, key, want):
+    focused, prevented, tabs = node("""
+let focused = null, prevented = false;
+for (const m of ['auto', 'manual']) byId('btn-trans-mode-' + m).focus = () => { focused = m; };
+context.wtTabKeydown({ key: %s, target: { id: 'btn-trans-mode-%s' }, preventDefault: () => { prevented = true; } });
+out([focused, prevented, ['auto', 'manual'].map(m => [byId('btn-trans-mode-' + m).attrs['aria-selected'] || null,
+  byId('btn-trans-mode-' + m).tabIndex ?? null, byId('trans-pane-' + m).style.display ?? null])]);
+""" % (json.dumps(key), start))
+    assert (focused, prevented) == (want, want is not None)
+    if want:
+        on, off = ['true', 0, ''], ['false', -1, 'none']
+        assert tabs == ([on, off] if want == 'auto' else [off, on])
+

@@ -18,23 +18,24 @@ function switchTranslateTab(tab) {
 
     if (!btnAuto || !btnManual || !paneAuto || !paneManual) return;
 
-    if (tab === 'auto') {
-        btnAuto.style.background = 'var(--accent)';
-        btnAuto.style.color = 'white';
-        btnManual.style.background = 'transparent';
-        btnManual.style.color = 'var(--text-muted)';
+    const auto = tab === 'auto';
+    [[btnAuto, auto], [btnManual, !auto]].forEach(([btn, active]) => {
+        btn.setAttribute('aria-selected', String(active));
+        btn.tabIndex = active ? 0 : -1;
+    });
+    paneAuto.style.display = auto ? '' : 'none';
+    paneManual.style.display = auto ? 'none' : '';
+}
 
-        paneAuto.style.display = 'block';
-        paneManual.style.display = 'none';
-    } else {
-        btnManual.style.background = 'var(--accent)';
-        btnManual.style.color = 'white';
-        btnAuto.style.background = 'transparent';
-        btnAuto.style.color = 'var(--text-muted)';
-
-        paneManual.style.display = 'block';
-        paneAuto.style.display = 'none';
-    }
+function wtTabKeydown(event) {
+    const tabs = ['auto', 'manual'];
+    const current = tabs.indexOf(String(event.target.id).replace('btn-trans-mode-', ''));
+    if (current === -1) return;
+    const next = { ArrowLeft: 1 - current, ArrowRight: 1 - current, Home: 0, End: 1 }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    switchTranslateTab(tabs[next]);
+    document.getElementById('btn-trans-mode-' + tabs[next]).focus();
 }
 
 function swapTranslateLanguages() {
@@ -111,17 +112,10 @@ function initWordTranslateListeners() {
 
     dropzone.addEventListener('dragover', (e) => {
         e.preventDefault();
-        dropzone.style.borderColor = 'var(--accent)';
-    });
-
-    dropzone.addEventListener('dragleave', (e) => {
-        e.preventDefault();
-        dropzone.style.borderColor = 'rgba(59, 130, 246, 0.45)';
     });
 
     dropzone.addEventListener('drop', (e) => {
         e.preventDefault();
-        dropzone.style.borderColor = 'rgba(59, 130, 246, 0.45)';
         if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
             handleSelectedWordFile(e.dataTransfer.files[0]);
         }
@@ -172,7 +166,8 @@ function wtReset() {
         wtSetBusy(false);
     }
     extractedSegments = [];
-    ['trans-table-container', 'trans-numeric-banner', 'trans-success-auto',
+    wtShowTable(false);
+    ['trans-numeric-banner', 'trans-success-auto',
         'trans-progress-container', 'trans-tag-note'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.style.display = 'none';
@@ -267,9 +262,36 @@ function wtChunk(list, size) {
 
 // ── CHẠY VIỆC & GỌI API ─────────────────────────────────────────────────────
 
+// Mỗi lúc chỉ một nút chính: hiện bảng thì nút trích xuất lui về nút phụ.
+function wtShowTable(visible) {
+    const set = (id, prop, value) => {
+        const el = document.getElementById(id);
+        if (el) el.style[prop] = value;
+    };
+    set('trans-table-container', 'display', visible ? 'flex' : 'none');
+    set('trans-pre-options', 'display', visible ? 'none' : '');
+    const extract = document.getElementById('btn-trans-extract');
+    if (extract) extract.className = visible ? 'btn-ghost' : 'btn-primary';
+}
+
+// PltProgress.bind không vẽ trạng thái không xác định, nên tự gắn class ở đây.
 function wtProgress() {
-    return PltProgress.bind({container: 'trans-progress-container', bar: 'trans-progress-bar',
+    const progress = PltProgress.bind({container: 'trans-progress-container', bar: 'trans-progress-bar',
         percent: 'trans-progress-percent', text: 'trans-progress-text'});
+    const box = document.getElementById('trans-progress-box');
+    const bar = document.getElementById('trans-progress-bar');
+    const { set, indeterminate } = progress;
+    progress.set = (percent, text) => {
+        box.classList.remove('is-indeterminate');
+        set(percent, text);
+    };
+    progress.indeterminate = text => {
+        box.classList.add('is-indeterminate');
+        bar.style.animation = '';
+        bar.style.width = '';
+        indeterminate(text);
+    };
+    return progress;
 }
 
 function wtSetBusy(busy) {
@@ -290,9 +312,9 @@ function wtSetBusy(busy) {
             const el = document.getElementById(id);
             if (el) el[prop] = value;
         };
-        label('trans-btn-text-auto', 'innerText', '🚀 Dịch toàn bộ & Tải file Word');
+        label('trans-btn-text-auto', 'innerText', 'Dịch toàn bộ & Tải file Word');
         label('btn-trans-extract', 'innerHTML', '<i class="bi bi-list-columns-reverse"></i> Trích xuất văn bản sang bảng');
-        label('btn-trans-apply', 'innerHTML', '<i class="bi bi-file-earmark-check"></i> 🚀 Tạo & Tải file Word đã dịch');
+        label('btn-trans-apply', 'innerHTML', '<i class="bi bi-file-earmark-check"></i> Tạo & Tải file Word đã dịch');
     }
 }
 
@@ -509,7 +531,7 @@ async function runAutoWordTranslation() {
             }
             const missing = wtPendingTexts(extractedSegments).length;
             wtShowResultWarnings(missing
-                ? `Còn ${missing} câu chưa dịch được, đang giữ nguyên câu gốc trong file. Mở tab 2 để sửa hoặc bấm dịch lại để thử tiếp.`
+                ? `Còn ${missing} câu chưa dịch được, đang giữ nguyên câu gốc trong file. Mở tab Tự biên tập song ngữ để sửa hoặc bấm dịch lại để thử tiếp.`
                 : '');
         } catch (err) {
             if (err.name !== 'AbortError' && !signal.aborted) {
@@ -528,7 +550,7 @@ async function extractSegmentsFromWord() {
 
     await wtRunJob(async (signal, progress) => {
         document.getElementById('btn-trans-extract').innerHTML =
-            '<span class="spinner-border spinner-border-sm"></span> Đang trích xuất...';
+            '<span class="spin"></span> Đang trích xuất...';
         progress.indeterminate('Đang trích xuất văn bản...');
         await wtExtract(signal);
     });
@@ -554,8 +576,8 @@ function renderBilingualTable(segments) {
         if (textCountSpan) textCountSpan.innerText = '0';
         if (rawCountSpan) rawCountSpan.innerText = '0';
         if (numBadge) numBadge.innerText = '0';
-        tbody.innerHTML = `<tr><td colspan="3" class="text-center text-muted py-4">Tài liệu không chứa văn bản nào để trích xuất.</td></tr>`;
-        container.style.display = 'block';
+        tbody.innerHTML = `<tr><td colspan="3" class="hint">Tài liệu không chứa văn bản nào để trích xuất.</td></tr>`;
+        wtShowTable(true);
         return;
     }
 
@@ -626,26 +648,26 @@ function renderBilingualTable(segments) {
             textCount += 1;
         }
 
-        const tagBadge = isNumeric 
-            ? `<div style="margin-top:4px;"><span style="font-size:0.68rem; color:var(--text-muted); background:var(--surface); border:1px solid var(--border); border-radius:4px; padding:1px 6px;"><i class="bi bi-hash"></i> Số / Ký hiệu</span></div>`
+        const tagBadge = isNumeric
+            ? `<div class="hint"><i class="bi bi-hash"></i> Số / Ký hiệu</div>`
             : '';
 
         const repeatBadge = (isDedup && item.count > 1)
-            ? `<div style="margin-top:4px;"><span style="font-size:0.68rem; color:#8b5cf6; background:rgba(139, 92, 246, 0.12); border:1px solid rgba(139, 92, 246, 0.3); border-radius:4px; padding:1px 6px;" title="Xuất hiện ${item.count} lần trong tài liệu"><i class="bi bi-layers"></i> x${item.count} chỗ</span></div>`
+            ? `<div class="hint" title="Xuất hiện ${item.count} lần trong tài liệu"><i class="bi bi-layers"></i> x${item.count} chỗ</div>`
             : '';
 
         tr.innerHTML = `
-            <td style="text-align: center; vertical-align: top; color: var(--text-muted); font-weight: 600;">
-                ${item.displayId}
+            <td>
+                <strong class="muted">${item.displayId}</strong>
                 ${repeatBadge}
                 ${tagBadge}
             </td>
-            <td style="vertical-align: top; line-height: 1.5; color: var(--text); background: var(--surface2);">${escapeHtml(item.text)}</td>
-            <td style="vertical-align: top;">
-                <textarea class="form-control trans-input-row" id="trans-input-${item.primaryId}" data-id="${item.primaryId}"
+            <td>${escapeHtml(item.text)}</td>
+            <td>
+                <textarea class="input trans-input-row" id="trans-input-${item.primaryId}" data-id="${item.primaryId}"
                     data-text="${escapeHtml(item.text)}" data-ids="${item.ids.join(',')}"
                     oninput="handleTranslationInput(this)"
-                    rows="2" style="font-size: 0.82rem; background: var(--surface); color: var(--text); border: 1px solid var(--border);"
+                    rows="2" aria-label="Bản dịch câu ${item.displayId}"
                     placeholder="${isNumeric ? 'Giữ nguyên gốc' : 'Nhập bản dịch tại đây...'}">${escapeHtml(item.translated || '')}</textarea>
             </td>
         `;
@@ -660,7 +682,7 @@ function renderBilingualTable(segments) {
         banner.style.display = (!isAllowedNumeric && numericCount > 0) ? 'flex' : 'none';
     }
 
-    container.style.display = 'block';
+    wtShowTable(true);
 }
 
 function syncInputsToMemory() {
@@ -700,6 +722,7 @@ function syncDedupToggle(sourceEl) {
     const tbChk = document.getElementById('trans-dedup-toggle');
     if (preChk) preChk.checked = isDedup;
     if (tbChk) tbChk.checked = isDedup;
+    if (!extractedSegments.length) return;
 
     syncInputsToMemory();
     renderBilingualTable(extractedSegments);
@@ -711,6 +734,7 @@ function syncNumericToggle(sourceEl) {
     const tbChk = document.getElementById('trans-allow-numeric');
     if (preChk) preChk.checked = isAllowed;
     if (tbChk) tbChk.checked = isAllowed;
+    if (!extractedSegments.length) return;
 
     syncInputsToMemory();
     renderBilingualTable(extractedSegments);
@@ -838,7 +862,7 @@ async function applyManualTranslations() {
 
     await wtRunJob(async (signal, progress) => {
         document.getElementById('btn-trans-apply').innerHTML =
-            '<span class="spinner-border spinner-border-sm"></span> Đang tạo file Word...';
+            '<span class="spin"></span> Đang tạo file Word...';
         progress.indeterminate('Đang tạo file Word từ bản dịch...');
         await wtApply(signal);
     });
@@ -850,7 +874,7 @@ async function applyManualTranslations() {
 function showTranslateError(message) {
     const errBox = document.getElementById('trans-error');
     if (errBox) {
-        errBox.innerHTML = `<strong>⚠️ Thông báo:</strong> ${escapeHtml(message)}`;
+        errBox.innerHTML = escapeHtml(message);
         errBox.style.display = 'block';
     }
 }

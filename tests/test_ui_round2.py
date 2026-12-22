@@ -139,38 +139,112 @@ def test_a8_reduced_motion():
 
 
 # ───────────── A9: trạng thái dòng khi tách một file ─────────────
+def _split_program(mode, body):
+    source = _js("pdf_splitter")
+    return r"""
+const seen = [], errors = [], timers = [];
+let fetches = 0, btnStates = [];
+const _files = [{ file: { name: 'a.pdf', size: 5 }, status: 'pending', error: '' }];
+const mode = %s;
+const els = {};
+function el() { return { style: {}, classList: { add() {}, remove() {} }, value: '', textContent: '', disabled: false,
+  appendChild() {}, removeChild() {}, click() {}, remove() {}, setAttribute() {}, checked: false }; }
+const byId = id => (els[id] = els[id] || el());
+const document = { getElementById: byId, querySelector: el, createElement: el, body: el() };
+const URL = { createObjectURL: () => 'blob:', revokeObjectURL() {} };
+const setTimeout = (fn, ms) => { timers.push([fn, ms]); return 0; };
+class FormData { append() {} }
+const PltProgress = { bind: () => ({ show() {}, set() {}, update() {}, done() {}, fail() {} }),
+  formatBytes: n => n + ' B', estimateMs: () => 1, parseFilename: (h, f) => f, request: () => fetch() };
+const window = { PltProgress };
+const res = { ok: mode === 'ok', status: mode === 'ok' ? 200 : 400, headers: { get: () => '' },
+  json: async () => ({ error: 'PDF hỏng' }), blob: async () => ({ size: 3 }) };
+function fetch() { fetches++; return mode === 'net' ? Promise.reject(new TypeError('Failed to fetch')) : Promise.resolve(res); }
+let _running = false;
+function renderBatch() { seen.push([_files[0].status, _files[0].error, _running]); }
+const showError = m => errors.push(m), showStatus = () => {}, parsePages = () => '';
+function setBtnState() { btnStates.push(_running); byId('btn-pdf-process').disabled = _running; }
+%s
+%s
+%s
+""" % (json.dumps(mode), _func(source, "friendlyError"), _func(source, "submitPdfSplit"), body)
+
+
 @needs_node
 @pytest.mark.parametrize("mode,want", [("ok", ["running", "done"]), ("http", ["running", "error"]),
                                        ("net", ["running", "error"])])
 def test_a9_single_file_row_status(mode, want):
-    source = _js("pdf_splitter")
-    program = r"""
-const seen = [];
-const _files = [{ file: { name: 'a.pdf', size: 5 }, status: 'pending', error: '' }];
-const mode = %s;
-function el() { return { style: {}, classList: { add() {}, remove() {} }, value: '', textContent: '',
-  appendChild() {}, click() {}, remove() {}, setAttribute() {}, checked: false }; }
-const document = { getElementById: el, querySelector: el, createElement: el, body: el() };
-const URL = { createObjectURL: () => 'blob:', revokeObjectURL() {} };
-const setTimeout = () => 0;
-class FormData { append() {} }
-const PltProgress = { bind: () => ({ show() {}, set() {}, update() {}, done() {}, fail() {} }),
-  formatBytes: n => n + ' B', estimateMs: () => 1, parseFilename: (h, f) => f, request: () => fetch() };
-const window = { PltProgress }, _selectedPdfFile = { name: 'a.pdf', size: 5 }, console_ = console;
-const res = { ok: mode === 'ok', status: mode === 'ok' ? 200 : 400, headers: { get: () => '' },
-  json: async () => ({ error: 'PDF hỏng' }), blob: async () => ({ size: 3 }) };
-function fetch() { return mode === 'net' ? Promise.reject(new Error('mất mạng')) : Promise.resolve(res); }
-function renderBatch() { seen.push([_files[0].status, _files[0].error]); }
-let _busy = false;
-const showError = () => {}, showStatus = () => {}, onListChanged = () => {}, updateButton = () => {},
-  setBusy = () => {}, parsePages = () => '';
-%s
-submitPdfSplit().then(() => console.log(JSON.stringify(seen)),
-                      e => { console.error(e.stack); process.exit(1); });
-""" % (json.dumps(mode), _func(source, "submitPdfSplit"))
-    seen = _node(program)
-    assert [s for s, _ in seen] == want
+    seen, running, disabled = _node(_split_program(mode, """
+submitPdfSplit().then(() => console.log(JSON.stringify([seen, _running, byId('btn-pdf-process').disabled])),
+                      e => { console.error(e.stack); process.exit(1); });"""))
+    assert [s for s, _, _ in seen] == want
+    assert [r for _, _, r in seen] == [True, False]  # xoá được trở lại sau khi xong hoặc lỗi
     assert bool(seen[-1][1]) == (mode != "ok")
+    assert (running, disabled) == (False, False)
+
+
+@needs_node
+def test_tc9_second_run_rejected_while_running():
+    first, after, again = _node(_split_program("ok", """
+const one = submitPdfSplit(); const two = submitPdfSplit();
+const first = [fetches, _running, byId('btn-pdf-process').disabled, seen.length];
+Promise.all([one, two]).then(async () => {
+  const after = [fetches, _running, byId('btn-pdf-process').disabled];
+  await submitPdfSplit();
+  console.log(JSON.stringify([first, after, fetches]));
+});"""))
+    assert first == [1, True, True, 1]
+    assert after == [1, False, False]
+    assert again == 2
+
+
+@needs_node
+def test_tc9_old_hide_timer_keeps_new_progress():
+    idle, busy = _node(_split_program("ok", """
+submitPdfSplit().then(() => {
+  const [hide] = timers.find(t => t[1] === 3000);
+  const box = byId('pdf-progress-container');
+  box.style.display = 'block'; _running = true; hide(); const busy = box.style.display;
+  _running = false; hide();
+  console.log(JSON.stringify([box.style.display, busy]));
+});"""))
+    assert (idle, busy) == ("none", "block")
+
+
+@needs_node
+def test_tc9_list_locked_while_running():
+    source = _js("pdf_splitter")
+    program = """
+let _running = true, _bundleBlob = null, changed = 0;
+let _files = [{ file: { name: 'a.pdf', size: 5 }, status: 'running', error: '' }];
+const els = {};
+function el(tag) { return { tag, style: {}, kids: [], textContent: '', appendChild(c) { this.kids.push(c); },
+  setAttribute() {}, addEventListener() {} }; }
+const document = { getElementById: id => (els[id] = els[id] || el()), createElement: el };
+const fmtSize = String, showError = () => {}, onListChanged = () => { changed++; };
+%s
+%s
+function view() { renderBatch(); const row = els['pdf-batch-list'].kids.at(-1);
+  return [els['btn-pdf-clear'].style.display, row.kids.filter(k => k.tag === 'button').length]; }
+const busy = view();
+setFiles([{ name: 'b.pdf', size: 1 }], 'x', false);
+const kept = [_files[0].file.name, changed];
+_running = false;
+const idle = view();
+console.log(JSON.stringify([busy, kept, idle]));
+""" % (_func(source, "renderBatch"), _func(source, "setFiles"))
+    busy, kept, idle = _node(program)
+    assert busy == ["none", 0]
+    assert kept == ["a.pdf", 0]
+    assert idle == ["", 1]
+
+
+@needs_node
+def test_tc10_offline_message_shown_once_in_row():
+    error, errors = _node(_split_program("net", """
+submitPdfSplit().then(() => console.log(JSON.stringify([_files[0].error, errors])));"""))
+    assert error.count("START.cmd") == 1
+    assert not [m for m in errors if m]  # không lặp lại ở ô lỗi chung
 
 
 @needs_node
@@ -238,5 +312,5 @@ def test_b_no_duplicate_keyboard_or_old_classes():
     src = _js("kew_tool")
     for old in ("'keydown'", "kew1-over", "kew1-muted", "'btn'"):
         assert old not in src, old
-    temp = re.search(r"/\* TẠM:.*?/\* hết khối TẠM \*/", CSS, re.S).group(0)
-    assert "#workspace-kew" not in temp
+    assert "TẠM" not in CSS
+    assert CSS.count("#workspace-kew") == 1  # chỉ còn rule hiện trang theo data-tool
