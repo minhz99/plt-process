@@ -169,8 +169,6 @@ function ktnlFormData(kind) {
     const selection = ktnlSelectionPayload();
     if (selection === '[]') return { error: 'Chưa tick giải pháp nào để đưa vào báo cáo.' };
     if (selection) fd.append('selection', selection);
-    const withExcel = document.getElementById('ktnl_gp_with_excel');
-    fd.append('with_excel', !withExcel || withExcel.checked ? '1' : '0');
     fd.append('update_fields', '1');
     return { fd: fd };
   }

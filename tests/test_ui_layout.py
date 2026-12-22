@@ -298,15 +298,14 @@ def tag_of(html, id_):
     return m.group(0)
 
 
-@pytest.mark.parametrize("id_", ["ktnl_with_excel", "ktnl_sankey_legend",
-                                 "ktnl_gp_with_excel"])
+@pytest.mark.parametrize("id_", ["ktnl_with_excel", "ktnl_sankey_legend"])
 def test_tc13_checked(ktnl_html, id_):
     assert re.search(r"\bchecked\b", tag_of(ktnl_html, id_))
 
 
 @pytest.mark.parametrize("id_", ["ktnl_update_fields", "ktnl_include_tariff", "ktnl_sec_term",
                                  "ktnl_chapter_material", "ktnl_chapter_energy",
-                                 "ktnl_chapter_gp"])
+                                 "ktnl_chapter_gp", "ktnl_gp_with_excel"])
 def test_tc13_removed_dlnl_options(ktnl_html, id_):
     assert f'id="{id_}"' not in ktnl_html
 
@@ -381,8 +380,7 @@ def test_energy_workspace_controls_belong_to_their_tools(ktnl_html):
     controls = {
         "kew": ["kew-field-zip-input", "kew-word-zip-input"],
         "ktnl": ["ktnl_dlnl_input", "ktnl_inspect_progress", "ktnl_progress", "ktnl_with_excel"],
-        "ktnl-gp": ["ktnl_gp_input", "ktnl_gp_inspect_progress", "ktnl_gp_progress",
-                    "ktnl_gp_with_excel"],
+        "ktnl-gp": ["ktnl_gp_input", "ktnl_gp_inspect_progress", "ktnl_gp_progress"],
         "ktnl-sankey": ["ktnl_sankey_legend"],
     }
     workspaces = re.split(r'<div\s+id="workspace-([^"]+)"', ktnl_html)
