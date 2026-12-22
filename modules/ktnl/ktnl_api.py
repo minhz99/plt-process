@@ -32,7 +32,7 @@ from modules.ktnl.vnnum import is_num, norm_text
 
 ktnl_bp = Blueprint('ktnl_bp', __name__)
 
-KTNL_VERSION = "1.7.1"
+KTNL_VERSION = "1.7.2"
 ALLOWED_EXT = {".xlsx", ".xlsm", ".xls"}
 BASE_DOCX = os.path.join("static", "ktnl-template", "base.docx")
 CATALOG_PATH = catalog.CATALOG_PATH
