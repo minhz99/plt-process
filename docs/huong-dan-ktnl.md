@@ -372,7 +372,7 @@ Giao diện GP có 4 bước:
 2. **Nạp file Excel đã nhập**: tự kiểm tra, hiện danh sách giải pháp và cảnh báo. Bỏ tick để bớt
    giải pháp, đổi thứ tự, chọn mẫu mô tả (*Tự động*, *Không dùng*, hoặc mẫu gần nhất).
 3. **Xem và sửa nội dung** (không bắt buộc).
-4. **Tạo Word**: số chương và tuỳ chọn kèm Excel tính toán. Chưa nạp file thì Word chỉ có phần mô tả
+4. **Tạo Word**: mặc định chương 7, có tuỳ chọn kèm Excel tính toán. Chưa nạp file thì Word chỉ có phần mô tả
    của các giải pháp đã chọn.
 
 Tham số gọi API `POST /api/ktnl/generate-gp`:
