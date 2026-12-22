@@ -1,0 +1,257 @@
+# -*- coding: utf-8 -*-
+"""Nghiệm thu vòng 5: 6 bảng tính GP83-GP88 cho mô tả đã có, dọn thư viện.
+
+Số kiểm tay viết độc lập theo kế hoạch; phần tính bằng LibreOffice tự skip khi máy không có.
+"""
+from __future__ import annotations
+
+import copy
+import hashlib
+import io
+import json
+import re
+import subprocess
+
+import openpyxl
+import pytest
+from docx import Document
+
+from modules.ktnl import catalog, finance, gen_gp, gp_workbook, loader_gp
+from tests.test_ktnl_gp_calc import INFO, SOFFICE, TPL, _detail_row, _json, _key
+from tests.test_ktnl_gp_workbook import fill
+
+NEW_V5 = [f"GP{i}" for i in range(83, 89)]
+NARRATIVE_ONLY = "md-06---phoi-hop-cap-than-tu-dong"
+HEDGED = ("nhiet-11---eplus---che-pham-sinh-hoc", "lanh-02---beone")
+needs_office = pytest.mark.skipif(SOFFICE is None, reason="không có LibreOffice")
+
+# mã băm của GP01-GP82 ở bản c279f7f (capex: đã bỏ dòng tiêu đề; mô tả: trừ đoạn Nguyên lý)
+CALC82 = "c0f7a7c40248038a0ab9b251aee931b2ab1a569b81deded92deb514e6987f860"
+CAT82 = "2fdb6707e662e73a9058968e10334076ff73f3c9ee320f9b833c6053d1b06cd2"
+NARR82 = "b6dec912ba416abff7629a4f52b684bd981232f5dabe40612e39ac165974a145"
+CELLS82 = "4830f63087acea34424a3fc80ec9dbd72be111f33c96608303ede2fa5561a50b"
+
+# ô cũ được phép đổi: (sheet, ô) -> giá trị trước vòng 5
+GP61_B = {"B12": "Điện năng tiêu thụ trước khi thực hiện giải pháp",
+          "B14": "Hiệu quả của phim dán cách nhiệt",
+          "B17": "Điện năng tiêu thụ của hệ thống điều hòa sau khi thực hiện giải pháp"}
+OLD_CELL = {("GP36", "D26"): "=D25/0.85", **{("GP61", c): v for c, v in GP61_B.items()}}
+
+# số kiểm tay (INFO: điện 2000 đ/kWh, dầu 19000 đ/lít, 300 ngày, 24 giờ)
+LITRES = 209_300 * 3600 / 42705 / 0.85 / 850 * 1000
+HAND = {  # sheet: (điện kWh, dầu lít, chi phí triệu, đầu tư triệu, O&M %)
+    "GP83": (100_800, None, 201.6, 250, 3),
+    "GP84": (-62_790, LITRES, (LITRES * 19000 - 62_790 * 2000) / 1e6, 62 * 8, 2),
+    "GP85": (-209_300 * 1.1 / 0.98, LITRES,
+             (LITRES * 19000 - 209_300 * 1.1 / 0.98 * 1166) / 1e6, 131 * 1.5 + 20 * 5, 2),
+    "GP86": (45_000, None, 60.0, 120, 5),
+    "GP87": (40_089.6, None, 80.1792, 85, 2),
+    "GP88": (19_500, None, 39.0, 240, 1),
+}
+
+
+def _sha(o):
+    return hashlib.sha256(json.dumps(o, ensure_ascii=False, sort_keys=True,
+                                     separators=(",", ":"), default=str).encode()).hexdigest()
+
+
+def undo_v5(calc, cat, narr, book):
+    """Hoàn nguyên đúng các sửa đổi mục B trên bản sao (dùng cả cho mã băm vòng 3)."""
+    calc, cat, narr = copy.deepcopy((calc, cat, narr))
+    sheets = {c["sheet"]: (sid, c) for sid, c in calc["solutions"].items()}
+    entries = {e["id"]: e for e in cat["solutions"]}
+    gp07, gp61 = sheets["GP07"], sheets["GP61"]
+    assert gp07[1]["inputs"]["D13"][2] == 55
+    gp07[1]["inputs"]["D13"][2] = 10
+    gp61[1]["inputs"]["D14"][0] = GP61_B["B14"]
+    [p] = [p for g in entries[gp07[0]]["groups"] for p in g["params"]
+           if p["label"] == "Thời gian có tải trung bình"]
+    assert p["default"] == 55
+    p["default"] = 10
+    changed = 0
+    for g in entries[gp61[0]]["groups"]:
+        for p in g["params"]:
+            for old in GP61_B.values():
+                if p["label"].startswith(old + " ("):
+                    p["label"], changed = old, changed + 1
+    assert changed == 3
+    for key in HEDGED:
+        blocks = narr["items"][key]["de_xuat"]
+        a = next(i for i, b in enumerate(blocks) if b.get("text") == "Nguyên lý kỹ thuật") + 1
+        z = next(i for i in range(a, len(blocks)) if blocks[i]["t"] == "h")
+        del blocks[a:z]
+    copy_book = openpyxl.load_workbook(TPL / "gp_calc.xlsx")
+    for (sheet, coord), old in OLD_CELL.items():
+        copy_book[sheet][coord] = old
+    return calc, cat, narr, copy_book
+
+
+def _data():
+    return (_json("gp_calc.json"), _json("gp_catalog.json"), _json("gp_narrative.json"),
+            openpyxl.load_workbook(TPL / "gp_calc.xlsx"))
+
+
+@pytest.fixture(scope="module")
+def specs():
+    return {c["sheet"]: c for c in _json("gp_calc.json")["solutions"].values()}
+
+
+@pytest.fixture(scope="module")
+def ids():
+    return {c["sheet"]: sid for sid, c in _json("gp_calc.json")["solutions"].items()}
+
+
+# ═════════════ TC1, TC4 ═════════════
+
+def test_tc1_only_md06_is_narrative_only(ids):
+    lib = catalog.load_catalog()["solutions"]
+    assert len(lib) == len({e["id"] for e in lib}) == 89
+    assert [e["id"] for e in lib if e.get("narrative_only")] == [NARRATIVE_ONLY]
+    narr = _json("gp_narrative.json")
+    for sheet in NEW_V5:
+        sid = ids[sheet]
+        assert narr["by_catalog"][sid] == sid == narr["items"][sid]["catalog_id"]
+
+
+def test_tc4_old_82_only_changed_section_b():
+    calc, cat, narr, book = undo_v5(*_data())
+    new = {sid for sid, c in calc["solutions"].items() if c["sheet"] in NEW_V5}
+    assert len(new) == 6
+    old = dict(calc, solutions={k: v for k, v in calc["solutions"].items() if k not in new})
+    assert _sha(old) == CALC82
+    assert _sha(sorted((e for e in cat["solutions"] if e["id"] not in new),
+                       key=lambda e: e["id"])) == CAT82
+    assert _sha([{k: v for k, v in narr[n].items() if k not in new}
+                 for n in ("items", "by_catalog")]) == NARR82
+    assert _sha([[ws.title, [[c.coordinate, c.value] for r in ws.iter_rows() for c in r
+                             if c.value is not None]]
+                 for ws in book if ws.title not in NEW_V5]) == CELLS82
+
+
+def test_section_b_new_values():
+    _calc, cat, narr, book = _data()
+    assert book["GP36"]["D26"].value == "=D25/('Thong tin chung'!D105/1000)"
+    for coord, old in GP61_B.items():
+        assert book["GP61"][coord].value.startswith(old + " (")
+    assert not [c["item"] for e in cat["solutions"] for c in e.get("capex") or []
+                if str(c["item"]).startswith("Bảng tính phân tích kinh tế")]
+    for key in HEDGED:
+        blocks = narr["items"][key]["de_xuat"]
+        a = next(i for i, b in enumerate(blocks) if b.get("text") == "Nguyên lý kỹ thuật") + 1
+        z = next(i for i in range(a, len(blocks)) if blocks[i]["t"] == "h")
+        text = " ".join(b["text"] for b in blocks[a:z])
+        assert "Theo nhà cung cấp" in text and "đối chứng" in text
+        assert not re.search(r"\d", text), key
+
+
+# ═════════════ TC2, TC3: tính bằng LibreOffice ═════════════
+
+@pytest.fixture(scope="module")
+def runs(tmp_path_factory):
+    if SOFFICE is None:
+        pytest.skip("không có LibreOffice")
+    base = tmp_path_factory.mktemp("v5")
+    calc = _json("gp_calc.json")
+    paths = []
+    for name in ("base", "blank"):
+        wb = openpyxl.load_workbook(TPL / "gp_calc.xlsx")
+        for coord, (_label, example) in calc["info"].items():
+            wb[INFO][coord] = example
+        for spec in calc["solutions"].values():
+            for coord, (_label, kind, example) in spec["inputs"].items():
+                if kind == "nhap" and not (name == "blank" and spec["sheet"] in NEW_V5):
+                    wb[spec["sheet"]][coord] = example
+        paths.append(base / f"{name}.xlsx")
+        wb.save(paths[-1])
+    subprocess.run([SOFFICE, f"-env:UserInstallation={(base / 'profile').as_uri()}",
+                    "--headless", "--convert-to", "xlsx", "--outdir", str(base / "out"),
+                    *map(str, paths)], check=True, capture_output=True, timeout=400)
+    return {n: openpyxl.load_workbook(base / "out" / f"{n}.xlsx", data_only=True)
+            for n in ("base", "blank")}
+
+
+def _eco_row(ws, needle):
+    return next(ws.cell(r, 4).value for r in range(1, _detail_row(ws))
+                if needle in str(ws.cell(r, 2).value or ""))
+
+
+def _errors(ws):
+    return [(c.coordinate, c.value) for row in ws.iter_rows() for c in row
+            if isinstance(c.value, str) and c.value.startswith(("#", "Err:"))]
+
+
+@pytest.mark.parametrize("sheet", NEW_V5)
+def test_tc2_hand_numbers_and_finance(runs, specs, sheet):
+    wb = runs["base"]
+    ws = wb[sheet]
+    elec, litres, cost, invest, om_rate = HAND[sheet]
+    assert _errors(ws) == []
+    assert _key(wb, specs, sheet, "elec") == pytest.approx(elec, rel=1e-6)
+    assert _key(wb, specs, sheet, "cost") == pytest.approx(cost, rel=1e-6)
+    assert _key(wb, specs, sheet, "invest") == pytest.approx(invest, rel=1e-6)
+    toe, co2 = elec * 0.0001543, elec / 1000 * 0.6187
+    if litres is not None:
+        assert _key(wb, specs, sheet, "fuel") == pytest.approx(litres, rel=1e-6)
+        tonnes = litres * 850 / 1e6
+        toe += tonnes * 42705 / 41868
+        co2 += tonnes * 73000 * 42705 / 1e9
+    assert _key(wb, specs, sheet, "toe") == pytest.approx(toe, rel=1e-6)
+    assert _key(wb, specs, sheet, "co2") == pytest.approx(co2, rel=1e-6)
+    om = _eco_row(ws, "Chi phí vận hành")
+    assert om == pytest.approx(invest * om_rate / 100, rel=1e-9)
+    ref = finance.analyse(invest, cost, om_year1=om, lifetime=_eco_row(ws, "Tuổi thọ"),
+                          discount=_eco_row(ws, "Hệ số chiết khấu") / 100)
+    assert _eco_row(ws, "hiện tại thuần") == pytest.approx(ref.npv, rel=1e-3)
+    assert _eco_row(ws, "lợi ích/chi phí") == pytest.approx(ref.bc, rel=1e-3)
+    assert _eco_row(ws, "nội tại") == pytest.approx(ref.irr * 100, rel=1e-3)
+    assert _eco_row(ws, "hoàn vốn giản đơn") == pytest.approx(invest / cost * 12, rel=1e-3)
+    assert _eco_row(ws, "hoàn vốn chiết khấu") == pytest.approx(
+        ref.discounted_payback_months, rel=1e-3)
+
+
+def test_tc2_gp87_lux_and_gp07_saving(runs, specs):
+    assert any(c.value == pytest.approx(209.664) for r in runs["base"]["GP87"] for c in r
+               if isinstance(c.value, float))
+    share = (_key(runs["base"], specs, "GP07", "elec")
+             / runs["base"]["GP07"]["D19"].value)
+    assert 0.05 <= share <= 0.40
+
+
+@pytest.mark.parametrize("sheet", NEW_V5)
+def test_tc3_blank_inputs_have_no_error(runs, specs, sheet):
+    assert any(v[1] == "nhap" for v in specs[sheet]["inputs"].values())
+    assert _errors(runs["blank"][sheet]) == []
+
+
+# ═════════════ TC5 ═════════════
+
+@needs_office
+def test_tc5_round_trip_to_word(tmp_path, ids):
+    chosen = [ids[s] for s in NEW_V5]
+    res = gp_workbook.build_workbook(chosen, str(tmp_path / "a.xlsx"))
+    fill(res, tmp_path / "filled.xlsx")
+    subprocess.run([SOFFICE, f"-env:UserInstallation={(tmp_path / 'p').as_uri()}", "--headless",
+                    "--convert-to", "xlsx", "--outdir", str(tmp_path / "out"),
+                    str(tmp_path / "filled.xlsx")], check=True, capture_output=True, timeout=240)
+    out = str(tmp_path / "out" / "filled.xlsx")
+    data = loader_gp.load_gp(out, strict=True)
+    assert data.warnings == []
+    assert [s.entry_id for s in data.solutions if not s.noi_vi] == chosen
+    got = gen_gp.generate_gp(out, str(tmp_path / "gp.docx"))
+    assert [w for w in got["warnings"] if not w.startswith("Thiếu hình")] == []
+    doc = Document(str(tmp_path / "gp.docx"))
+    text = "\n".join([p.text for p in doc.paragraphs]
+                     + [c.text for t in doc.tables for r in t.rows for c in r.cells])
+    text = text.replace("−", "-")
+    # điện GP83, 84, 85, 86, 87, 88; dầu; TOE và CO2 âm của GP85
+    for number in ("100.800", "-62.790", "-234.929", "45.000", "40.090", "19.500", "24.421",
+                   "-15,1", "-80,6"):
+        assert number in text, number
+
+
+def test_tc5_api_download_has_own_sheet_per_solution(ids):
+    from tests.test_ktnl_gp_layouts import make_client
+    res = make_client().post("/api/ktnl/gp-workbook", json={"ids": [ids[s] for s in NEW_V5]})
+    assert res.status_code == 200
+    names = openpyxl.load_workbook(io.BytesIO(res.data), read_only=True).sheetnames
+    assert [n.split(" - ")[0] for n in names if n[0].isdigit()] == [str(i) for i in range(1, 8)]

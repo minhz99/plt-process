@@ -14,7 +14,7 @@ from modules.ktnl import catalog, gp_workbook
 from modules.ktnl.loader_gp import ERR_NOT_COMPUTED, load_gp
 from tests.test_ktnl_gp_layouts import make_client
 
-IDS = ["khi-nen-01---khac-phuc-ro-ri-khi-nen", "md-09---thay-gia-nhiet-dien-tro---dien-tu",
+IDS = ["khi-nen-01---khac-phuc-ro-ri-khi-nen", "md-06---phoi-hop-cap-than-tu-dong",
        "khi-nen-06---phan-chia-ap-suat-mnk"]
 SOFFICE = shutil.which("soffice") or shutil.which("libreoffice")
 

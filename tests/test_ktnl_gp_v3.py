@@ -22,16 +22,19 @@ from modules.ktnl import catalog, finance, gen_gp, gp_workbook, loader_gp, narra
 from tests.test_ktnl_gp_calc import (INFO, SOFFICE, TPL, _detail_row, _json, _key,
                                      declared_errors, unused_inputs)
 from tests.test_ktnl_gp_layouts import make_client
+from tests.test_ktnl_gp_v5 import NEW_V5, undo_v5
 from tests.test_ktnl_gp_workbook import fill
 
 NEW = [f"GP{i}" for i in range(68, 83)]
 OLD = [f"GP{i:02d}" for i in range(1, 68)]
 needs_office = pytest.mark.skipif(SOFFICE is None, reason="không có LibreOffice")
 
-# mã băm tính từ bản trước vòng 3, đã áp đúng các sửa đổi ở mục 7b của kế hoạch
+# mã băm tính từ bản trước vòng 3, đã áp đúng các sửa đổi ở mục 7b của kế hoạch.
+# Vòng 5: OLD_CAT, OLD_NARR tính lại từ bản c279f7f (bỏ dòng capex là tiêu đề bảng, không xét
+# đoạn Nguyên lý của nhiet-11/lanh-02); các sửa còn lại được hoàn nguyên bằng undo_v5.
 OLD_CALC = "30d630239c39706223099aaba2bc3fa2a7e35e7ba2ccaa99bc9ddbdceff57ed0"
-OLD_CAT = "ec068273618dca0d4eb2e3f7bbb739bc45f6e1479bb19b8e2b9d010a26cb4cef"
-OLD_NARR = "d3aa3ca925d33da81296e6265c9790ee14482d6fcb2895ba2b2f6537b4ebcad9"
+OLD_CAT = "a8e61bacfc80a04cfbbf8def1835258fa403c3fc21012fe78a8458989c230bca"
+OLD_NARR = "ed221ad14525bb286b5f44269d032700a578602b425163a5b7fe1080158db203"
 OLD_ORDER = "76b4fb781d34d9401be5a41bf87fc78fa281385c2da8420a831b9297cdadf278"
 OLD_CELLS = "89820bbd927def6ec040f0d1ac4705bbe8ad3aaaec675c683cd90d5611d99658"
 
@@ -74,10 +77,10 @@ def ids(calc):
 # ═════════════ TC1..TC3 ═════════════
 
 def test_tc1_counts(book, calc, cat, narr, ids):
-    assert [n for n in book.sheetnames if n != INFO] == OLD + NEW
-    assert sorted(ids) == OLD + NEW and len(calc["solutions"]) == 82
-    assert len(cat["solutions"]) == 82
-    assert len(narr["by_catalog"]) == 82 and len(narr["items"]) == 89
+    assert [n for n in book.sheetnames if n != INFO] == OLD + NEW + NEW_V5
+    assert sorted(ids) == OLD + NEW + NEW_V5 and len(calc["solutions"]) == 88
+    assert len(cat["solutions"]) == 88
+    assert len(narr["by_catalog"]) == 88 and len(narr["items"]) == 89
     assert len(cat["order"]) == len(set(cat["order"])) == 89
     assert all(narr["by_catalog"][ids[s]] == ids[s] == narr["items"][ids[s]]["catalog_id"]
                for s in NEW)
@@ -94,7 +97,8 @@ def test_tc2_category_counts():
 
 
 def test_tc3_old_content_unchanged(book, calc, cat, narr, ids):
-    new = {ids[s] for s in NEW}
+    new = {ids[s] for s in NEW + NEW_V5}
+    calc, cat, narr, book = undo_v5(calc, cat, narr, book)
     old_calc = dict(calc, solutions={k: v for k, v in calc["solutions"].items() if k not in new})
     assert _sha(old_calc) == OLD_CALC
     assert _sha(sorted((e for e in cat["solutions"] if e["id"] not in new),
@@ -102,7 +106,7 @@ def test_tc3_old_content_unchanged(book, calc, cat, narr, ids):
     assert _sha([{k: v for k, v in narr["items"].items() if k not in new},
                  {k: v for k, v in narr["by_catalog"].items() if k not in new}]) == OLD_NARR
     cells = [[ws.title, [[c.coordinate, c.value] for r in ws.iter_rows() for c in r
-                         if c.value is not None]] for ws in book if ws.title not in NEW]
+                         if c.value is not None]] for ws in book if ws.title not in NEW + NEW_V5]
     assert _sha(cells) == OLD_CELLS
 
 
@@ -603,4 +607,4 @@ def test_tc16_checkers_reject_bad_text(narr, ids):
 # ═════════════ TC17 ═════════════
 
 def test_tc17_health_version():
-    assert make_client().get("/api/ktnl/health").get_json()["version"] == "1.8.0"
+    assert make_client().get("/api/ktnl/health").get_json()["version"] == "1.9.0"

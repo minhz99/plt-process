@@ -2340,7 +2340,7 @@
     },
     {
      "t": "p",
-     "text": "Chế phẩm sinh học được trộn hoặc phun vào nhiên liệu với liều rất nhỏ nhằm cải thiện độ đồng đều của nhiên liệu, giảm cặn bám và hỗ trợ cháy hoàn toàn hơn. Nhờ vậy hiệu suất đốt tăng và lượng khí thải giảm."
+     "text": "Theo nhà cung cấp, chế phẩm sinh học được trộn hoặc phun vào nhiên liệu với liều rất nhỏ có thể cải thiện độ đồng đều của nhiên liệu, giảm cặn bám và hỗ trợ cháy hoàn toàn hơn, qua đó tăng hiệu suất đốt và giảm khí thải. Hiệu quả này cần được kiểm chứng bằng thử nghiệm đối chứng trên chính thiết bị trước khi áp dụng rộng."
     },
     {
      "t": "p",
@@ -2708,7 +2708,7 @@
    "flags": [],
    "stats": {},
    "source": "09 - Thay gia nhiet dien tro = dien tu.md",
-   "catalog_id": null,
+   "catalog_id": "md-09---thay-gia-nhiet-dien-tro---dien-tu",
    "name": "Thay thế gia nhiệt điện trở bằng gia nhiệt cảm ứng điện từ cho máy đùn, máy ép nhựa",
    "category": "nhiet",
    "category_name": "Hệ thống nhiệt",
@@ -3171,7 +3171,7 @@
    "flags": [],
    "stats": {},
    "source": "04 - SD bom nhiet dun nuoc nong - thay cho lo dau DO.md",
-   "catalog_id": null,
+   "catalog_id": "md-04---sd-bom-nhiet-dun-nuoc-nong---thay-cho-lo-dau-do",
    "name": "Sử dụng bơm nhiệt cấp nước nóng thay thế lò đun nước đốt dầu",
    "category": "nhiet",
    "category_name": "Hệ thống nhiệt",
@@ -3251,7 +3251,7 @@
    "flags": [],
    "stats": {},
    "source": "10 - Su dung dien tro dun nc nong vao gio thap diem thay the cho lo dau.md",
-   "catalog_id": null,
+   "catalog_id": "md-10---su-dung-dien-tro-dun-nc-nong-vao-gio-thap-diem-thay-the-cho-lo-dau",
    "name": "Chuyển sang đun nước nóng bằng điện vào giờ thấp điểm thay thế lò đốt dầu",
    "category": "nhiet",
    "category_name": "Hệ thống nhiệt",
@@ -3405,7 +3405,7 @@
    "flags": [],
    "stats": {},
    "source": "01- Bom phun am.md",
-   "catalog_id": null,
+   "catalog_id": "md-01--bom-phun-am",
    "name": "Lắp hệ thống phun sương làm mát dàn nóng điều hòa vào mùa nóng",
    "category": "lanh",
    "category_name": "Hệ thống lạnh và điều hòa",
@@ -3437,11 +3437,11 @@
     },
     {
      "t": "p",
-     "text": "Bộ điều khiển tiết kiệm điện được lắp thêm cho máy điều hòa, đo nhiệt độ dàn lạnh và nhiệt độ phòng để tối ưu thời gian chạy và dừng của máy nén. Khi nhiệt độ dàn đạt mức đủ để duy trì điều kiện, máy nén được dừng sớm hơn mà vẫn giữ được nhiệt độ phòng."
+     "text": "Theo nhà cung cấp, bộ điều khiển tiết kiệm điện lắp thêm cho máy điều hòa đo nhiệt độ dàn lạnh và nhiệt độ phòng để tối ưu thời gian chạy và dừng của máy nén, cho phép dừng máy nén sớm hơn mà vẫn giữ được nhiệt độ phòng."
     },
     {
      "t": "p",
-     "text": "Hiệu quả thực tế phụ thuộc vào loại máy và điều kiện sử dụng nên cần thử nghiệm trước khi nhân rộng."
+     "text": "Hiệu quả thực tế phụ thuộc vào loại máy và điều kiện sử dụng nên cần thử nghiệm đối chứng trước khi nhân rộng."
     },
     {
      "t": "h",
@@ -4004,7 +4004,7 @@
    "flags": [],
    "stats": {},
    "source": "01 -  Thay huynh quang T8 sang LED T8 (Su dung mo phong).md",
-   "catalog_id": null,
+   "catalog_id": "md-01---thay-huynh-quang-t8-sang-led-t8--su-dung-mo-phong",
    "name": "Cải tạo chiếu sáng theo thiết kế mô phỏng độ rọi kết hợp chuyển sang đèn LED",
    "category": "chieu-sang",
    "category_name": "Hệ thống chiếu sáng",
@@ -4170,7 +4170,7 @@
    "flags": [],
    "stats": {},
    "source": "Su dung Solar Tube.md",
-   "catalog_id": null,
+   "catalog_id": "md-su-dung-solar-tube",
    "name": "Lắp ống dẫn sáng tự nhiên cho khu vực sản xuất không có cửa lấy sáng",
    "category": "chieu-sang",
    "category_name": "Hệ thống chiếu sáng",
@@ -6779,6 +6779,12 @@
   "chieu-sang-04---led-nha-xuong-ket-hop-cam-bien": "chieu-sang-04---led-nha-xuong-ket-hop-cam-bien",
   "dien-07---ems-iso-50001": "dien-07---ems-iso-50001",
   "quat-06---may-thoi-khi-turbo-xlnt": "quat-06---may-thoi-khi-turbo-xlnt",
-  "khac-13---xe-nang-dien-thay-xe-nang-dau": "khac-13---xe-nang-dien-thay-xe-nang-dau"
+  "khac-13---xe-nang-dien-thay-xe-nang-dau": "khac-13---xe-nang-dien-thay-xe-nang-dau",
+  "md-09---thay-gia-nhiet-dien-tro---dien-tu": "md-09---thay-gia-nhiet-dien-tro---dien-tu",
+  "md-04---sd-bom-nhiet-dun-nuoc-nong---thay-cho-lo-dau-do": "md-04---sd-bom-nhiet-dun-nuoc-nong---thay-cho-lo-dau-do",
+  "md-10---su-dung-dien-tro-dun-nc-nong-vao-gio-thap-diem-thay-the-cho-lo-dau": "md-10---su-dung-dien-tro-dun-nc-nong-vao-gio-thap-diem-thay-the-cho-lo-dau",
+  "md-01--bom-phun-am": "md-01--bom-phun-am",
+  "md-01---thay-huynh-quang-t8-sang-led-t8--su-dung-mo-phong": "md-01---thay-huynh-quang-t8-sang-led-t8--su-dung-mo-phong",
+  "md-su-dung-solar-tube": "md-su-dung-solar-tube"
  }
 }
