@@ -24,6 +24,7 @@ from PIL import Image
 
 from modules.compress.rust_backend import ImgcoreMissingError, OCR_UNAVAILABLE_MSG, require  # noqa: F401
 from modules.image.kew6315_layout import SCREENS
+from modules.image.kew_screen_classifier import classify_kew_screen
 
 try:
     import plt_imgcore as _core
@@ -38,6 +39,11 @@ _DEFAULT_DIGITS_DIR = os.path.normpath(
 # ── Constants ─────────────────────────────────────────────────────────────────
 # Chiều cao ROI (khớp với h_clear trong apply_text_to_image)
 _ROI_H = 15
+# Tách dấu chấm thập phân trước khi quét
+_DOT_INK = 150      # xám < ngưỡng này là mực
+_DOT_MAX_W = 5      # dấu chấm rộng tối đa (cột)
+_DOT_MIN_ROW = 10   # hàng mực đầu tiên của dấu chấm (ROI cao 15)
+_DOT_PAD = 4        # số cột nền đệm bên trái phần thập phân
 # ── Map ký tự → tên file (giống CHAR_MAP trong image_api.py) ─────────────────
 _CHAR_MAP = {".": "dot", "-": "minus"}
 
@@ -134,15 +140,55 @@ def _scan_digits_rtl(
     return scan(roi.astype(np.uint8).tobytes(), roi.shape[1], roi.shape[0], tpls)
 
 
+def _find_dot(roi: np.ndarray) -> Optional[tuple[int, int]]:
+    """
+    Tìm dấu chấm thập phân trên ROI: đoạn cột liền nhau có mực, hẹp và chỉ nằm ở đáy.
+
+    Returns:
+        (s, e) của đoạn phải nhất (e là đầu mút mở) hoặc None.
+    """
+    ink = roi < _DOT_INK
+    cols = np.concatenate(([False], ink.any(axis=0), [False])).astype(np.int8)
+    edges = np.flatnonzero(np.diff(cols))
+    found = None
+    for s, e in zip(edges[::2].tolist(), edges[1::2].tolist()):
+        if e - s <= _DOT_MAX_W and int(np.argmax(ink[:, s:e].any(axis=1))) >= _DOT_MIN_ROW:
+            found = (s, e)
+    return found
+
+
+def _scan_number(roi: np.ndarray, templates: dict[str, np.ndarray]) -> Optional[str]:
+    """
+    Quét một số: tách dấu chấm trước rồi quét từng phần bằng bộ mẫu không có '.'
+    (mẫu '.' gần như toàn nền trắng, dễ nuốt mất chữ số 3/4 ở mép trái).
+    """
+    no_dot = {ch: t for ch, t in templates.items() if ch != "."}
+    dot = _find_dot(roi)
+    if dot is None:
+        return _scan_digits_rtl(roi, no_dot)
+
+    s, e = dot
+    left, right = roi[:, :s], roi[:, e:]
+    left_text = _scan_digits_rtl(left, no_dot) if left.shape[1] else None
+    right_text = None
+    if right.shape[1]:
+        pad = np.full((roi.shape[0], _DOT_PAD), np.median(roi), dtype=roi.dtype)
+        right_text = _scan_digits_rtl(np.hstack((pad, right)), no_dot)
+    if left_text is not None and right_text is not None and not right_text.startswith("-"):
+        return f"{left_text}.{right_text}"
+    return _scan_digits_rtl(roi, templates)
+
+
 def extract_overlay_text(
     img_arr: np.ndarray,
     overlay: dict[str, Any],
     digits_dir: str = _DEFAULT_DIGITS_DIR,
 ) -> Optional[str]:
     """Trả chuỗi OCR thô (khớp ^-?\\d+(?:\\.\\d+)?$) của ô overlay, hoặc None."""
-    x_right = overlay.get("x", 0)
+    # ocr_dx/ocr_w: vùng đọc riêng cho OCR (nếu có), không đổi vùng xóa/vẽ
+    x_right = overlay.get("x", 0) + overlay.get("ocr_dx", 0)
     y_bot = overlay.get("y", 0)
-    w_clear = overlay.get("w_clear", 50)
+    w_clear = overlay.get("ocr_w", overlay.get("w_clear", 50))
     bg_color = overlay.get("bg", "w")
 
     # Tính toán tọa độ ROI
@@ -164,7 +210,7 @@ def extract_overlay_text(
     if not templates:
         return None
 
-    return _scan_digits_rtl(roi, templates)
+    return _scan_number(roi, templates)
 
 
 def extract_overlay_value(
@@ -256,17 +302,60 @@ def _aggregate(values: list[Optional[float]], mode: str) -> Optional[float]:
     return valid[0]
 
 
+def _classify_bmp(path: str) -> Optional[str]:
+    """Màn hình (SD14x) của một ảnh, hoặc None nếu không nhận diện/không mở được."""
+    try:
+        with Image.open(path) as im:
+            return classify_kew_screen(im)[0]
+    except Exception:
+        return None
+
+
+def _pick_screen_positions(sids: list[Optional[str]]) -> dict[str, Optional[int]]:
+    """
+    Chọn vị trí ảnh cho từng màn hình từ kết quả phân loại theo vị trí.
+
+    Nhiều ảnh cùng màn: ưu tiên ảnh thuộc chuỗi liên tiếp (số màn tăng đúng 1) dài nhất,
+    hòa thì ảnh đứng trước. Không có ảnh: dùng vị trí mặc định nếu ảnh ở đó không nhận
+    diện được, ngược lại None.
+    """
+    nums = [None if s is None else SCREEN_OFFSET[s] for s in sids]
+    chain_len: list[int] = []
+    start = 0
+    for i in range(1, len(nums) + 1):
+        if (i < len(nums) and nums[i] is not None and nums[i - 1] is not None
+                and nums[i] == nums[i - 1] + 1):
+            continue
+        chain_len.extend([i - start] * (i - start))
+        start = i
+
+    picked: dict[str, Optional[int]] = {}
+    for screen_id, default_pos in SCREEN_OFFSET.items():
+        cands = [i for i, s in enumerate(sids) if s == screen_id]
+        if cands:
+            picked[screen_id] = max(cands, key=lambda i: chain_len[i])
+        elif default_pos < len(sids) and sids[default_pos] is None:
+            picked[screen_id] = default_pos
+        else:
+            picked[screen_id] = None
+    return picked
+
+
 def read_device_ocr(
     bmp_indices: list[int | None],
     bmp_map: dict[int, str],
     digits_dir: str = _DEFAULT_DIGITS_DIR,
 ) -> tuple[dict[str, Optional[float]], list[str]]:
     """
-    Nhận dạng thông số kỹ thuật từ bộ ảnh BMP đã được lọc (theo thứ tự SD140-SD145).
+    Nhận dạng thông số kỹ thuật từ bộ ảnh BMP đã được lọc.
+
+    Màn hình của mỗi ảnh được nhận diện theo nội dung ảnh; vị trí trong danh sách chỉ
+    dùng khi không nhận diện được.
 
     Args:
         bmp_indices: Danh sách các chỉ số ảnh thực tế (đã loại bỏ omit).
-                     Phần tử 0 tương ứng SD140, phần tử 1 tương ứng SD141, ...
+                     Phần tử thứ n chỉ là vị trí mặc định của SD14n
+                     (0 là SD140, 1 là SD141, ...).
         bmp_map: Dict mapping chỉ số ảnh → đường dẫn file BMP.
         digits_dir: Thư mục chứa ảnh mẫu chữ số.
 
@@ -277,28 +366,31 @@ def read_device_ocr(
     # Cache giá trị đọc từng màn hình: screen_id → {overlay_id: value}
     screen_cache: dict[str, dict[str, Optional[float]]] = {}
 
-    # Map từ screen_id sang vị trí trong danh sách bmp_indices
-    # SD140: 0, SD141: 1, ... SD145: 5
-    screen_to_pos = {
-        "SD140": 0, "SD141": 1, "SD142": 2,
-        "SD143": 3, "SD144": 4, "SD145": 5
-    }
+    # Phân loại mỗi ảnh đúng một lần
+    sids: list[Optional[str]] = []
+    for idx in bmp_indices:
+        path = bmp_map.get(idx) if idx is not None else None
+        sids.append(_classify_bmp(path) if path is not None and os.path.exists(path) else None)
+    positions = _pick_screen_positions(sids)
 
-    # Chỉ đọc các màn hình thực sự cần dùng
-    needed_screens = {info[0] for info in FIELD_SCREEN_MAP.values()}
+    # Chỉ đọc các màn hình thực sự cần dùng, theo thứ tự cố định
+    needed = {info[0] for info in FIELD_SCREEN_MAP.values()}
+    needed_screens = [sid for sid in SCREEN_OFFSET if sid in needed]
+
+    moved: list[str] = []
+    missing: list[str] = []
 
     for screen_id in needed_screens:
-        pos = screen_to_pos.get(screen_id)
-        if pos is None or pos >= len(bmp_indices):
-            # Không có ảnh tương ứng cho màn hình này
-            screen_cache[screen_id] = {}
-            continue
-        
-        bmp_idx = bmp_indices[pos]
+        pos = positions[screen_id]
+        bmp_idx = None if pos is None else bmp_indices[pos]
         if bmp_idx is None:
             screen_cache[screen_id] = {}
+            missing.append(screen_id)
             continue
-        
+
+        if pos != SCREEN_OFFSET[screen_id]:
+            moved.append(f"{screen_id} ← PS-SD{bmp_idx:03d}.BMP")
+
         bmp_path = bmp_map.get(bmp_idx)
         if bmp_path is None:
             warnings.append(
@@ -315,6 +407,18 @@ def read_device_ocr(
             continue
 
         screen_cache[screen_id] = read_screen_values(bmp_path, screen_id, digits_dir)
+
+    if moved:
+        warnings.append(
+            "Thứ tự ảnh khác chuẩn SD140→SD145, đã chọn ảnh theo màn nhận diện được: "
+            f"{', '.join(moved)}."
+        )
+    dup = [f"PS-SD{bmp_indices[i]:03d}.BMP" for i, s in enumerate(sids) if s == "SD140"]
+    if len(dup) > 1:
+        used = f"PS-SD{bmp_indices[positions['SD140']]:03d}.BMP"
+        warnings.append(f"Có {len(dup)} ảnh màn SD140 ({', '.join(dup)}), dùng {used}.")
+    for screen_id in missing:
+        warnings.append(f"Thiếu ảnh màn {screen_id}, để trống các giá trị của màn này.")
 
     # Tổng hợp kết quả theo FIELD_SCREEN_MAP
     result: dict[str, Optional[float]] = {}

@@ -34,7 +34,7 @@ Workflow `.github/workflows/build-imgcore-wheels.yml` dựng wheel Windows x64 +
 - Build lỗi do phiên bản crate: giữ `Cargo.lock`, chạy `cargo build --release --locked`.
 
 ## OCR chữ số KEW (từ 0.3.0)
-`modules/image/ocr_kew.py` quét chữ số bằng `plt_imgcore.scan_digits` (mã ở `rust/plt_imgcore/src/ocr.rs`). Chỉ chạy qua Rust; kết quả được khoá bằng golden lấy từ bản Python cũ trong `tests/test_ocr_rust.py`. Thiếu lõi hoặc lõi cũ hơn 0.3.0 thì báo lỗi, không có bản dự phòng.
+`modules/image/ocr_kew.py` quét chữ số bằng `plt_imgcore.scan_digits` (mã ở `rust/plt_imgcore/src/ocr.rs`). Chỉ chạy qua Rust; kết quả được khoá bằng golden lấy từ bản Python cũ trong `tests/test_ocr_rust.py`. Thiếu lõi hoặc lõi cũ hơn 0.3.0 thì báo lỗi, không có bản dự phòng. Trước khi quét, Python tách dấu chấm thập phân trên ô rồi gọi Rust quét từng phần (golden không đổi).
 
 ## Nhận diện trang màu PDF (từ 0.3.0)
 `modules/pdf/pdf_api.py` (Tách file in) đếm pixel màu bằng `plt_imgcore.page_has_color` (`rust/plt_imgcore/src/color.rs`). Chỉ chạy qua Rust; kết quả được khoá bằng golden lấy từ bản Python cũ trong `tests/test_pdf_color_rust.py`. Thiếu lõi thì báo lỗi, không có bản dự phòng. Dựng trang vẫn do PDFium, chạy tuần tự vì PDFium không an toàn đa luồng.
