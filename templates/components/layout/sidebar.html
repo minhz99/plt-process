@@ -1,16 +1,12 @@
 <!-- Sidebar -->
-<div class="d-flex flex-column flex-shrink-0 p-3 app-sidebar"
-  style="width: 260px; border-right: 1px solid var(--border);">
-  <a href="/" class="d-flex align-items-center mb-3 mb-md-0 me-md-auto text-decoration-none gap-2"
-    style="color: var(--text);">
-    <div class="logo-icon"
-      style="width:32px; height:32px; background: linear-gradient(135deg, var(--accent), var(--accent2)); border-radius:8px; display:flex; align-items:center; justify-content:center; font-weight:bold;">
-      ⚡</div>
-    <span class="fs-5 fw-bold">POLYTEE Tools</span>
+<div class="app-sidebar">
+  <a href="/" class="brand">
+    <span class="brand-icon"><i class="bi bi-lightning-charge-fill"></i></span>
+    <span>POLYTEE Tools</span>
   </a>
-  <p class="small text-muted mt-2 mb-3 sidebar-tagline">Bộ công cụ xử lý công việc - made by minhvu</p>
 
-  <div class="tool-tabs d-flex flex-column gap-2 mb-3" id="tool-tabs" role="tablist" aria-label="Công cụ">
+  <div class="tool-tabs" id="tool-tabs" role="tablist" aria-label="Công cụ">
+    <span class="nav-label" role="presentation">Báo cáo</span>
     <button class="tool-tab" id="btn-tool-kew" onclick="switchTool('kew')" type="button" role="tab" aria-selected="false" aria-controls="workspace-kew">
       <i class="bi bi-lightning-charge"></i> Xử lý KEW
     </button>
@@ -20,30 +16,36 @@
     <button class="tool-tab" id="btn-tool-ktnl-gp" onclick="switchTool('ktnl-gp')" type="button" role="tab" aria-selected="false" aria-controls="workspace-ktnl-gp">
       <i class="bi bi-lightbulb"></i> Giải pháp TKNL
     </button>
-    <button class="tool-tab" id="btn-tool-img" onclick="switchTool('img')" type="button" role="tab" aria-selected="false">
+    <button class="tool-tab" id="btn-tool-img" onclick="switchTool('img')" type="button" role="tab" aria-selected="false" aria-controls="workspace-img">
       <i class="bi bi-camera"></i> Sửa ảnh đo
     </button>
+    <span class="nav-label" role="presentation">Tiện ích</span>
     <button class="tool-tab" id="btn-tool-pdf" onclick="switchTool('pdf')" type="button" role="tab" aria-selected="false" aria-controls="workspace-pdf">
       <i class="bi bi-file-earmark-pdf"></i> Xử lý PDF
     </button>
     <button class="tool-tab" id="btn-tool-image-tools" onclick="switchTool('image-tools')" type="button" role="tab" aria-selected="false" aria-controls="workspace-image-tools">
       <i class="bi bi-file-earmark-image"></i> Xử lý ảnh
     </button>
-    <button class="tool-tab" id="btn-tool-qr" onclick="switchTool('qr')" type="button" role="tab" aria-selected="false">
+    <button class="tool-tab" id="btn-tool-qr" onclick="switchTool('qr')" type="button" role="tab" aria-selected="false" aria-controls="workspace-qr">
       <i class="bi bi-qr-code"></i> Tạo mã QR
     </button>
-    <button class="tool-tab" id="btn-tool-translate" onclick="switchTool('translate')" type="button" role="tab" aria-selected="false">
+    <button class="tool-tab" id="btn-tool-translate" onclick="switchTool('translate')" type="button" role="tab" aria-selected="false" aria-controls="workspace-translate">
       <i class="bi bi-translate"></i> Dịch thuật Word
     </button>
   </div>
+  <script>
+    (function () {
+      var active = 'btn-tool-' + document.documentElement.getAttribute('data-tool');
+      document.querySelectorAll('#tool-tabs .tool-tab').forEach(function (b) {
+        b.classList.toggle('active', b.id === active);
+        b.setAttribute('aria-selected', String(b.id === active));
+      });
+    })();
+  </script>
 
-  <hr class="mt-auto">
-  <div class="mb-3 sidebar-theme">
-    <button class="btn btn-sm w-100 d-flex align-items-center justify-content-center gap-2" id="theme-toggle"
-      onclick="toggleTheme()" style="background: var(--surface2); border: 1px solid var(--border); color: var(--text);">
-      <i class="bi bi-sun" id="theme-icon-light"></i>
-      <i class="bi bi-moon-stars d-none" id="theme-icon-dark"></i>
-      <span id="theme-text">Chế độ sáng</span>
-    </button>
-  </div>
+  <button type="button" class="theme-toggle" id="theme-toggle" onclick="toggleTheme()" aria-label="Đổi giao diện sáng/tối">
+    <i class="bi bi-sun" id="theme-icon-light"></i>
+    <i class="bi bi-moon-stars d-none" id="theme-icon-dark"></i>
+    <span id="theme-text">Chế độ sáng</span>
+  </button>
 </div>

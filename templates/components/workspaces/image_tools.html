@@ -1,14 +1,23 @@
 <div id="workspace-image-tools" class="workspace" role="tabpanel" aria-labelledby="btn-tool-image-tools">
-  <div class="tool-subtabs" role="tablist" aria-label="Xử lý ảnh"
-    data-subtab-tool="image-tools" onkeydown="handleToolSubtabKeydown(event)">
-    {% for subtab, label, url in [('compress', 'Nén ảnh', '/image-tools'), ('convert', 'Chuyển đổi ảnh', '/image-tools#convert')] %}
-    <button type="button" class="btn" id="image-tab-{{ subtab }}" role="tab"
-      aria-controls="image-panel-{{ subtab }}" data-subtab-url="{{ url }}"
-      aria-selected="{{ 'true' if loop.first else 'false' }}" tabindex="{{ '0' if loop.first else '-1' }}"
-      onclick="switchToolSubtab(this)">{{ label }}</button>
-    {% endfor %}
-  </div>
+  <div class="page">
+    <div class="page-head">
+      <div>
+        <h2 class="page-title">Xử lý ảnh</h2>
+        <p class="page-desc">Nén hoặc đổi định dạng nhiều ảnh, tải từng ảnh hoặc cả ZIP.</p>
+      </div>
+    </div>
 
-  {% include 'components/workspaces/compress.html' %}
-  {% include 'components/workspaces/convert.html' %}
+    <div class="tool-subtabs" role="tablist" aria-label="Xử lý ảnh"
+      data-subtab-tool="image-tools" onkeydown="handleToolSubtabKeydown(event)">
+      {% for subtab, label, url in [('compress', 'Nén ảnh', '/image-tools'), ('convert', 'Chuyển đổi ảnh', '/image-tools#convert')] %}
+      <button type="button" class="btn" id="image-tab-{{ subtab }}" role="tab"
+        aria-controls="image-panel-{{ subtab }}" data-subtab-url="{{ url }}"
+        aria-selected="{{ 'true' if loop.first else 'false' }}" tabindex="{{ '0' if loop.first else '-1' }}"
+        onclick="switchToolSubtab(this)">{{ label }}</button>
+      {% endfor %}
+    </div>
+
+    {% include 'components/workspaces/compress.html' %}
+    {% include 'components/workspaces/convert.html' %}
+  </div>
 </div>

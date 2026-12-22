@@ -1,5 +1,5 @@
 /**
- * POLYTEE Tools - PDF ➔ Scan
+ * POLYTEE Tools - PDF → Scan
  * Chuyển một hoặc nhiều tệp PDF thành bản scan (chỉ ảnh) qua /api/office/pdf-to-scan.
  */
 (function () {
@@ -7,8 +7,6 @@
   const RUN_LABEL = 'Chọn tệp PDF & tải bản scan';
   const BUSY_LABEL = 'Đang chuyển đổi...';
   const INVALID_MESSAGE = 'Vui lòng chọn tệp PDF (.pdf).';
-  const BORDER_COLOR = 'rgba(109, 40, 217, 0.45)';
-  const HOVER_COLOR = 'var(--accent)';
 
   let items = [];
   let running = false;
@@ -49,7 +47,7 @@
   function showError(message) {
     const box = byId('office-error-scan');
     if (!box) return;
-    box.innerHTML = `<strong>⚠️ Lỗi:</strong> ${escapeHtml(message)}`;
+    box.innerHTML = `<strong>Lỗi:</strong> ${escapeHtml(message)}`;
     box.style.display = 'block';
   }
 
@@ -142,22 +140,21 @@
     container.innerHTML = '';
     items.forEach(item => {
       const row = document.createElement('div');
-      row.className = 'office-file-row';
-      row.style.cssText = 'padding: 10px 14px; background: var(--surface2); font-size: 0.85rem;';
+      row.className = 'file-row';
       const dl = item.status === 'done'
-        ? '<button type="button" class="btn btn-sm" data-action="download" style="background: transparent; border: 1px solid var(--border); color: var(--accent2); border-radius: 6px; padding: 2px 10px;" title="Tải về"><i class="bi bi-download"></i> Tải</button>'
+        ? '<button type="button" class="btn-ghost btn-sm" data-action="download" title="Tải về"><i class="bi bi-download"></i> Tải</button>'
         : '';
       const rm = item.status !== 'running'
-        ? '<button type="button" data-action="remove" style="background: transparent; border: none; color: var(--danger); cursor: pointer; padding: 4px 8px; font-size: 0.9rem;" title="Xóa tệp"><i class="bi bi-x-circle"></i></button>'
+        ? '<button type="button" class="icon-btn" data-action="remove" title="Xóa tệp" aria-label="Xóa tệp"><i class="bi bi-x-lg"></i></button>'
         : '';
       const err = item.status === 'error'
-        ? `<div style="flex-basis: 100%; color: var(--state-error-text); font-size: 0.78rem;">⚠️ ${escapeHtml(item.error)}</div>`
+        ? `<div class="file-error text-err">${escapeHtml(item.error)}</div>`
         : '';
       row.innerHTML = `
-        <span style="font-size: 1.1rem; color: #64748b;"><i class="bi bi-file-earmark"></i></span>
-        <span style="font-weight: 500; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 280px;">${escapeHtml(item.file.name)}</span>
-        <span style="color: var(--text-muted); font-size: 0.78rem;">(${formatFileSize(item.file.size)})</span>
-        <div class="office-row-bar" style="flex: 1 1 160px; min-width: 160px;"></div>
+        <i class="bi bi-file-earmark muted"></i>
+        <span class="file-name">${escapeHtml(item.file.name)}</span>
+        <span class="file-meta">(${formatFileSize(item.file.size)})</span>
+        <div class="office-row-bar"></div>
         ${dl}${rm}${err}`;
       row.querySelector('[data-action="download"]')?.addEventListener('click', () => {
         if (item.resultBlob) triggerDownload(item.resultBlob, item.resultName);
@@ -354,17 +351,9 @@
     });
     const dropzone = byId('office-scan-dropzone');
     if (dropzone) {
-      dropzone.addEventListener('dragover', (e) => {
-        e.preventDefault();
-        dropzone.style.borderColor = HOVER_COLOR;
-      });
-      dropzone.addEventListener('dragleave', (e) => {
-        e.preventDefault();
-        dropzone.style.borderColor = BORDER_COLOR;
-      });
+      dropzone.addEventListener('dragover', (e) => e.preventDefault());
       dropzone.addEventListener('drop', (e) => {
         e.preventDefault();
-        dropzone.style.borderColor = BORDER_COLOR;
         if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
           addFiles(e.dataTransfer.files);
         }

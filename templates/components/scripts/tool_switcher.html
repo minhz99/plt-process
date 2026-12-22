@@ -85,15 +85,17 @@ function switchTool(toolId, updateUrl = true) {
     if (workspace) {
         workspace.style.display = 'block';
         workspace.classList.add('active');
-        console.log('Switched to workspace:', activeTool);
     } else {
         console.error('Workspace not found:', 'workspace-' + activeTool);
     }
+
+    document.documentElement.dataset.tool = activeTool;
 
     const btn = document.getElementById('btn-tool-' + activeTool);
     if (btn) {
         btn.classList.add('active');
         btn.setAttribute('aria-selected', 'true');
+        document.title = btn.textContent.trim() + ' · POLYTEE Tools';
         revealActiveToolTab(btn);
     }
 
@@ -169,9 +171,25 @@ function restoreToolFromLocation(restoreSavedTool = false) {
 
 window.addEventListener('popstate', () => restoreToolFromLocation());
 
-document.addEventListener('DOMContentLoaded', () => {
-    const savedTheme = localStorage.getItem('plt_theme') || 'dark';
-    setTheme(savedTheme);
-    restoreToolFromLocation(true);
+/* ── VÙNG CHỌN FILE (.dropzone): bàn phím và trạng thái kéo thả ──
+   Nghe ở pha capture vì các công cụ chặn lan truyền sự kiện kéo thả.
+   Phím Enter/Space cũng dùng cho các khối bấm được khác (không phải <button>). */
+const zoneOf = e => e.target.closest?.('.dropzone:not([aria-disabled="true"])');
+document.addEventListener('keydown', e => {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('.dropzone, .cat-row-body, .qr-logo-box')) {
+        e.preventDefault();
+        if (e.target.getAttribute('aria-disabled') !== 'true') e.target.click();
+    }
 });
+['dragenter', 'dragover'].forEach(type =>
+    document.addEventListener(type, e => zoneOf(e)?.classList.add('is-dragover'), true));
+document.addEventListener('dragleave', e => {
+    const zone = zoneOf(e);
+    if (zone && !zone.contains(e.relatedTarget)) zone.classList.remove('is-dragover');
+}, true);
+document.addEventListener('drop', e => zoneOf(e)?.classList.remove('is-dragover'), true);
+
+/* Script nằm sau mọi workspace nên chạy ngay, không chờ DOMContentLoaded. */
+setTheme(document.documentElement.getAttribute('data-bs-theme'));
+restoreToolFromLocation(true);
 </script>

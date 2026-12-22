@@ -214,16 +214,16 @@
                 var label = document.createElement('strong');
                 label.textContent = f.label;
                 var name = document.createElement('div');
-                name.className = 'kew1-muted';
+                name.className = 'muted';
                 name.textContent = f.filename;
                 first.appendChild(label);
                 first.appendChild(name);
-                cell(row, statusText(f), f.status === 'failed' ? 'kew1-name kew1-failed' : 'kew1-name');
+                cell(row, statusText(f), f.status === 'failed' ? 'kew1-name kew1-failed text-err' : 'kew1-name');
                 var last = cell(row, '');
                 if (f.status === 'ok') {
                     var btn = document.createElement('button');
                     btn.type = 'button';
-                    btn.className = 'btn';
+                    btn.className = 'btn-ghost btn-sm';
                     btn.textContent = 'Tải';
                     btn.setAttribute('aria-label', 'Tải ' + f.label);
                     btn.addEventListener('click', function () { download(id, f.key); });
@@ -337,23 +337,16 @@
         }
 
         drop.addEventListener('click', function () { if (!busy) input.click(); });
-        drop.addEventListener('keydown', function (e) {
-            if (e.key !== 'Enter' && e.key !== ' ') return;
-            e.preventDefault();
-            if (!busy) input.click();
-        });
+        // Enter/Space và viền khi kéo thả do handler .dropzone chung trong tool_switcher lo
         ['dragenter', 'dragover'].forEach(function (type) {
             drop.addEventListener(type, function (e) {
                 e.preventDefault();
                 e.stopPropagation();
-                drop.classList.add('kew1-over');
             });
         });
-        drop.addEventListener('dragleave', function () { drop.classList.remove('kew1-over'); });
         drop.addEventListener('drop', function (e) {
             e.preventDefault();
             e.stopPropagation();
-            drop.classList.remove('kew1-over');
             var files = e.dataTransfer && e.dataTransfer.files;
             if (files && files.length) selectFile(files[0]);
         });
