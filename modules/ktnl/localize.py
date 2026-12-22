@@ -79,8 +79,11 @@ def _is_title(quoted: str, title: str) -> bool:
     return len(a & b) / len(a | b) >= 0.5
 
 
+_QUOTE_CHARS = ' “”"'
+
+
 def _quote(name: str) -> str:
-    return f"“{norm_text(name).strip(' “”\"')}”"
+    return f"“{norm_text(name).strip(_QUOTE_CHARS)}”"
 
 
 def _rewrite(text: str, ctx: Context) -> str:
@@ -248,6 +251,20 @@ def _with_unit(val: str, unit: str) -> str:
     return f"{val} {u}"
 
 
+# dòng là kết quả sau giải pháp, không thuộc hiện trạng
+_AFTER_WORDS = ("tiết kiệm", "sau khi", "sau cải tạo", "sau giải pháp")
+
+
+def row_fact(row) -> str | None:
+    """'Tên: giá trị đơn vị' của một hàng bảng kỹ thuật; None nếu không phải hàng thông số."""
+    if row.is_group or row.is_total or len(row.cells) < 4:
+        return None
+    label, unit, cell = row.text(1), row.text(2), row.cells[3]
+    if not label or not is_num(cell.value):
+        return None
+    return f"{_cap(label)}: {_with_unit(vn_num(cell.value, cell.decimals), unit)}"
+
+
 def facts_from_tech(tech, limit: int = 8) -> list[str]:
     """
     Các thông số đầu vào của bảng tính kỹ thuật, dạng 'Tên: giá trị đơn vị'.
@@ -265,17 +282,14 @@ def facts_from_tech(tech, limit: int = 8) -> list[str]:
             if groups > 1:
                 break
             continue
-        if r.is_total or len(r.cells) < 4:
+        fact = row_fact(r)
+        if fact is None or any(w in r.text(1).lower() for w in _AFTER_WORDS):
             continue
-        label, unit, cell = r.text(1), r.text(2), r.cells[3]
-        if not label or not is_num(cell.value):
-            continue
-        val = vn_num(cell.value, cell.decimals)
-        out.append(f"{_cap(label)}: {_with_unit(val, unit)}")
+        out.append(fact)
         if len(out) >= limit:
             break
     return out
 
 
 __all__ = ["Context", "SITE_NAMES", "site_terms", "localize", "current_state", "generic_name",
-           "facts_from_tech"]
+           "facts_from_tech", "row_fact"]

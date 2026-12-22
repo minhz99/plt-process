@@ -38,6 +38,7 @@ class Period:
     year: int
     n_months: int = 12
     partial: bool = False
+    start: int = 1                  # tháng đầu tiên của kỳ
 
     @property
     def short(self) -> str:
@@ -47,7 +48,12 @@ class Period:
     @property
     def months(self) -> list[int]:
         """Danh sách tháng có trong kỳ."""
-        return MONTHS[: self.n_months]
+        return list(range(self.start, self.last_month + 1))
+
+    @property
+    def last_month(self) -> int:
+        """Tháng cuối cùng của kỳ."""
+        return min(12, self.start + self.n_months - 1)
 
 
 @dataclass
@@ -192,7 +198,8 @@ def _parse_period_label(label: str) -> Period | None:
         a, b, y = int(m.group(1)), int(m.group(2)), int(m.group(3))
         if 1 <= a <= b <= 12:
             # nhãn chuẩn hoá để các sheet viết khác nhau vẫn khớp cùng một kỳ
-            return Period(label=f"{a:02d} - {b:02d}/{y}", year=y, n_months=b - a + 1, partial=True)
+            return Period(label=f"{a:02d} - {b:02d}/{y}", year=y, n_months=b - a + 1, partial=True,
+                          start=a)
     m = re.match(r"^(?:Năm\s*)?(\d{4})$", s, re.I)
     if m:
         y = int(m.group(1))
@@ -262,20 +269,20 @@ def _read_three_prices(ws, data: DlnlData):
             continue
         if not data.period(p.label):
             data.periods.append(p)
-        n_data = 0
+        last = 0
         for i, m in enumerate(MONTHS):
             rr = r + 4 + i
             if _num(ws, rr, 1) != m:
                 continue
             vals = {t: _num(ws, rr, 2 + k) for k, t in enumerate(TIERS)}
             costs = {t: _num(ws, rr, 6 + k) for k, t in enumerate(TIERS)}
-            if any(v for v in vals.values()):
-                n_data += 1
+            if m >= p.start and any(v for v in vals.values()):
+                last = max(last, m)
             for t in TIERS:
                 data.elec_tiers[(p.label, m, t)] = vals[t]
                 data.elec_tier_cost[(p.label, m, t)] = costs[t]
-        if p.partial and n_data:
-            p.n_months = n_data
+        if p.partial and last:
+            p.n_months = last - p.start + 1
 
 
 # ── 07-Energy: nhiên liệu, TOE, giá, chi phí ──
@@ -536,6 +543,180 @@ def _read_baseline(ws, data: DlnlData):
             break
 
 
+# ══════════════════════ Nhãn kỳ lệch, năm dở dang ══════════════════════
+
+def _stores(data: DlnlData) -> list[tuple[str, dict]]:
+    """Mọi bảng số liệu khoá theo (nhãn kỳ, ...), kèm tên bảng để cảnh báo."""
+    out = []
+    for s in data.fuels:
+        out += [("tiêu thụ năng lượng", s.qty), ("tiêu thụ năng lượng", s.cost)]
+    out += [("TOE", data.toe_month), ("sản lượng tháng", data.product_month)]
+    for name, group in (("sản phẩm", data.products), ("nguyên liệu", data.materials),
+                        ("giá năng lượng", data.prices), ("chi phí", data.costs),
+                        ("tổng tiêu thụ", data.totals)):
+        out += [(name, s.qty) for s in group]
+    for s in data.toe_split:
+        out += [("quy đổi TOE", s.qty), ("quy đổi TOE", s.cost)]
+    for b in data.sec:
+        out += [("suất tiêu hao", d) for d in (b.energy, b.product, b.rate)]
+    out += [("điện ba giá", data.elec_tiers), ("điện ba giá", data.elec_tier_cost)]
+    return out
+
+
+def _nonzero(v) -> bool:
+    return bool(is_num(v) and v != 0)
+
+
+def _move_key(d: dict, old, new) -> bool:
+    """Chuyển một khoá; đích đang có số khác 0 thì giữ đích. Trả True nếu nguồn có số khác 0."""
+    v = d.pop(old)
+    if not _nonzero(d.get(new)) and (new not in d or is_num(v)):
+        d[new] = v
+    return _nonzero(v)
+
+
+def _move_label(data: DlnlData, old: str, new: str) -> set[str]:
+    """Chuyển số liệu của nhãn kỳ old sang new ở mọi bảng; trả tên các bảng có số đã chuyển."""
+    moved = set()
+    for name, d in _stores(data):
+        for key in [k for k in d if k[0] == old]:
+            if _move_key(d, key, (new,) + key[1:]):
+                moved.add(name)
+    for b in data.sec:
+        if old in b.avg and _move_key(b.avg, old, new):
+            moved.add("suất tiêu hao")
+    for row in data.baseline_rows:
+        if row["period"] == old:
+            row["period"] = new
+            if any(_nonzero(v) for k, v in row.items() if k not in ("period", "month")):
+                moved.add("đường cơ sở")
+    return moved
+
+
+def _align_labels(data: DlnlData):
+    """Đưa số liệu ghi nhãn kỳ khác nhau giữa các sheet về đúng kỳ của báo cáo."""
+    known = {p.label for p in data.periods}
+    used: dict[str, list[str]] = {}          # nhãn lạ -> các bảng có số khác 0
+    for name, d in _stores(data):
+        for key, v in d.items():
+            label = key[0]
+            if label is None or label in known:
+                continue
+            tables = used.setdefault(label, [])
+            if _nonzero(v) and name not in tables:
+                tables.append(name)
+    for b in data.sec:
+        for label, v in b.avg.items():
+            if label not in known:
+                tables = used.setdefault(label, [])
+                if _nonzero(v) and "suất tiêu hao" not in tables:
+                    tables.append("suất tiêu hao")
+    for row in data.baseline_rows:
+        if row["period"] is not None and row["period"] not in known:
+            used.setdefault(row["period"], [])
+
+    aligned, strange = [], []
+    for label, tables in used.items():
+        p = _parse_period_label(label)
+        if p is None:
+            continue
+        same = [q for q in data.periods if q.year == p.year]
+        if len(same) == 1 and set(same[0].months) & set(p.months):
+            moved = _move_label(data, label, same[0].label)
+            if moved:
+                names = tables + sorted(moved - set(tables))
+                aligned.append(f"'{label}' ({', '.join(names)}) được tính vào kỳ "
+                               f"'{same[0].label}'")
+        elif tables:
+            strange.append(f"'{label}' ({', '.join(tables)})")
+    if aligned:
+        data.warnings.append(f"Nhãn kỳ ghi khác nhau giữa các sheet: {'; '.join(aligned)}. "
+                             "Hãy ghi thống nhất.")
+    if strange:
+        data.warnings.append("Có kỳ không khớp các kỳ của báo cáo nên không đưa vào: "
+                             f"{'; '.join(strange)}.")
+
+
+_SUMMED_NOTE = ("Các bảng cộng sẵn theo kỳ (chi phí, giá, tổng, quy đổi TOE) có thể đã gồm cả "
+                "các tháng này.")
+
+
+def _outside_text(data: DlnlData, p: Period) -> str:
+    """Câu cảnh báo về số liệu tháng nằm ngoài kỳ dở dang; rỗng nếu không có."""
+    series = [(s.name, s.qty) for s in data.fuels]
+    series += [("TOE", data.toe_month), ("sản lượng", data.product_month)]
+    months = set(p.months)
+    names: list[str] = []
+    before = False
+    for name, d in series:
+        out = [k[1] for k, v in d.items()
+               if k[0] == p.label and k[1] not in months and _nonzero(v)]
+        if out:
+            before = before or min(out) < p.start
+            if name not in names:
+                names.append(name)
+    if not names:
+        return ""
+    where = (f"ngoài tháng {p.start}-{p.last_month}" if before else f"sau tháng {p.last_month}")
+    return f"số liệu {where} không đưa vào báo cáo: {', '.join(names)}. {_SUMMED_NOTE}"
+
+
+def _fix_partial(data: DlnlData):
+    """Đặt lại nhãn và số tháng của kỳ theo tháng cuối thực sự có số liệu."""
+    elec = data.fuel("Điện")
+    noted: set[str] = set()          # kỳ đã có câu về số liệu ngoài kỳ
+    for p in data.periods:
+        def last(d: dict) -> int:
+            return max((k[1] for k, v in d.items()
+                        if k[0] == p.label and k[1] >= p.start and _nonzero(v)), default=0)
+
+        tiers = last(data.elec_tiers)
+        chain = last(elec.qty) if elec is not None else 0
+        toe, product = last(data.toe_month), last(data.product_month)
+        ref = tiers or chain or toe or product
+        if not ref:
+            continue
+        full_year = p.partial and p.start == 1 and ref == 12
+        if p.partial:
+            written = _parse_period_label(p.label)
+            if not full_year and (written is None or ref == written.last_month):
+                continue
+        elif p is not data.periods[-1] or max(tiers, chain, toe, product) >= 12:
+            continue
+        new = f"Năm {p.year}" if full_year else f"{p.start:02d} - {ref:02d}/{p.year}"
+        months = set(range(p.start, ref + 1))
+        if any(q is not p and (q.label == new or (q.year == p.year and months & set(q.months)))
+               for q in data.periods):
+            continue
+        old, was_partial = p.label, p.partial
+        p.label, p.n_months, p.partial = new, ref - p.start + 1, not full_year
+        _move_label(data, old, new)
+        data.baseline_rows = [r for r in data.baseline_rows
+                              if r["period"] != new or r["month"] in months]
+        if full_year:
+            if old != f"01 - 12/{p.year}":
+                data.warnings.append(f"Nhãn kỳ '{old}' nhưng số liệu đủ 12 tháng: đã đổi thành "
+                                     f"'{new}'.")
+            continue
+        if was_partial:
+            text = f"Nhãn kỳ '{old}' không khớp số liệu: đã đổi thành '{new}'."
+        else:
+            text = f"Kỳ '{old}' mới có số liệu đến tháng {ref}: đã đổi thành '{new}'"
+            text += ", không dùng làm năm cơ sở." if len(data.periods) > 1 else "."
+        outside = _outside_text(data, p)
+        if outside:
+            text += f" {outside[0].upper()}{outside[1:]}"
+            noted.add(new)
+        data.warnings.append(text)
+
+    # kỳ dở dang không đổi nhãn vẫn phải báo số liệu bị bỏ
+    for p in data.periods:
+        if p.partial and p.label not in noted:
+            outside = _outside_text(data, p)
+            if outside:
+                data.warnings.append(f"Kỳ '{p.label}': {outside}")
+
+
 # ══════════════════════ Hàm chính ══════════════════════
 
 def load_dlnl(path: str, *, strict: bool = False) -> DlnlData:
@@ -612,16 +793,20 @@ def _load_dlnl_body(path: str, found: dict) -> DlnlData:
             for (label, _m) in s.qty:
                 if label not in seen:
                     p = _parse_period_label(label)
-                    if p:
+                    # nhãn khác chồng tháng với kỳ đã có: để _align_labels gộp vào
+                    if p and not any(q.year == p.year and set(q.months) & set(p.months)
+                                     for q in seen.values()):
                         seen[label] = p
         data.periods = list(seen.values())
-    data.periods.sort(key=lambda p: (p.year, p.partial))
+    data.periods.sort(key=lambda p: (p.year, p.partial, p.start))
+    _align_labels(data)
+    _split_unit_names(data)
+    _derive_missing(data)
+    _fix_partial(data)
 
     full = [p for p in data.periods if not p.partial]
     data.base_period = full[-1] if full else (data.periods[-1] if data.periods else None)
 
-    _split_unit_names(data)
-    _derive_missing(data)
     _validate(data)
     data.warnings.extend(text_num_warnings(found))
     return data
@@ -782,9 +967,26 @@ def _validate(data: DlnlData):
         if not any(is_num(v) for v in toe_vals):
             data.warnings.append(f"{p.short}: thiếu số liệu TOE theo tháng.")
 
+    _check_gaps(data)
+
     if not data.product_month:
         data.warnings.append("Thiếu số liệu sản lượng theo tháng (sheet 04-Product).")
     if not data.sec:
         data.warnings.append("Không đọc được bảng suất tiêu hao (sheet 09-Consumption rate).")
     if not data.baseline_rows:
         data.warnings.append("Không đọc được dữ liệu đường cơ sở (sheet 10-Baseline).")
+
+
+def _check_gaps(data: DlnlData):
+    """Cảnh báo năm đủ 12 tháng nhưng thiếu số liệu vài tháng."""
+    series = [(s.name, s.qty) for s in data.active_fuels()]
+    series += [("sản lượng", data.product_month), ("TOE", data.toe_month)]
+    for p in data.periods:
+        if len(p.months) != 12:
+            continue
+        for name, values in series:
+            row = {m: values.get((p.label, m)) for m in p.months}
+            missing = [str(m) for m, v in row.items() if not is_num(v)]
+            if missing and any(is_num(v) and v for v in row.values()):
+                data.warnings.append(f"{p.short}: {name} thiếu số liệu tháng {', '.join(missing)}; "
+                                     "tổng năm và nhận xét tăng/giảm có thể sai.")

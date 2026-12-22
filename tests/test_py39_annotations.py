@@ -2,6 +2,10 @@
 from __future__ import annotations
 
 import ast
+import io
+import subprocess
+import sys
+import tokenize
 from pathlib import Path
 
 import pytest
@@ -80,3 +84,100 @@ def test_tc2_2_checker_detects_violation():
 def test_tc2_3_future_import_present(rel):
     tree = ast.parse((ROOT / rel).read_text(encoding="utf-8"))
     assert _has_future_annotations(tree), rel
+
+
+# ══════════════════════ Cú pháp chạy được trên Python 3.9-3.11 (TC59) ══════════════════════
+
+def _git_sources() -> list[Path]:
+    """Mọi file .py được git theo dõi hoặc mới tạo; không có git thì duyệt thư mục."""
+    try:
+        out = subprocess.run(
+            ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "*.py"],
+            cwd=ROOT, capture_output=True, check=True).stdout.decode("utf-8")
+        files = [ROOT / name for name in out.split("\0") if name]
+    except (OSError, subprocess.CalledProcessError):
+        files = [f for f in ROOT.rglob("*.py")
+                 if not {".venv", "venv", "__pycache__", "target", "node_modules"} & set(f.parts)]
+    return [f for f in files if f.is_file()]
+
+
+def fstring_violations(source: str) -> list[int]:
+    """
+    Số dòng có biểu thức f-string mà Python dưới 3.12 không đọc được (cần tokenize 3.12+):
+    dấu '\\', chú thích, dùng lại ngoặc của f-string bao ngoài, hoặc xuống dòng khi
+    f-string không phải ba ngoặc.
+    """
+    bad: list[int] = []
+    stack: list[list] = []          # [ngoặc, độ sâu ngoặc nhọn]
+    for tok in tokenize.generate_tokens(io.StringIO(source).readline):
+        outer = [quote for quote, depth in stack if depth > 0]
+        if tok.type == tokenize.FSTRING_END:
+            stack.pop()
+            continue
+        if outer:
+            multiline = tok.type in (tokenize.NL, tokenize.COMMENT) or tok.line.endswith("\\\n")
+            if ("\\" in tok.string or any(q in tok.string for q in outer)
+                    or tok.type == tokenize.COMMENT
+                    or (multiline and any(len(q) == 1 for q in outer))):
+                bad.append(tok.start[0])
+        if tok.type == tokenize.FSTRING_START:
+            stack.append([tok.string.lstrip("rRfFbB"), 0])
+        elif stack and tok.type == tokenize.OP and tok.string in ("{", "}"):
+            stack[-1][1] += 1 if tok.string == "{" else -1
+    return sorted(set(bad))
+
+
+def _syntax_errors(source: str, name: str) -> list[int]:
+    if sys.version_info < (3, 12):
+        try:
+            compile(source, name, "exec")
+        except SyntaxError as exc:
+            return [exc.lineno or 0]
+        return []
+    ast.parse(source, name, feature_version=(3, 9))
+    return fstring_violations(source)
+
+
+def test_tc59_every_tracked_file_parses_before_312():
+    files = _git_sources()
+    names = {f.relative_to(ROOT).as_posix() for f in files}
+    assert len(files) > 100
+    assert {"app.py", "modules/ktnl/gen_gp.py", "modules/ktnl/localize.py"} <= names
+    bad = []
+    for f in files:
+        lines = _syntax_errors(f.read_text(encoding="utf-8-sig"), str(f))
+        bad += [f"{f.relative_to(ROOT)}:{n}" for n in lines]
+    assert not bad, bad
+
+
+# mã nguồn mẫu viết bằng chuỗi thường để chính file này không vi phạm
+BAD_312 = {
+    "nhay-nguoc-trong-bieu-thuc": "x = f\"{'a'.strip(' \\\"')}\"\n",
+    "nhay-nguoc-xuong-dong": "x = f\"{chr(10).join(['\\n'])}\"\n",
+    "trung-ngoac": "x = f\"{d[\"k\"]}\"\n",
+    "trung-ngoac-don": "x = f'{d['k']}'\n",
+    "fstring-long-cung-ngoac": "x = f\"{f\"{a}\"}\"\n",
+    "xuong-dong": "x = f\"{a +\n b}\"\n",
+    "chu-thich": "x = f\"\"\"{a  # c\n}\"\"\"\n",
+    "trung-ba-ngoac": "x = f\"\"\"{\"\"\"a\"\"\"}\"\"\"\n",
+    "trong-dinh-dang-long": "x = f\"{a:{d[\"w\"]}}\"\n",
+}
+GOOD_312 = {
+    "khac-ngoac": "x = f\"{d['k']}\"\n",
+    "nhay-nguoc-ngoai-bieu-thuc": "x = f\"a\\n{b}\\t\"\n",
+    "ngoac-nhon-chu": "x = f\"{{\\\"}}{a}\"\n",
+    "ba-ngoac-xuong-dong": "x = f\"\"\"{a +\n b}\"\"\"\n",
+    "dict-trong-bieu-thuc": "x = f\"{ {'a': 1}['a']:>{w}}\"\n",
+    "long-khac-ngoac": "x = f\"{f'{a}'}\"\n",
+    "chuoi-thuong": "x = 'a\\n' + \"'\"\n",
+}
+
+
+@pytest.mark.parametrize("name", BAD_312)
+def test_tc59_checker_rejects(name):
+    assert _syntax_errors(BAD_312[name], name)
+
+
+@pytest.mark.parametrize("name", GOOD_312)
+def test_tc59_checker_accepts(name):
+    assert _syntax_errors(GOOD_312[name], name) == []

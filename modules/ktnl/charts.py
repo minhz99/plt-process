@@ -11,6 +11,9 @@ from __future__ import annotations
 
 import math
 import os
+from contextlib import contextmanager
+from contextvars import ContextVar
+from functools import wraps
 
 import matplotlib
 matplotlib.use("Agg")
@@ -43,6 +46,30 @@ FS_LABEL = 11.5
 FS_LEGEND = 10.5
 
 _FONT_READY = False
+
+
+# bật khi chỉ cần văn bản (bản nháp): không tạo biểu đồ
+_NO_DRAW: ContextVar[bool] = ContextVar("ktnl_no_draw", default=False)
+
+
+@contextmanager
+def no_draw():
+    """Trong khối này các hàm vẽ trả chuỗi rỗng và không tạo figure."""
+    token = _NO_DRAW.set(True)
+    try:
+        yield
+    finally:
+        _NO_DRAW.reset(token)
+
+
+def _drawable(fn):
+    """Bỏ qua việc vẽ khi đang ở trong no_draw()."""
+    @wraps(fn)
+    def wrapper(*args, **kwargs):
+        if _NO_DRAW.get():
+            return ""
+        return fn(*args, **kwargs)
+    return wrapper
 
 
 def _setup_font():
@@ -224,6 +251,7 @@ def auto_scale(values, unit: str) -> tuple[float, str]:
 
 # ══════════════════════ Các loại biểu đồ ══════════════════════
 
+@_drawable
 def bars_by_month(outdir: str, name: str, series: list[tuple[str, list]], *,
                   ylabel: str = "", unit: str = "", title: str = "", pair: bool = False,
                   decimals: int = 0, scale: float = 1.0) -> str:
@@ -256,6 +284,7 @@ def bars_by_month(outdir: str, name: str, series: list[tuple[str, list]], *,
     return _save(fig, outdir, name)
 
 
+@_drawable
 def bars_by_period(outdir: str, name: str, labels: list[str], values: list, *,
                    ylabel: str = "", unit: str = "", title: str = "", pair: bool = False,
                    decimals: int = 0, scale: float = 1.0) -> str:
@@ -270,6 +299,7 @@ def bars_by_period(outdir: str, name: str, labels: list[str], values: list, *,
     return _save(fig, outdir, name)
 
 
+@_drawable
 def pie_share(outdir: str, name: str, labels: list[str], values: list, *,
               corner: str = "", title: str = "", pair: bool = True,
               colors: list[str] | None = None) -> str:
@@ -308,6 +338,7 @@ def pie_share(outdir: str, name: str, labels: list[str], values: list, *,
     return _save(fig, outdir, name)
 
 
+@_drawable
 def lines_by_month(outdir: str, name: str, series: list[tuple[str, list]], *,
                    ylabel: str = "", unit: str = "", title: str = "", pair: bool = False,
                    decimals: int = 0, scale: float = 1.0) -> str:
@@ -331,6 +362,7 @@ def lines_by_month(outdir: str, name: str, series: list[tuple[str, list]], *,
     return _save(fig, outdir, name, left=_left_for(unit, pair))
 
 
+@_drawable
 def bar_and_line(outdir: str, name: str, labels: list[str], bars: list, line: list, *,
                  bar_label: str = "", bar_unit: str = "", line_label: str = "",
                  line_unit: str = "", title: str = "", pair: bool = False,
@@ -359,6 +391,7 @@ def bar_and_line(outdir: str, name: str, labels: list[str], bars: list, line: li
     return _save(fig, outdir, name)
 
 
+@_drawable
 def scatter_baseline(outdir: str, name: str, reg, *, xlabel: str = "Tổng sản lượng",
                      x_unit: str = "", ylabel: str = "", y_unit: str = "",
                      title: str = "", pair: bool = False) -> str:
@@ -397,6 +430,7 @@ def scatter_baseline(outdir: str, name: str, reg, *, xlabel: str = "Tổng sản
     return _save(fig, outdir, name, left=_left_for(y_unit, pair))
 
 
+@_drawable
 def pies_by_period(outdir: str, name: str, periods: list[str], shares: list[list],
                    labels: list[str], *, colors: list[str] | None = None) -> str:
     """

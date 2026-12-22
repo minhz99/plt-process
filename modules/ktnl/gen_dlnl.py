@@ -21,14 +21,16 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import tempfile
+from dataclasses import asdict
 
-from modules.ktnl import calc, charts, remarks
-from modules.ktnl.docx_kit import (BASE_DOCX, C, DocBuilder, TableSpec, num_cell,
-                                   text_cell)
+from modules.ktnl import calc, charts, remarks, review
+from modules.ktnl.docx_kit import (BASE_DOCX, C, DocBuilder, NullBuilder, TableSpec,
+                                   num_cell, text_cell)
 from modules.ktnl.loader_dlnl import MONTHS, TIERS, TIER_LABELS, DlnlData, Period, load_dlnl
 from modules.ktnl.remarks import stage, when
-from modules.ktnl.vnnum import auto_decimals, clean_unit, is_num, lc, vn_num
+from modules.ktnl.vnnum import auto_decimals, clean_unit, is_num, lc, norm_text, vn_num
 
 WATER_NAMES = {"nước", "nuoc", "water"}
 ELEC_NAMES = {"điện", "dien", "electricity"}
@@ -52,6 +54,11 @@ def _unit_head(name: str, unit: str) -> str:
     """Tiêu đề cột 'Tên\n(đơn vị)'."""
     unit = clean_unit(unit or "")
     return f"{name}\n({unit})" if unit else name
+
+
+def _by_month(values: dict, p: Period) -> list:
+    """12 giá trị theo tháng cho biểu đồ; tháng ngoài kỳ để None."""
+    return [values.get((p.label, m)) if m in p.months else None for m in MONTHS]
 
 
 # ══════════════════════ Dựng bảng ══════════════════════
@@ -289,14 +296,113 @@ def _tariff_table(first_year: int) -> tuple[TableSpec | None, str]:
     return spec, tariff.get("tou_note", "")
 
 
+# ══════════════════════ Đoạn nhận xét và số liệu nguồn ══════════════════════
+
+G_MATERIAL = "Chế độ vận hành và tình hình sản xuất"
+G_USE = "Tiêu thụ năng lượng"
+G_SEC = "Mức sử dụng năng lượng"
+G_BASE = "Đường cơ sở năng lượng"
+
+
+def _note(b: DocBuilder, rv: review.Review, sid: str, group: str, title: str, text: str,
+          facts: list[str]):
+    """Đoạn 'Nhận xét:' có ghi nhận vào bản nháp và áp bản sửa của người dùng."""
+    text = norm_text(text)
+    if not text:
+        return
+    new = rv.add(sid, group=group, title=title, text=text, facts=facts, source="auto").get("text")
+    if new is None:
+        b.note(text)
+        return
+    blocks, warnings = review.text_to_blocks(new)
+    rv.warnings.extend(f"{group} - {title}: {w}" for w in warnings)
+    labelled = False
+    for blk in blocks:
+        if blk["t"] == "ph":
+            b.placeholder(blk["text"])
+            continue
+        lines = [f"- {x}" for x in blk["items"]] if blk["t"] == "b" else [blk["text"]]
+        for line in lines:
+            if not norm_text(line):
+                continue
+            if labelled:
+                b.para(line, italic=True)
+            else:
+                b.note(line)
+                labelled = True
+
+
+def _slug(name: str) -> str:
+    """Tên dạng năng lượng dùng trong id của mục."""
+    return re.sub(r"[^\w]+", "-", norm_text(name).lower()).strip("-")
+
+
+def _fnum(v, decimals: int) -> str:
+    return vn_num(v, decimals) if is_num(v) else "-"
+
+
+def _month_facts(periods, values: dict, unit: str, decimals: int = 0) -> list[str]:
+    """Mỗi kỳ một dòng: giá trị từng tháng và tổng."""
+    out = []
+    head_unit = f" ({clean_unit(unit)})" if unit else ""
+    for p in periods:
+        row = [values.get((p.label, m)) for m in p.months]
+        nums = [v for v in row if is_num(v)]
+        cells = "; ".join(f"tháng {m} = {_fnum(v, decimals)}" for m, v in zip(p.months, row))
+        out.append(f"{p.short}{head_unit}: {cells}; tổng = "
+                   f"{_fnum(sum(nums) if nums else None, decimals)}")
+    return out
+
+
+def _item_facts(periods, items) -> list[str]:
+    """Mỗi loại một dòng, giá trị theo kỳ."""
+    out = []
+    for s in items:
+        unit = clean_unit(s.unit) if s.unit and not is_num(s.unit) else ""
+        head = f"{s.name} ({unit})" if unit else s.name
+        out.append(head + ": " + "; ".join(
+            f"{p.short} = {_fnum(s.qty.get((p.label, 0)), 0)}" for p in periods))
+    return out
+
+
 # ══════════════════════ Sinh tài liệu ══════════════════════
+
+def _build_dlnl(b: DocBuilder, data: DlnlData, figdir: str, rv: review.Review, *,
+                chapter_material: int = 3, chapter_energy: int = 5,
+                section_material: str | None = None, section_price: str | None = None,
+                section_use: str | None = None, section_sec: str | None = None,
+                sec_term: str = "muc_su_dung", include_tariff: bool = True):
+    """Viết toàn bộ phần DLNL vào bộ dựng; dùng chung cho Word và bản nháp."""
+    term = SEC_TERMS.get(sec_term, sec_term if sec_term else SEC_TERMS["muc_su_dung"])
+    stats = calc.period_stats(data)
+    product_unit = clean_unit(data.product_unit or
+                              (data.products[0].unit if data.products and
+                               not is_num(data.products[0].unit) else "") or "sản phẩm")
+
+    b.chapter = chapter_material
+    _write_material_section(b, data, figdir, section_material or f"{chapter_material}.2",
+                            product_unit, rv)
+
+    b.chapter = chapter_energy
+    _write_price_section(b, data, section_price or f"{chapter_energy}.3", include_tariff)
+    sub = _write_use_sections(b, data, stats, figdir, section_use or f"{chapter_energy}.4", rv)
+    regs = _write_sec_sections(b, data, figdir, section_sec or f"{chapter_energy}.5",
+                               product_unit, term, rv)
+    rv.finish()
+    return sub, regs
+
+
+def _dlnl_warnings(data: DlnlData, regs) -> list[str]:
+    return list(data.warnings) + [r.trim_warning for r in regs if r.trim_warning]
+
 
 def generate_dlnl(dlnl_path: str, out_path: str, *, base_docx: str = BASE_DOCX,
                   chapter_material: int = 3, chapter_energy: int = 5,
-                  section_material: str = "3.2", section_price: str = "5.3",
-                  section_use: str = "5.4", section_sec: str = "5.5",
+                  section_material: str | None = None, section_price: str | None = None,
+                  section_use: str | None = None, section_sec: str | None = None,
                   sec_term: str = "muc_su_dung", include_tariff: bool = True,
-                  workdir: str | None = None, xlsx_out: str | None = None) -> dict:
+                  workdir: str | None = None, xlsx_out: str | None = None,
+                  edits: dict | None = None) -> dict:
     """
     Sinh file Word phần Dữ liệu năng lượng từ file Excel DLNL.
 
@@ -306,29 +412,26 @@ def generate_dlnl(dlnl_path: str, out_path: str, *, base_docx: str = BASE_DOCX,
         base_docx: File nền chứa style của báo cáo.
         chapter_material: Số chương chứa mục nguyên liệu/sản phẩm.
         chapter_energy: Số chương chứa các mục năng lượng.
+        section_material, section_price, section_use, section_sec: Số mục; None thì
+            suy từ số chương.
         sec_term: 'muc_su_dung' (báo cáo 2026) hoặc 'suat_tieu_hao' (các năm trước).
         include_tariff: Chèn bảng biểu giá điện EVN vào mục giá năng lượng.
         workdir: Thư mục tạm để lưu ảnh biểu đồ.
         xlsx_out: Đường dẫn file Excel tính toán đi kèm; None thì không sinh.
+        edits: Bản sửa của người dùng theo id mục (xem review.parse_edits).
 
     Returns:
         dict: Thông tin kết quả gồm số bảng, số hình, cảnh báo và đường dẫn file.
     """
     data = load_dlnl(dlnl_path, strict=True)
     figdir = workdir or tempfile.mkdtemp(prefix="ktnl_fig_")
-    term = SEC_TERMS.get(sec_term, sec_term if sec_term else SEC_TERMS["muc_su_dung"])
     b = DocBuilder(chapter_material, base_docx)
-    stats = calc.period_stats(data)
-    product_unit = clean_unit(data.product_unit or
-                              (data.products[0].unit if data.products and
-                               not is_num(data.products[0].unit) else "") or "sản phẩm")
-
-    _write_material_section(b, data, figdir, section_material, product_unit)
-
-    b.chapter = chapter_energy
-    _write_price_section(b, data, section_price, include_tariff)
-    sub = _write_use_sections(b, data, stats, figdir, section_use)
-    regs = _write_sec_sections(b, data, figdir, section_sec, product_unit, term)
+    rv = review.Review(edits)
+    sub, regs = _build_dlnl(
+        b, data, figdir, rv, chapter_material=chapter_material, chapter_energy=chapter_energy,
+        section_material=section_material, section_price=section_price,
+        section_use=section_use, section_sec=section_sec, sec_term=sec_term,
+        include_tariff=include_tariff)
 
     b.save(out_path)
     xlsx_info = None
@@ -345,14 +448,30 @@ def generate_dlnl(dlnl_path: str, out_path: str, *, base_docx: str = BASE_DOCX,
         "figures": b.n_figures,
         "subsections": sub,
         "baselines": [r.to_dict() for r in regs],
-        "warnings": list(data.warnings) + [r.trim_warning for r in regs if r.trim_warning],
+        "warnings": _dlnl_warnings(data, regs),
+        "edit_warnings": rv.warnings,
     }
+
+
+def draft_dlnl(dlnl_path: str, **options) -> dict:
+    """
+    Các mục văn bản của phần DLNL để người dùng xem và sửa; không vẽ biểu đồ.
+
+    options: các tuỳ chọn trình bày như generate_dlnl.
+    """
+    data = load_dlnl(dlnl_path, strict=True)
+    rv = review.Review()
+    with charts.no_draw():
+        _sub, regs = _build_dlnl(NullBuilder(), data, "", rv, **options)
+    return {"kind": "dlnl", "company": data.company,
+            "warnings": _dlnl_warnings(data, regs) + rv.warnings,
+            "sections": [asdict(s) for s in rv.sections]}
 
 
 # ── 3.2. Chế độ vận hành và tình hình sản xuất ──
 
 def _write_material_section(b: DocBuilder, data: DlnlData, figdir: str,
-                            no: str, product_unit: str):
+                            no: str, product_unit: str, rv: review.Review):
     """Viết mục chế độ vận hành, nguyên liệu và sản phẩm."""
     periods = data.periods
     st = stage(periods)
@@ -383,7 +502,9 @@ def _write_material_section(b: DocBuilder, data: DlnlData, figdir: str,
                 ylabel=s.name, unit=un, scale=sc, pair=True))
         b.para("Từ số liệu trong bảng xây dựng được biểu đồ nguyên liệu như sau:")
         b.figure(imgs, f"Biểu đồ nguyên liệu sử dụng tại nhà máy {st}")
-        b.note(remarks.items_note("nguyên liệu", data.materials, periods))
+        _note(b, rv, "dlnl:nguyen-lieu", G_MATERIAL, "Nguyên liệu",
+              remarks.items_note("nguyên liệu", data.materials, periods),
+              _item_facts(periods, data.materials))
 
     if data.product_month:
         b.para("Thống kê sản lượng sản xuất theo tháng của Công ty được trình bày trong bảng sau:")
@@ -392,19 +513,23 @@ def _write_material_section(b: DocBuilder, data: DlnlData, figdir: str,
                                   unit=product_unit, head="Sản lượng sản phẩm"))
         f1 = charts.bars_by_month(
             figdir, "prod_month",
-            [(p.short, [data.product_month.get((p.label, m)) for m in MONTHS]) for p in periods],
+            [(p.short, _by_month(data.product_month, p)) for p in periods],
             ylabel="Sản lượng", unit=product_unit)
         b.para(f"Biểu đồ tổng sản lượng sản phẩm theo tháng và năm {st} như sau:")
         b.figure([f1], f"Tổng sản lượng sản phẩm theo tháng và năm {st}")
-        b.note(remarks.series_note("sản lượng sản phẩm", product_unit, periods,
-                                   data.product_month, base=data.base_period))
+        _note(b, rv, "dlnl:san-luong-thang", G_MATERIAL, "Sản lượng theo tháng",
+              remarks.series_note("sản lượng sản phẩm", product_unit, periods,
+                                  data.product_month, base=data.base_period),
+              _month_facts(periods, data.product_month, product_unit))
     if data.products:
         b.para("Sản lượng theo từng loại sản phẩm của Công ty như sau:")
         b.table(_item_table(data, data.products,
                             caption=f"Sản lượng theo từng loại sản phẩm {st}",
                             label_header="Loại sản phẩm", group="Sản lượng",
                             total=_same_unit(data.products)))
-        b.note(remarks.items_note("sản phẩm", data.products, periods))
+        _note(b, rv, "dlnl:san-pham", G_MATERIAL, "Sản lượng theo loại sản phẩm",
+              remarks.items_note("sản phẩm", data.products, periods),
+              _item_facts(periods, data.products))
 
 
 def _same_unit(items) -> bool:
@@ -444,7 +569,8 @@ def _write_price_section(b: DocBuilder, data: DlnlData, no: str, include_tariff:
 
 # ── 5.4. Dữ liệu tiêu thụ năng lượng ──
 
-def _write_use_sections(b: DocBuilder, data: DlnlData, stats, figdir: str, no: str) -> list[str]:
+def _write_use_sections(b: DocBuilder, data: DlnlData, stats, figdir: str, no: str,
+                        rv: review.Review) -> list[str]:
     """Viết các mục tiêu thụ từng dạng năng lượng, tổng hợp TOE, nước và chi phí."""
     b.heading("Dữ liệu tiêu thụ năng lượng", 2, no + ".")
     periods = data.periods
@@ -458,7 +584,10 @@ def _write_use_sections(b: DocBuilder, data: DlnlData, stats, figdir: str, no: s
            "tương ứng được trình bày lần lượt ở các bảng sau.")
     partial = [p for p in periods if p.partial]
     if partial:
-        b.para(f"Số liệu năm {partial[-1].year} mới có {partial[-1].n_months} tháng nên được "
+        last = partial[-1]
+        span = (f" (từ tháng {last.start} đến tháng {last.last_month})"
+                if last.start > 1 else "")
+        b.para(f"Số liệu năm {last.year} mới có {last.n_months} tháng{span} nên được "
                "dùng để tham khảo xu thế; việc so sánh với năm trước được thực hiện trên cùng "
                "các tháng tương ứng.")
     idx = 0
@@ -479,18 +608,20 @@ def _write_use_sections(b: DocBuilder, data: DlnlData, stats, figdir: str, no: s
                 if any(is_num(data.elec_tiers.get((p.label, m, t)))
                        for m in p.months for t in TIERS):
                     b.table(_elec_three_price_table(data, p))
-        all_vals = [elec.qty.get((p.label, m)) for p in periods for m in MONTHS]
+        all_vals = [v for p in periods for v in _by_month(elec.qty, p)]
         sc, un = charts.auto_scale(all_vals, elec.unit or "kWh")
         b.para("Tổng hợp tiêu thụ điện của Công ty được thể hiện như sau:")
         b.table(_qty_cost_table(data, elec, caption=f"Tiêu thụ điện {st}", scale=sc, unit=un))
         f1 = charts.bars_by_month(
             figdir, "elec_month",
-            [(p.short, [elec.qty.get((p.label, m)) for m in MONTHS]) for p in periods],
+            [(p.short, _by_month(elec.qty, p)) for p in periods],
             ylabel="Tiêu thụ điện", unit=un, scale=sc)
         b.para("Dựa vào dữ liệu từ bảng trên xây dựng được biểu đồ tiêu thụ điện của Công ty:")
         b.figure([f1], f"Biểu đồ tiêu thụ điện theo tháng và năm {st}")
-        b.note(remarks.series_note("điện năng tiêu thụ", elec.unit or "kWh", periods, elec.qty,
-                                   base=data.base_period))
+        _note(b, rv, "dlnl:dien", G_USE, "Điện",
+              remarks.series_note("điện năng tiêu thụ", elec.unit or "kWh", periods, elec.qty,
+                                  base=data.base_period),
+              _month_facts(periods, elec.qty, elec.unit or "kWh"))
 
         tier_periods = [p for p in periods
                         if all(is_num(stats[p.label].tier_share.get(t)) for t in TIERS)]
@@ -509,7 +640,14 @@ def _write_use_sections(b: DocBuilder, data: DlnlData, stats, figdir: str, no: s
                 [[stats[p.label].tier_cost_share.get(t) for t in TIERS] for p in tier_periods],
                 labels, colors=cols)
             b.figure([f3], f"Tỷ trọng chi phí điện theo 3 khung giờ {stage(tier_periods)}")
-            b.note(remarks.tier_note(stats, tier_periods))
+            facts = []
+            for p in tier_periods:
+                for what, share in (("điện năng", stats[p.label].tier_share),
+                                    ("chi phí", stats[p.label].tier_cost_share)):
+                    facts.append(f"{p.short}, tỷ trọng {what}: " + "; ".join(
+                        f"{TIER_LABELS[t].lower()} = {_fnum(share.get(t), 1)}%" for t in TIERS))
+            _note(b, rv, "dlnl:dien-ba-gia", G_USE, "Điện theo ba khung giờ",
+                  remarks.tier_note(stats, tier_periods), facts)
 
     # ── các dạng năng lượng khác ──
     for s in fuels:
@@ -520,17 +658,19 @@ def _write_use_sections(b: DocBuilder, data: DlnlData, stats, figdir: str, no: s
         b.heading(f"Tình hình tiêu thụ {lc(s.name)}", 3, f"{no}.{idx}.")
         b.para(f"Thống kê lượng tiêu thụ {lc(s.name)} trong {st} của Công ty như sau:")
         b.table(_qty_cost_table(data, s, caption=f"Tình hình tiêu thụ {lc(s.name)} {st}"))
-        vals = [s.qty.get((p.label, m)) for p in periods for m in MONTHS]
+        vals = [v for p in periods for v in _by_month(s.qty, p)]
         sc, un = charts.auto_scale(vals, s.unit)
         f = charts.bars_by_month(
             figdir, f"fuel_{idx}",
-            [(p.short, [s.qty.get((p.label, m)) for m in MONTHS]) for p in periods],
+            [(p.short, _by_month(s.qty, p)) for p in periods],
             ylabel=f"Tiêu thụ {lc(s.name)}", unit=un, scale=sc)
         b.para(f"Dựa vào dữ liệu từ bảng trên xây dựng được biểu đồ tiêu thụ {lc(s.name)} "
                "của Công ty:")
         b.figure([f], f"Biểu đồ tiêu thụ {lc(s.name)} theo tháng và năm {st}")
-        b.note(remarks.series_note(f"lượng {lc(s.name)} tiêu thụ", clean_unit(s.unit), periods,
-                                   s.qty, base=data.base_period))
+        _note(b, rv, f"dlnl:nhien-lieu:{_slug(s.name)}", G_USE, s.name,
+              remarks.series_note(f"lượng {lc(s.name)} tiêu thụ", clean_unit(s.unit), periods,
+                                  s.qty, base=data.base_period),
+              _month_facts(periods, s.qty, s.unit))
 
     # ── tổng hợp TOE ──
     if data.toe_month:
@@ -548,21 +688,23 @@ def _write_use_sections(b: DocBuilder, data: DlnlData, stats, figdir: str, no: s
             b.table(split)
         f = charts.bars_by_month(
             figdir, "toe_month",
-            [(p.short, [data.toe_month.get((p.label, m)) for m in MONTHS]) for p in periods],
+            [(p.short, _by_month(data.toe_month, p)) for p in periods],
             ylabel="Năng lượng quy đổi", unit="TOE", decimals=0)
         b.para("Dựa vào dữ liệu thống kê, xây dựng được biểu đồ năng lượng quy đổi về TOE của "
                "Công ty như sau:")
         b.figure([f], f"Biểu đồ năng lượng quy đổi về TOE {st}")
         txt = remarks.series_note("năng lượng tiêu thụ quy đổi", "TOE", periods,
                                   data.toe_month, base=data.base_period, decimals=1)
+        facts = _month_facts(periods, data.toe_month, "TOE", 1)
         if data.base_period:
             share = calc.toe_share(data, data.base_period)
             parts = [f"{lc(n)} chiếm {vn_num(pc, 1)}%" for n, _v, pc in share if is_num(pc)]
             if parts:
+                facts.append(f"Cơ cấu TOE {data.base_period.short}: " + "; ".join(parts))
                 txt += (f" Trong cơ cấu năng lượng {when(data.base_period)}, "
                         + ", ".join(parts) + "; do đó diễn biến tổng mức tiêu thụ năng lượng "
                         "phụ thuộc chủ yếu vào dạng năng lượng chiếm tỷ trọng lớn nhất.")
-        b.note(txt)
+        _note(b, rv, "dlnl:toe", G_USE, "Tổng hợp TOE", txt, facts)
 
     # ── nước ──
     water = next((s for s in data.active_fuels() if _is_water(s.name)), None)
@@ -575,13 +717,15 @@ def _write_use_sections(b: DocBuilder, data: DlnlData, stats, figdir: str, no: s
         b.table(_qty_cost_table(data, water, caption=f"Thống kê dữ liệu tiêu thụ nước {st}"))
         f = charts.bars_by_month(
             figdir, "water_month",
-            [(p.short, [water.qty.get((p.label, m)) for m in MONTHS]) for p in periods],
+            [(p.short, _by_month(water.qty, p)) for p in periods],
             ylabel="Tiêu thụ nước", unit=clean_unit(water.unit))
         b.para("Dựa vào dữ liệu từ bảng trên xây dựng được biểu đồ tiêu thụ nước như trong "
                "hình sau:")
         b.figure([f], f"Biểu đồ tình hình tiêu thụ nước {st}")
-        b.note(remarks.series_note("lượng nước tiêu thụ", clean_unit(water.unit), periods,
-                                   water.qty, base=data.base_period))
+        _note(b, rv, "dlnl:nuoc", G_USE, "Nước",
+              remarks.series_note("lượng nước tiêu thụ", clean_unit(water.unit), periods,
+                                  water.qty, base=data.base_period),
+              _month_facts(periods, water.qty, water.unit))
 
     # ── chi phí ──
     costs = [s for s in data.costs if any(is_num(v) and v for v in s.qty.values())]
@@ -605,16 +749,24 @@ def _write_use_sections(b: DocBuilder, data: DlnlData, stats, figdir: str, no: s
             b.para("Dựa vào dữ liệu từ bảng trên, xây dựng được biểu đồ chi phí năng lượng và "
                    "nước:")
             b.figure([f], "Biểu đồ tỷ lệ chi phí năng lượng và nước")
-            b.note(remarks.cost_note(
-                [(p, [(s.name, s.qty.get((p.label, 0))) for s in costs]) for p in cost_periods],
-                cost_periods))
+            rows = [(p, [(s.name, s.qty.get((p.label, 0))) for s in costs]) for p in cost_periods]
+            facts = []
+            for p, items in rows:
+                total = sum(v for _n, v in items if is_num(v))
+                parts = [f"{n} = {vn_num(v, 1)}"
+                         + (f" ({vn_num(v / total * 100, 1)}%)" if total else "")
+                         for n, v in items if is_num(v)]
+                facts.append(f"{p.short} (triệu VNĐ): " + "; ".join(parts)
+                             + f"; tổng = {vn_num(total, 1)}")
+            _note(b, rv, "dlnl:chi-phi", G_USE, "Chi phí năng lượng và nước",
+                  remarks.cost_note(rows, cost_periods), facts)
     return written
 
 
 # ── 5.5. Mức sử dụng năng lượng và đường cơ sở ──
 
 def _write_sec_sections(b: DocBuilder, data: DlnlData, figdir: str, no: str,
-                        product_unit: str, term: str):
+                        product_unit: str, term: str, rv: review.Review):
     """Viết mục mức sử dụng (suất tiêu hao) năng lượng và đường cơ sở năng lượng."""
     st = stage(data.periods)
     title = (f"{term} năng lượng và đường cơ sở năng lượng" if term == "Mức sử dụng"
@@ -642,10 +794,18 @@ def _write_sec_sections(b: DocBuilder, data: DlnlData, figdir: str, no: str,
             dec = _sec_decimals(blk)
             f = charts.lines_by_month(
                 figdir, f"sec_{i}",
-                [(p.short, [blk.rate.get((p.label, m)) for m in MONTHS]) for p in data.periods],
+                [(p.short, _by_month(blk.rate, p)) for p in data.periods],
                 ylabel=f"{term} {what}", unit=runit, decimals=dec)
             b.figure([f], f"{term} {what} {st}")
-            b.note(remarks.sec_note(lc(term), what, runit, data.periods, blk.avg, decimals=dec))
+            facts = []
+            for p in data.periods:
+                cells = "; ".join(f"tháng {m} = {_fnum(blk.rate.get((p.label, m)), dec)}"
+                                  for m in p.months)
+                facts.append(f"{p.short} ({runit}): {cells}; trung bình = "
+                             f"{_fnum(blk.avg.get(p.label), dec)}")
+            _note(b, rv, f"dlnl:muc-su-dung:{_slug(blk.fuel)}", G_SEC, blk.fuel,
+                  remarks.sec_note(lc(term), what, runit, data.periods, blk.avg, decimals=dec),
+                  facts)
 
     regs = calc.baselines(data)
     if regs:
@@ -672,7 +832,11 @@ def _write_sec_sections(b: DocBuilder, data: DlnlData, figdir: str, no: str,
             trim_txt = remarks.baseline_trim_note(r, x_unit.strip(" )"), y_unit.strip(" )"))
             if trim_txt:
                 b.para(trim_txt, italic=True)
-        b.note(remarks.baseline_note(regs, x_name.strip() or "sản lượng"), label="Nhận xét:")
+        facts = [f"{r.name}: phương trình {r.equation()}; R² = {vn_num(r.r2, 4)}; "
+                 f"số điểm = {r.n}; số điểm loại = {len(r.excluded or [])}"
+                 for r in regs if r.ok]
+        _note(b, rv, "dlnl:duong-co-so", G_BASE, "Đường cơ sở",
+              remarks.baseline_note(regs, x_name.strip() or "sản lượng"), facts)
         b.table(_baseline_table(regs))
         b.italic_paras(remarks.BASELINE_EXPLAIN)
     return regs

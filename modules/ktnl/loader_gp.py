@@ -12,13 +12,15 @@ Mỗi sheet giải pháp theo cùng một khuôn: bảng thông số kỹ thuậ
 from __future__ import annotations
 
 import re
+import unicodedata
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 
 import openpyxl
 
 from modules.ktnl import finance
-from modules.ktnl.vnnum import is_num, looks_numeric_text, norm_text, text_num_warnings
+from modules.ktnl.vnnum import (is_num, looks_numeric_text, norm_text, text_num_warnings,
+                                vn_num)
 
 GROUP_NAME = {1: "I", 2: "II", 3: "III"}
 
@@ -28,6 +30,19 @@ _TEXT_KEPT: ContextVar[set | None] = ContextVar("ktnl_gp_text_kept", default=Non
 ERR_NO_SUMMARY = ("File giải pháp (GP TKNL) không có sheet tổng hợp giải pháp ('Tong hop') — "
                   "có thể chọn nhầm file dữ liệu năng lượng (DLNL)?")
 ERR_NO_SOLUTION = "File giải pháp (GP TKNL) không đọc được giải pháp nào trong sheet tổng hợp."
+
+# chỉ tiêu của bảng tổng hợp -> tên dùng trong cảnh báo
+SUMMARY_COLS = {"save_elec_kwh": "Điện tiết kiệm", "save_toe": "Quy đổi TOE",
+                "save_co2": "Giảm phát thải CO2", "invest": "Đầu tư",
+                "save_cost": "Tiết kiệm chi phí", "payback_months": "Thời gian hoàn vốn"}
+# tên giải pháp thuộc loại quản lý, không cần sheet tính toán riêng
+# tên có dấu hiệu đầu tư thiết bị thì không coi là giải pháp quản lý
+INVEST_NAME = re.compile(r"\bBMS\b|\bEMS\b|\bSCADA\b|hệ thống quản lý|phần mềm|lắp đặt|thay thế|đầu tư",
+                         re.IGNORECASE)
+MANAGEMENT_NAME = re.compile(r"quản lý|nội vi|đào tạo|nhận thức|bảo dưỡng|\btắt\b.*khi không", re.I)
+
+# vị trí cũ (cột D..I), chỉ dùng khi không nhận ra tiêu đề nào
+LEGACY_COLS = {key: col for col, key in enumerate(SUMMARY_COLS, 4)}
 
 
 # ══════════════════════ Cấu trúc dữ liệu ══════════════════════
@@ -95,12 +110,20 @@ class Solution:
     narr: str | None = None         # khoá nội dung mô tả: None tự chọn, "" không dùng
     library_only: bool = False      # thêm từ thư viện, chưa có số liệu trong Excel
     entry_id: str | None = None     # mã mục trong danh mục thư viện
+    key: str = ""                   # khoá duy nhất theo số TT gốc: '3', '3-2'...
+    auto_index: bool = False        # số TT do công cụ tự gán (ô TT lỗi), không dùng để ghép
 
     @property
     def has_numbers(self) -> bool:
         """Giải pháp đã có số liệu tính toán."""
         return any(is_num(v) for v in (self.invest, self.save_cost, self.save_toe,
                                        self.save_elec_kwh))
+
+    @property
+    def is_management(self) -> bool:
+        """Giải pháp quản lý, nội vi (nhận theo tên)."""
+        name = unicodedata.normalize("NFC", norm_text(self.name))
+        return bool(MANAGEMENT_NAME.search(name)) and not INVEST_NAME.search(name)
 
     @property
     def kind(self) -> str:
@@ -295,7 +318,8 @@ def _read_block(ws, wsf, header_row: int, cols: list[int], header: list[str],
     blk = Block(kind="extra", title=title, ncols=len(cols), header=header)
     r = header_row + 1
     blanks = 0
-    while r <= ws.max_row:
+    max_row = ws.max_row          # openpyxl duyệt mọi ô mỗi lần gọi max_row
+    while r <= max_row:
         a_txt = _txt(ws, r, 1)
         if a_txt.upper() in {"TT", "STT"} or re.match(r"^Bảng\b", a_txt, re.I):
             break
@@ -358,12 +382,13 @@ def _read_solution_sheet(wb, wbf, sheet_name: str, sol: Solution):
     ws = wb[sheet_name]
     wsf = wbf[sheet_name] if wbf is not None else None
     titles: dict[int, str] = {}
-    for r in range(1, min(ws.max_row, 200) + 1):
+    max_row = ws.max_row
+    for r in range(1, min(max_row, 200) + 1):
         a = _txt(ws, r, 1)
         if re.match(r"^Bảng\b", a, re.I):
             titles[r] = a
-    header_rows = [r for r in range(1, min(ws.max_row, 200) + 1)
-                   if _txt(ws, r, 1).upper() == "TT"]
+    header_rows = [r for r in range(1, min(max_row, 200) + 1)
+                   if _is_tt(_txt(ws, r, 1))]
     seen_kinds: set[str] = set()
     for hr in header_rows:
         title = ""
@@ -387,7 +412,7 @@ def _read_solution_sheet(wb, wbf, sheet_name: str, sol: Solution):
         if kind == "capex" and not any(r_.is_total for r_ in blk.rows):
             # dòng 'Tổng đầu tư' nằm ngay dưới bảng, cột TT để trống
             start = hr + len(blk.rows) + 1
-            for rr in range(start, min(start + 3, ws.max_row + 1)):
+            for rr in range(start, min(start + 3, max_row + 1)):
                 if re.match(r"^tổng", _txt(ws, rr, cols[1]), re.I):
                     blk.rows.append(Row(cells=[_cell(ws, wsf, rr, c) for c in cols],
                                         is_total=True))
@@ -396,58 +421,312 @@ def _read_solution_sheet(wb, wbf, sheet_name: str, sol: Solution):
         sol.blocks.append(blk)
 
 
-def _read_summary(ws, data: GpData):
-    """Đọc bảng tổng hợp kết quả và bảng tiến độ thực hiện."""
-    hdr = None
-    for r in range(1, min(ws.max_row, 30) + 1):
-        if _txt(ws, r, 2).upper() == "TT" and "GIẢI PHÁP" in _txt(ws, r, 3).upper():
-            hdr = r
-            break
+def _is_tt(text: str) -> bool:
+    """Ô tiêu đề cột số thứ tự: 'TT' hoặc 'STT'."""
+    return text.upper() in {"TT", "STT"}
+
+
+def _summary_kind(text) -> str | None:
+    """Chỉ tiêu ứng với một ô tiêu đề của bảng tổng hợp; 'fuel' là cột nhiên liệu."""
+    t = norm_text(text).lower().replace("₂", "2")
+    if not t or t.startswith("tiềm năng tiết kiệm"):       # tiêu đề nhóm cột
+        return None
+    if "hoàn vốn" in t:
+        return None if "chiết khấu" in t else "payback_months"
+    if "co2" in t or "phát thải" in t:
+        return "save_co2"
+    if re.search(r"\btoe\b|sơ cấp", t):
+        return "save_toe"
+    if "đầu tư" in t:
+        return "invest"
+    if "tiết kiệm chi phí" in t or "chi phí tiết kiệm" in t or re.match(r"^chi phí\s*(\(|$)", t):
+        return "save_cost"
+    if re.search(r"nhiên liệu|^nl\b|^(than|dầu|gas|lpg|cng|củi|hơi)\b", t):
+        return "fuel"
+    if re.search(r"\bđiện\b|kwh", t):
+        return "save_elec_kwh"
+    return None
+
+
+def _summary_columns(ws, hdr: int, data: GpData
+                     ) -> tuple[dict[str, int | None], list[tuple[int, str]]]:
+    """Dò cột từng chỉ tiêu theo hai hàng tiêu đề; trả thêm danh sách cột nhiên liệu."""
+    found: dict[str, int] = {}
+    fuels: list[tuple[int, str]] = []
+    for c in range(4, min(ws.max_column, 20) + 1):
+        title = _txt(ws, hdr, c)
+        kind = _summary_kind(title)
+        if not kind:
+            title = _txt(ws, hdr + 1, c)
+            kind = _summary_kind(title)
+        if kind == "fuel":
+            fuels.append((c, title))
+        elif kind:
+            found.setdefault(kind, c)
+    if not found:
+        data.warnings.append("Bảng tổng hợp giải pháp: không nhận ra tiêu đề cột, tạm đọc theo "
+                             "vị trí D..I. Hãy soát lại số liệu.")
+        return dict(LEGACY_COLS), []
+    missing = [name for key, name in SUMMARY_COLS.items() if key not in found]
+    if missing:
+        data.warnings.append("Bảng tổng hợp giải pháp: không tìm thấy cột "
+                             f"{', '.join(missing)} theo tiêu đề; các chỉ tiêu này để trống.")
+    return {key: found.get(key) for key in SUMMARY_COLS}, fuels
+
+
+def _table_rows(ws, start: int, *, note: bool = False, errors: bool = False):
+    """
+    Các dòng có số TT của một bảng ở sheet tổng hợp.
+
+    Bỏ qua dòng nhóm; dừng ở tiêu đề bảng khác, dòng 'Tổng' hoặc hai dòng trống liền nhau.
+    note: ghi nhận ô số TT nhập dạng chữ để cảnh báo.
+    errors: trả cả dòng có ô số TT là lỗi công thức ('#REF!'...).
+    """
+    blanks = 0
+    for r in range(start, ws.max_row + 1):
+        value, b, c = _val(ws, r, 2), _txt(ws, r, 2), _txt(ws, r, 3)
+        if _is_tt(b):
+            return
+        if is_num(value):
+            blanks = 0
+            yield r
+            continue
+        if b.lower().startswith("tổng") or c.lower().startswith("tổng"):
+            return
+        if errors and _is_error(b):
+            blanks = 0
+            yield r
+            continue
+        if note:
+            _note_text(ws, r, 2, value)
+        blanks = blanks + 1 if not (b or c) else 0
+        if blanks >= 2:
+            return
+
+
+def _parse_group(v) -> int | None:
+    """Nhóm giải pháp: nhận số, hoặc chữ 'I', 'II', 'III', 'Nhóm II', '2'."""
+    if is_num(v):
+        return int(v)
+    m = re.match(r"^(?:nhóm\s*)?(iii|ii|i|[1-3])\.?$", norm_text(v), re.I)
+    if not m:
+        return None
+    t = m.group(1).lower()
+    return int(t) if t.isdigit() else len(t)
+
+
+def _is_error(text: str) -> bool:
+    """Chuỗi là giá trị lỗi của Excel."""
+    return text.startswith("#")
+
+
+PHASE_HINT = re.compile(r"ngắn hạn|trung hạn|dài hạn|giai đoạn|tiến độ|năm thứ", re.I)
+
+
+def _header_kinds(ws, r: int) -> set[str]:
+    """Các chỉ tiêu nhận ra ở hai hàng tiêu đề bắt đầu từ hàng r."""
+    out = set()
+    for rr in (r, r + 1):
+        for c in range(4, min(ws.max_column, 20) + 1):
+            kind = _summary_kind(_txt(ws, rr, c))
+            if kind in SUMMARY_COLS:
+                out.add(kind)
+    return out
+
+
+def _find_header(ws) -> int | None:
+    """Hàng tiêu đề của bảng tổng hợp giải pháp."""
+    tt_rows = [r for r in range(1, min(ws.max_row, 30) + 1) if _is_tt(_txt(ws, r, 2))]
+    hdr = next((r for r in tt_rows if len(_header_kinds(ws, r)) >= 2), None)
+    if hdr is None:
+        hdr = next((r for r in tt_rows if "GIẢI PHÁP" in _txt(ws, r, 3).upper()), None)
+    return hdr
+
+
+def _find_progress(ws, hdr: int, last: int) -> int | None:
+    """Hàng tiêu đề của bảng tiến độ: tìm dưới bảng tổng hợp trước, rồi mới tìm phía trên."""
+    def is_progress(r: int) -> bool:
+        if not _is_tt(_txt(ws, r, 2)) or len(_header_kinds(ws, r)) >= 2:
+            return False
+        return ("GIẢI PHÁP" in _txt(ws, r, 3).upper()
+                or any(PHASE_HINT.search(_txt(ws, rr, c))
+                       for rr in (r, r + 1) for c in range(4, 8)))
+
+    below = range(hdr + 2, min(ws.max_row, last + 30) + 1)
+    return next((r for rows in (below, range(1, hdr)) for r in rows if is_progress(r)), None)
+
+
+def _payback_in_years(ws, hdr: int, col: int | None) -> bool:
+    """Tiêu đề cột hoàn vốn ghi đơn vị là năm."""
+    if not col:
+        return False
+    t = f"{_txt(ws, hdr, col)} {_txt(ws, hdr + 1, col)}".lower()
+    return bool("hoàn vốn" in t and re.search(r"\bnăm\b", t) and not re.search(r"\btháng\b", t))
+
+
+def _fix_payback(data: GpData, years_title: bool):
+    """Đưa thời gian hoàn vốn ghi theo năm về tháng."""
+    def close(a: float, b: float) -> bool:
+        # nới 1e-9 để đúng biên 2% không bị loại vì sai số dấu phẩy động
+        return abs(a - b) <= 0.02 * abs(b) * (1 + 1e-9)
+
+    changed = []
+    for s in data.solutions:
+        v = s.payback_months
+        if not (is_num(v) and v):
+            continue
+        years = years_title
+        if is_num(s.invest) and s.invest > 0 and is_num(s.save_cost) and s.save_cost > 0:
+            y = s.invest / s.save_cost
+            if close(v, y * 12):
+                years = False
+            elif close(v, y):
+                years = True
+        if years:
+            s.payback_months = v * 12
+            changed.append(str(s.index))
+    if changed:
+        data.warnings.append("Đã đổi thời gian hoàn vốn từ năm sang tháng ở giải pháp "
+                             f"{', '.join(changed)}.")
+
+
+def _read_progress(ws, hdr2: int, seen: dict[int, list[Solution]], solutions: list[Solution]):
+    """Gán giai đoạn thực hiện: ghép dòng theo tên giải pháp trước, rồi mới theo số TT."""
+    def norm(name: str) -> str:
+        return " ".join(name.split()).casefold()
+
+    phases = [_txt(ws, hdr2 + 1, c) for c in range(4, 8)]
+    rows = []
+    for r in _table_rows(ws, hdr2 + 2, errors=True):
+        v = _val(ws, r, 2)
+        rows.append((r, int(v) if is_num(v) else None, _txt(ws, r, 3)))
+    by_name: dict[str, list[Solution]] = {}
+    for s in solutions:
+        by_name.setdefault(norm(s.name), []).append(s)
+
+    matched: dict[int, Solution] = {}      # hàng -> giải pháp
+    named: set[int] = set()                # id các giải pháp đã ghép theo tên
+    for same_number in (True, False):
+        for r, number, name in rows:
+            if r in matched or not name or _is_error(name):
+                continue
+            free = [x for x in by_name.get(norm(name), []) if id(x) not in named
+                    and (not same_number or (not x.auto_index and x.index == number))]
+            if free:
+                matched[r] = free[0]
+                named.add(id(free[0]))
+    for r, number, name in rows:           # một giải pháp ghi ở nhiều dòng
+        if r not in matched and name:
+            namesakes = by_name.get(norm(name), [])
+            x = next((x for x in namesakes if not x.auto_index and x.index == number), None)
+            if x is None and len(namesakes) == 1 and namesakes[0].auto_index:
+                x = namesakes[0]
+            if x is not None:
+                matched[r] = x
+
+    used: set[int] = set()
+    for r, number, name in rows:
+        s = matched.get(r)
+        if s is None:
+            same = [x for x in seen.get(number, []) if not x.auto_index]
+            if not same:
+                continue
+            free = [x for x in same if id(x) not in named]
+            if len(same) > 1:
+                free = [x for x in free if id(x) not in used]
+            if not free:
+                continue
+            s = free[0]
+            used.add(id(s))
+        for k, c in enumerate(range(4, 8)):
+            if (norm_text(_val(ws, r, c)).lower() == "x" and phases[k]
+                    and phases[k] not in s.phases):
+                s.phases.append(phases[k])
+
+
+def _read_summary(ws, data: GpData) -> bool:
+    """
+    Đọc bảng tổng hợp kết quả và bảng tiến độ thực hiện.
+
+    Returns:
+        bool: True nếu tiêu đề cột hoàn vốn ghi đơn vị là năm.
+    """
+    hdr = _find_header(ws)
     if hdr is None:
         data.warnings.append("Không tìm thấy bảng tổng hợp trong sheet 'Tong hop'.")
-        return
-    r = hdr + 2
-    while r <= ws.max_row:
+        return False
+    cols, fuels = _summary_columns(ws, hdr, data)
+    fuel_used: list[str] = []
+    seen: dict[int, list[Solution]] = {}
+    last = hdr + 1
+    rows = list(_table_rows(ws, hdr + 2, note=True, errors=True))
+    numbers = {int(_val(ws, r, 2)) for r in rows if is_num(_val(ws, r, 2))}
+    prev = 0
+    renumbered: list[Solution] = []
+    bad_names: list[str] = []
+    for r in rows:
         name = _txt(ws, r, 3)
-        idx = _gnum(ws, r, 2)
-        if not name or norm_text(name).lower().startswith("tổng"):
-            break
-        if not is_num(idx):
-            r += 1
+        if not name:
             continue
-        s = Solution(index=int(idx), name=name)
-        grp = _val(ws, r, 1)
-        s.group = int(grp) if is_num(grp) else None
-        s.save_elec_kwh = _gnum(ws, r, 4)
-        s.save_toe = _gnum(ws, r, 5)
-        s.save_co2 = _gnum(ws, r, 6)
-        s.invest = _gnum(ws, r, 7)
-        s.save_cost = _gnum(ws, r, 8)
-        s.payback_months = _gnum(ws, r, 9)
+        value = _val(ws, r, 2)
+        has_numbers = sum(is_num(_val(ws, r, c)) for c in cols.values() if c) >= 2
+        if _is_error(name):
+            if is_num(value):
+                bad_names.append(f"số TT {int(value)}")
+            elif has_numbers:
+                bad_names.append(f"dòng {r}")
+            continue
+        if is_num(value):
+            index = int(value)
+        else:
+            # ô TT lỗi công thức: chỉ nhận dòng có số liệu, bỏ dòng nhóm, dòng cộng
+            if (not has_numbers
+                    or re.match(r"^(tổng|cộng|nhóm\s+(iii|ii|i|[1-3])\b)", name, re.I)):
+                continue
+            index = prev + 1
+            while index in numbers:
+                index += 1
+            numbers.add(index)
+        last = r
+        prev = index
+        same = seen.setdefault(index, [])
+        s = Solution(index=index, name=name,
+                     key=f"{index}-{len(same) + 1}" if same else str(index))
+        same.append(s)
+        if not is_num(value):
+            s.auto_index = True
+            renumbered.append(s)
+        s.group = _parse_group(_val(ws, r, 1))
+        for attr, c in cols.items():
+            if c:
+                setattr(s, attr, _gnum(ws, r, c))
+        for c, title in fuels:
+            v = _val(ws, r, c)
+            if is_num(v) and v and title not in fuel_used:
+                fuel_used.append(title)
         data.solutions.append(s)
-        r += 1
+    if renumbered:
+        items = ", ".join(f"'{s.name}' ({'tạm đánh số ' if i == 0 else ''}{s.index})"
+                          for i, s in enumerate(renumbered))
+        data.warnings.append(f"Ô số TT bị lỗi công thức ở các giải pháp: {items}. "
+                             "Hãy sửa lại file Excel.")
+    if bad_names:
+        data.warnings.append("Bỏ qua các dòng có tên giải pháp bị lỗi công thức: "
+                             f"{', '.join(bad_names)}. Hãy sửa lại file Excel.")
+    for title in fuel_used:
+        data.warnings.append(f"Bảng tổng hợp có cột nhiên liệu ('{title}') nhưng báo cáo không "
+                             "trình bày riêng lượng nhiên liệu tiết kiệm (phần quy đổi TOE đã gồm).")
+    for index, same in seen.items():
+        if len(same) > 1:
+            names = ", ".join(f"'{s.name}'" for s in same)
+            data.warnings.append(f"Số TT {index} bị trùng ở {len(same)} giải pháp: {names}. "
+                                 "Hãy đánh số lại để ghép đúng sheet.")
 
     # bảng tiến độ: cùng danh sách giải pháp, các cột giai đoạn đánh dấu 'x'
-    hdr2 = None
-    for rr in range(r, min(ws.max_row, r + 30) + 1):
-        if _txt(ws, rr, 2).upper() == "TT" and "GIẢI PHÁP" in _txt(ws, rr, 3).upper():
-            hdr2 = rr
-            break
-    if hdr2 is None:
-        return
-    phases = [_txt(ws, hdr2 + 1, c) for c in range(4, 8)]
-    by_index = {s.index: s for s in data.solutions}
-    rr = hdr2 + 2
-    while rr <= ws.max_row:
-        idx = _val(ws, rr, 2)
-        if not is_num(idx):
-            break
-        s = by_index.get(int(idx))
-        if s is not None:
-            for k, c in enumerate(range(4, 8)):
-                if norm_text(_val(ws, rr, c)).lower() == "x" and k < len(phases) and phases[k]:
-                    s.phases.append(phases[k])
-        rr += 1
+    hdr2 = _find_progress(ws, hdr, last)
+    if hdr2 is not None:
+        _read_progress(ws, hdr2, seen, data.solutions)
+    return _payback_in_years(ws, hdr, cols.get("payback_months"))
 
 
 def _read_constants(ws, data: GpData):
@@ -476,17 +755,116 @@ def _read_constants(ws, data: GpData):
             data.constants.setdefault(section, {})[b.lower()] = float(d)
 
 
-def _match_sheets(wb, data: GpData):
-    """Ghép mỗi giải pháp với sheet tính toán theo số thứ tự ở đầu tên sheet."""
-    by_num: dict[int, str] = {}
+@dataclass
+class _SheetInfo:
+    """Kết quả đọc một sheet ứng viên tính toán giải pháp."""
+    title: str
+    number: int | None              # số ở đầu tên sheet
+    visible: bool
+    blocks: list[Block] = field(default_factory=list)
+    eco: dict = field(default_factory=dict)
+    notes: dict = field(default_factory=dict)   # ô số nhập dạng chữ
+    kept: set = field(default_factory=set)
+    error: str = ""
+
+
+def _scan_sheets(wb, wbf, skip) -> list[_SheetInfo]:
+    """Đọc mỗi sheet (trừ các sheet trong skip) đúng một lần."""
+    out = []
     for ws in wb.worksheets:
-        if ws.sheet_state != "visible":
+        if any(ws is x for x in skip):
             continue
         m = re.match(r"^\s*(\d{1,2})\s*[-.\s]", ws.title)
-        if m:
-            by_num.setdefault(int(m.group(1)), ws.title)
-    for s in data.solutions:
-        s.sheet = by_num.get(s.index)
+        info = _SheetInfo(title=ws.title, number=int(m.group(1)) if m else None,
+                          visible=ws.sheet_state == "visible")
+        sol = Solution(index=0)
+        token = _TEXT_NUMS.set(info.notes)
+        token_k = _TEXT_KEPT.set(info.kept)
+        try:
+            _read_solution_sheet(wb, wbf, ws.title, sol)
+        except Exception as exc:                          # noqa: BLE001
+            info.error = str(exc)
+        finally:
+            _TEXT_KEPT.reset(token_k)
+            _TEXT_NUMS.reset(token)
+        info.blocks = sol.blocks
+        info.eco = _eco_params(sol)
+        out.append(info)
+    return out
+
+
+def _near(a, b) -> bool:
+    """Hai số khác 0 lệch nhau không quá 1%."""
+    return bool(is_num(a) and is_num(b) and a and b and abs(a - b) <= 0.01 * max(abs(a), abs(b)))
+
+
+def _words(text: str) -> list[str]:
+    """Tách từ, viết thường, bỏ dấu."""
+    t = unicodedata.normalize("NFD", text.lower().replace("đ", "d"))
+    t = "".join(c for c in t if not unicodedata.combining(c))
+    return re.findall(r"[^\W_]+", t)
+
+
+def _name_score(name: str, title: str) -> float:
+    """Tỷ lệ từ của tên sheet (bỏ số đầu) có trong tên giải pháp."""
+    words = _words(re.sub(r"^\s*\d{1,2}(?!\d)[-._\s]*", "", title))
+    if not words:
+        return 0.0
+    have = set(_words(name))
+    return sum(w in have for w in words) / len(words)
+
+
+def _match_sheets(data: GpData, infos: list[_SheetInfo]) -> list[tuple[Solution, _SheetInfo | None]]:
+    """
+    Ghép giải pháp với sheet tính toán; mỗi sheet thuộc tối đa một giải pháp.
+
+    Bước 1 ghép theo số liệu (khớp cả đầu tư và tiết kiệm chi phí), bước 2 ghép các
+    giải pháp còn lại với sheet hiện cùng số TT.
+
+    Returns:
+        list: (giải pháp, sheet) đã ghép ở bước 1 mà số ở tên sheet khác số TT hoặc sheet ẩn.
+    """
+    chosen: dict[int, int] = {}          # vị trí giải pháp -> vị trí sheet
+    taken: set[int] = set()
+
+    def assign(cands):
+        for _key, i, j in sorted(cands):
+            if i not in chosen and j not in taken:
+                chosen[i] = j
+                taken.add(j)
+
+    sols = data.solutions
+    assign([((s.auto_index or x.number != s.index, not x.visible, -_name_score(s.name, x.title), i, j), i, j)
+            for i, s in enumerate(sols) for j, x in enumerate(infos)
+            if _near(x.eco.get("invest"), s.invest) and _near(x.eco.get("saving"), s.save_cost)])
+    by_data = dict(chosen)
+    assign([((-(_near(x.eco.get("invest"), s.invest) + _near(x.eco.get("saving"), s.save_cost)),
+              i, j), i, j)
+            for i, s in enumerate(sols) for j, x in enumerate(infos)
+            if not s.auto_index and x.visible and x.number == s.index])
+    for i, j in chosen.items():
+        sols[i].sheet = infos[j].title
+    return [(sols[i], infos[j]) for i, j in sorted(by_data.items())
+            if sols[i].auto_index or infos[j].number != sols[i].index or not infos[j].visible]
+
+
+def _warn_no_sheet(data: GpData, infos: list[_SheetInfo]):
+    """Một cảnh báo gộp cho giải pháp đầu tư có số liệu nhưng không ghép được sheet."""
+    missing = [s for s in data.solutions
+               if not s.sheet and s.has_numbers and not s.is_management]
+    if not missing:
+        return
+    items = ", ".join(f"{s.index} '{norm_text(s.name)}'" for s in missing)
+    txt = (f"Không tìm thấy sheet tính toán của giải pháp {items}; "
+           "báo cáo sẽ thiếu bảng tính kỹ thuật.")
+    if any(s.auto_index for s in missing):
+        txt += " Sửa ô TT bị lỗi rồi tạo lại."
+    taken = {s.sheet for s in data.solutions if s.sheet}
+    unused = [f"'{x.title}'" for x in infos
+              if x.visible and x.title not in taken and any(b.kind == "eco" for b in x.blocks)]
+    if unused:
+        txt += f" Sheet chưa dùng: {', '.join(unused[:5])}."
+    data.warnings.append(txt)
 
 
 ECO_FIELDS = {
@@ -514,6 +892,21 @@ def _eco_params(sol: Solution) -> dict:
                 out[key] = float(val)
                 break
     return out
+
+
+def _check_sheet_match(sol: Solution) -> str:
+    """Mô tả chỗ số liệu trong sheet giải pháp lệch quá 1% so với bảng tổng hợp; rỗng nếu khớp."""
+    eco = _eco_params(sol)
+    out = []
+    for key, total, label, unit in (("invest", sol.invest, "tổng đầu tư", "triệu VNĐ"),
+                                    ("saving", sol.save_cost, "tiết kiệm chi phí",
+                                     "triệu VNĐ/năm")):
+        v = eco.get(key)
+        if is_num(v) and is_num(total) and abs(v - total) > 0.01 * max(abs(v), abs(total)):
+            out.append(f"{label} {vn_num(v, 2)} so với {vn_num(total, 2)} {unit}")
+    if not out:
+        return ""
+    return f"giải pháp {sol.index} (sheet '{sol.sheet}') {', '.join(out)}"
 
 
 def _verify_finance(sol: Solution):
@@ -591,24 +984,49 @@ def _load_gp_body(path: str, found: dict) -> GpData:
         return data
     if not data.company:
         data.company = _txt(ws_sum, 1, 2)
-    _read_summary(ws_sum, data)
-    _match_sheets(wb, data)
+    years_title = _read_summary(ws_sum, data)
+    _fix_payback(data, years_title)
+    infos = _scan_sheets(wb, wbf, (ws_sum, ws_info))
+    moved = _match_sheets(data, infos)
+    if moved:
+        pairs = "; ".join(f"giải pháp {s.index} <- '{x.title}'" + ("" if x.visible else " (sheet ẩn)")
+                          for s, x in moved)
+        data.warnings.append("Đã ghép sheet theo số liệu vì số ở tên sheet không khớp số TT "
+                             f"hoặc sheet đang ẩn: {pairs}.")
 
+    by_title = {x.title: x for x in infos}
+    _warn_no_sheet(data, infos)
+
+    mismatched = []
     for s in data.solutions:
         if s.sheet:
-            try:
-                _read_solution_sheet(wb, wbf, s.sheet, s)
-            except Exception as exc:                      # noqa: BLE001
-                data.warnings.append(f"Giải pháp {s.index}: lỗi đọc sheet '{s.sheet}': {exc}")
+            info = by_title[s.sheet]
+            s.blocks = info.blocks
+            for key, raw in info.notes.items():
+                found.setdefault(key, raw)
+            kept = _TEXT_KEPT.get()
+            if kept is not None:
+                kept.update(info.kept)
+            if info.error:
+                data.warnings.append(
+                    f"Giải pháp {s.index}: lỗi đọc sheet '{s.sheet}': {info.error}")
+            else:
+                diff = _check_sheet_match(s)
+                if diff:
+                    mismatched.append(diff)
+    if mismatched:
+        data.warnings.append("Số liệu trong sheet lệch bảng tổng hợp, kiểm tra có ghép nhầm "
+                             f"sheet không: {'; '.join(mismatched)}.")
+    for s in data.solutions:
         _verify_finance(s)
         if s.mismatches:
             data.warnings.extend(f"Giải pháp {s.index}: {m}" for m in s.mismatches)
 
     if not data.solutions:
         data.warnings.append("Không đọc được giải pháp nào.")
-    for s in data.solutions:
-        if s.group is None:
-            data.warnings.append(
-                f"Giải pháp {s.index} chưa được phân nhóm (cột nhóm ở sheet tổng hợp).")
+    ungrouped = [str(s.index) for s in data.solutions if s.group is None]
+    if ungrouped:
+        data.warnings.append(f"Giải pháp {', '.join(ungrouped)} chưa được phân nhóm "
+                             "(cột nhóm ở sheet tổng hợp).")
     data.warnings.extend(text_num_warnings(found, kept=_TEXT_KEPT.get() or set()))
     return data

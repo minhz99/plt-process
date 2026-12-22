@@ -154,8 +154,23 @@ def partial_period_note(label: str, n_months: int) -> str:
 def when(p) -> str:
     """Cụm chỉ kỳ dùng giữa câu: 'năm 2025' hoặc '8 tháng đầu năm 2026'."""
     if getattr(p, "partial", False):
-        return f"{p.n_months} tháng đầu năm {p.year}"
+        start = getattr(p, "start", 1)
+        if start == 1:
+            return f"{p.n_months} tháng đầu năm {p.year}"
+        if p.n_months == 1:
+            return f"tháng {start} năm {p.year}"
+        return f"từ tháng {start} đến tháng {start + p.n_months - 1} năm {p.year}"
     return f"năm {p.year}"
+
+
+def within(p) -> str:
+    """'trong năm 2025' hoặc 'từ tháng 3 đến tháng 8 năm 2026' (không kèm 'trong')."""
+    w = when(p)
+    return w if w.startswith("từ ") else f"trong {w}"
+
+
+def _cap(s: str) -> str:
+    return s[:1].upper() + s[1:]
 
 
 def span(periods) -> str:
@@ -163,8 +178,10 @@ def span(periods) -> str:
     if not periods:
         return ""
     a, b = periods[0], periods[-1]
-    end = f"{b.n_months:02d}/{b.year}" if b.partial else str(b.year)
-    return str(a.year) if (a is b and not b.partial) else f"{a.year} - {end}"
+    end = f"{getattr(b, 'last_month', b.n_months):02d}/{b.year}" if b.partial else str(b.year)
+    start = getattr(a, "start", 1)
+    begin = f"{start:02d}/{a.year}" if a.partial and start > 1 else str(a.year)
+    return str(a.year) if (a is b and not b.partial) else f"{begin} - {end}"
 
 
 def stage(periods) -> str:
@@ -198,6 +215,15 @@ def _move(pct, *, small: float = 1.0) -> str:
     return f"{word} nhẹ {vn_pct(abs(pct), 1)}"
 
 
+def _from_first(items: list, value) -> list:
+    """Bỏ các phần tử đầu chưa có số liệu (None hoặc 0), ví dụ năm chưa hoạt động."""
+    for i, x in enumerate(items):
+        v = value(x)
+        if v is not None and v != 0:
+            return items[i:]
+    return []
+
+
 def yearly_trend(subject: str, unit: str, periods, totals: dict, *, decimals: int = 0) -> str:
     """
     Câu xu thế qua các năm đủ 12 tháng.
@@ -206,6 +232,7 @@ def yearly_trend(subject: str, unit: str, periods, totals: dict, *, decimals: in
         totals: nhãn kỳ -> tổng của kỳ.
     """
     full = [p for p in periods if not p.partial and is_num(totals.get(p.label))]
+    full = _from_first(full, lambda p: totals[p.label])
     if not full:
         return ""
     if len(full) == 1:
@@ -215,7 +242,9 @@ def yearly_trend(subject: str, unit: str, periods, totals: dict, *, decimals: in
     steps = [_pct(b, a) for a, b in zip(vals, vals[1:])]
     first, last = full[0], full[-1]
     whole = _pct(vals[-1], vals[0])
-    if all(is_num(x) and x > 1 for x in steps):
+    if len(full) == 2 and is_num(whole) and abs(whole) > 1:
+        shape = "tăng" if whole > 0 else "giảm"
+    elif all(is_num(x) and x > 1 for x in steps):
         shape = "có xu hướng tăng liên tục"
     elif all(is_num(x) and x < -1 for x in steps):
         shape = "có xu hướng giảm liên tục"
@@ -251,7 +280,7 @@ def partial_compare(subject: str, unit: str, p_now, p_prev, qty: dict, *,
     if not is_num(pct):
         return ""
     avg = now / len(months)
-    return (f"Trong {when(p_now)}, {lc(subject)} đạt {vn_num(now, decimals)} {unit} "
+    return (f"{_cap(within(p_now))}, {lc(subject)} đạt {vn_num(now, decimals)} {unit} "
             f"(bình quân {vn_num(avg, decimals)} {unit}/tháng), {_move(pct)} so với "
             f"cùng kỳ năm {p_prev.year}.")
 
@@ -268,7 +297,7 @@ def monthly_pattern(subject: str, unit: str, p, qty: dict, *, decimals: int = 0)
     spread = (hi[1] - lo[1]) / mean * 100 if mean else 0
     level = ("dao động không đáng kể" if spread < 15 else
              "có sự dao động nhất định" if spread < 40 else "biến động khá mạnh")
-    return (f"Trong {when(p)}, {lc(subject)} giữa các tháng {level}; cao nhất vào tháng "
+    return (f"{_cap(within(p))}, {lc(subject)} giữa các tháng {level}; cao nhất vào tháng "
             f"{hi[0]} ({vn_num(hi[1], decimals)} {unit}) và thấp nhất vào tháng {lo[0]} "
             f"({vn_num(lo[1], decimals)} {unit}).")
 
@@ -281,8 +310,8 @@ def series_note(subject: str, unit: str, periods, qty: dict, *, base=None,
     Gồm xu thế các năm, biến động theo tháng của kỳ cơ sở và so sánh kỳ dở dang.
     """
     totals = {p.label: _sum(qty.get((p.label, m)) for m in p.months) for p in periods}
-    parts = [f"Qua bảng và biểu đồ có thể thấy {lc(subject)} của Công ty trong "
-             f"{stage(periods)} có sự thay đổi giữa các tháng và các năm."]
+    parts = [f"Bảng và biểu đồ trên thể hiện {lc(subject)} của Công ty theo từng tháng trong "
+             f"{stage(periods)}."]
     parts.append(yearly_trend(subject, unit, periods, totals, decimals=decimals))
     if base is not None:
         parts.append(monthly_pattern(subject, unit, base, qty, decimals=decimals))
@@ -295,8 +324,10 @@ def series_note(subject: str, unit: str, periods, qty: dict, *, base=None,
 def items_note(kind: str, items, periods) -> str:
     """Nhận xét bảng danh mục nguyên liệu/sản phẩm theo kỳ."""
     full = [p for p in periods if not p.partial]
+    full = _from_first(full, lambda p: any(s.qty.get((p.label, 0)) for s in items))
     if len(full) < 2 or not items:
         return ""
+    periods = periods[periods.index(full[0]):]
     up, down, flat = [], [], []
     for s in items:
         a, b = s.qty.get((full[0].label, 0)), s.qty.get((full[-1].label, 0))
@@ -336,7 +367,7 @@ def tier_note(stats: dict, periods) -> str:
               else "có sự dịch chuyển nhất định giữa các năm")
     s = (f"Cơ cấu điện năng tiêu thụ theo ba khung giờ trong {stage(periods)} {stable}; "
          f"{names[order[0]]} chiếm tỷ trọng lớn nhất ({vn_pct(last.tier_share[order[0]], 1)} "
-         f"trong {when(rows[-1][0])}), tiếp đến là {names[order[1]]} "
+         f"{within(rows[-1][0])}), tiếp đến là {names[order[1]]} "
          f"({vn_pct(last.tier_share[order[1]], 1)}) và {names[order[2]]} "
          f"({vn_pct(last.tier_share[order[2]], 1)}).")
     cd, ccd = last.tier_share.get("cd"), last.tier_cost_share.get("cd")
@@ -364,8 +395,9 @@ def cost_note(rows_by_period: list[tuple], periods) -> str:
         return ""
     p, last, tot = shares[-1]
     order = sorted(last.items(), key=lambda kv: -kv[1])
+    lead = "áp đảo" if order[0][1] >= 60 else "lớn nhất"
     s = (f"Tổng chi phí năng lượng và nước {when(p)} là {vn_num(tot, 1)} triệu VNĐ, trong đó "
-         f"{lc(order[0][0])} chiếm tỷ trọng áp đảo với {vn_pct(order[0][1], 1)}")
+         f"{lc(order[0][0])} chiếm tỷ trọng {lead} với {vn_pct(order[0][1], 1)}")
     if len(order) > 1:
         s += ", tiếp theo là " + ", ".join(f"{lc(n)} {vn_pct(v, 1)}" for n, v in order[1:4])
     s += "."
@@ -384,7 +416,8 @@ def cost_note(rows_by_period: list[tuple], periods) -> str:
 def sec_note(term: str, fuel: str, rate_unit: str, periods, avgs: dict, *,
              decimals: int = 3) -> str:
     """Nhận xét mức sử dụng (suất tiêu hao) năng lượng qua các kỳ."""
-    pts = [(p, avgs.get(p.label)) for p in periods if is_num(avgs.get(p.label))]
+    pts = [(p, avgs.get(p.label)) for p in periods
+           if is_num(avgs.get(p.label)) and avgs.get(p.label) != 0]
     if not pts:
         return ""
     subj = f"{term} {lc(fuel)}"
@@ -408,7 +441,7 @@ def sec_note(term: str, fuel: str, rate_unit: str, periods, avgs: dict, *,
     last = pts[-1]
     if last[0].partial and full:
         pct = _pct(last[1], full[-1][1])
-        parts.append(f"Trong {when(last[0])}, {subj} bình quân là {vn_num(last[1], decimals)} "
+        parts.append(f"{_cap(within(last[0]))}, {subj} bình quân là {vn_num(last[1], decimals)} "
                      f"{rate_unit}, {_move(pct)} so với {when(full[-1][0])}.")
     return " ".join(parts)
 

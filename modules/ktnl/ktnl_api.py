@@ -11,28 +11,43 @@ from __future__ import annotations
 import io
 import json
 import os
+import re
 import shutil
 import tempfile
 import zipfile
+import zlib
 from datetime import datetime
+from urllib.parse import quote
 
 import openpyxl
-from flask import Blueprint, jsonify, request, send_file
+from flask import Blueprint, current_app, jsonify, request, send_file
 
-from modules.ktnl import catalog, narrative, sankey, word_post, xlsx_template
-from modules.ktnl.gen_dlnl import generate_dlnl
-from modules.ktnl.gen_gp import generate_gp
+from modules.ktnl import (ai_assist, catalog, narrative, review, sankey, word_post,
+                          xlsx_template)
+from modules.ktnl.gen_dlnl import draft_dlnl, generate_dlnl
+from modules.ktnl.gen_gp import draft_gp, generate_gp
 from modules.ktnl.loader_dlnl import load_dlnl
 from modules.ktnl.loader_gp import load_gp
 from modules.ktnl.vnnum import is_num, norm_text
 
 ktnl_bp = Blueprint('ktnl_bp', __name__)
 
-KTNL_VERSION = "1.5.0"
+KTNL_VERSION = "1.6.0"
 ALLOWED_EXT = {".xlsx", ".xlsm", ".xls"}
 BASE_DOCX = os.path.join("static", "ktnl-template", "base.docx")
 CATALOG_PATH = catalog.CATALOG_PATH
 NARRATIVE_PATH = narrative.path_beside(CATALOG_PATH)
+# trường `edits` (nội dung đã sửa) lớn hơn hạn mức trường form mặc định 500 KB của Flask
+MAX_FORM_BYTES = 32_000_000
+MAX_SLOT_BYTES = 2 * 1024 * 1024
+MAX_SLOT_FILES = 400
+MAX_SLOT_TOTAL = 20 * 1024 * 1024
+_SLOT_NAME = re.compile(r"gp\d+_(hien_trang|de_xuat)(\.md|\.txt)?")
+
+
+@ktnl_bp.before_request
+def _allow_large_fields():
+    request.max_form_memory_size = MAX_FORM_BYTES
 
 
 def _safe_name(name: str) -> str:
@@ -106,7 +121,8 @@ def _parse_selection(raw):
         src = "library" if it.get("src") == "library" else "excel"
         narr = it.get("narr")
         out.append({"src": src, "index": it.get("index"), "id": it.get("id"),
-                    "narr": narr if isinstance(narr, str) else None})
+                    "narr": narr if isinstance(narr, str) else None,
+                    "key": it.get("key") if isinstance(it.get("key"), str) else None})
     if not out:
         raise ValueError("Chưa chọn giải pháp nào để đưa vào báo cáo.")
     return out
@@ -140,11 +156,107 @@ def _send_zip(files: list[tuple[str, str]], download_name: str):
                      download_name=download_name)
 
 
+def _form_int(name: str, default: int, lo: int, hi: int, label: str) -> int:
+    """Đọc số nguyên trong khoảng cho phép từ form; để trống thì dùng mặc định."""
+    raw = (request.form.get(name) or "").strip()
+    if not raw:
+        return default
+    try:
+        value = int(raw)
+    except ValueError:
+        value = None
+    if value is None or not lo <= value <= hi:
+        raise ValueError(f"{label} phải là số nguyên từ {lo} đến {hi}.")
+    return value
+
+
 def _dlnl_options() -> dict:
-    """Tuỳ chọn trình bày phần DLNL: thuật ngữ mục 5.5 và bảng biểu giá điện EVN."""
+    """Mọi tuỳ chọn trình bày phần DLNL, dùng chung cho Word và bản nháp."""
     term = (request.form.get("sec_term") or "muc_su_dung").strip()
-    return {"sec_term": term if term in ("muc_su_dung", "suat_tieu_hao") else "muc_su_dung",
-            "include_tariff": _as_bool(request.form.get("include_tariff"), True)}
+    return {
+        "chapter_material": _form_int("chapter_material", 3, 1, 20, "Số chương nguyên liệu"),
+        "chapter_energy": _form_int("chapter_energy", 5, 1, 20, "Số chương năng lượng"),
+        **{name: request.form.get(name) or None
+           for name in ("section_material", "section_price", "section_use", "section_sec")},
+        "sec_term": term if term in ("muc_su_dung", "suat_tieu_hao") else "muc_su_dung",
+        "include_tariff": _as_bool(request.form.get("include_tariff"), True),
+    }
+
+
+def _extract_slots(file_storage, workdir: str) -> str | None:
+    """Giải nén ZIP nội dung hiện trạng/đề xuất; chỉ lấy file đúng tên gpN_*."""
+    if not file_storage or not file_storage.filename:
+        return None
+    slots_dir = os.path.join(workdir, "slots")
+    os.makedirs(slots_dir, exist_ok=True)
+    try:
+        with zipfile.ZipFile(file_storage) as z:
+            count = total = 0
+            for member in z.namelist():
+                name = os.path.basename(member).lower()
+                if not _SLOT_NAME.fullmatch(name):
+                    continue
+                count += 1
+                if count > MAX_SLOT_FILES:
+                    raise ValueError(f"File ZIP có quá {MAX_SLOT_FILES} file nội dung.")
+                with z.open(member) as src:
+                    content = src.read(MAX_SLOT_BYTES + 1)
+                if len(content) > MAX_SLOT_BYTES:
+                    raise ValueError(f"File nội dung '{name}' lớn hơn 2 MB.")
+                total += len(content)
+                if total > MAX_SLOT_TOTAL:
+                    raise ValueError("Tổng nội dung giải nén của file ZIP lớn hơn 20 MB.")
+                with open(os.path.join(slots_dir, name), "wb") as dst:
+                    dst.write(content)
+    except (zipfile.BadZipFile, RuntimeError, NotImplementedError, zlib.error,
+            EOFError) as exc:
+        raise ValueError("File ZIP nội dung hiện trạng/đề xuất bị hỏng hoặc không đọc "
+                         "được.") from exc
+    return slots_dir
+
+
+def _gp_options(workdir: str, selection: list | None) -> dict:
+    """Mọi tuỳ chọn trình bày phần giải pháp, dùng chung cho Word và bản nháp."""
+    photo_count = _form_int("photo_slots", 0, 0, 20, "Số khung ảnh")
+    return {
+        "chapter": _form_int("chapter", 7, 1, 20, "Số chương giải pháp"),
+        **{name: request.form.get(name) or None
+           for name in ("section_list", "section_detail", "section_end")},
+        "slots_dir": _extract_slots(request.files.get("slots"), workdir),
+        "photo_slots": photo_count or None,
+        "include_summary": _as_bool(request.form.get("include_summary"), True),
+        "base_year_toe": _as_float(request.form.get("base_year_toe")),
+        "base_year_label": request.form.get("base_year_label") or None,
+        "use_catalog": _as_bool(request.form.get("use_catalog"), True),
+        "selection": selection,
+        "use_library_text": _as_bool(request.form.get("use_library_text"), True),
+        "highlight_library": _as_bool(request.form.get("highlight_library"), True),
+    }
+
+
+def _gp_input(f, workdir: str) -> tuple[str | None, list | None]:
+    """Kiểm tra file Excel và danh sách chọn của phần giải pháp; trả (đường dẫn, danh sách)."""
+    selection = _parse_selection(request.form.get("selection"))
+    has_library = bool(selection) and any(x["src"] == "library" for x in selection)
+    if f is None and not has_library:
+        raise ValueError("Vui lòng chọn file Excel giải pháp hoặc thêm giải pháp từ thư viện.")
+    path = _save_upload(f, workdir) if f is not None else None
+    if f is None and any(x["src"] == "excel" for x in selection):
+        raise ValueError("Danh sách có giải pháp của file Excel nhưng chưa chọn file.")
+    return path, selection
+
+
+def _read_edits() -> dict:
+    """Nội dung người dùng đã sửa hoặc duyệt, gửi kèm form."""
+    return review.parse_edits(request.form.get("edits"))
+
+
+def _with_edit_warnings(response, warnings: list[str]):
+    """Gắn cảnh báo về bản sửa vào header của file trả về."""
+    if warnings:
+        brief = [w[:200] for w in warnings[:10]]
+        response.headers["X-Ktnl-Edit-Warnings"] = quote(json.dumps(brief, ensure_ascii=False))
+    return response
 
 
 def _with_excel() -> bool:
@@ -163,6 +275,7 @@ def health():
         "word_com": word_post.word_available(),
         "catalog": len(catalog.load_catalog(CATALOG_PATH).get("solutions", [])),
         "narratives": len(narrative.load(NARRATIVE_PATH).get("items", {})),
+        "ai_host": ai_assist.host(),
     })
 
 
@@ -305,7 +418,7 @@ def inspect():
                 "company": data.company,
                 "elec_price": data.elec_price,
                 "solutions": [{
-                    "index": s.index, "name": s.name, "group": s.group,
+                    "index": s.index, "key": s.key, "name": s.name, "group": s.group,
                     "kind": s.kind, "sheet": s.sheet,
                     "invest": s.invest, "save_cost": s.save_cost,
                     "save_elec_kwh": s.save_elec_kwh, "save_toe": s.save_toe,
@@ -382,26 +495,22 @@ def generate_dlnl_api():
         return jsonify({"error": "Vui lòng chọn file Excel dữ liệu năng lượng."}), 400
     workdir = tempfile.mkdtemp(prefix="ktnl_")
     try:
+        edits = _read_edits()
+        options = _dlnl_options()
         path = _save_upload(f, workdir)
         out = os.path.join(workdir, "dlnl.docx")
         xlsx = os.path.join(workdir, "dlnl.xlsx") if _with_excel() else None
-        info = generate_dlnl(
-            path, out, base_docx=BASE_DOCX, xlsx_out=xlsx,
-            chapter_material=int(request.form.get("chapter_material") or 3),
-            chapter_energy=int(request.form.get("chapter_energy") or 5),
-            section_material=request.form.get("section_material") or "3.2",
-            section_price=request.form.get("section_price") or "5.3",
-            section_use=request.form.get("section_use") or "5.4",
-            section_sec=request.form.get("section_sec") or "5.5",
-            **_dlnl_options(),
-            workdir=os.path.join(workdir, "fig"))
+        info = generate_dlnl(path, out, base_docx=BASE_DOCX, xlsx_out=xlsx, edits=edits,
+                             workdir=os.path.join(workdir, "fig"), **options)
         if _as_bool(request.form.get("update_fields")):
             word_post.update_fields(out)
         stem = _safe_name(f"DLNL - {info.get('company') or 'Cong ty'}")
         if xlsx:
-            return _send_zip([(out, stem + ".docx"), (xlsx, stem + " - Tinh toan.xlsx")],
-                             stem + ".zip")
-        return _send(out, stem + ".docx")
+            response = _send_zip([(out, stem + ".docx"), (xlsx, stem + " - Tinh toan.xlsx")],
+                                 stem + ".zip")
+        else:
+            response = _send(out, stem + ".docx")
+        return _with_edit_warnings(response, info["edit_warnings"])
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 400
     except Exception as exc:                      # noqa: BLE001
@@ -421,52 +530,22 @@ def generate_gp_api():
     f = _get_file("file", "gp")
     workdir = tempfile.mkdtemp(prefix="ktnl_")
     try:
-        selection = _parse_selection(request.form.get("selection"))
-        has_library = bool(selection) and any(x["src"] == "library" for x in selection)
-        if f is None and not has_library:
-            return jsonify({"error": "Vui lòng chọn file Excel giải pháp "
-                                     "hoặc thêm giải pháp từ thư viện."}), 400
-        path = _save_upload(f, workdir) if f is not None else None
-        if f is None and any(x["src"] == "excel" for x in selection):
-            return jsonify({"error": "Danh sách có giải pháp của file Excel "
-                                     "nhưng chưa chọn file."}), 400
-        slots_dir = None
-        slots_zip = request.files.get("slots")
-        if slots_zip and slots_zip.filename:
-            slots_dir = os.path.join(workdir, "slots")
-            os.makedirs(slots_dir, exist_ok=True)
-            with zipfile.ZipFile(slots_zip) as z:
-                for member in z.namelist():
-                    if member.endswith("/") or ".." in member:
-                        continue
-                    target = os.path.join(slots_dir, os.path.basename(member))
-                    with z.open(member) as src, open(target, "wb") as dst:
-                        shutil.copyfileobj(src, dst)
-        photo_count = int(request.form.get("photo_slots") or 0)
-        photo_slots = photo_count if photo_count > 0 else None
+        edits = _read_edits()
+        path, selection = _gp_input(f, workdir)
+        options = _gp_options(workdir, selection)
         out = os.path.join(workdir, "gp.docx")
         xlsx = os.path.join(workdir, "gp.xlsx") if _with_excel() else None
-        info = generate_gp(
-            path, out, base_docx=BASE_DOCX, xlsx_out=xlsx,
-            chapter=int(request.form.get("chapter") or 7),
-            section_list=request.form.get("section_list") or "7.1",
-            section_detail=request.form.get("section_detail") or "7.2",
-            section_end=request.form.get("section_end") or "7.3",
-            slots_dir=slots_dir, photo_slots=photo_slots,
-            include_summary=_as_bool(request.form.get("include_summary"), True),
-            base_year_toe=_as_float(request.form.get("base_year_toe")),
-            base_year_label=request.form.get("base_year_label") or None,
-            use_catalog=_as_bool(request.form.get("use_catalog"), True),
-            selection=selection,
-            use_library_text=_as_bool(request.form.get("use_library_text"), True),
-            highlight_library=_as_bool(request.form.get("highlight_library"), True))
+        info = generate_gp(path, out, base_docx=BASE_DOCX, xlsx_out=xlsx, edits=edits,
+                           **options)
         if _as_bool(request.form.get("update_fields")):
             word_post.update_fields(out)
         stem = _safe_name(f"GP TKNL - {info.get('company') or 'Cong ty'}")
         if xlsx:
-            return _send_zip([(out, stem + ".docx"), (xlsx, stem + " - Tinh toan.xlsx")],
-                             stem + ".zip")
-        return _send(out, stem + ".docx")
+            response = _send_zip([(out, stem + ".docx"), (xlsx, stem + " - Tinh toan.xlsx")],
+                                 stem + ".zip")
+        else:
+            response = _send(out, stem + ".docx")
+        return _with_edit_warnings(response, info["edit_warnings"])
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 400
     except Exception as exc:                      # noqa: BLE001
@@ -491,6 +570,15 @@ def generate_all():
         lib_only = bool(selection) and f_gp is None and all(x["src"] == "library" for x in selection)
         if f_dlnl is None and f_gp is None and not lib_only:
             return jsonify({"error": "Vui lòng chọn ít nhất một file Excel."}), 400
+        edits = _read_edits()
+        make_gp = f_gp is not None or lib_only
+        dlnl_edits = gp_edits = edits
+        if f_dlnl is not None and make_gp:
+            dlnl_edits = {k: v for k, v in edits.items() if k.startswith("dlnl:")}
+            gp_edits = {k: v for k, v in edits.items() if not k.startswith("dlnl:")}
+        dlnl_options = _dlnl_options() if f_dlnl is not None else {}
+        gp_options = _gp_options(workdir, selection) if make_gp else {}
+        edit_warnings: list[str] = []
         p_dlnl = _save_upload(f_dlnl, workdir, "dlnl") if f_dlnl else None
         p_gp = _save_upload(f_gp, workdir, "gp") if f_gp else None
         outputs: list[tuple[str, str]] = []
@@ -511,23 +599,22 @@ def generate_all():
                 base_label = base_label or data.base_period.short.lower()
             out = os.path.join(workdir, "dlnl.docx")
             xlsx = os.path.join(workdir, "dlnl.xlsx") if with_excel else None
-            generate_dlnl(p, out, base_docx=BASE_DOCX, xlsx_out=xlsx, **_dlnl_options(),
-                          workdir=os.path.join(workdir, "fig"))
+            info = generate_dlnl(p, out, base_docx=BASE_DOCX, xlsx_out=xlsx, edits=dlnl_edits,
+                                 workdir=os.path.join(workdir, "fig"), **dlnl_options)
+            edit_warnings += info["edit_warnings"]
             stem = _safe_name(f"DLNL - {company or 'Cong ty'}")
             outputs.append((out, stem + ".docx"))
             if xlsx:
                 excels.append((xlsx, stem + " - Tinh toan.xlsx"))
 
-        if f_gp is not None or lib_only:
+        if make_gp:
             p = p_gp
             out = os.path.join(workdir, "gp.docx")
             xlsx = os.path.join(workdir, "gp.xlsx") if with_excel else None
-            info = generate_gp(p, out, base_docx=BASE_DOCX, xlsx_out=xlsx,
-                               include_summary=_as_bool(request.form.get("include_summary"), True),
-                               base_year_toe=base_toe, base_year_label=base_label,
-                               selection=selection,
-                               use_library_text=_as_bool(request.form.get("use_library_text"), True),
-                               highlight_library=_as_bool(request.form.get("highlight_library"), True))
+            gp_options.update(base_year_toe=base_toe, base_year_label=base_label)
+            info = generate_gp(p, out, base_docx=BASE_DOCX, xlsx_out=xlsx, edits=gp_edits,
+                               **gp_options)
+            edit_warnings += info["edit_warnings"]
             company = company or info.get("company") or ""
             stem = _safe_name(f"GP TKNL - {company or 'Cong ty'}")
             outputs.append((out, stem + ".docx"))
@@ -539,11 +626,97 @@ def generate_all():
                 word_post.update_fields(path)
 
         stamp = datetime.now().strftime("%Y%m%d-%H%M")
-        return _send_zip(outputs + excels,
-                         _safe_name(f"KTNL - {company or 'Cong ty'} - {stamp}") + ".zip")
+        response = _send_zip(outputs + excels,
+                             _safe_name(f"KTNL - {company or 'Cong ty'} - {stamp}") + ".zip")
+        return _with_edit_warnings(response, edit_warnings)
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 400
     except Exception as exc:                      # noqa: BLE001
         return jsonify({"error": f"Lỗi khi sinh báo cáo: {exc}"}), 500
     finally:
         shutil.rmtree(workdir, ignore_errors=True)
+
+
+# ══════════════════════ Duyệt nội dung ══════════════════════
+
+@ktnl_bp.route('/draft', methods=['POST'])
+def draft():
+    """Trả các mục văn bản của phần DLNL hoặc giải pháp để xem và sửa trước khi xuất Word."""
+    workdir = tempfile.mkdtemp(prefix="ktnl_")
+    try:
+        kind = (request.form.get("kind") or "").strip().lower()
+        if kind == "dlnl":
+            f = _get_file("file", "dlnl")
+            if f is None:
+                return jsonify({"error": "Vui lòng chọn file Excel dữ liệu năng lượng."}), 400
+            options = _dlnl_options()
+            return jsonify(draft_dlnl(_save_upload(f, workdir), **options))
+        if kind == "gp":
+            path, selection = _gp_input(_get_file("file", "gp"), workdir)
+            return jsonify(draft_gp(path, **_gp_options(workdir, selection)))
+        return jsonify({"error": "Trường 'kind' phải là 'dlnl' hoặc 'gp'."}), 400
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    except Exception as exc:                      # noqa: BLE001
+        return jsonify({"error": f"Lỗi khi tạo bản nháp: {exc}"}), 500
+    finally:
+        shutil.rmtree(workdir, ignore_errors=True)
+
+
+def _section_payload() -> dict:
+    """Dữ liệu của một mục trong bản nháp, gửi dạng JSON."""
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        raise ValueError("Dữ liệu gửi lên phải là một đối tượng JSON.")
+    out: dict = {}
+    for name, limit in (("title", 500), ("text", review.MAX_TEXT),
+                        ("original", review.MAX_TEXT), ("instruction", 2000)):
+        value = payload.get(name)
+        value = "" if value is None else value
+        if not isinstance(value, str) or len(value) > limit:
+            raise ValueError(f"Trường '{name}' phải là chuỗi không quá {limit} ký tự.")
+        out[name] = value
+    facts = payload.get("facts")
+    facts = [] if facts is None else facts
+    if (not isinstance(facts, list) or len(facts) > 400
+            or not all(isinstance(x, str) and len(x) <= 5000 for x in facts)):
+        raise ValueError("Trường 'facts' phải là danh sách tối đa 400 chuỗi, "
+                         "mỗi chuỗi không quá 5000 ký tự.")
+    out["facts"] = facts
+    return out
+
+
+@ktnl_bp.route('/check-numbers', methods=['POST'])
+def check_numbers():
+    """Các số trong văn bản đã sửa mà không có trong bản gốc và số liệu nguồn."""
+    try:
+        p = _section_payload()
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    return jsonify({"numbers": review.new_numbers(p["text"], [p["original"], *p["facts"]])})
+
+
+@ktnl_bp.route('/ai/rewrite', methods=['POST'])
+def ai_rewrite():
+    """Nhờ AI viết lại một mục; kết quả chỉ là đề xuất để người dùng xem."""
+    try:
+        p = _section_payload()
+        text = ai_assist.rewrite(p["title"], p["text"], p["original"], p["facts"],
+                                 p["instruction"])
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    except ai_assist.AiDisabled as exc:
+        return jsonify({"error": str(exc)}), 503
+    except ai_assist.AiError as exc:
+        return jsonify({"error": str(exc)}), 502
+    except Exception as exc:                      # noqa: BLE001
+        current_app.logger.warning("Gọi AI lỗi: %s", type(exc).__name__)
+        return jsonify({"error": "Không gọi được dịch vụ AI."}), 502
+    table = re.compile(r"\[\[BẢNG (\d+)")
+    lost = sorted(set(table.findall(p["text"])) - set(table.findall(text)), key=int)
+    return jsonify({
+        "text": text,
+        "numbers": review.new_numbers(text, [p["original"], *p["facts"]]),
+        "warnings": [f"Kết quả AI làm mất bảng [[BẢNG {k}]]; nếu dùng bản này, bảng sẽ "
+                     "không được in." for k in lost],
+    })

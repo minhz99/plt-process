@@ -694,6 +694,19 @@ class DocBuilder:
         return path
 
 
+class NullBuilder:
+    """Bộ dựng rỗng thay DocBuilder khi chỉ cần thu văn bản nháp: mọi lệnh ghi đều bỏ qua."""
+
+    n_tables = 0
+    n_figures = 0
+
+    def __init__(self, chapter: int = 0):
+        self.chapter = chapter
+
+    def __getattr__(self, name: str):
+        return lambda *args, **kwargs: None
+
+
 # ══════════════════════ Helper dựng ô số ══════════════════════
 
 def num_cell(value, decimals: int = 0, *, missing: str = MISSING, align: str = "center") -> C:
