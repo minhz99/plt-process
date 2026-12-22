@@ -1,6 +1,6 @@
 # Hướng Dẫn File Excel Hiện Trường Cho Xử Lý KEW
 
-Tài liệu này mô tả riêng file Excel hiện trường đang được code đọc trong phần **Xử lý KEW**. Hướng dẫn đầy đủ theo từng nút giao diện nằm tại `docs/huong-dan-xu-ly-kew.md`.
+Tài liệu này mô tả riêng file Excel hiện trường đang được code đọc trong phần **Xử lý KEW**. Hướng dẫn đầy đủ theo từng loại ZIP và báo cáo nằm tại `docs/huong-dan-xu-ly-kew.md`.
 
 ## Định Dạng File
 
@@ -31,7 +31,7 @@ Tài liệu này mô tả riêng file Excel hiện trường đang được code
 
 ## Cột OCR/Thông Số Đo
 
-Các cột này có thể để trống. Khi chạy **Xử lý file sơ bộ**, OCR sẽ tạo và điền nếu đọc được ảnh; mặc định không ghi đè ô đã có dữ liệu.
+Các cột này có thể để trống. Với ZIP thô, OCR tạo và điền nếu đọc được ảnh, và **ghi đè** ô đã có dữ liệu (cả `current_char`). Muốn giữ số sửa tay, nạp lại ZIP đã xử lý: Excel được giữ nguyên.
 
 | Cột | Mô tả |
 | --- | --- |
