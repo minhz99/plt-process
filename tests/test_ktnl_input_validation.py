@@ -172,8 +172,7 @@ def _bad_files(dlnl_file):
 @pytest.mark.parametrize("ep,field,form", [
     ("generate-dlnl", "dlnl", None), ("generate-gp", "gp", None),
     ("generate-all", "dlnl", None), ("generate-all", "gp", None),
-    ("inspect", "file", {"kind": "dlnl"}), ("inspect", "file", {"kind": "gp"}),
-    ("sankey", "file", None)])
+    ("inspect", "file", {"kind": "dlnl"}), ("inspect", "file", {"kind": "gp"})])
 def test_tc8_not_xlsx(client, dlnl_file, idx, ep, field, form):
     name, content = _bad_files(dlnl_file)[idx]
     r = _post(client, ep, {field: (io.BytesIO(content), name)}, form)

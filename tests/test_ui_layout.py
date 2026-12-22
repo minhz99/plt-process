@@ -1,5 +1,8 @@
 """Nghiệm thu giao diện: style tab KTNL, sidebar mobile, điều hướng tab ảnh."""
+import json
 import re
+import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -12,9 +15,8 @@ ENERGY_TOOLS = {
     "kew": "Xử lý KEW",
     "ktnl": "Dữ liệu năng lượng",
     "ktnl-gp": "Giải pháp TKNL",
-    "ktnl-sankey": "Sơ đồ Sankey",
 }
-TOOLS = [*ENERGY_TOOLS, "img", "pdf", "image-tools", "qr", "translate", "office"]
+TOOLS = [*ENERGY_TOOLS, "img", "pdf", "image-tools", "qr", "translate"]
 
 
 def _norm(s):
@@ -154,7 +156,6 @@ def test_tc6_ktnl_block(rules):
     a = find(rules, ".ktnl-workspace a.btn-small")
     assert any(decl(b, "text-decoration", "none") for _, b in a)
     assert find(rules, ".ktnl-workspace button:disabled")
-    assert any(any(".ktnl-inline-row" in x for x in s) for _, s, _ in rules)
     assert find(rules, ".ktnl-workspace .form-col > label")
 
 
@@ -199,7 +200,7 @@ def ktnl_html(client):
 
 
 @pytest.mark.parametrize("path", ["/", "/kew", "/img", "/pdf", "/image-tools", "/compress", "/convert", "/qr", "/ktnl",
-                                  "/ktnl/gp", "/ktnl/sankey", "/office", "/office-zip", "/translate", "/word-translate"])
+                                  "/ktnl/gp", "/pdf-scan", "/office", "/translate", "/word-translate"])
 def test_tc11_status_200(client, path):
     assert client.get(path).status_code == 200
 
@@ -285,7 +286,7 @@ def test_tc12_js_ids_present(ktnl_html):
 
 @pytest.mark.parametrize("fn", ["ktnlPickFile", "ktnlInspect", "ktnlReset", "ktnlGpWorkbook",
                                 "ktnlCatalogDebounced",
-                                "ktnlGenerate", "ktnlSankey"])
+                                "ktnlGenerate"])
 def test_tc12_functions(ktnl_html, fn):
     assert f"function {fn}(" in HANDLER.read_text(encoding="utf-8")
     assert re.search(r'on(?:click|change|input)="[^"]*\b' + fn + r'\(', ktnl_html)
@@ -298,7 +299,7 @@ def tag_of(html, id_):
     return m.group(0)
 
 
-@pytest.mark.parametrize("id_", ["ktnl_with_excel", "ktnl_sankey_legend"])
+@pytest.mark.parametrize("id_", ["ktnl_with_excel"])
 def test_tc13_checked(ktnl_html, id_):
     assert re.search(r"\bchecked\b", tag_of(ktnl_html, id_))
 
@@ -311,7 +312,7 @@ def test_tc13_removed_dlnl_options(ktnl_html, id_):
 
 
 def test_tc13_select_and_links(ktnl_html):
-    for h in ("/api/ktnl/template/dlnl", "/api/ktnl/sankey-template"):
+    for h in ("/api/ktnl/template/dlnl",):
         assert f'href="{h}"' in ktnl_html
 
 
@@ -356,7 +357,7 @@ def test_tool_subtabs_responsive_focus(rules):
 
 def test_energy_sidebar_tabs_control_distinct_workspaces(ktnl_html):
     toolbar = re.search(r'<div\b[^>]*id="tool-tabs"[^>]*>(.*?)</div>', ktnl_html, re.S).group(1)
-    assert re.findall(r'</i>\s*([^<]+?)\s*</button>', toolbar)[:4] == list(ENERGY_TOOLS.values())
+    assert re.findall(r'</i>\s*([^<]+?)\s*</button>', toolbar)[:len(ENERGY_TOOLS)] == list(ENERGY_TOOLS.values())
     assert 'id="workspace-energy"' not in ktnl_html
     assert 'data-subtab-tool="energy"' not in ktnl_html
     for tool in ENERGY_TOOLS:
@@ -381,7 +382,6 @@ def test_energy_workspace_controls_belong_to_their_tools(ktnl_html):
         "kew": ["kew-field-zip-input", "kew-word-zip-input"],
         "ktnl": ["ktnl_dlnl_input", "ktnl_inspect_progress", "ktnl_progress", "ktnl_with_excel"],
         "ktnl-gp": ["ktnl_gp_input", "ktnl_gp_inspect_progress", "ktnl_gp_progress"],
-        "ktnl-sankey": ["ktnl_sankey_legend"],
     }
     workspaces = re.split(r'<div\s+id="workspace-([^"]+)"', ktnl_html)
     bodies = dict(zip(workspaces[1::2], workspaces[2::2]))
@@ -430,99 +430,118 @@ def test_readme_no_removed_features():
         assert x not in t, x
 
 
-# ---------- Nghiệm thu tab Office (TC1-TC9) ----------
+# ---------- Công cụ "Xử lý PDF": tab con Tách file in và PDF → Scan ----------
 BUNDLES = ROOT / "templates" / "components" / "scripts" / "tool_bundles.html"
+SCAN_IDS = ["office-scan-card", "office-scan-input", "office-scan-dropzone", "office-scan-file-list",
+            "office-scan-dpi", "office-scan-quality", "office-scan-gray", "office-scan-png",
+            "btn-office-pdf-to-scan", "btn-office-download-all-scan", "btn-office-clear-scan",
+            "office-status-scan", "office-scan-progress", "office-error-scan"]
+SPLIT_IDS = ["pdf-file-input", "pdf-drop-area", "pdf-batch-list"]
 
 
 def _toolbar(html):
     return re.search(r'<div\b[^>]*id="tool-tabs"[^>]*>(.*?)</div>', html, re.S).group(1)
 
 
-def test_office_tc1_home_has_single_tab_and_workspace(client):
+def test_pdf_sidebar_eight_tools(client):
     html = client.get("/").get_data(as_text=True)
-    assert html.count('id="workspace-office"') == 1
-    assert html.count('id="btn-tool-office"') == 1
     tb = _toolbar(html)
-    assert 'id="btn-tool-office"' in tb
-    assert tb.count('role="tab"') == len(TOOLS) == 10
-    assert tb.count('aria-selected="true"') == 1
-    assert 'aria-selected="true"' in tag_of(tb, "btn-tool-ktnl")
+    assert tb.count('role="tab"') == len(TOOLS) == 8
+    assert re.findall(r'id="btn-tool-([\w-]+)"', tb) == TOOLS
+    for gone in ("btn-tool-office", "btn-tool-ktnl-sankey", "workspace-office", "workspace-ktnl-sankey"):
+        assert gone not in html, gone
+    m = re.search(r'<button\b[^>]*id="btn-tool-pdf"[^>]*>(.*?)</button>', tb, re.S)
+    assert _norm(re.sub(r"<[^>]+>", "", m.group(1))) == "Xử lý PDF"
+    assert 'aria-controls="workspace-pdf"' in tag_of(tb, "btn-tool-pdf")
 
 
-def test_office_tc2_button_attributes(client):
-    tb = _toolbar(client.get("/").get_data(as_text=True))
-    tab = tag_of(tb, "btn-tool-office")
-    for s in ('class="tool-tab"', 'type="button"', 'role="tab"', 'aria-selected="false"',
-              'aria-controls="workspace-office"', "onclick=\"switchTool('office')\""):
-        assert s in tab, s
-    m = re.search(r'<button\b[^>]*id="btn-tool-office"[^>]*>(.*?)</button>', tb, re.S)
-    assert m and '<i class="bi bi-files"></i>' in m.group(1)
-    assert _norm(re.sub(r"<[^>]+>", "", m.group(1))) == "Office"
-    assert tb.index('id="btn-tool-translate"') < tb.index('id="btn-tool-office"')
+@pytest.mark.parametrize("path", ["/pdf", "/pdf-scan", "/office"])
+def test_pdf_subtabs_structure(client, path):
+    r = client.get(path)
+    assert r.status_code == 200
+    html = r.get_data(as_text=True)
+    tablists = re.findall(r'<div class="tool-subtabs"[^>]*data-subtab-tool="pdf"[^>]*>(.*?)</div>', html, re.S)
+    assert len(tablists) == 1
+    tabs = tablists[0]
+    assert tabs.count('role="tab"') == 2
+    for sub, label, url, selected, tab_index in (
+        ("split", "Tách file in", "/pdf", "true", "0"),
+        ("scan", "PDF → Scan", "/pdf-scan", "false", "-1"),
+    ):
+        tab = tag_of(tabs, f"pdf-tab-{sub}")
+        assert f'aria-controls="pdf-panel-{sub}"' in tab
+        assert f'data-subtab-url="{url}"' in tab
+        assert f'aria-selected="{selected}"' in tab
+        assert f'tabindex="{tab_index}"' in tab
+        assert f">{label}</button>" in tabs
+    split_tag = tag_of(html, "pdf-panel-split")
+    scan_tag = tag_of(html, "pdf-panel-scan")
+    assert not re.search(r"\shidden\b", split_tag)
+    assert re.search(r"\shidden\b", scan_tag) and "style=" not in scan_tag
+    for sub, t in (("split", split_tag), ("scan", scan_tag)):
+        assert 'role="tabpanel"' in t and f'aria-labelledby="pdf-tab-{sub}"' in t
 
 
-def test_office_tc3_switcher_allowed_tools_unique_and_ordered():
+def _div_block(html, id_):
+    """Nội dung thẻ div có id đã cho, tính đúng các div lồng nhau."""
+    start = re.search(r'<div\b[^>]*\bid="' + re.escape(id_) + '"', html).start()
+    depth = 0
+    for m in re.finditer(r"<div\b|</div>", html[start:]):
+        depth += -1 if m.group(0) == "</div>" else 1
+        if depth == 0:
+            return html[start:start + m.end()]
+    raise AssertionError(f"div {id_} không đóng")
+
+
+def test_pdf_controls_in_right_panel(client):
+    html = client.get("/").get_data(as_text=True)
+    ws = _div_block(html, "workspace-pdf")
+    split = _div_block(ws, "pdf-panel-split")
+    scan = _div_block(ws, "pdf-panel-scan")
+    assert "pdf-panel-scan" not in split
+    for i in SCAN_IDS:
+        assert html.count(f'id="{i}"') == 1, i
+        assert f'id="{i}"' in scan and f'id="{i}"' not in split, i
+    for i in SPLIT_IDS:
+        assert html.count(f'id="{i}"') == 1, i
+        assert f'id="{i}"' in split and f'id="{i}"' not in scan, i
+
+
+def test_switcher_allowed_tools_unique_and_ordered():
     t = SWITCHER.read_text(encoding="utf-8")
     arrays = re.findall(r"const allowedTools = \[(.*?)\]", t)
     assert len(arrays) == 1
     items = re.findall(r"'([\w-]+)'", arrays[0])
-    assert items == TOOLS and items[-1] == "office"
+    assert items == TOOLS and len(items) == len(set(items))
+    assert "allowedTools.includes" in t
 
 
-def test_office_tc4_resolve_route():
+@pytest.mark.skipif(shutil.which("node") is None, reason="không có node")
+def test_resolve_route_behaviour():
     t = SWITCHER.read_text(encoding="utf-8")
-    m = re.search(r"function resolveToolRoute\(.*?\n\}", t, re.S)
-    body = m.group(0) if m else t
-    assert re.search(r"path === 'office-zip'\s*\)\s*\{\s*return \{ tool: 'office' \};", body)
-    assert re.search(r"path === 'word-translate'\s*\)\s*\{\s*return \{ tool: 'translate' \};", body)
-    for blk in re.findall(r"if \(([^)]*)\)\s*\{\s*return \{ tool: 'translate' \}", body):
-        assert "'office'" not in blk and "'office-zip'" not in blk, blk
-    assert "path === 'office' ||" not in body and "|| path === 'office'" not in body
+    consts = re.findall(r"^const (?:allowedTools|toolPaths) = .*$", t, re.M)
+    fn = re.search(r"^function resolveToolRoute\(.*?^\}", t, re.S | re.M).group(0)
+    paths = ["pdf", "pdf-scan", "office", "office-zip", "ktnl-sankey", "ktnl/sankey", "ktnl",
+             "ktnl/gp", "compress", "word-translate", "", "khong-ton-tai"]
+    js = "\n".join(consts + [fn, f"console.log(JSON.stringify({json.dumps(paths)}.map(p => resolveToolRoute(p))))"])
+    r = subprocess.run([shutil.which("node"), "-e", js], capture_output=True, text=True,
+                       encoding="utf-8", timeout=60)
+    assert r.returncode == 0, r.stderr
+    out = dict(zip(paths, json.loads(r.stdout)))
+    split = {"tool": "pdf", "subtabId": "pdf-tab-split"}
+    scan = {"tool": "pdf", "subtabId": "pdf-tab-scan"}
+    assert out["pdf"] == split and out["pdf-scan"] == scan and out["office"] == scan
+    for p in ("office-zip", "ktnl-sankey", "ktnl/sankey", "", "khong-ton-tai"):
+        assert out[p] is None, p
+    assert out["ktnl"] == {"tool": "ktnl"} and out["ktnl/gp"] == {"tool": "ktnl-gp"}
+    assert out["compress"] == {"tool": "image-tools", "subtabId": "image-tab-compress"}
+    assert out["word-translate"] == {"tool": "translate"}
 
 
-def test_office_tc5_bundles_order_and_once():
+def test_bundles_order_and_once():
     b = BUNDLES.read_text(encoding="utf-8")
-    assert b.count("js/office_converter.js") == 1
-    assert b.index("js/office_converter.js") < b.index("js/word_translate.js")
-    for js in ("image_editor", "pdf_splitter", "image_compress", "qr_generator", "word_translate", "ktnl_handler"):
+    assert "office_converter" not in b
+    for js in ("pdf_scan", "image_editor", "pdf_splitter", "image_compress", "qr_generator",
+               "word_translate", "ktnl_handler"):
         assert b.count(f"js/{js}.js") == 1, js
-
-
-@pytest.mark.parametrize("path", ["/office", "/office-zip"])
-def test_office_tc6_route_html(client, path):
-    r = client.get(path)
-    assert r.status_code == 200
-    html = r.get_data(as_text=True)
-    for s in ("office_converter.js", 'id="office-scan-card"', 'id="btn-office-pdf-to-scan"', "PDF ➔ Scan"):
-        assert s in html, s
-
-
-def test_office_tc7_unique_ids_and_other_tabs(client):
-    html = client.get("/").get_data(as_text=True)
-    ids = re.findall(r'\sid="((?:btn-)?office-[^"]*)"', html)
-    assert ids and len(ids) == len(set(ids))
-    for i in ("workspace-translate", "workspace-image-tools", "image-panel-compress", "image-panel-convert"):
-        assert html.count(f'id="{i}"') == 1, i
-
-
-def test_office_tc8_no_toplevel_redeclare():
-    js_dir = ROOT / "static" / "js"
-    pat = re.compile(r"^(?:const|let)\s+(\w+)", re.M)
-    mine = set(pat.findall((js_dir / "office_converter.js").read_text(encoding="utf-8")))
-    assert mine
-    b = BUNDLES.read_text(encoding="utf-8")
-    others = set(re.findall(r"filename='js/([\w.\-]+\.js)'", b)) - {"office_converter.js"}
-    assert others
-    for f in others:
-        p = js_dir / f
-        if p.exists():
-            clash = mine & set(pat.findall(p.read_text(encoding="utf-8")))
-            assert not clash, (f, clash)
-
-
-def test_office_tc9_rejects_unknown_and_no_dupes(client):
-    assert client.get("/khong-ton-tai").status_code == 404
-    t = SWITCHER.read_text(encoding="utf-8")
-    assert "allowedTools.includes" in t and "'excel'" not in t
-    items = re.findall(r"'([\w-]+)'", re.findall(r"const allowedTools = \[(.*?)\]", t)[0])
-    assert len(items) == len(set(items))
+    assert b.index("js/tool_progress.js") < b.index("js/pdf_scan.js")

@@ -53,9 +53,7 @@ def test_tc10_css():
 
 
 OFFICE_IDS = ["office-scan-dropzone", "office-scan-file-list", "office-scan-progress",
-              "btn-office-download-all-scan", "btn-office-clear-scan",
-              "office-to-zip-progress", "btn-office-download-all-to-zip",
-              "office-to-doc-progress"]
+              "btn-office-download-all-scan", "btn-office-clear-scan"]
 
 
 def test_tc11_office_page(client):
@@ -74,12 +72,13 @@ def test_tc11_office_page(client):
     assert not dup, dup
 
 
-def test_tc12_office_converter_static():
-    s = _read(JS_DIR / "office_converter.js")
-    for k in ["'/api/office/bundle'", "PltProgress.request", "officeBatchRun",
-              "officeBatchDownloadAll", "'/api/office/pdf-to-scan'", "'/api/office/to-zip'",
+def test_tc12_pdf_scan_static():
+    s = _read(JS_DIR / "pdf_scan.js")
+    for k in ["'/api/office/bundle'", "PltProgress.request", "'/api/office/pdf-to-scan'",
               "append('files'", "initPdfToScanListeners", "DOMContentLoaded"]:
         assert k in s, k
+    for k in ["to-zip", "to-office", "JSZip"]:
+        assert k not in s, k
 
 
 def test_tc13_other_tools_static():
@@ -318,9 +317,7 @@ def test_v2_tc5b_process_emitted_once():
 
 def test_v2_tc6_static():
     assert "!xhr.upload" not in _read(TP)
-    oc = _read(JS_DIR / "office_converter.js")
-    for k in ["officeToDocHideTimer", "clearTimeout(officeToDocHideTimer",
-              "parseFilename(response.headers.get('Content-Disposition')"]:
-        assert k in oc, k
-    assert not re.search(r"filename\[\^;=\\n\]\*=", oc)
+    ps = _read(JS_DIR / "pdf_scan.js")
+    assert "parseFilename(res.headers.get('Content-Disposition')" in ps
+    assert not re.search(r"filename\[\^;=\\n\]\*=", ps)
     assert "progressDiv" not in _read(JS_DIR / "word_translate.js")

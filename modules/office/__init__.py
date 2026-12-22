@@ -1,1 +1,1 @@
-"""Module xử lý chuyển đổi Office (Word, Excel, PowerPoint) ⇄ ZIP."""
+"""Chuyển PDF thành bản scan và chuyển đổi .doc/.docx cho Dịch Word."""
