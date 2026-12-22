@@ -11,7 +11,8 @@ KEW6315_REF_WIDTH = 320
 KEW6315_REF_HEIGHT = 240
 
 
-def make_grid(ids: list[str], x_rights: list[int], y_bot: int, bg: str, font: str | None = None) -> list[dict]:
+def make_grid(ids: list[str], x_rights: list[int], y_bot: int, bg: str, font: str | None = None,
+              dim_when: str | None = None) -> list[dict]:
     """
     Tạo một nhóm các vùng nhận dạng (overlays) theo dạng lưới ngang.
 
@@ -21,6 +22,8 @@ def make_grid(ids: list[str], x_rights: list[int], y_bot: int, bg: str, font: st
         y_bot: Tọa độ Y (cạnh dưới) dùng chung cho cả hàng.
         bg: Màu nền của vùng ('w' cho trắng, 'g' cho xanh/xám).
         font: Bộ chữ số ('a' mặc định, 'b', 'deg'); None = không thêm khoá font.
+        dim_when: Nút ('V' hoặc 'A') mà khi được chọn thì hàng này bị mờ (chữ xám);
+            None = không thêm khoá dim_when.
 
     Returns:
         list: Danh sách các dict cấu hình overlay.
@@ -29,6 +32,9 @@ def make_grid(ids: list[str], x_rights: list[int], y_bot: int, bg: str, font: st
     if font is not None:
         for o in out:
             o["font"] = font
+    if dim_when is not None:
+        for o in out:
+            o["dim_when"] = dim_when
     return out
 
 
@@ -95,13 +101,13 @@ SCREENS = {
     },
     "SD142": {
         "id": "SD142",
-        "overlays": make_grid(["V1", "V2", "V3"], [76, 136, 196], 47, "w", font="b") +
-        make_grid(["A1", "A2", "A3"], [76, 136, 196], 63, "g", font="b")
+        "overlays": make_grid(["V1", "V2", "V3"], [76, 136, 196], 47, "w", font="b", dim_when="A") +
+        make_grid(["A1", "A2", "A3"], [76, 136, 196], 63, "g", font="b", dim_when="V")
     },
     "SD143": {
         "id": "SD143",
-        "overlays": make_grid(["V1", "V2", "V3"], [76, 136, 196], 47, "w", font="b") +
-        make_grid(["A1", "A2", "A3"], [76, 136, 196], 63, "g", font="b")
+        "overlays": make_grid(["V1", "V2", "V3"], [76, 136, 196], 47, "w", font="b", dim_when="A") +
+        make_grid(["A1", "A2", "A3"], [76, 136, 196], 63, "g", font="b", dim_when="V")
     },
     "SD144": {
         "id": "SD144",
