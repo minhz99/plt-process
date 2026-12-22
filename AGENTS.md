@@ -15,7 +15,6 @@ Bàn giao giữa các chặng chỉ qua `.bangiao/` . Chi tiết: `docs/huong-da
 ## Quy ước dự án
 - Code nằm trong `modules/<tên>/`; `modules/report/gen_word.py` là lõi sinh báo cáo Word.
 - Test: `python -m pytest` ở gốc repo (cần `pip install -r requirements-dev.txt`). Không cập nhật snapshot (`UPDATE_GOLDEN=1`) nếu kế hoạch không yêu cầu.
-- Sankey có hai bản: macro `excel-macros/modSankey.bas` và `modules/ktnl/sankey.py`. Sửa bố cục/màu thì sửa cả hai, giữ hằng số `SK_*` khớp nhau.
 - GP TKNL: thêm tên công trình mới vào `SITE_NAMES` trong `modules/ktnl/localize.py`.
 - Rust `rust/plt_imgcore` là đường duy nhất, không còn bản Python dự phòng: OCR chữ số KEW `src/ocr.rs` (gọi từ `modules/image/ocr_kew.py`, golden ở `tests/test_ocr_rust.py`); nhận diện trang màu PDF `src/color.rs` (gọi từ `modules/pdf/pdf_api.py`, golden ở `tests/test_pdf_color_rust.py`). Thiếu lõi hoặc lõi cũ hơn 0.3.0 thì ném `ImgcoreMissingError` (`modules/compress/rust_backend.py`) với thông báo "chạy lại START.cmd", không chạy thay bằng cách khác. Đổi thuật toán thì cập nhật golden có chủ đích và ghi rõ trong kế hoạch.
 - Đổi version crate (`rust/plt_imgcore/Cargo.toml`) = đổi `IMGCORE_TAG` trong `.github/workflows/build-imgcore-wheels.yml` và version/URL wheel trong `requirements.txt`, `requirements-dev.txt`, `README.md`, `docs/huong-dan-rust-compress.md`, `START.cmd`.

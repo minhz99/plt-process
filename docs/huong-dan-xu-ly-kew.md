@@ -1,26 +1,34 @@
 # Hướng dẫn và cấu trúc phần Xử lý KEW
 
-Tài liệu này tổng hợp theo code hiện tại của dự án `plt-process`, tập trung vào tab **Xử lý KEW** trên giao diện.
+Tài liệu này tổng hợp theo code hiện tại của dự án `plt-process`, tập trung vào mục **Xử lý KEW** trên giao diện.
 
 ## 1. Cấu trúc chức năng trong code
 
 ### Giao diện
 
-- `templates/components/workspaces/kew.html`
-  - Subtab **Xử lý file sơ bộ**.
-  - Subtab **Tạo báo cáo Word** gồm 4 nút: **Tạo chương 4**, **Tạo chương 5**, **Excel MBA**, **Tạo Bảng 6.3**.
+Một cửa sổ duy nhất (`templates/components/workspaces/kew.html`, `static/js/kew_tool.js`):
+
+1. Chọn hoặc kéo thả một file ZIP.
+2. Kiểm tra **Tên dự án** (mặc định lấy từ tên ZIP) và các báo cáo cần tạo: Chương 4, Chương 5, Excel MBA, Bảng 6.3.
+3. Bấm **Xử lý và tạo báo cáo**. Xong, trình duyệt tự tải ZIP trọn bộ; bảng kết quả cho tải riêng từng file. Cảnh báo nằm trong khung gập trên trang.
+
+Kết quả được giữ trên máy chủ 30 phút kể từ lúc xong.
 
 ### API Flask
 
-- `POST /api/kew/organize-field-zip`: sắp xếp hồ sơ hiện trường và trả về `KEW_HoSoDaXuLy.zip`.
-- `POST /api/kew/generate-chapter4`: sinh file Word Chương 4.
-- `POST /api/kew/generate-chapter5`: sinh file Word Chương 5.
-- `POST /api/kew/generate-excel-mba`: sinh file Excel MBA.
-- `POST /api/kew/generate-table6`: sinh Word Bảng 6.3.
-- `POST /api/kew/generate-word-report`: endpoint tổng hợp cũ, hiện không có nút trên giao diện.
+- `POST /api/kew/process` (multipart): `zip` (hoặc `file`); `project_name` tùy chọn; `reports` là các khóa `chapter4,chapter5,excel_mba,table6` ngăn bằng dấu phẩy (không gửi = tất cả, gửi rỗng = chỉ hồ sơ). Trả `{"task_id", "project_name"}`.
+- `GET /api/kew/task-status/<task_id>`: `status`, `progress`, `step`, `warnings`, `errors`; task của `/process` có thêm `input` (loại ZIP, số thiết bị) và `files` (từng file với `status` = `ok`/`skipped`/`failed`).
+- `GET /api/kew/task-file/<task_id>/<key>`: tải một file (`bundle`, `project`, hoặc khóa báo cáo).
+
+API cũ vẫn giữ cho script bên ngoài:
+
+- `POST /api/kew/organize-field-zip` (kèm `GET /api/kew/download-task/<task_id>`): chỉ sắp xếp hồ sơ, trả `<tên>_processed.zip`.
+- `POST /api/kew/generate-chapter4`, `generate-chapter5`, `generate-excel-mba`, `generate-table6`: tạo từng báo cáo từ `<tên>_processed.zip`. Không nạp ZIP trọn bộ vào các API này vì chúng có thể chọn nhầm file Excel trong `BAO_CAO/`.
+- `POST /api/kew/generate-word-report`: endpoint tổng hợp cũ.
 
 ### Module xử lý
 
+- `modules/kew/pipeline.py`: nhận dạng loại ZIP, vẽ `a.png`, tạo báo cáo và đóng gói cho `/process`.
 - `modules/kew/organize_field_zip.py`: đọc Excel hiện trường, map thư mục `Sxxxx`, copy ảnh BMP, chạy OCR, tạo `Project_Output`.
 - `modules/image/ocr_kew.py`: OCR các ảnh màn hình KEW6315 để điền các cột thông số vào Excel.
 - `modules/kew/analyse_kew.py`: parse file `INPSxxxx.KEW` và tổng hợp thông số.
@@ -70,7 +78,7 @@ Tên cột được so khớp không phân biệt hoa thường và bỏ khoản
 
 ### Cột thông số đo/OCR
 
-Nếu các cột này chưa có, bước **Xử lý file sơ bộ** sẽ tự tạo và điền bằng OCR khi đọc được ảnh. Nếu cột đã có giá trị, mặc định không ghi đè.
+Với ZIP thô, các cột này được tạo nếu chưa có; số liệu đọc được từ ảnh và `current_char` **luôn được tính lại và ghi đè** lên ô đã có. Muốn giữ số sửa tay, hãy sửa Excel trong hồ sơ đã xử lý rồi nạp lại ZIP đó (không OCR lại, không ghi đè).
 
 | Cột | Cách dùng |
 | --- | --- |
@@ -86,30 +94,27 @@ Nếu các cột này chưa có, bước **Xử lý file sơ bộ** sẽ tự t�
 
 Lưu ý: Một số mô tả cũ trong giao diện/readme nhắc đến `pf`, `i1`, `i2`, `i3`, `di`. Code hiện tại không đọc các cột đó cho nhận xét chính; schema đúng là `cos_phi`, `i_max`, `delta_i`.
 
-## 3. Yêu cầu ZIP đầu vào cho từng tính năng
+## 3. Một lần nạp: ba loại ZIP đầu vào
 
-### 3.1. Xử lý file sơ bộ
+Hệ thống tự nhận loại, người dùng không phải chọn.
 
-Nút trên UI: **Xử lý và tải ZIP**.
+| Loại | Dấu hiệu | Xử lý |
+| --- | --- | --- |
+| ZIP thô | Có Excel, cột `file` trỏ tới thư mục `Sxxxx` trong ZIP | Sắp xếp, OCR, điền `current_char`, tạo báo cáo |
+| ZIP đã sắp xếp | Không có Excel | Tạo Excel, OCR, tạo báo cáo |
+| ZIP đã xử lý | Có Excel và thư mục thiết bị trùng cột `name` | Giữ nguyên Excel (từng byte), không OCR, chỉ tạo lại báo cáo |
 
-API: `POST /api/kew/organize-field-zip`.
-
-ZIP đầu vào cần có:
+### 3.1. ZIP thô
 
 ```text
 HoSoGoc.zip
 ├── ke-hoach-hien-truong.xlsx
 ├── S0001/
-│   ├── INPS0001.KEW
-│   ├── a.png
-│   └── các file khác trong record nếu có
+│   └── INPS0001.KEW
 ├── S0002/
-│   ├── INPS0002.KEW
-│   ├── a.png
-│   └── ...
+│   └── INPS0002.KEW
 ├── PS-SD641.BMP
 ├── PS-SD642.BMP
-├── PS-SD643.BMP
 └── ...
 ```
 
@@ -132,31 +137,44 @@ Thứ tự ảnh để OCR:
 - Có cảnh báo khi dùng ảnh khác vị trí mặc định, khi có nhiều ảnh `SD140` (nêu ảnh được dùng) và khi thiếu màn.
 - OCR điền các cột: `p`, `cos_phi`, `i_max`, `u_min`, `u_max`, `delta_u`, `delta_i`, `thd`, `tdd`.
 
-Output:
+Sai cột `file`, thiếu thư mục `Sxxxx`, thiếu ảnh hoặc trùng dải ảnh thì dừng toàn bộ và nêu lỗi.
+
+### 3.1b. ZIP đã sắp xếp, chưa có Excel
+
+Mỗi thiết bị là một thư mục đặt tên sẵn, có `INPSxxxx.KEW` và ảnh `PS-SDxxx.BMP`. Excel được tạo mới để trống `file`, `type`, `pdm`, nên mọi thiết bị vào Chương 5 như thiết bị thường, còn Chương 4 và Excel MBA ghi "Không có". Để có đủ: giải nén ZIP trọn bộ, điền `type` (`MBA`, `4`...) và `pdm`, nén lại rồi nạp.
+
+Excel `.xls` cũ chưa được hỗ trợ: lưu lại thành `.xlsx`.
+
+### 3.1c. ZIP trọn bộ (đầu ra) và nạp lại
 
 ```text
-KEW_HoSoDaXuLy.zip
-└── Project_Output/
-    ├── ke-hoach-hien-truong.xlsx
-    ├── MBA T1/
-    │   ├── INPS0001.KEW
-    │   ├── a.png
-    │   ├── PS-SD641.BMP
-    │   ├── PS-SD642.BMP
-    │   └── ...
-    └── Tên thiết bị khác/
-        ├── INPS0002.KEW
-        ├── a.png
-        └── ...
+<tên>_tron_bo.zip
+├── KEW_<tên>/
+│   ├── file-hien-truong.xlsx
+│   ├── MBA T1/
+│   │   ├── INPS0001.KEW
+│   │   ├── a.png
+│   │   └── PS-SD641.BMP ...
+│   └── ...
+└── BAO_CAO/
+    ├── Chương 4 <tên>.docx
+    ├── Chương 5 <tên>.docx
+    ├── NX MBA <tên>.xlsm
+    └── Bảng 6.3 <tên>.docx
 ```
+
+- Thiết bị chưa có `a.png` thì được vẽ từ `INPSxxxx.KEW` và lưu vào hồ sơ; `a.png` có sẵn giữ nguyên.
+- Muốn sửa số liệu hay ảnh: giải nén, sửa Excel hoặc thay `a.png`, nén lại (bọc thêm một thư mục cũng được) rồi nạp. Thư mục `BAO_CAO/` cũ bị bỏ qua.
+- Tên thư mục thiết bị phải trùng cột `name`. Chỉ Excel được chọn và các thư mục thiết bị được đưa vào hồ sơ mới; phần còn lại có cảnh báo.
+- Một báo cáo lỗi không làm mất hồ sơ và các báo cáo khác; lý do hiện ở đúng dòng.
 
 ### 3.2. Tạo chương 4
 
-Nút trên UI: **Tạo chương 4**.
+Trên giao diện: ô chọn **Chương 4** (khóa `chapter4`).
 
 API: `POST /api/kew/generate-chapter4`.
 
-Input nên là `KEW_HoSoDaXuLy.zip` từ bước sơ bộ. Hệ thống tìm `Project_Output`; nếu không có thì dùng root ZIP.
+Input của API này là `<tên>_processed.zip`. Hệ thống tự tìm thư mục chứa các thiết bị.
 
 Chỉ các dòng Excel có `type = 4` hoặc `type = device4` mới được đưa vào Chương 4. Mỗi thư mục thiết bị cần có:
 
@@ -167,7 +185,7 @@ Template sử dụng: `static/word-template/device4.docx`.
 
 ### 3.3. Tạo chương 5
 
-Nút trên UI: **Tạo chương 5**.
+Trên giao diện: ô chọn **Chương 5** (khóa `chapter5`).
 
 API: `POST /api/kew/generate-chapter5`.
 
@@ -180,7 +198,7 @@ Chương 5 gồm:
 Quy tắc phân loại:
 
 - Nếu ZIP có Excel metadata: nên điền rõ `type = MBA` cho MBA, `type = 4` cho Chương 4, `type = device` hoặc để thiết bị thường.
-- Nếu ZIP không có Excel: code đoán MBA theo tên thư mục, ví dụ bắt đầu bằng `MBA`, `TR`, `TBA`, `T1`, `MBT`, hoặc có chữ "máy biến áp"/"biến áp".
+- Không đoán loại thiết bị theo tên: không có Excel hoặc `type` trống thì là thiết bị thường.
 - Nếu có Excel nhưng cột `type` trong dòng bị trống/không nhận diện, phần Word sẽ xem là `device`, không đoán theo tên.
 
 Mỗi thư mục MBA/thiết bị cần có:
@@ -197,11 +215,11 @@ Templates sử dụng:
 
 ### 3.4. Excel MBA
 
-Nút trên UI: **Excel MBA**.
+Trên giao diện: ô chọn **Excel MBA** (khóa `excel_mba`).
 
 API: `POST /api/kew/generate-excel-mba`.
 
-Output mặc định trên UI: `NX MBA <Tên dự án>.xlsm`.
+Tên file trên giao diện: `NX MBA <Tên dự án>.xlsm`.
 
 Input:
 
@@ -221,7 +239,7 @@ Xử lý:
 
 ### 3.5. Tạo Bảng 6.3
 
-Nút trên UI: **Tạo Bảng 6.3**.
+Trên giao diện: ô chọn **Bảng 6.3** (khóa `table6`).
 
 API: `POST /api/kew/generate-table6`.
 
@@ -260,21 +278,17 @@ Template sử dụng: `static/word-template/table6.docx`.
 - **Trùng dải ảnh**: hai thiết bị có dải ảnh giao nhau.
 - **Thiếu `a.png`**: không phải lỗi. `a.png` không bắt buộc: ở bước tạo Word, thiếu thì hệ thống tự vẽ đồ thị dòng điện 3 pha từ `INPSxxxx.KEW`; chỉ khi INPS thiếu hoặc hỏng mới dùng ảnh mặc định `static/word-template/a.png` kèm cảnh báo.
 - **Chương 4 rỗng**: không có dòng Excel nào có `type = 4`/`device4`.
-- **Excel MBA báo không tìm thấy MBA**: cột `type` chưa điền `MBA`, hoặc tên thư mục không được đoán là MBA.
+- **Excel MBA báo không tìm thấy MBA**: cột `type` chưa điền `MBA` (hệ thống không đoán loại theo tên thư mục).
 
 ## 5. Đề xuất cải tiến và tinh gọn
 
 1. Đồng bộ schema trong UI, `excel-readme.md` và code: thay `pf`, `i1`, `i2`, `i3`, `di` bằng `cos_phi`, `i_max`, `delta_i`; bỏ mô tả `pdm` là điện áp định mức.
 2. Tạo file Excel template hiện trường mẫu để người dùng tải về, gồm đầy đủ 19 cột hiện tại và validation dropdown cho `type`, `current_char`.
-3. Tách JavaScript trong `kew.html` thành file riêng, gom logic upload/download dùng chung cho Chương 4, Chương 5, Table 6 và Excel MBA.
-4. Hiển thị warnings sau khi xử lý thành công. Backend đã trả warning qua header, nhưng UI hiện chưa đọc các header `X-KEW-*`.
-5. Expose tùy chọn OCR trên UI: bật/tắt `run_ocr`, cho phép/không cho phép `ocr_overwrite`.
-6. Chuẩn hóa lại phân loại MBA/device: Word và Excel MBA đang có hành vi khác nhau khi Excel có `type` trống/không hợp lệ.
-7. Hỗ trợ alias cột để tương thích dữ liệu cũ: `pf -> cos_phi`, `di -> delta_i`, `i1/i2/i3 -> i_max` nếu cần.
-8. Kiểm tra `INPSxxxx.KEW` có số liệu dòng điện ngay ở bước sơ bộ, vì thiếu số liệu thì bước tạo Word không tự vẽ được `a.png`.
-9. Làm rõ hỗ trợ định dạng Excel: bước sơ bộ thông báo `.xls` nhưng code chỉ tìm `.xlsx/.xlsm`; nếu cần `.xls` thì thêm engine đọc phù hợp.
-10. Bảo vệ giải nén ZIP: dùng safe extract để chặn đường dẫn nguy hiểm, giới hạn kích thước ZIP và số lượng file.
-11. Gom các hằng số ngưỡng đánh giá (`5%`, `0.9`, `8%`, `12%`, `20%`) vào `config.json` thay vì rải trong `gen_word.py`.
-12. Thêm test tự động cho: map cột Excel, validate dải ảnh, OCR write-back, sinh Chương 4/5, Table 6 và Excel MBA với ZIP mẫu nhỏ.
-13. Quyết định số phận của endpoint `/generate-word-report`: nếu cần trên UI thì thêm nút "Tạo báo cáo tổng hợp"; nếu không thì xóa/gom để tránh API thừa.
-14. Làm rõ vai trò `imglu`: hiện được copy thành `load-unload-xxx.BMP` nhưng chưa được template Word tự động sử dụng.
+3. Expose tùy chọn OCR trên UI: bật/tắt `run_ocr`, cho phép/không cho phép `ocr_overwrite`.
+4. Chuẩn hóa lại phân loại MBA/device: Word và Excel MBA đang có hành vi khác nhau khi Excel có `type` trống/không hợp lệ.
+5. Hỗ trợ alias cột để tương thích dữ liệu cũ: `pf -> cos_phi`, `di -> delta_i`, `i1/i2/i3 -> i_max` nếu cần.
+6. Kiểm tra `INPSxxxx.KEW` có số liệu dòng điện ngay ở bước xử lý hồ sơ, vì thiếu số liệu thì bước tạo Word không tự vẽ được `a.png`.
+7. Làm rõ hỗ trợ định dạng Excel: bước xử lý hồ sơ thông báo `.xls` nhưng code chỉ tìm `.xlsx/.xlsm`; nếu cần `.xls` thì thêm engine đọc phù hợp.
+8. Gom các hằng số ngưỡng đánh giá (`5%`, `0.9`, `8%`, `12%`, `20%`) vào `config.json` thay vì rải trong `gen_word.py`.
+9. Quyết định số phận của endpoint `/generate-word-report`: nếu cần trên UI thì thêm nút "Tạo báo cáo tổng hợp"; nếu không thì xóa/gom để tránh API thừa.
+10. Làm rõ vai trò `imglu`: hiện được copy thành `load-unload-xxx.BMP` nhưng chưa được template Word tự động sử dụng.
