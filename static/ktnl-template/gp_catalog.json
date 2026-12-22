@@ -4,7 +4,7 @@
   {
    "id": "khi-nen",
    "name": "Hệ thống khí nén",
-   "count": 12
+   "count": 15
   },
   {
    "id": "bom",
@@ -14,37 +14,37 @@
   {
    "id": "quat",
    "name": "Quạt và máy thổi khí",
-   "count": 5
+   "count": 6
   },
   {
    "id": "nhiet",
    "name": "Hệ thống nhiệt",
-   "count": 11
+   "count": 14
   },
   {
    "id": "lanh",
    "name": "Hệ thống lạnh và điều hòa",
-   "count": 7
+   "count": 9
   },
   {
    "id": "chieu-sang",
    "name": "Hệ thống chiếu sáng",
-   "count": 2
+   "count": 3
   },
   {
    "id": "dien",
    "name": "Hệ thống điện",
-   "count": 6
+   "count": 9
   },
   {
    "id": "nlmt",
    "name": "Năng lượng mặt trời",
-   "count": 2
+   "count": 3
   },
   {
    "id": "khac",
    "name": "Giải pháp khác",
-   "count": 10
+   "count": 11
   }
  ],
  "order": [
@@ -60,6 +60,9 @@
   "khi-nen-10---duong-dan-khi-nong-ra-ngoai-mt",
   "khi-nen-09---tang-cuong-giai-nhiet-dau-mnk",
   "khi-nen-03---gia-nhiet-khi-nen",
+  "khi-nen-11---thu-hoi-nhiet-mnk-dun-nuoc-nong",
+  "khi-nen-12---thay-mnk-hai-cap-bien-tan",
+  "khi-nen-13---van-xa-nuoc-ngung-khong-ton-that",
   "bom-04---bdk-cho-bom-gn-da-co-bt--khong-dieu-chinh-tan-so",
   "bom-03---bdk-cho-cum-bom-da-co-bt--nhieu-bom-hd-tan-so-thap-",
   "bom-06---bt-bom--van-dieu-tiet",
@@ -77,6 +80,7 @@
   "quat-02---bt-quat--canh-chan",
   "quat-03---bt-so-sanh-voi-khop-noi-thuy-luc--canh-chan",
   "quat-05---ec-fan",
+  "quat-06---may-thoi-khi-turbo-xlnt",
   "nhiet-08---boc-bao-on-van---nl-khi",
   "nhiet-06---chat-tro-chay",
   "nhiet-11---eplus---che-pham-sinh-hoc",
@@ -91,6 +95,9 @@
   "nhiet-03---chuyen-doi-nguon-nhiet---sd-bom-nhiet---dien-tro",
   "md-04---sd-bom-nhiet-dun-nuoc-nong---thay-cho-lo-dau-do",
   "md-10---su-dung-dien-tro-dun-nc-nong-vao-gio-thap-diem-thay-the-cho-lo-dau",
+  "nhiet-12---kiem-tra-thay-bay-hoi",
+  "nhiet-13---thu-hoi-nhiet-xa-day-lo-hoi",
+  "nhiet-14---nhien-lieu-sinh-khoi-thay-than",
   "lanh-03---tang-cuong-giai-nhiet-dan-nong-dh",
   "md-01--bom-phun-am",
   "lanh-02---beone",
@@ -99,18 +106,25 @@
   "lanh-05---thay-tgn",
   "lanh-04---thong-gio-tram-dien",
   "lanh-07---tich-lanh",
+  "lanh-08---nang-nhiet-do-nuoc-lanh-chiller",
+  "lanh-09---thay-chiller-hieu-suat-cao",
   "chieu-sang-02---thay-huynh-quang-t8-sang-led-t8--truc-tiep",
   "md-01---thay-huynh-quang-t8-sang-led-t8--su-dung-mo-phong",
   "chieu-sang-03---tang-cuong-cs-tu-nhien",
   "md-su-dung-solar-tube",
+  "chieu-sang-04---led-nha-xuong-ket-hop-cam-bien",
   "dien-03---bms",
   "dien-02---bu-cosphi",
   "dien-01---khu-hai-3-vi-tri",
   "dien-01---khu-hai-2-vi-tri",
   "dien-01---khu-hai-1-vi-tri",
   "dien-04---cai-tao-tram-dien",
+  "dien-05---luu-tru-dien-bess-cat-cao-diem",
+  "dien-06---mba-ton-hao-thap-loi-amorphous",
+  "dien-07---ems-iso-50001",
   "nlmt-02---dien-mt",
   "nlmt-01---binh-nuoc-nong-nlmt",
+  "nlmt-03---dien-mat-troi-mai-nha-tu-dung",
   "khac-07---toi-uu-kh-san-xuat",
   "khac-02---bai-toan-van-tai",
   "khac-12---giam-sat-oxy",
@@ -121,7 +135,8 @@
   "khac-10---thay-dong-co-hs-cao-hon",
   "khac-01---he-thong-hho-cho-xe-van-tai",
   "khac-04---dung-biogas-phat-dien",
-  "khac-05---dung-biogas-lam-nhien-lieu-dot"
+  "khac-05---dung-biogas-lam-nhien-lieu-dot",
+  "khac-13---xe-nang-dien-thay-xe-nang-dau"
  ],
  "solutions": [
   {
@@ -8343,7 +8358,7 @@
        "label": "Tiền mua công suất phản kháng hiện tại",
        "unit": "triệu VNĐ/năm",
        "input": true,
-       "default": 75
+       "default": 25
       },
       {
        "label": "Điện năng tiêu thụ hiện tại",
@@ -10829,6 +10844,1751 @@
    ],
    "n_params": 19,
    "n_inputs": 8
+  },
+  {
+   "name": "Lắp hệ thống điện mặt trời mái nhà để tự sử dụng cho sản xuất",
+   "sheet": "GP68",
+   "groups": [
+    {
+     "label": "Thông tin vận hành",
+     "params": [
+      {
+       "label": "Giá điện mua trong giờ có nắng",
+       "unit": "VNĐ/kWh",
+       "input": true,
+       "default": 1814
+      }
+     ]
+    },
+    {
+     "label": "Thông tin giải pháp",
+     "params": [
+      {
+       "label": "Công suất lắp đặt tấm pin",
+       "unit": "kWp",
+       "input": true,
+       "default": 1000
+      },
+      {
+       "label": "Sản lượng điện riêng năm đầu",
+       "unit": "kWh/kWp/năm",
+       "input": true,
+       "default": 1100
+      },
+      {
+       "label": "Tỷ lệ điện mặt trời được tự sử dụng",
+       "unit": "%",
+       "input": true,
+       "default": 90
+      },
+      {
+       "label": "Giá bán điện dư lên lưới",
+       "unit": "VNĐ/kWh",
+       "input": true,
+       "default": 0
+      },
+      {
+       "label": "Suy giảm sản lượng tấm pin mỗi năm",
+       "unit": "%",
+       "input": true,
+       "default": 0.5
+      }
+     ]
+    },
+    {
+     "label": "Tính toán TKNL",
+     "params": [
+      {
+       "label": "Sản lượng điện bình quân cả đời dự án",
+       "unit": "kWh/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Điện dư phát lên lưới",
+       "unit": "kWh/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Điện năng mua lưới giảm được (phần tự sử dụng)",
+       "unit": "kWh/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Năng lượng tiết kiệm quy đổi",
+       "unit": "TOE/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Giảm phát thải khí CO2",
+       "unit": "tấn/năm",
+       "input": false,
+       "default": null
+      }
+     ]
+    }
+   ],
+   "capex": [
+    {
+     "item": "Hệ thống điện mặt trời trọn gói (tấm pin, biến tần, khung đỡ, cáp, lắp đặt)",
+     "unit": "kWp"
+    }
+   ],
+   "lifetime": 20,
+   "discount": 10,
+   "id": "nlmt-03---dien-mat-troi-mai-nha-tu-dung",
+   "category": "nlmt",
+   "category_name": "Năng lượng mặt trời",
+   "file": "",
+   "aliases": [
+    "dien mat troi ap mai tu tieu",
+    "solar rooftop tu dung"
+   ],
+   "n_params": 11,
+   "n_inputs": 6
+  },
+  {
+   "name": "Lắp hệ thống lưu trữ điện để chuyển điện giờ thấp điểm sang dùng giờ cao điểm",
+   "sheet": "GP69",
+   "groups": [
+    {
+     "label": "Thông tin vận hành",
+     "params": [
+      {
+       "label": "Số ngày có giờ cao điểm trong năm",
+       "unit": "ngày",
+       "input": true,
+       "default": 300
+      },
+      {
+       "label": "Giá điện giờ cao điểm",
+       "unit": "VNĐ/kWh",
+       "input": true,
+       "default": 3348
+      },
+      {
+       "label": "Giá điện giờ thấp điểm",
+       "unit": "VNĐ/kWh",
+       "input": true,
+       "default": 1166
+      }
+     ]
+    },
+    {
+     "label": "Thông tin giải pháp",
+     "params": [
+      {
+       "label": "Dung lượng khả dụng của hệ thống lưu trữ",
+       "unit": "kWh",
+       "input": true,
+       "default": 500
+      },
+      {
+       "label": "Hiệu suất nạp xả khứ hồi",
+       "unit": "%",
+       "input": true,
+       "default": 85
+      },
+      {
+       "label": "Số chu kỳ nạp xả mỗi ngày",
+       "unit": "chu kỳ",
+       "input": true,
+       "default": 1
+      },
+      {
+       "label": "Suy giảm dung lượng mỗi năm",
+       "unit": "%",
+       "input": true,
+       "default": 2
+      }
+     ]
+    },
+    {
+     "label": "Tính toán TKNL",
+     "params": [
+      {
+       "label": "Điện năng xả bình quân cả đời dự án",
+       "unit": "kWh/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Điện năng nạp",
+       "unit": "kWh/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Điện năng tiết kiệm (số âm là điện tăng thêm)",
+       "unit": "kWh/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Năng lượng tiết kiệm quy đổi",
+       "unit": "TOE/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Giảm phát thải khí CO2",
+       "unit": "tấn/năm",
+       "input": false,
+       "default": null
+      }
+     ]
+    }
+   ],
+   "capex": [
+    {
+     "item": "Hệ thống pin lưu trữ, bộ biến đổi công suất và điều khiển",
+     "unit": "kWh"
+    }
+   ],
+   "lifetime": 15,
+   "discount": 10,
+   "id": "dien-05---luu-tru-dien-bess-cat-cao-diem",
+   "category": "dien",
+   "category_name": "Hệ thống điện",
+   "file": "",
+   "aliases": [
+    "bess cat cao diem",
+    "pin luu tru dien"
+   ],
+   "n_params": 12,
+   "n_inputs": 7
+  },
+  {
+   "name": "Thu hồi nhiệt thải máy nén khí để gia nhiệt nước nóng",
+   "sheet": "GP70",
+   "groups": [
+    {
+     "label": "Thông tin vận hành",
+     "params": [
+      {
+       "label": "Số giờ vận hành trung bình trong ngày",
+       "unit": "giờ",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Số ngày hoạt động trung bình trong năm",
+       "unit": "ngày",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Tổng số giờ hoạt động trong năm",
+       "unit": "giờ/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Tỉ lệ thời gian máy nén chạy có tải",
+       "unit": "%",
+       "input": true,
+       "default": 85
+      }
+     ]
+    },
+    {
+     "label": "Thông tin hiện trạng",
+     "params": [
+      {
+       "label": "Công suất điện trung bình của máy nén khi có tải",
+       "unit": "kW",
+       "input": true,
+       "default": 90
+      },
+      {
+       "label": "Hiệu suất lò đun nước đốt dầu DO",
+       "unit": "%",
+       "input": true,
+       "default": 85
+      }
+     ]
+    },
+    {
+     "label": "Thông tin giải pháp",
+     "params": [
+      {
+       "label": "Tỉ lệ nhiệt thu hồi được so với điện tiêu thụ",
+       "unit": "%",
+       "input": true,
+       "default": 60
+      },
+      {
+       "label": "Tỉ lệ nhiệt thu hồi được dùng hết",
+       "unit": "%",
+       "input": true,
+       "default": 80
+      },
+      {
+       "label": "Công suất bơm tuần hoàn nước nóng",
+       "unit": "kW",
+       "input": true,
+       "default": 1.5
+      }
+     ]
+    },
+    {
+     "label": "Tính toán TKNL",
+     "params": [
+      {
+       "label": "Nhiệt lượng hữu ích thu hồi được",
+       "unit": "kWh/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Khối lượng dầu DO tiết kiệm",
+       "unit": "kg/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Thể tích dầu DO tiết kiệm",
+       "unit": "lít/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Điện năng tiết kiệm (số âm là điện tăng thêm)",
+       "unit": "kWh/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Năng lượng tiết kiệm quy đổi",
+       "unit": "TOE/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Giảm phát thải khí CO2",
+       "unit": "tấn/năm",
+       "input": false,
+       "default": null
+      }
+     ]
+    }
+   ],
+   "capex": [
+    {
+     "item": "Bộ trao đổi nhiệt, bơm, bồn chứa, đường ống và lắp đặt",
+     "unit": "hệ thống"
+    }
+   ],
+   "lifetime": 10,
+   "discount": 10,
+   "id": "khi-nen-11---thu-hoi-nhiet-mnk-dun-nuoc-nong",
+   "category": "khi-nen",
+   "category_name": "Hệ thống khí nén",
+   "file": "",
+   "aliases": [
+    "tan dung nhiet may nen khi",
+    "heat recovery may nen khi"
+   ],
+   "n_params": 15,
+   "n_inputs": 6
+  },
+  {
+   "name": "Thay máy nén khí cũ bằng máy nén khí hai cấp nén điều khiển tốc độ",
+   "sheet": "GP71",
+   "groups": [
+    {
+     "label": "Thông tin vận hành",
+     "params": [
+      {
+       "label": "Số giờ vận hành trung bình trong ngày",
+       "unit": "giờ",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Số ngày hoạt động trung bình trong năm",
+       "unit": "ngày",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Tổng số giờ hoạt động trong năm",
+       "unit": "giờ/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Tỉ lệ thời gian thiết bị hoạt động theo điều kiện đặt ra",
+       "unit": "%",
+       "input": true,
+       "default": 85
+      }
+     ]
+    },
+    {
+     "label": "Thông tin hiện trạng",
+     "params": [
+      {
+       "label": "Lưu lượng khí nén sử dụng trung bình",
+       "unit": "m3/ph",
+       "input": true,
+       "default": 15
+      },
+      {
+       "label": "Suất công suất đo được của máy nén cũ",
+       "unit": "kW/(m3/ph)",
+       "input": true,
+       "default": 7.5
+      }
+     ]
+    },
+    {
+     "label": "Thông tin giải pháp",
+     "params": [
+      {
+       "label": "Suất công suất của máy nén mới cùng áp suất và mức tải",
+       "unit": "kW/(m3/ph)",
+       "input": true,
+       "default": 6.0
+      }
+     ]
+    },
+    {
+     "label": "Tính toán TKNL",
+     "params": [
+      {
+       "label": "Công suất điện của máy nén cũ",
+       "unit": "kW",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Công suất điện của máy nén mới",
+       "unit": "kW",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Điện năng tiết kiệm được sau khi thực hiện giải pháp",
+       "unit": "kWh/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Năng lượng tiết kiệm quy đổi",
+       "unit": "TOE/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Giảm phát thải khí CO2",
+       "unit": "tấn/năm",
+       "input": false,
+       "default": null
+      }
+     ]
+    }
+   ],
+   "capex": [
+    {
+     "item": "Máy nén khí hai cấp nén điều khiển tốc độ, lắp đặt và đấu nối",
+     "unit": "máy"
+    }
+   ],
+   "lifetime": 10,
+   "discount": 10,
+   "id": "khi-nen-12---thay-mnk-hai-cap-bien-tan",
+   "category": "khi-nen",
+   "category_name": "Hệ thống khí nén",
+   "file": "",
+   "aliases": [
+    "may nen khi hai cap bien tan",
+    "thay may nen khi hieu suat cao"
+   ],
+   "n_params": 12,
+   "n_inputs": 4
+  },
+  {
+   "name": "Thay van xả nước ngưng hẹn giờ bằng van xả tự động không tổn thất khí",
+   "sheet": "GP72",
+   "groups": [
+    {
+     "label": "Thông tin vận hành",
+     "params": [
+      {
+       "label": "Số giờ vận hành trung bình trong ngày",
+       "unit": "giờ",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Số ngày hoạt động trung bình trong năm",
+       "unit": "ngày",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Tổng số giờ hoạt động trong năm",
+       "unit": "giờ/năm",
+       "input": false,
+       "default": null
+      }
+     ]
+    },
+    {
+     "label": "Thông tin hiện trạng",
+     "params": [
+      {
+       "label": "Số van xả hẹn giờ đang sử dụng",
+       "unit": "van",
+       "input": true,
+       "default": 10
+      },
+      {
+       "label": "Đường kính lỗ xả của van",
+       "unit": "mm",
+       "input": true,
+       "default": 6
+      },
+      {
+       "label": "Áp suất dư của khí nén tại điểm xả",
+       "unit": "bar",
+       "input": true,
+       "default": 7
+      },
+      {
+       "label": "Thời gian mở van mỗi lần xả",
+       "unit": "giây",
+       "input": true,
+       "default": 10
+      },
+      {
+       "label": "Chu kỳ xả",
+       "unit": "phút",
+       "input": true,
+       "default": 10
+      },
+      {
+       "label": "Suất tiêu hao điện để sản xuất khí nén",
+       "unit": "kWh/m3",
+       "input": true,
+       "default": 0.11
+      },
+      {
+       "label": "Hệ số lưu lượng của lỗ xả",
+       "unit": "-",
+       "input": true,
+       "default": 0.65
+      },
+      {
+       "label": "Tỉ lệ thời gian van mở chỉ xả khí",
+       "unit": "%",
+       "input": true,
+       "default": 80
+      }
+     ]
+    },
+    {
+     "label": "Tính toán TKNL",
+     "params": [
+      {
+       "label": "Lưu lượng khí thoát qua mỗi van khi mở (quy về khí tự do)",
+       "unit": "m3/ph",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Lượng khí nén thất thoát tránh được",
+       "unit": "m3/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Điện năng tiết kiệm được sau khi thực hiện giải pháp",
+       "unit": "kWh/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Năng lượng tiết kiệm quy đổi",
+       "unit": "TOE/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Giảm phát thải khí CO2",
+       "unit": "tấn/năm",
+       "input": false,
+       "default": null
+      }
+     ]
+    }
+   ],
+   "capex": [
+    {
+     "item": "Van xả nước ngưng tự động không tổn thất khí, lắp đặt",
+     "unit": "van"
+    }
+   ],
+   "lifetime": 8,
+   "discount": 10,
+   "id": "khi-nen-13---van-xa-nuoc-ngung-khong-ton-that",
+   "category": "khi-nen",
+   "category_name": "Hệ thống khí nén",
+   "file": "",
+   "aliases": [
+    "van xa khong ton that khi",
+    "zero loss drain"
+   ],
+   "n_params": 16,
+   "n_inputs": 8
+  },
+  {
+   "name": "Kiểm tra định kỳ và thay thế bẫy hơi bị rò",
+   "sheet": "GP73",
+   "groups": [
+    {
+     "label": "Thông tin vận hành",
+     "params": [
+      {
+       "label": "Số giờ vận hành trung bình trong ngày",
+       "unit": "giờ",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Số ngày hoạt động trung bình trong năm",
+       "unit": "ngày",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Tổng số giờ hoạt động trong năm",
+       "unit": "giờ/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Tỉ lệ thời gian thiết bị hoạt động theo điều kiện đặt ra",
+       "unit": "%",
+       "input": true,
+       "default": 85
+      }
+     ]
+    },
+    {
+     "label": "Thông tin hiện trạng",
+     "params": [
+      {
+       "label": "Số bẫy hơi trong hệ thống",
+       "unit": "bẫy",
+       "input": true,
+       "default": 100
+      },
+      {
+       "label": "Tỉ lệ bẫy hơi bị rò hiện tại",
+       "unit": "%",
+       "input": true,
+       "default": 15
+      },
+      {
+       "label": "Đường kính lỗ của bẫy hơi",
+       "unit": "mm",
+       "input": true,
+       "default": 3.2
+      },
+      {
+       "label": "Áp suất hơi (áp suất dư)",
+       "unit": "bar",
+       "input": true,
+       "default": 7
+      },
+      {
+       "label": "Độ mở rò trung bình của bẫy hỏng",
+       "unit": "%",
+       "input": true,
+       "default": 50
+      },
+      {
+       "label": "Hiệu suất lò hơi",
+       "unit": "%",
+       "input": true,
+       "default": 80
+      },
+      {
+       "label": "Nhiệt độ nước cấp lò",
+       "unit": "oC",
+       "input": true,
+       "default": 60
+      },
+      {
+       "label": "Hệ số xả của lỗ bẫy",
+       "unit": "-",
+       "input": true,
+       "default": 0.72
+      }
+     ]
+    },
+    {
+     "label": "Thông tin giải pháp",
+     "params": [
+      {
+       "label": "Tỉ lệ bẫy hơi còn rò sau giải pháp",
+       "unit": "%",
+       "input": true,
+       "default": 3
+      }
+     ]
+    },
+    {
+     "label": "Tính toán TKNL",
+     "params": [
+      {
+       "label": "Nhiệt độ hơi bão hòa",
+       "unit": "oC",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Lượng hơi rò qua mỗi bẫy hỏng hoàn toàn",
+       "unit": "kg/h",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Lượng hơi tiết kiệm được",
+       "unit": "kg/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Lượng than cám tiết kiệm được trong năm",
+       "unit": "kg/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Năng lượng tiết kiệm quy đổi",
+       "unit": "TOE/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Giảm phát thải khí CO2",
+       "unit": "tấn/năm",
+       "input": false,
+       "default": null
+      }
+     ]
+    }
+   ],
+   "capex": [
+    {
+     "item": "Khảo sát, kiểm tra bẫy hơi",
+     "unit": "bẫy"
+    },
+    {
+     "item": "Bẫy hơi thay thế và công lắp đặt",
+     "unit": "bẫy"
+    }
+   ],
+   "lifetime": 5,
+   "discount": 10,
+   "id": "nhiet-12---kiem-tra-thay-bay-hoi",
+   "category": "nhiet",
+   "category_name": "Hệ thống nhiệt",
+   "file": "",
+   "aliases": [
+    "khao sat bay hoi ro",
+    "steam trap"
+   ],
+   "n_params": 19,
+   "n_inputs": 10
+  },
+  {
+   "name": "Thu hồi nhiệt nước xả đáy lò hơi để gia nhiệt nước cấp",
+   "sheet": "GP74",
+   "groups": [
+    {
+     "label": "Thông tin vận hành",
+     "params": [
+      {
+       "label": "Số giờ vận hành trung bình trong ngày",
+       "unit": "giờ",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Số ngày hoạt động trung bình trong năm",
+       "unit": "ngày",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Tổng số giờ hoạt động trong năm",
+       "unit": "giờ/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Tỉ lệ thời gian thiết bị hoạt động theo điều kiện đặt ra",
+       "unit": "%",
+       "input": true,
+       "default": 85
+      }
+     ]
+    },
+    {
+     "label": "Thông tin hiện trạng",
+     "params": [
+      {
+       "label": "Sản lượng hơi trung bình",
+       "unit": "tấn/h",
+       "input": true,
+       "default": 10
+      },
+      {
+       "label": "Tỉ lệ xả đáy",
+       "unit": "%",
+       "input": true,
+       "default": 6
+      },
+      {
+       "label": "Áp suất hơi (áp suất dư)",
+       "unit": "bar",
+       "input": true,
+       "default": 7
+      },
+      {
+       "label": "Nhiệt độ nước cấp trước gia nhiệt",
+       "unit": "oC",
+       "input": true,
+       "default": 30
+      },
+      {
+       "label": "Hiệu suất lò hơi",
+       "unit": "%",
+       "input": true,
+       "default": 80
+      }
+     ]
+    },
+    {
+     "label": "Thông tin giải pháp",
+     "params": [
+      {
+       "label": "Hiệu suất thu hồi nhiệt",
+       "unit": "%",
+       "input": true,
+       "default": 90
+      }
+     ]
+    },
+    {
+     "label": "Tính toán TKNL",
+     "params": [
+      {
+       "label": "Nhiệt độ hơi bão hòa",
+       "unit": "oC",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Lượng nước xả đáy",
+       "unit": "kg/h",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Nhiệt lượng thu hồi được",
+       "unit": "kJ/h",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Lượng than cám tiết kiệm được trong năm",
+       "unit": "kg/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Năng lượng tiết kiệm quy đổi",
+       "unit": "TOE/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Giảm phát thải khí CO2",
+       "unit": "tấn/năm",
+       "input": false,
+       "default": null
+      }
+     ]
+    }
+   ],
+   "capex": [
+    {
+     "item": "Bình giãn nở, bộ trao đổi nhiệt, đường ống và lắp đặt",
+     "unit": "hệ thống"
+    }
+   ],
+   "lifetime": 10,
+   "discount": 10,
+   "id": "nhiet-13---thu-hoi-nhiet-xa-day-lo-hoi",
+   "category": "nhiet",
+   "category_name": "Hệ thống nhiệt",
+   "file": "",
+   "aliases": [
+    "tan dung nhiet xa day",
+    "blowdown heat recovery"
+   ],
+   "n_params": 16,
+   "n_inputs": 7
+  },
+  {
+   "name": "Chuyển nhiên liệu lò hơi từ than sang sinh khối",
+   "sheet": "GP75",
+   "groups": [
+    {
+     "label": "Thông tin vận hành",
+     "params": [
+      {
+       "label": "Số ngày hoạt động trung bình trong năm",
+       "unit": "ngày",
+       "input": false,
+       "default": null
+      }
+     ]
+    },
+    {
+     "label": "Thông tin hiện trạng",
+     "params": [
+      {
+       "label": "Lượng than cám tiêu thụ của lò hơi",
+       "unit": "kg/năm",
+       "input": true,
+       "default": 1000000
+      },
+      {
+       "label": "Hiệu suất lò hơi đốt than",
+       "unit": "%",
+       "input": true,
+       "default": 80
+      }
+     ]
+    },
+    {
+     "label": "Thông tin giải pháp",
+     "params": [
+      {
+       "label": "Hiệu suất lò hơi đốt sinh khối",
+       "unit": "%",
+       "input": true,
+       "default": 80
+      },
+      {
+       "label": "Nhiệt trị thấp của sinh khối",
+       "unit": "kJ/kg",
+       "input": true,
+       "default": 14600
+      },
+      {
+       "label": "Giá mua sinh khối",
+       "unit": "VNĐ/kg",
+       "input": true,
+       "default": 2200
+      },
+      {
+       "label": "Điện tự dùng tăng thêm khi đốt sinh khối",
+       "unit": "kWh/năm",
+       "input": true,
+       "default": 20000
+      }
+     ]
+    },
+    {
+     "label": "Tính toán TKNL",
+     "params": [
+      {
+       "label": "Lượng than cám được thay thế",
+       "unit": "kg/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Lượng sinh khối cần dùng",
+       "unit": "kg/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Điện năng tiết kiệm (số âm là điện tăng thêm)",
+       "unit": "kWh/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Năng lượng tiết kiệm quy đổi",
+       "unit": "TOE/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Giảm phát thải khí CO2",
+       "unit": "tấn/năm",
+       "input": false,
+       "default": null
+      }
+     ]
+    }
+   ],
+   "capex": [
+    {
+     "item": "Cải tạo buồng đốt, hệ thống cấp liệu, kho chứa và xử lý khói",
+     "unit": "hệ thống"
+    }
+   ],
+   "lifetime": 10,
+   "discount": 10,
+   "id": "nhiet-14---nhien-lieu-sinh-khoi-thay-than",
+   "category": "nhiet",
+   "category_name": "Hệ thống nhiệt",
+   "file": "",
+   "aliases": [
+    "dot sinh khoi thay than",
+    "lo hoi biomass"
+   ],
+   "n_params": 12,
+   "n_inputs": 6
+  },
+  {
+   "name": "Điều chỉnh nâng nhiệt độ nước lạnh Chiller theo phụ tải",
+   "sheet": "GP76",
+   "groups": [
+    {
+     "label": "Thông tin vận hành",
+     "params": [
+      {
+       "label": "Số giờ vận hành trung bình trong ngày",
+       "unit": "giờ",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Số ngày hoạt động trung bình trong năm",
+       "unit": "ngày",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Tổng số giờ hoạt động trong năm",
+       "unit": "giờ/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Tỉ lệ thời gian áp dụng nâng nhiệt độ nước lạnh",
+       "unit": "%",
+       "input": true,
+       "default": 60
+      }
+     ]
+    },
+    {
+     "label": "Thông tin hiện trạng",
+     "params": [
+      {
+       "label": "Công suất điện trung bình của Chiller",
+       "unit": "kW",
+       "input": true,
+       "default": 200
+      }
+     ]
+    },
+    {
+     "label": "Thông tin giải pháp",
+     "params": [
+      {
+       "label": "Mức nâng nhiệt độ nước lạnh ra",
+       "unit": "oC",
+       "input": true,
+       "default": 2
+      },
+      {
+       "label": "Mức giảm điện năng cho mỗi oC nâng thêm",
+       "unit": "%",
+       "input": true,
+       "default": 1.2
+      },
+      {
+       "label": "Điện bơm, quạt tăng thêm",
+       "unit": "kWh/năm",
+       "input": true,
+       "default": 3000
+      }
+     ]
+    },
+    {
+     "label": "Tính toán TKNL",
+     "params": [
+      {
+       "label": "Điện năng tiết kiệm được sau khi thực hiện giải pháp",
+       "unit": "kWh/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Năng lượng tiết kiệm quy đổi",
+       "unit": "TOE/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Giảm phát thải khí CO2",
+       "unit": "tấn/năm",
+       "input": false,
+       "default": null
+      }
+     ]
+    }
+   ],
+   "capex": [
+    {
+     "item": "Cảm biến, lập trình điều khiển và hiệu chỉnh hệ thống",
+     "unit": "hệ thống"
+    }
+   ],
+   "lifetime": 8,
+   "discount": 10,
+   "id": "lanh-08---nang-nhiet-do-nuoc-lanh-chiller",
+   "category": "lanh",
+   "category_name": "Hệ thống lạnh và điều hòa",
+   "file": "",
+   "aliases": [
+    "reset nhiet do nuoc lanh",
+    "chilled water reset"
+   ],
+   "n_params": 11,
+   "n_inputs": 5
+  },
+  {
+   "name": "Thay Chiller cũ bằng Chiller hiệu suất cao",
+   "sheet": "GP77",
+   "groups": [
+    {
+     "label": "Thông tin vận hành",
+     "params": [
+      {
+       "label": "Số giờ vận hành trung bình trong ngày",
+       "unit": "giờ",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Số ngày hoạt động trung bình trong năm",
+       "unit": "ngày",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Tổng số giờ hoạt động trong năm",
+       "unit": "giờ/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Tỉ lệ thời gian thiết bị hoạt động theo điều kiện đặt ra",
+       "unit": "%",
+       "input": true,
+       "default": 70
+      }
+     ]
+    },
+    {
+     "label": "Thông tin hiện trạng",
+     "params": [
+      {
+       "label": "Tải lạnh trung bình",
+       "unit": "RT",
+       "input": true,
+       "default": 300
+      },
+      {
+       "label": "COP hiện tại đo được",
+       "unit": "-",
+       "input": true,
+       "default": 4.0
+      }
+     ]
+    },
+    {
+     "label": "Thông tin giải pháp",
+     "params": [
+      {
+       "label": "COP của Chiller mới ở cùng điều kiện",
+       "unit": "-",
+       "input": true,
+       "default": 6.0
+      }
+     ]
+    },
+    {
+     "label": "Tính toán TKNL",
+     "params": [
+      {
+       "label": "Điện năng tiết kiệm được sau khi thực hiện giải pháp",
+       "unit": "kWh/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Năng lượng tiết kiệm quy đổi",
+       "unit": "TOE/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Giảm phát thải khí CO2",
+       "unit": "tấn/năm",
+       "input": false,
+       "default": null
+      }
+     ]
+    }
+   ],
+   "capex": [
+    {
+     "item": "Chiller hiệu suất cao, lắp đặt và đấu nối",
+     "unit": "hệ thống"
+    }
+   ],
+   "lifetime": 15,
+   "discount": 10,
+   "id": "lanh-09---thay-chiller-hieu-suat-cao",
+   "category": "lanh",
+   "category_name": "Hệ thống lạnh và điều hòa",
+   "file": "",
+   "aliases": [
+    "chiller cop cao",
+    "thay may lanh trung tam"
+   ],
+   "n_params": 10,
+   "n_inputs": 4
+  },
+  {
+   "name": "Thay máy biến áp cũ bằng máy biến áp tổn hao thấp",
+   "sheet": "GP78",
+   "groups": [
+    {
+     "label": "Thông tin vận hành",
+     "params": [
+      {
+       "label": "Số giờ máy biến áp đóng điện trong năm",
+       "unit": "giờ/năm",
+       "input": true,
+       "default": 8760
+      }
+     ]
+    },
+    {
+     "label": "Thông tin hiện trạng",
+     "params": [
+      {
+       "label": "Số máy biến áp được thay",
+       "unit": "máy",
+       "input": true,
+       "default": 2
+      },
+      {
+       "label": "Tổn hao không tải của máy biến áp thông thường cùng công suất (phương án so sánh)",
+       "unit": "W",
+       "input": true,
+       "default": 980
+      },
+      {
+       "label": "Tổn hao có tải định mức của máy biến áp thông thường cùng công suất (phương án so sánh)",
+       "unit": "W",
+       "input": true,
+       "default": 10500
+      },
+      {
+       "label": "Hệ số tải đẳng trị của máy biến áp",
+       "unit": "%",
+       "input": true,
+       "default": 60
+      }
+     ]
+    },
+    {
+     "label": "Thông tin giải pháp",
+     "params": [
+      {
+       "label": "Tổn hao không tải của máy mới",
+       "unit": "W",
+       "input": true,
+       "default": 350
+      },
+      {
+       "label": "Tổn hao có tải định mức của máy mới",
+       "unit": "W",
+       "input": true,
+       "default": 9000
+      }
+     ]
+    },
+    {
+     "label": "Tính toán TKNL",
+     "params": [
+      {
+       "label": "Điện năng tiết kiệm được sau khi thực hiện giải pháp",
+       "unit": "kWh/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Năng lượng tiết kiệm quy đổi",
+       "unit": "TOE/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Giảm phát thải khí CO2",
+       "unit": "tấn/năm",
+       "input": false,
+       "default": null
+      }
+     ]
+    }
+   ],
+   "capex": [
+    {
+     "item": "Phần chênh giá máy tổn hao thấp so với máy thông thường cùng công suất",
+     "unit": "máy"
+    }
+   ],
+   "lifetime": 20,
+   "discount": 10,
+   "id": "dien-06---mba-ton-hao-thap-loi-amorphous",
+   "category": "dien",
+   "category_name": "Hệ thống điện",
+   "file": "",
+   "aliases": [
+    "may bien ap amorphous",
+    "thay mba ton hao thap"
+   ],
+   "n_params": 10,
+   "n_inputs": 7
+  },
+  {
+   "name": "Thay đèn cao áp nhà xưởng bằng đèn LED kết hợp cảm biến",
+   "sheet": "GP79",
+   "groups": [
+    {
+     "label": "Thông tin vận hành",
+     "params": [
+      {
+       "label": "Số giờ chiếu sáng trung bình trong ngày",
+       "unit": "giờ",
+       "input": true,
+       "default": 12
+      },
+      {
+       "label": "Số ngày hoạt động trung bình trong năm",
+       "unit": "ngày",
+       "input": false,
+       "default": null
+      }
+     ]
+    },
+    {
+     "label": "Thông tin hiện trạng",
+     "params": [
+      {
+       "label": "Số bộ đèn cao áp hiện có",
+       "unit": "bộ",
+       "input": true,
+       "default": 100
+      },
+      {
+       "label": "Công suất mỗi bộ đèn cũ gồm cả chấn lưu",
+       "unit": "W",
+       "input": true,
+       "default": 430
+      }
+     ]
+    },
+    {
+     "label": "Thông tin giải pháp",
+     "params": [
+      {
+       "label": "Số bộ đèn LED lắp mới",
+       "unit": "bộ",
+       "input": true,
+       "default": 100
+      },
+      {
+       "label": "Công suất mỗi bộ đèn LED",
+       "unit": "W",
+       "input": true,
+       "default": 150
+      },
+      {
+       "label": "Tỉ lệ giảm thêm điện năng nhờ cảm biến",
+       "unit": "%",
+       "input": true,
+       "default": 20
+      }
+     ]
+    },
+    {
+     "label": "Tính toán TKNL",
+     "params": [
+      {
+       "label": "Điện năng tiết kiệm được sau khi thực hiện giải pháp",
+       "unit": "kWh/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Năng lượng tiết kiệm quy đổi",
+       "unit": "TOE/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Giảm phát thải khí CO2",
+       "unit": "tấn/năm",
+       "input": false,
+       "default": null
+      }
+     ]
+    }
+   ],
+   "capex": [
+    {
+     "item": "Bộ đèn LED nhà xưởng và công lắp đặt",
+     "unit": "bộ"
+    },
+    {
+     "item": "Cảm biến hiện diện, cảm biến ánh sáng và điều khiển",
+     "unit": "bộ"
+    }
+   ],
+   "lifetime": 8,
+   "discount": 10,
+   "id": "chieu-sang-04---led-nha-xuong-ket-hop-cam-bien",
+   "category": "chieu-sang",
+   "category_name": "Hệ thống chiếu sáng",
+   "file": "",
+   "aliases": [
+    "den led highbay cam bien",
+    "thay den cao ap"
+   ],
+   "n_params": 10,
+   "n_inputs": 6
+  },
+  {
+   "name": "Xây dựng hệ thống quản lý năng lượng kết hợp giám sát điện năng trực tuyến",
+   "sheet": "GP80",
+   "groups": [
+    {
+     "label": "Thông tin vận hành",
+     "params": [
+      {
+       "label": "Số ngày hoạt động trung bình trong năm",
+       "unit": "ngày",
+       "input": false,
+       "default": null
+      }
+     ]
+    },
+    {
+     "label": "Thông tin hiện trạng",
+     "params": [
+      {
+       "label": "Điện năng tiêu thụ năm cơ sở",
+       "unit": "kWh/năm",
+       "input": false,
+       "default": null
+      }
+     ]
+    },
+    {
+     "label": "Thông tin giải pháp",
+     "params": [
+      {
+       "label": "Tỉ lệ tiết kiệm điện nhờ quản lý và giám sát",
+       "unit": "%",
+       "input": true,
+       "default": 3
+      }
+     ]
+    },
+    {
+     "label": "Tính toán TKNL",
+     "params": [
+      {
+       "label": "Điện năng tiết kiệm được sau khi thực hiện giải pháp",
+       "unit": "kWh/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Năng lượng tiết kiệm quy đổi",
+       "unit": "TOE/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Giảm phát thải khí CO2",
+       "unit": "tấn/năm",
+       "input": false,
+       "default": null
+      }
+     ]
+    }
+   ],
+   "capex": [
+    {
+     "item": "Đồng hồ đo, phần mềm giám sát, đào tạo và tư vấn",
+     "unit": "hệ thống"
+    }
+   ],
+   "lifetime": 10,
+   "discount": 10,
+   "id": "dien-07---ems-iso-50001",
+   "category": "dien",
+   "category_name": "Hệ thống điện",
+   "file": "",
+   "aliases": [
+    "ems iso 50001",
+    "giam sat nang luong online"
+   ],
+   "n_params": 6,
+   "n_inputs": 1
+  },
+  {
+   "name": "Thay máy thổi khí bể xử lý nước thải bằng máy thổi khí hiệu suất cao điều khiển theo oxy hòa tan",
+   "sheet": "GP81",
+   "groups": [
+    {
+     "label": "Thông tin vận hành",
+     "params": [
+      {
+       "label": "Số giờ chạy máy thổi khí trong năm",
+       "unit": "giờ/năm",
+       "input": true,
+       "default": 8000
+      }
+     ]
+    },
+    {
+     "label": "Thông tin hiện trạng",
+     "params": [
+      {
+       "label": "Lưu lượng khí cấp trung bình",
+       "unit": "m3/ph",
+       "input": true,
+       "default": 60
+      },
+      {
+       "label": "Áp suất dư đầu đẩy",
+       "unit": "kPa",
+       "input": true,
+       "default": 60
+      },
+      {
+       "label": "Hiệu suất tổng của máy thổi khí hiện tại",
+       "unit": "%",
+       "input": true,
+       "default": 50
+      }
+     ]
+    },
+    {
+     "label": "Thông tin giải pháp",
+     "params": [
+      {
+       "label": "Hiệu suất tổng của máy thổi khí mới",
+       "unit": "%",
+       "input": true,
+       "default": 70
+      },
+      {
+       "label": "Tỉ lệ giảm lưu lượng nhờ điều khiển theo oxy hòa tan",
+       "unit": "%",
+       "input": true,
+       "default": 10
+      }
+     ]
+    },
+    {
+     "label": "Tính toán TKNL",
+     "params": [
+      {
+       "label": "Công suất điện của máy thổi khí hiện tại",
+       "unit": "kW",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Công suất điện của máy thổi khí mới",
+       "unit": "kW",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Điện năng tiết kiệm được sau khi thực hiện giải pháp",
+       "unit": "kWh/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Năng lượng tiết kiệm quy đổi",
+       "unit": "TOE/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Giảm phát thải khí CO2",
+       "unit": "tấn/năm",
+       "input": false,
+       "default": null
+      }
+     ]
+    }
+   ],
+   "capex": [
+    {
+     "item": "Máy thổi khí hiệu suất cao, đầu đo oxy hòa tan, điều khiển và lắp đặt",
+     "unit": "hệ thống"
+    }
+   ],
+   "lifetime": 10,
+   "discount": 10,
+   "id": "quat-06---may-thoi-khi-turbo-xlnt",
+   "category": "quat",
+   "category_name": "Quạt và máy thổi khí",
+   "file": "",
+   "aliases": [
+    "may thoi khi turbo",
+    "blower turbo xu ly nuoc thai"
+   ],
+   "n_params": 11,
+   "n_inputs": 6
+  },
+  {
+   "name": "Thay xe nâng dầu bằng xe nâng điện",
+   "sheet": "GP82",
+   "groups": [
+    {
+     "label": "Thông tin vận hành",
+     "params": [
+      {
+       "label": "Số xe nâng được thay",
+       "unit": "xe",
+       "input": true,
+       "default": 5
+      },
+      {
+       "label": "Số giờ chạy của mỗi xe trong năm",
+       "unit": "giờ/năm",
+       "input": true,
+       "default": 2000
+      }
+     ]
+    },
+    {
+     "label": "Thông tin hiện trạng",
+     "params": [
+      {
+       "label": "Suất tiêu hao dầu DO của xe nâng dầu",
+       "unit": "lít/h",
+       "input": true,
+       "default": 3
+      }
+     ]
+    },
+    {
+     "label": "Thông tin giải pháp",
+     "params": [
+      {
+       "label": "Suất tiêu hao điện của xe nâng điện",
+       "unit": "kWh/h",
+       "input": true,
+       "default": 6
+      },
+      {
+       "label": "Hiệu suất sạc ắc quy",
+       "unit": "%",
+       "input": true,
+       "default": 88
+      },
+      {
+       "label": "Chi phí bảo dưỡng giảm được",
+       "unit": "triệu VNĐ/năm",
+       "input": true,
+       "default": 0
+      }
+     ]
+    },
+    {
+     "label": "Tính toán TKNL",
+     "params": [
+      {
+       "label": "Thể tích dầu DO tiết kiệm",
+       "unit": "lít/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Khối lượng dầu DO tiết kiệm",
+       "unit": "kg/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Điện năng tiết kiệm (số âm là điện tăng thêm)",
+       "unit": "kWh/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Năng lượng tiết kiệm quy đổi",
+       "unit": "TOE/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Giảm phát thải khí CO2",
+       "unit": "tấn/năm",
+       "input": false,
+       "default": null
+      }
+     ]
+    }
+   ],
+   "capex": [
+    {
+     "item": "Phần chênh giá xe nâng điện",
+     "unit": "xe"
+    }
+   ],
+   "lifetime": 8,
+   "discount": 10,
+   "id": "khac-13---xe-nang-dien-thay-xe-nang-dau",
+   "category": "khac",
+   "category_name": "Giải pháp khác",
+   "file": "",
+   "aliases": [
+    "xe nang chay dien",
+    "electric forklift"
+   ],
+   "n_params": 11,
+   "n_inputs": 6
   }
  ]
 }

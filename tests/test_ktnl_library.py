@@ -31,6 +31,9 @@ ORDER = [
     'khi-nen-10---duong-dan-khi-nong-ra-ngoai-mt',
     'khi-nen-09---tang-cuong-giai-nhiet-dau-mnk',
     'khi-nen-03---gia-nhiet-khi-nen',
+    'khi-nen-11---thu-hoi-nhiet-mnk-dun-nuoc-nong',
+    'khi-nen-12---thay-mnk-hai-cap-bien-tan',
+    'khi-nen-13---van-xa-nuoc-ngung-khong-ton-that',
     'bom-04---bdk-cho-bom-gn-da-co-bt--khong-dieu-chinh-tan-so',
     'bom-03---bdk-cho-cum-bom-da-co-bt--nhieu-bom-hd-tan-so-thap-',
     'bom-06---bt-bom--van-dieu-tiet',
@@ -48,6 +51,7 @@ ORDER = [
     'quat-02---bt-quat--canh-chan',
     'quat-03---bt-so-sanh-voi-khop-noi-thuy-luc--canh-chan',
     'quat-05---ec-fan',
+    'quat-06---may-thoi-khi-turbo-xlnt',
     'nhiet-08---boc-bao-on-van---nl-khi',
     'nhiet-06---chat-tro-chay',
     'nhiet-11---eplus---che-pham-sinh-hoc',
@@ -62,6 +66,9 @@ ORDER = [
     'nhiet-03---chuyen-doi-nguon-nhiet---sd-bom-nhiet---dien-tro',
     'md-04---sd-bom-nhiet-dun-nuoc-nong---thay-cho-lo-dau-do',
     'md-10---su-dung-dien-tro-dun-nc-nong-vao-gio-thap-diem-thay-the-cho-lo-dau',
+    'nhiet-12---kiem-tra-thay-bay-hoi',
+    'nhiet-13---thu-hoi-nhiet-xa-day-lo-hoi',
+    'nhiet-14---nhien-lieu-sinh-khoi-thay-than',
     'lanh-03---tang-cuong-giai-nhiet-dan-nong-dh',
     'md-01--bom-phun-am',
     'lanh-02---beone',
@@ -70,18 +77,25 @@ ORDER = [
     'lanh-05---thay-tgn',
     'lanh-04---thong-gio-tram-dien',
     'lanh-07---tich-lanh',
+    'lanh-08---nang-nhiet-do-nuoc-lanh-chiller',
+    'lanh-09---thay-chiller-hieu-suat-cao',
     'chieu-sang-02---thay-huynh-quang-t8-sang-led-t8--truc-tiep',
     'md-01---thay-huynh-quang-t8-sang-led-t8--su-dung-mo-phong',
     'chieu-sang-03---tang-cuong-cs-tu-nhien',
     'md-su-dung-solar-tube',
+    'chieu-sang-04---led-nha-xuong-ket-hop-cam-bien',
     'dien-03---bms',
     'dien-02---bu-cosphi',
     'dien-01---khu-hai-3-vi-tri',
     'dien-01---khu-hai-2-vi-tri',
     'dien-01---khu-hai-1-vi-tri',
     'dien-04---cai-tao-tram-dien',
+    'dien-05---luu-tru-dien-bess-cat-cao-diem',
+    'dien-06---mba-ton-hao-thap-loi-amorphous',
+    'dien-07---ems-iso-50001',
     'nlmt-02---dien-mt',
     'nlmt-01---binh-nuoc-nong-nlmt',
+    'nlmt-03---dien-mat-troi-mai-nha-tu-dung',
     'khac-07---toi-uu-kh-san-xuat',
     'khac-02---bai-toan-van-tai',
     'khac-12---giam-sat-oxy',
@@ -93,6 +107,7 @@ ORDER = [
     'khac-01---he-thong-hho-cho-xe-van-tai',
     'khac-04---dung-biogas-phat-dien',
     'khac-05---dung-biogas-lam-nhien-lieu-dot',
+    'khac-13---xe-nang-dien-thay-xe-nang-dau',
 ]
 
 NAMES = {
@@ -170,6 +185,40 @@ NAMES = {
     'khac-01---he-thong-hho-cho-xe-van-tai': 'Lắp thiết bị bổ sung khí HHO cho động cơ diesel của xe vận tải',
     'khac-04---dung-biogas-phat-dien': 'Sử dụng khí sinh học sẵn có để phát điện',
     'khac-05---dung-biogas-lam-nhien-lieu-dot': 'Sử dụng khí sinh học sẵn có làm nhiên liệu đun nước nóng, sấy',
+    'nlmt-03---dien-mat-troi-mai-nha-tu-dung': 'Lắp hệ thống điện mặt trời mái nhà để tự sử dụng cho sản xuất',
+    'dien-05---luu-tru-dien-bess-cat-cao-diem': 'Lắp hệ thống lưu trữ điện để chuyển điện giờ thấp điểm sang dùng giờ cao điểm',
+    'khi-nen-11---thu-hoi-nhiet-mnk-dun-nuoc-nong': 'Thu hồi nhiệt thải máy nén khí để gia nhiệt nước nóng',
+    'khi-nen-12---thay-mnk-hai-cap-bien-tan': 'Thay máy nén khí cũ bằng máy nén khí hai cấp nén điều khiển tốc độ',
+    'khi-nen-13---van-xa-nuoc-ngung-khong-ton-that': 'Thay van xả nước ngưng hẹn giờ bằng van xả tự động không tổn thất khí',
+    'nhiet-12---kiem-tra-thay-bay-hoi': 'Kiểm tra định kỳ và thay thế bẫy hơi bị rò',
+    'nhiet-13---thu-hoi-nhiet-xa-day-lo-hoi': 'Thu hồi nhiệt nước xả đáy lò hơi để gia nhiệt nước cấp',
+    'nhiet-14---nhien-lieu-sinh-khoi-thay-than': 'Chuyển nhiên liệu lò hơi từ than sang sinh khối',
+    'lanh-08---nang-nhiet-do-nuoc-lanh-chiller': 'Điều chỉnh nâng nhiệt độ nước lạnh Chiller theo phụ tải',
+    'lanh-09---thay-chiller-hieu-suat-cao': 'Thay Chiller cũ bằng Chiller hiệu suất cao',
+    'dien-06---mba-ton-hao-thap-loi-amorphous': 'Thay máy biến áp cũ bằng máy biến áp tổn hao thấp',
+    'chieu-sang-04---led-nha-xuong-ket-hop-cam-bien': 'Thay đèn cao áp nhà xưởng bằng đèn LED kết hợp cảm biến',
+    'dien-07---ems-iso-50001': 'Xây dựng hệ thống quản lý năng lượng kết hợp giám sát điện năng trực tuyến',
+    'quat-06---may-thoi-khi-turbo-xlnt': 'Thay máy thổi khí bể xử lý nước thải bằng máy thổi khí hiệu suất cao điều khiển theo oxy hòa tan',
+    'khac-13---xe-nang-dien-thay-xe-nang-dau': 'Thay xe nâng dầu bằng xe nâng điện',
+}
+
+# 15 giải pháp vòng 3 (GP68-GP82): không có trong fixture, kiểm riêng ở test_ktnl_gp_v3.py
+NEW_V3 = {
+    'nlmt-03---dien-mat-troi-mai-nha-tu-dung',
+    'dien-05---luu-tru-dien-bess-cat-cao-diem',
+    'khi-nen-11---thu-hoi-nhiet-mnk-dun-nuoc-nong',
+    'khi-nen-12---thay-mnk-hai-cap-bien-tan',
+    'khi-nen-13---van-xa-nuoc-ngung-khong-ton-that',
+    'nhiet-12---kiem-tra-thay-bay-hoi',
+    'nhiet-13---thu-hoi-nhiet-xa-day-lo-hoi',
+    'nhiet-14---nhien-lieu-sinh-khoi-thay-than',
+    'lanh-08---nang-nhiet-do-nuoc-lanh-chiller',
+    'lanh-09---thay-chiller-hieu-suat-cao',
+    'dien-06---mba-ton-hao-thap-loi-amorphous',
+    'chieu-sang-04---led-nha-xuong-ket-hop-cam-bien',
+    'dien-07---ems-iso-50001',
+    'quat-06---may-thoi-khi-turbo-xlnt',
+    'khac-13---xe-nang-dien-thay-xe-nang-dau',
 }
 
 ID_KN10 = "khi-nen-10---duong-dan-khi-nong-ra-ngoai-mt"
@@ -178,7 +227,7 @@ ID_MD04 = "md-04---sd-bom-nhiet-dun-nuoc-nong---thay-cho-lo-dau-do"
 ID_MD10 = "md-10---su-dung-dien-tro-dun-nc-nong-vao-gio-thap-diem-thay-the-cho-lo-dau"
 
 FIRST_WORDS = {"Kiểm", "Vệ", "Phân", "Lắp", "Chuyển", "Thay", "Bọc", "Bổ", "Sử", "Tận",
-               "Cải", "Mở", "Xây", "Điều", "Tối", "Dán"}
+               "Cải", "Mở", "Xây", "Điều", "Tối", "Dán", "Thu"}
 
 BANNED = ["Philips", "Panasonic", "Osram", "Rạng Đông", "Greenlight", "Kawasaki", "Hyundai",
           "Kamaz", "BeOne", "XPLATE", "E-plus", "Eplus", "ABB", "CQM", "COBOS",
@@ -226,9 +275,9 @@ def _texts(blocks):
 # ---------------- TC1 ----------------
 def test_tc1_order_and_count(sols, raw_cat):
     ids = [e["id"] for e in sols]
-    assert len(ids) == 74
+    assert len(ids) == 89
     assert ids == raw_cat["order"] == ORDER
-    assert len(ORDER) == len(set(ORDER)) == 74
+    assert len(ORDER) == len(set(ORDER)) == 89
 
 
 def test_tc1_search_empty_keeps_order():
@@ -236,7 +285,10 @@ def test_tc1_search_empty_keeps_order():
 
 
 def test_tc1_categories_same_as_fixture(raw_cat, fx):
-    assert raw_cat["categories"] == fx["categories"]
+    added = {"khi-nen": 3, "quat": 1, "nhiet": 3, "lanh": 2, "chieu-sang": 1, "dien": 3,
+             "nlmt": 1, "khac": 1}
+    assert raw_cat["categories"] == [dict(c, count=c["count"] + added.get(c["id"], 0))
+                                     for c in fx["categories"]]
 
 
 # ---------------- TC2..TC5 ----------------
@@ -292,7 +344,7 @@ def test_tc6_no_site_terms_or_banned(narr):
                 if rx.search(t):
                     bad.append((key, "re", rx.pattern))
     assert not bad, bad[:10]
-    assert len(narr["items"]) == 74
+    assert len(narr["items"]) == 89
 
 
 def test_tc7_no_table_no_flags(narr):
@@ -349,8 +401,8 @@ def test_tc11_every_entry_has_narrative(sols, narr):
         k = narrative.key_for(e["id"])
         assert k is not None, e["id"]
         assert narrative.get(k) is not None, e["id"]
-    assert len(narr["by_catalog"]) == 67
-    assert len(narr["items"]) == 74
+    assert len(narr["by_catalog"]) == 82
+    assert len(narr["items"]) == 89
     assert ID_KN10 in narr["items"] and ID_LANH in narr["items"]
     assert narr["by_catalog"][ID_KN10] == ID_KN10
     assert narr["by_catalog"][ID_LANH] == ID_LANH
@@ -420,7 +472,8 @@ def _sha(e, keys):
 
 def test_tc13_struct_unchanged(raw_cat, fx):
     sols = {e["id"]: e for e in raw_cat["solutions"]}
-    assert set(sols) == set(fx["catalog"]) and len(sols) == 67
+    assert set(sols) == set(fx["catalog"]) | NEW_V3 and len(sols) == 82
+    assert not set(fx["catalog"]) & NEW_V3
     for sid, r in fx["catalog"].items():
         assert _sha(sols[sid], fx["struct_keys"]) == r["struct_sha256"], sid
     cats = {c["id"]: c for c in raw_cat["categories"]}
@@ -450,7 +503,7 @@ def test_tc14_category_counts():
     cats = catalog.categories()
     assert [c["id"] for c in cats] == ["khi-nen", "bom", "quat", "nhiet", "lanh",
                                        "chieu-sang", "dien", "nlmt", "khac"]
-    assert [c["count"] for c in cats] == [12, 12, 5, 14, 8, 4, 6, 2, 11]
+    assert [c["count"] for c in cats] == [15, 12, 6, 17, 10, 5, 9, 3, 12]
 
 
 # ---------------- TC15 ----------------

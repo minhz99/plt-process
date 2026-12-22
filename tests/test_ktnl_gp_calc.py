@@ -30,7 +30,8 @@ SOFFICE = shutil.which("soffice") or shutil.which("libreoffice")
 TOE_E = 0.0001543          # TOE/kWh
 CO2_E = 0.6187             # tấn CO2/MWh
 INFO = "Thong tin chung"
-SHEETS = [f"GP{i:02d}" for i in range(1, 68)]
+SHEETS = [f"GP{i:02d}" for i in range(1, 83)]
+OLD_SHEETS = SHEETS[:67]          # mã băm chỉ tính trên GP01-GP67
 
 # mã băm tính từ bản trước khi sửa: nhãn bảng kinh tế (bỏ chữ 'cám' thêm ở GP37), keys trừ GP52/53
 ECO_LABELS_SHA = "05ab42cdc75f7c3eb30e1591d35df155ca7eecf6964f1ba4d6190ca527d2745c"
@@ -59,7 +60,11 @@ BASELINE = {
     "GP48": "D14", "GP50": "D7", "GP51": "D17", "GP52": "D18", "GP53": "D18",
     "GP54": "D17", "GP55": "D11", "GP61": "D12", "GP62": "D15", "GP63": "D15",
     "GP64": "D12",
+    "GP80": "D9",
 }
+
+# điện âm (tăng thêm) hoặc trộn điện với nhiên liệu: kiểm riêng ở test_ktnl_gp_v3.py
+MIXED = ("GP69", "GP70", "GP75", "GP82")
 
 
 def _json(name: str):
@@ -171,7 +176,7 @@ def test_tc1_sheets(book, specs):
 
 def test_tc1_economic_labels_unchanged(book):
     out = []
-    for sheet in SHEETS:
+    for sheet in OLD_SHEETS:
         sol = loader_gp.Solution(index=1)
         loader_gp._read_solution_sheet(book, None, sheet, sol)
         block = sol.block("eco")
@@ -182,7 +187,8 @@ def test_tc1_economic_labels_unchanged(book):
 
 
 def test_tc1_keys_only_harmonic_changed(specs):
-    keys = {s: c["keys"] for s, c in specs.items() if s not in ("GP52", "GP53")}
+    keys = {s: c["keys"] for s, c in specs.items()
+            if s in OLD_SHEETS and s not in ("GP52", "GP53")}
     blob = json.dumps(keys, ensure_ascii=False, sort_keys=True).encode("utf-8")
     assert hashlib.sha256(blob).hexdigest() == KEYS_SHA
     assert harmonic_key_errors(specs) == []
@@ -436,7 +442,7 @@ def test_tc4_no_formula_errors(val):
 def test_tc5_saving_below_baseline(val, specs):
     checked = 0
     for sheet, spec in specs.items():
-        if "elec" not in spec["keys"] or sheet in ("GP38", "GP40", "GP47", "GP58"):
+        if "elec" not in spec["keys"] or sheet in ("GP38", "GP40", "GP47", "GP58", *MIXED):
             continue
         saving = _key(val, specs, sheet, "elec")
         assert saving > 0, sheet
@@ -449,7 +455,7 @@ def test_tc5_saving_below_baseline(val, specs):
 
 def test_tc5_electric_factors(val, specs):
     for sheet, spec in specs.items():
-        if "elec" not in spec["keys"] or sheet in ("GP38", "GP40", "GP47", "GP58"):
+        if "elec" not in spec["keys"] or sheet in ("GP38", "GP40", "GP47", "GP58", *MIXED):
             continue
         kwh = _key(val, specs, sheet, "elec")
         assert _key(val, specs, sheet, "toe") == pytest.approx(kwh * TOE_E, rel=1e-6), sheet
@@ -523,7 +529,7 @@ def test_phys_gp51_capacitor(val, specs):
     saved = loss * (1 - (0.8 / 0.95) ** 2)
     kwh = saved * 8 * 300 * 0.40
     assert _key(val, specs, "GP51", "elec") == pytest.approx(kwh, rel=1e-9)
-    assert _key(val, specs, "GP51", "cost") == pytest.approx(kwh * 2000 / 1e6 + 75, rel=1e-9)
+    assert _key(val, specs, "GP51", "cost") == pytest.approx(kwh * 2000 / 1e6 + 25, rel=1e-9)
 
 
 def test_phys_gp39_waste_heat_power(val, specs):

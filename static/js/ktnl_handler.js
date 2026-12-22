@@ -414,8 +414,10 @@ async function ktnlCatalogDetail(id) {
         + e.capex.map(c => '<li>' + ktnlEsc(c.item) + (c.unit ? ' (' + ktnlEsc(c.unit) + ')' : '') + '</li>').join('')
         + '</ul>';
     }
-    html += '<div style="margin-top:10px; font-size:0.76rem; color:var(--text-muted);">'
-      + 'File mẫu: ' + ktnlEsc(e.file) + '</div>';
+    if (e.file) {
+      html += '<div style="margin-top:10px; font-size:0.76rem; color:var(--text-muted);">'
+        + 'File mẫu: ' + ktnlEsc(e.file) + '</div>';
+    }
     box.innerHTML = html;
   } catch (err) {
     box.textContent = 'Lỗi: ' + err.message;

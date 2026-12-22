@@ -41,16 +41,19 @@ DEFAULT_LOCATION = {
 
 # Từ khoá đặc trưng giúp ghép tên giải pháp với nhóm khi tên viết khác nhau.
 CATEGORY_KEYWORDS = {
-    "khi-nen": ("khi nen", "may nen khi", "mnk", "ro ri khi", "air compressor"),
+    "khi-nen": ("khi nen", "may nen khi", "mnk", "ro ri khi", "air compressor",
+                "khong ton that khi"),
     "bom": ("bom", "pump"),
-    "quat": ("quat", "fan", "blower"),
+    "quat": ("quat", "fan", "blower", "may thoi khi"),
     "nhiet": ("lo hoi", "hoi nuoc", "nhiet thai", "khoi thai", "bao on", "gia nhiet",
-              "nuoc ngung", "bom nhiet"),
+              "nuoc ngung", "bom nhiet", "bay hoi bi ro", "thay the bay hoi"),
     "lanh": ("chiller", "dieu hoa", "kho lanh", "giai nhiet", "dan ngung", "tich lanh"),
     "chieu-sang": ("chieu sang", "den", "led", "huynh quang", "anh sang"),
     "dien": ("song hai", "sóng hài", "cosphi", "cos phi", "tu bu", "bu cong suat",
-             "tram dien", "bms", "khu hai"),
+             "tram dien", "bms", "khu hai", "luu tru dien", "may bien ap",
+             "giam sat dien nang"),
     "nlmt": ("mat troi", "solar", "nlmt", "dien mt"),
+    "khac": ("xe nang dau", "xe nang dien"),
 }
 
 # Từ không mang nghĩa phân biệt khi so khớp tên giải pháp.

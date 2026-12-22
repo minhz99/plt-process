@@ -5616,6 +5616,1085 @@
    "source": "05 - Dung Biogas lam nhien lieu dot.md",
    "catalog_id": "khac-05---dung-biogas-lam-nhien-lieu-dot",
    "full_report": true
+  },
+  "nlmt-03---dien-mat-troi-mai-nha-tu-dung": {
+   "title": "Lắp hệ thống điện mặt trời mái nhà để tự sử dụng cho sản xuất",
+   "hien_trang": [
+    {
+     "t": "p",
+     "text": "Toàn bộ điện cho sản xuất đang được mua từ lưới. Phụ tải của Công ty tập trung nhiều vào ban ngày, là khoảng thời gian bức xạ mặt trời tốt nhất."
+    },
+    {
+     "t": "p",
+     "text": "Mái các nhà xưởng và công trình phụ trợ có diện tích lớn nhưng chưa được khai thác. Phần bức xạ chiếu lên mái còn làm tăng nhiệt độ bên trong nhà xưởng."
+    }
+   ],
+   "de_xuat": [
+    {
+     "t": "p",
+     "text": "Từ hiện trạng nêu trên, đơn vị Kiểm toán đề xuất Công ty thực hiện giải pháp: “Lắp hệ thống điện mặt trời mái nhà để tự sử dụng cho sản xuất”."
+    },
+    {
+     "t": "h",
+     "text": "Nguyên lý kỹ thuật"
+    },
+    {
+     "t": "p",
+     "text": "Tấm pin quang điện lắp trên mái biến bức xạ mặt trời thành điện một chiều. Bộ biến tần chuyển thành điện xoay chiều cùng tần số, điện áp với lưới nội bộ và đấu vào tủ hạ thế để cấp trực tiếp cho phụ tải."
+    },
+    {
+     "t": "p",
+     "text": "Khi công suất phát thấp hơn nhu cầu, phần thiếu được lấy từ lưới. Khi phát dư, hệ thống hạn chế công suất hoặc phát lên lưới tùy theo phương án được phép."
+    },
+    {
+     "t": "h",
+     "text": "Cơ sở tiết kiệm năng lượng"
+    },
+    {
+     "t": "p",
+     "text": "Mỗi đơn vị điện tự sản xuất và tự dùng thay thế một đơn vị điện mua từ lưới, nhờ đó giảm chi phí và phát thải. Hiệu quả phụ thuộc vào bức xạ tại vị trí, hướng và độ nghiêng mái, che bóng, tỷ lệ tự sử dụng và giá điện trong giờ có nắng. Sản lượng giảm dần theo tuổi tấm pin."
+    },
+    {
+     "t": "h",
+     "text": "Nội dung thực hiện"
+    },
+    {
+     "t": "b",
+     "items": [
+      "Thu thập đồ thị phụ tải theo giờ trong ngày làm việc và ngày nghỉ.",
+      "Khảo sát mái, hướng, vật che bóng và điểm đấu nối vào tủ điện.",
+      "Mô phỏng sản lượng, chọn công suất lắp đặt sát với phụ tải ban ngày.",
+      "Lắp đặt khung đỡ, tấm pin, biến tần, cáp, thiết bị bảo vệ và hệ thống giám sát.",
+      "Thử nghiệm, nghiệm thu và theo dõi sản lượng thực tế so với thiết kế."
+     ]
+    },
+    {
+     "t": "h",
+     "text": "Lưu ý khi triển khai và vận hành"
+    },
+    {
+     "t": "b",
+     "items": [
+      "Kiểm tra khả năng chịu tải và chống dột của kết cấu mái trước khi lắp đặt.",
+      "Thực hiện yêu cầu phòng cháy chữa cháy: lối tiếp cận trên mái, thiết bị cắt nhanh phía một chiều, vị trí đặt biến tần.",
+      "Hoàn thành thủ tục thông báo hoặc đăng ký với cơ quan có thẩm quyền và tuân thủ quy định hiện hành về bán điện dư.",
+      "Nếu không bán điện dư, phải lắp bộ chống phát ngược lên lưới.",
+      "Vệ sinh tấm pin định kỳ, nhất là khu vực nhiều bụi công nghiệp.",
+      "Biến tần thường phải thay một lần giữa vòng đời dự án; chi phí này chưa đưa vào bảng tính và cần dự phòng."
+     ]
+    },
+    {
+     "t": "ph",
+     "text": "Bổ sung phương án cụ thể: vị trí và diện tích mái, công suất lắp đặt, đồ thị phụ tải ban ngày và phương án xử lý điện dư"
+    }
+   ],
+   "flags": [],
+   "stats": {},
+   "source": "",
+   "catalog_id": "nlmt-03---dien-mat-troi-mai-nha-tu-dung",
+   "full_report": false
+  },
+  "dien-05---luu-tru-dien-bess-cat-cao-diem": {
+   "title": "Lắp hệ thống lưu trữ điện để chuyển điện giờ thấp điểm sang dùng giờ cao điểm",
+   "hien_trang": [
+    {
+     "t": "p",
+     "text": "Công ty mua điện theo biểu giá nhiều khung giờ. Phụ tải sản xuất vẫn kéo dài vào giờ cao điểm, khi giá điện cao hơn nhiều so với giờ thấp điểm."
+    },
+    {
+     "t": "p",
+     "text": "Lịch sản xuất khó dời hoàn toàn khỏi giờ cao điểm do yêu cầu công nghệ và bố trí ca. Hệ thống điện hiện chưa có thiết bị tích trữ năng lượng để điều chỉnh đồ thị phụ tải."
+    }
+   ],
+   "de_xuat": [
+    {
+     "t": "p",
+     "text": "Từ hiện trạng nêu trên, đơn vị Kiểm toán đề xuất Công ty thực hiện giải pháp: “Lắp hệ thống lưu trữ điện để chuyển điện giờ thấp điểm sang dùng giờ cao điểm”."
+    },
+    {
+     "t": "h",
+     "text": "Nguyên lý kỹ thuật"
+    },
+    {
+     "t": "p",
+     "text": "Hệ thống pin lưu trữ được nạp từ lưới trong giờ thấp điểm và xả cấp cho phụ tải trong giờ cao điểm. Bộ biến đổi công suất hai chiều và bộ điều khiển thực hiện nạp xả theo lịch khung giờ, đồng thời giám sát trạng thái pin."
+    },
+    {
+     "t": "h",
+     "text": "Cơ sở tiết kiệm năng lượng"
+    },
+    {
+     "t": "p",
+     "text": "Lợi ích của giải pháp chỉ là giảm chi phí điện nhờ chênh lệch giá giữa hai khung giờ. Điện năng tiêu thụ tăng lên do tổn thất trong quá trình nạp và xả, vì vậy lượng năng lượng quy đổi và phát thải tính toán mang giá trị âm."
+    },
+    {
+     "t": "p",
+     "text": "Hiệu quả phụ thuộc chủ yếu vào mức chênh giá, số ngày có giờ cao điểm, hiệu suất khứ hồi và tốc độ suy giảm dung lượng của pin."
+    },
+    {
+     "t": "h",
+     "text": "Nội dung thực hiện"
+    },
+    {
+     "t": "b",
+     "items": [
+      "Thu thập đồ thị phụ tải theo giờ và hóa đơn tiền điện theo khung giờ.",
+      "Xác định phụ tải giờ cao điểm để chọn dung lượng và công suất xả, không để điện phát ngược lên lưới.",
+      "Bố trí khu vực đặt tủ pin, điểm đấu nối và hệ thống bảo vệ.",
+      "Lắp đặt, cài đặt lịch nạp xả và chạy thử.",
+      "Theo dõi điện năng nạp, xả và dung lượng còn lại để đánh giá hiệu quả."
+     ]
+    },
+    {
+     "t": "h",
+     "text": "Lưu ý khi triển khai và vận hành"
+    },
+    {
+     "t": "b",
+     "items": [
+      "Lợi ích chỉ là chi phí, không phải tiết kiệm năng lượng; cần trình bày rõ khi báo cáo.",
+      "Tuân thủ yêu cầu phòng cháy đối với pin: phát hiện khói, khí và nhiệt, chữa cháy chuyên dụng, khoảng cách an toàn và thông gió cho khu vực đặt tủ.",
+      "Hiệu quả kinh tế thay đổi mạnh theo mức chênh giá và khung giờ; phải tính lại khi biểu giá điện thay đổi.",
+      "Kiểm tra điều kiện bảo hành về số chu kỳ, nhiệt độ vận hành và dung lượng còn lại.",
+      "Tính đến phương án thu hồi, xử lý pin khi hết tuổi thọ."
+     ]
+    },
+    {
+     "t": "ph",
+     "text": "Bổ sung phương án cụ thể: đồ thị phụ tải giờ cao điểm, dung lượng và công suất hệ lưu trữ, vị trí lắp đặt và phương án phòng cháy"
+    }
+   ],
+   "flags": [],
+   "stats": {},
+   "source": "",
+   "catalog_id": "dien-05---luu-tru-dien-bess-cat-cao-diem",
+   "full_report": false
+  },
+  "khi-nen-11---thu-hoi-nhiet-mnk-dun-nuoc-nong": {
+   "title": "Thu hồi nhiệt thải máy nén khí để gia nhiệt nước nóng",
+   "hien_trang": [
+    {
+     "t": "p",
+     "text": "Phần lớn điện năng cấp cho máy nén khí trục vít chuyển thành nhiệt và được thải ra môi trường qua bộ giải nhiệt dầu và khí nén. Nhiệt thải này còn làm nóng phòng máy."
+    },
+    {
+     "t": "p",
+     "text": "Trong khi đó, Công ty vẫn đốt dầu để đun nước nóng phục vụ sản xuất hoặc sinh hoạt. Nguồn nhiệt sẵn có tại máy nén chưa được tận dụng."
+    }
+   ],
+   "de_xuat": [
+    {
+     "t": "p",
+     "text": "Từ hiện trạng nêu trên, đơn vị Kiểm toán đề xuất Công ty thực hiện giải pháp: “Thu hồi nhiệt thải máy nén khí để gia nhiệt nước nóng”."
+    },
+    {
+     "t": "h",
+     "text": "Nguyên lý kỹ thuật"
+    },
+    {
+     "t": "p",
+     "text": "Bộ trao đổi nhiệt được lắp trên mạch dầu bôi trơn của máy nén, trước bộ giải nhiệt. Nước lạnh tuần hoàn qua bộ trao đổi nhiệt, nhận nhiệt từ dầu và được trữ trong bồn bảo ôn để cấp cho điểm sử dụng hoặc gia nhiệt sơ bộ cho lò đun."
+    },
+    {
+     "t": "h",
+     "text": "Cơ sở tiết kiệm năng lượng"
+    },
+    {
+     "t": "p",
+     "text": "Nhiệt thu hồi thay thế trực tiếp phần nhiên liệu đang đốt để đun cùng lượng nước. Lượng tiết kiệm phụ thuộc vào công suất và thời gian máy nén chạy có tải, tỷ lệ nhiệt thu hồi được và mức độ trùng khớp giữa thời điểm có nhiệt với thời điểm cần nước nóng. Bơm tuần hoàn tiêu thụ thêm một lượng điện nhỏ."
+    },
+    {
+     "t": "h",
+     "text": "Nội dung thực hiện"
+    },
+    {
+     "t": "b",
+     "items": [
+      "Đo công suất và thời gian có tải của máy nén; xác định lượng, nhiệt độ và thời điểm cần nước nóng.",
+      "Chọn bộ trao đổi nhiệt, bơm và bồn chứa phù hợp với phụ tải nhiệt.",
+      "Lắp đặt trên mạch dầu kèm van điều nhiệt để giữ nhiệt độ dầu trong giới hạn của máy.",
+      "Bảo ôn đường ống, bồn chứa và lắp đồng hồ đo nhiệt, lưu lượng.",
+      "Chạy thử, theo dõi nhiệt độ dầu và lượng nhiên liệu tiết kiệm."
+     ]
+    },
+    {
+     "t": "h",
+     "text": "Lưu ý khi triển khai và vận hành"
+    },
+    {
+     "t": "b",
+     "items": [
+      "Trao đổi với nhà cung cấp máy nén để không ảnh hưởng bảo hành và không làm dầu quá lạnh gây đọng nước.",
+      "Giữ nguyên khả năng giải nhiệt của máy khi không có nhu cầu nước nóng.",
+      "Dùng bộ trao đổi nhiệt có lớp ngăn an toàn nếu nước tiếp xúc với sản phẩm hoặc người dùng.",
+      "Vệ sinh cáu cặn bộ trao đổi nhiệt định kỳ."
+     ]
+    },
+    {
+     "t": "ph",
+     "text": "Bổ sung phương án cụ thể: danh sách máy nén được thu hồi nhiệt, nhu cầu nước nóng theo giờ và vị trí bồn chứa"
+    }
+   ],
+   "flags": [],
+   "stats": {},
+   "source": "",
+   "catalog_id": "khi-nen-11---thu-hoi-nhiet-mnk-dun-nuoc-nong",
+   "full_report": false
+  },
+  "khi-nen-12---thay-mnk-hai-cap-bien-tan": {
+   "title": "Thay máy nén khí cũ bằng máy nén khí hai cấp nén điều khiển tốc độ",
+   "hien_trang": [
+    {
+     "t": "p",
+     "text": "Máy nén khí hiện tại là loại nén một cấp hoặc đã vận hành lâu năm. Công suất điện cần để tạo ra một đơn vị lưu lượng khí cao hơn so với máy thế hệ mới."
+    },
+    {
+     "t": "p",
+     "text": "Nhu cầu khí nén thay đổi theo sản xuất, máy thường xuyên chuyển giữa có tải và không tải. Trong thời gian không tải, động cơ vẫn tiêu thụ điện mà không tạo ra khí nén."
+    }
+   ],
+   "de_xuat": [
+    {
+     "t": "p",
+     "text": "Từ hiện trạng nêu trên, đơn vị Kiểm toán đề xuất Công ty thực hiện giải pháp: “Thay máy nén khí cũ bằng máy nén khí hai cấp nén điều khiển tốc độ”."
+    },
+    {
+     "t": "h",
+     "text": "Nguyên lý kỹ thuật"
+    },
+    {
+     "t": "p",
+     "text": "Máy nén hai cấp chia quá trình nén thành hai giai đoạn và làm mát khí giữa hai cấp, nhờ đó công nén gần với quá trình đẳng nhiệt hơn và tổn thất rò bên trong đầu nén nhỏ hơn."
+    },
+    {
+     "t": "p",
+     "text": "Bộ điều khiển tốc độ thay đổi vòng quay theo nhu cầu khí, giữ áp suất ổn định và hạn chế chạy không tải."
+    },
+    {
+     "t": "h",
+     "text": "Cơ sở tiết kiệm năng lượng"
+    },
+    {
+     "t": "p",
+     "text": "Điện năng tiết kiệm bằng chênh lệch suất công suất giữa máy cũ và máy mới ở cùng áp suất, cùng mức tải, nhân với lưu lượng và thời gian vận hành. Áp suất ổn định hơn còn cho phép hạ điểm đặt, giảm thêm điện năng và lượng khí rò."
+    },
+    {
+     "t": "h",
+     "text": "Nội dung thực hiện"
+    },
+    {
+     "t": "b",
+     "items": [
+      "Đo công suất điện, lưu lượng và áp suất của máy hiện tại trong một chu kỳ sản xuất điển hình.",
+      "Khắc phục rò rỉ trước khi chọn công suất máy mới.",
+      "Chọn máy có dải điều chỉnh phù hợp với biểu đồ lưu lượng.",
+      "Lắp đặt, đấu nối điện và đường khí, bố trí thông gió phòng máy.",
+      "Đo lại suất công suất sau lắp đặt để nghiệm thu."
+     ]
+    },
+    {
+     "t": "h",
+     "text": "Lưu ý khi triển khai và vận hành"
+    },
+    {
+     "t": "b",
+     "items": [
+      "So sánh theo suất công suất đo thực tế ở mức tải làm việc, không dùng số liệu catalogue ở tải đầy để thay cho đo đạc.",
+      "Máy điều khiển tốc độ kém hiệu quả khi phải chạy lâu dưới tốc độ tối thiểu; cần phối hợp với máy chạy nền.",
+      "Đánh giá sóng hài do biến tần và khả năng tương thích của hệ thống điện.",
+      "Thay dầu, lọc và tách dầu đúng chu kỳ để duy trì hiệu suất."
+     ]
+    },
+    {
+     "t": "ph",
+     "text": "Bổ sung phương án cụ thể: thông số đo của máy nén hiện tại, biểu đồ lưu lượng khí và cấu hình máy đề xuất"
+    }
+   ],
+   "flags": [],
+   "stats": {},
+   "source": "",
+   "catalog_id": "khi-nen-12---thay-mnk-hai-cap-bien-tan",
+   "full_report": false
+  },
+  "khi-nen-13---van-xa-nuoc-ngung-khong-ton-that": {
+   "title": "Thay van xả nước ngưng hẹn giờ bằng van xả tự động không tổn thất khí",
+   "hien_trang": [
+    {
+     "t": "p",
+     "text": "Nước ngưng trong bình chứa, bộ lọc và máy sấy khí đang được xả bằng van điện từ hẹn giờ. Van mở theo chu kỳ cố định, không phụ thuộc lượng nước thực có."
+    },
+    {
+     "t": "p",
+     "text": "Sau khi nước đã thoát hết, van vẫn mở và khí nén bị xả ra ngoài. Một số van còn được mở hé thường xuyên để tránh đọng nước."
+    }
+   ],
+   "de_xuat": [
+    {
+     "t": "p",
+     "text": "Từ hiện trạng nêu trên, đơn vị Kiểm toán đề xuất Công ty thực hiện giải pháp: “Thay van xả nước ngưng hẹn giờ bằng van xả tự động không tổn thất khí”."
+    },
+    {
+     "t": "h",
+     "text": "Nguyên lý kỹ thuật"
+    },
+    {
+     "t": "p",
+     "text": "Van xả không tổn thất dùng cảm biến mức hoặc phao để nhận biết nước ngưng trong khoang chứa. Van chỉ mở khi có nước và đóng lại trước khi khí nén thoát ra."
+    },
+    {
+     "t": "h",
+     "text": "Cơ sở tiết kiệm năng lượng"
+    },
+    {
+     "t": "p",
+     "text": "Giải pháp loại bỏ lượng khí nén thất thoát mỗi lần van mở, qua đó giảm thời gian chạy có tải của máy nén. Mức tiết kiệm phụ thuộc vào số van, đường kính lỗ xả, áp suất, thời gian và chu kỳ mở, cùng suất tiêu hao điện để sản xuất khí nén."
+    },
+    {
+     "t": "h",
+     "text": "Nội dung thực hiện"
+    },
+    {
+     "t": "b",
+     "items": [
+      "Lập danh sách các điểm xả, ghi kích thước lỗ, thời gian mở và chu kỳ cài đặt.",
+      "Chọn van theo lượng nước ngưng, áp suất và chất lượng nước tại từng vị trí.",
+      "Lắp van kèm van chặn, lọc cặn và đường cân bằng áp.",
+      "Thu gom nước ngưng về bộ tách dầu trước khi thải.",
+      "Kiểm tra hoạt động của từng van sau lắp đặt."
+     ]
+    },
+    {
+     "t": "h",
+     "text": "Lưu ý khi triển khai và vận hành"
+    },
+    {
+     "t": "b",
+     "items": [
+      "Vệ sinh lọc cặn trước van để tránh kẹt van hoặc tắc đường xả.",
+      "Chọn loại có tín hiệu báo lỗi để phát hiện sớm van không xả được nước.",
+      "Không mở đường vòng xả tay thường xuyên sau khi đã lắp van tự động.",
+      "Nước ngưng lẫn dầu phải được xử lý theo quy định môi trường."
+     ]
+    },
+    {
+     "t": "ph",
+     "text": "Bổ sung phương án cụ thể: số lượng và vị trí van xả, thời gian mở, chu kỳ cài đặt và áp suất vận hành"
+    }
+   ],
+   "flags": [],
+   "stats": {},
+   "source": "",
+   "catalog_id": "khi-nen-13---van-xa-nuoc-ngung-khong-ton-that",
+   "full_report": false
+  },
+  "nhiet-12---kiem-tra-thay-bay-hoi": {
+   "title": "Kiểm tra định kỳ và thay thế bẫy hơi bị rò",
+   "hien_trang": [
+    {
+     "t": "p",
+     "text": "Hệ thống phân phối hơi có nhiều bẫy hơi để xả nước ngưng tại đường ống chính và thiết bị dùng nhiệt. Việc kiểm tra bẫy chủ yếu bằng quan sát khi có sự cố, chưa có chương trình định kỳ."
+    },
+    {
+     "t": "p",
+     "text": "Bẫy hơi bị kẹt mở cho hơi sống đi thẳng vào đường nước ngưng hoặc thoát ra ngoài. Tổn thất này diễn ra liên tục và khó phát hiện bằng mắt thường."
+    }
+   ],
+   "de_xuat": [
+    {
+     "t": "p",
+     "text": "Từ hiện trạng nêu trên, đơn vị Kiểm toán đề xuất Công ty thực hiện giải pháp: “Kiểm tra định kỳ và thay thế bẫy hơi bị rò”."
+    },
+    {
+     "t": "h",
+     "text": "Nguyên lý kỹ thuật"
+    },
+    {
+     "t": "p",
+     "text": "Từng bẫy hơi được kiểm tra bằng đo nhiệt độ hai phía và thiết bị nghe siêu âm để xác định tình trạng: làm việc tốt, rò hơi, tắc hoặc không hoạt động. Bẫy hỏng được sửa chữa hoặc thay bằng loại phù hợp với vị trí lắp đặt."
+    },
+    {
+     "t": "h",
+     "text": "Cơ sở tiết kiệm năng lượng"
+    },
+    {
+     "t": "p",
+     "text": "Lượng hơi tiết kiệm bằng lưu lượng rò qua mỗi bẫy hỏng, ước tính theo công thức dòng tới hạn qua lỗ, nhân với số bẫy được khắc phục và thời gian cấp hơi. Hơi không bị thất thoát đồng nghĩa giảm lượng than đốt tại lò."
+    },
+    {
+     "t": "h",
+     "text": "Nội dung thực hiện"
+    },
+    {
+     "t": "b",
+     "items": [
+      "Lập sơ đồ và đánh mã từng bẫy hơi, ghi loại, kích thước và áp suất làm việc.",
+      "Khảo sát toàn bộ, gắn thẻ bẫy hỏng và xếp thứ tự ưu tiên thay thế.",
+      "Thay bẫy, lắp lọc y và van chặn để thuận tiện bảo trì.",
+      "Kiểm tra lại sau thay thế và duy trì khảo sát định kỳ hằng năm."
+     ]
+    },
+    {
+     "t": "h",
+     "text": "Lưu ý khi triển khai và vận hành"
+    },
+    {
+     "t": "b",
+     "items": [
+      "Chọn đúng loại và cỡ bẫy cho từng ứng dụng, tránh thay theo cỡ ống.",
+      "Kiểm tra đường thu hồi nước ngưng để tránh đối áp làm bẫy làm việc sai.",
+      "Lưu lượng rò là giá trị ước tính; nên đối chiếu với lượng nước cấp và than tiêu thụ sau giải pháp.",
+      "Bảo đảm an toàn bỏng khi kiểm tra và tháo lắp bẫy.",
+      "Nếu nước ngưng đã được thu hồi về lò thì một phần nhiệt của hơi rò quay lại lò, lượng tiết kiệm thực thấp hơn tính toán."
+     ]
+    },
+    {
+     "t": "ph",
+     "text": "Bổ sung phương án cụ thể: danh sách bẫy hơi theo khu vực, kết quả khảo sát tình trạng và áp suất làm việc"
+    }
+   ],
+   "flags": [],
+   "stats": {},
+   "source": "",
+   "catalog_id": "nhiet-12---kiem-tra-thay-bay-hoi",
+   "full_report": false
+  },
+  "nhiet-13---thu-hoi-nhiet-xa-day-lo-hoi": {
+   "title": "Thu hồi nhiệt nước xả đáy lò hơi để gia nhiệt nước cấp",
+   "hien_trang": [
+    {
+     "t": "p",
+     "text": "Lò hơi phải xả đáy để khống chế nồng độ chất rắn hòa tan trong nước lò. Nước xả có nhiệt độ bằng nhiệt độ bão hòa tương ứng với áp suất làm việc."
+    },
+    {
+     "t": "p",
+     "text": "Lượng nước nóng này đang được thải bỏ, trong khi nước cấp vào lò có nhiệt độ thấp. Nhiệt mất theo nước xả phải được bù bằng nhiên liệu."
+    }
+   ],
+   "de_xuat": [
+    {
+     "t": "p",
+     "text": "Từ hiện trạng nêu trên, đơn vị Kiểm toán đề xuất Công ty thực hiện giải pháp: “Thu hồi nhiệt nước xả đáy lò hơi để gia nhiệt nước cấp”."
+    },
+    {
+     "t": "h",
+     "text": "Nguyên lý kỹ thuật"
+    },
+    {
+     "t": "p",
+     "text": "Nước xả đáy được đưa vào bình giãn nở để thu hơi giãn áp, phần nước nóng còn lại đi qua bộ trao đổi nhiệt để gia nhiệt cho nước cấp hoặc nước bổ sung trước khi thải."
+    },
+    {
+     "t": "h",
+     "text": "Cơ sở tiết kiệm năng lượng"
+    },
+    {
+     "t": "p",
+     "text": "Nhiệt thu hồi làm tăng nhiệt độ nước cấp, giúp lò tiêu thụ ít than hơn cho cùng sản lượng hơi. Lượng tiết kiệm phụ thuộc vào sản lượng hơi, tỷ lệ xả đáy, áp suất làm việc, nhiệt độ nước cấp và hiệu suất thu hồi."
+    },
+    {
+     "t": "h",
+     "text": "Nội dung thực hiện"
+    },
+    {
+     "t": "b",
+     "items": [
+      "Đo độ dẫn điện của nước lò và nước cấp để xác định tỷ lệ xả đáy thực tế.",
+      "Tối ưu chế độ xử lý nước và lượng xả trước khi tính cỡ thiết bị.",
+      "Lắp bình giãn nở, bộ trao đổi nhiệt, đường ống và van an toàn.",
+      "Đo nhiệt độ nước cấp trước và sau để nghiệm thu."
+     ]
+    },
+    {
+     "t": "h",
+     "text": "Lưu ý khi triển khai và vận hành"
+    },
+    {
+     "t": "b",
+     "items": [
+      "Thiết bị chịu áp phải được thiết kế, kiểm định theo quy định an toàn.",
+      "Chọn bộ trao đổi nhiệt dễ tháo vệ sinh vì nước xả có nhiều cặn.",
+      "Giải pháp chủ yếu áp dụng cho xả liên tục; xả đáy gián đoạn khó thu hồi hiệu quả.",
+      "Không giảm lượng xả dưới mức cần thiết để giữ chất lượng nước lò."
+     ]
+    },
+    {
+     "t": "ph",
+     "text": "Bổ sung phương án cụ thể: sản lượng hơi, tỷ lệ xả đáy đo được, áp suất làm việc và vị trí đặt bộ thu hồi"
+    }
+   ],
+   "flags": [],
+   "stats": {},
+   "source": "",
+   "catalog_id": "nhiet-13---thu-hoi-nhiet-xa-day-lo-hoi",
+   "full_report": false
+  },
+  "nhiet-14---nhien-lieu-sinh-khoi-thay-than": {
+   "title": "Chuyển nhiên liệu lò hơi từ than sang sinh khối",
+   "hien_trang": [
+    {
+     "t": "p",
+     "text": "Lò hơi đang đốt than làm nhiên liệu chính. Than là nhiên liệu hóa thạch có hệ số phát thải khí nhà kính cao, đồng thời tạo ra nhiều tro xỉ và bụi."
+    },
+    {
+     "t": "p",
+     "text": "Trong khu vực có các nguồn phụ phẩm nông lâm nghiệp có thể làm nhiên liệu. Công ty chưa đánh giá khả năng sử dụng nguồn sinh khối này thay cho than."
+    }
+   ],
+   "de_xuat": [
+    {
+     "t": "p",
+     "text": "Từ hiện trạng nêu trên, đơn vị Kiểm toán đề xuất Công ty thực hiện giải pháp: “Chuyển nhiên liệu lò hơi từ than sang sinh khối”."
+    },
+    {
+     "t": "h",
+     "text": "Nguyên lý kỹ thuật"
+    },
+    {
+     "t": "p",
+     "text": "Lò hơi được cải tạo buồng đốt, hệ thống cấp liệu, cấp gió và xử lý khói để đốt sinh khối dạng viên, dăm hoặc trấu, hoặc được thay bằng lò thiết kế riêng cho sinh khối."
+    },
+    {
+     "t": "h",
+     "text": "Cơ sở tiết kiệm năng lượng"
+    },
+    {
+     "t": "p",
+     "text": "Đây là chuyển đổi nhiên liệu, không phải giảm nhu cầu nhiệt: lượng hơi cần sản xuất không đổi và lượng năng lượng quy đổi tiết kiệm chỉ rất nhỏ, có thể âm nếu lò sinh khối có hiệu suất thấp hơn lò than hoặc do điện tự dùng tăng thêm. Lợi ích đến từ chênh lệch chi phí trên một đơn vị nhiệt và giảm phát thải."
+    },
+    {
+     "t": "p",
+     "text": "Phát thải CO2 từ đốt sinh khối được tính bằng 0 theo thông lệ kiểm kê khí nhà kính; phát thải khí mê tan và đinitơ oxit chưa được tính trong bảng."
+    },
+    {
+     "t": "h",
+     "text": "Nội dung thực hiện"
+    },
+    {
+     "t": "b",
+     "items": [
+      "Khảo sát nguồn cung, giá, nhiệt trị và độ ẩm của các loại sinh khối.",
+      "Đánh giá khả năng cải tạo lò và công suất hơi đạt được sau chuyển đổi.",
+      "Thiết kế kho chứa, cấp liệu, lọc bụi và thải tro.",
+      "Cải tạo, đốt thử, hiệu chỉnh và nghiệm thu hiệu suất."
+     ]
+    },
+    {
+     "t": "h",
+     "text": "Lưu ý khi triển khai và vận hành"
+    },
+    {
+     "t": "b",
+     "items": [
+      "Bảo đảm nguồn cung ổn định quanh năm bằng hợp đồng dài hạn và kho dự trữ.",
+      "Kiểm soát độ ẩm nhiên liệu vì độ ẩm cao làm giảm mạnh nhiệt trị và hiệu suất.",
+      "Tính đến đặc tính tro xỉ, nguy cơ đóng xỉ, ăn mòn bề mặt truyền nhiệt và chi phí thải tro.",
+      "Trang bị xử lý bụi đạt quy chuẩn phát thải và thực hiện thủ tục giấy phép môi trường khi đổi nhiên liệu.",
+      "Phòng chống cháy, tự bốc cháy và bụi nổ trong kho chứa."
+     ]
+    },
+    {
+     "t": "ph",
+     "text": "Bổ sung phương án cụ thể: loại sinh khối, nguồn cung, giá mua, phương án cải tạo lò và kho chứa"
+    }
+   ],
+   "flags": [],
+   "stats": {},
+   "source": "",
+   "catalog_id": "nhiet-14---nhien-lieu-sinh-khoi-thay-than",
+   "full_report": false
+  },
+  "lanh-08---nang-nhiet-do-nuoc-lanh-chiller": {
+   "title": "Điều chỉnh nâng nhiệt độ nước lạnh Chiller theo phụ tải",
+   "hien_trang": [
+    {
+     "t": "p",
+     "text": "Chiller đang được cài đặt nhiệt độ nước lạnh ra cố định quanh năm theo điều kiện tải lớn nhất."
+    },
+    {
+     "t": "p",
+     "text": "Phần lớn thời gian, phụ tải lạnh thấp hơn thiết kế do thời tiết mát, ngoài giờ cao tải hoặc sản lượng giảm. Khi đó nước lạnh ở nhiệt độ thấp không còn cần thiết nhưng máy nén vẫn phải làm việc với độ chênh áp lớn."
+    }
+   ],
+   "de_xuat": [
+    {
+     "t": "p",
+     "text": "Từ hiện trạng nêu trên, đơn vị Kiểm toán đề xuất Công ty thực hiện giải pháp: “Điều chỉnh nâng nhiệt độ nước lạnh Chiller theo phụ tải”."
+    },
+    {
+     "t": "h",
+     "text": "Nguyên lý kỹ thuật"
+    },
+    {
+     "t": "p",
+     "text": "Nâng nhiệt độ nước lạnh ra làm tăng nhiệt độ bay hơi của môi chất, giảm tỷ số nén và công suất máy nén. Điểm đặt được điều chỉnh theo phụ tải, nhiệt độ ngoài trời hoặc độ mở van tại các dàn trao đổi nhiệt."
+    },
+    {
+     "t": "h",
+     "text": "Cơ sở tiết kiệm năng lượng"
+    },
+    {
+     "t": "p",
+     "text": "Điện năng tiết kiệm tỷ lệ với công suất Chiller, mức nâng nhiệt độ và thời gian áp dụng. Phần điện bơm và quạt tăng thêm do cần lưu lượng lớn hơn được trừ vào kết quả."
+    },
+    {
+     "t": "h",
+     "text": "Nội dung thực hiện"
+    },
+    {
+     "t": "b",
+     "items": [
+      "Ghi nhận phụ tải lạnh, nhiệt độ nước đi, nước về và nhiệt độ, độ ẩm các phòng được phục vụ.",
+      "Xác định mức nâng cho phép của từng hộ tiêu thụ.",
+      "Lập trình quy luật đặt lại nhiệt độ trên bộ điều khiển Chiller hoặc hệ quản lý tòa nhà.",
+      "Nâng từng bước, theo dõi phản hồi và hiệu chỉnh.",
+      "Đo điện năng trước và sau để đánh giá."
+     ]
+    },
+    {
+     "t": "h",
+     "text": "Lưu ý khi triển khai và vận hành"
+    },
+    {
+     "t": "b",
+     "items": [
+      "Không vượt nhiệt độ làm ảnh hưởng đến độ ẩm yêu cầu của phòng sản xuất, phòng sạch và kho bảo quản.",
+      "Đặt giới hạn trên và tự động trả về điểm đặt thấp khi phụ tải tăng.",
+      "Theo dõi điện bơm, quạt để bảo đảm tổng điện năng vẫn giảm.",
+      "Hệ số tiết kiệm theo mỗi độ cần được kiểm chứng bằng đo đạc trên chính thiết bị."
+     ]
+    },
+    {
+     "t": "ph",
+     "text": "Bổ sung phương án cụ thể: danh sách Chiller, điểm đặt hiện tại, yêu cầu của phòng được phục vụ và quy luật điều chỉnh"
+    }
+   ],
+   "flags": [],
+   "stats": {},
+   "source": "",
+   "catalog_id": "lanh-08---nang-nhiet-do-nuoc-lanh-chiller",
+   "full_report": false
+  },
+  "lanh-09---thay-chiller-hieu-suat-cao": {
+   "title": "Thay Chiller cũ bằng Chiller hiệu suất cao",
+   "hien_trang": [
+    {
+     "t": "p",
+     "text": "Chiller hiện tại đã vận hành nhiều năm, hệ số hiệu quả đo được thấp hơn đáng kể so với thiết bị thế hệ mới."
+    },
+    {
+     "t": "p",
+     "text": "Bề mặt trao đổi nhiệt xuống cấp và máy nén hao mòn làm điện năng tiêu thụ cho cùng một lượng lạnh tăng dần. Chi phí sửa chữa và nguy cơ dừng máy cũng tăng theo."
+    }
+   ],
+   "de_xuat": [
+    {
+     "t": "p",
+     "text": "Từ hiện trạng nêu trên, đơn vị Kiểm toán đề xuất Công ty thực hiện giải pháp: “Thay Chiller cũ bằng Chiller hiệu suất cao”."
+    },
+    {
+     "t": "h",
+     "text": "Nguyên lý kỹ thuật"
+    },
+    {
+     "t": "p",
+     "text": "Chiller hiệu suất cao dùng máy nén có hiệu suất tốt hơn, bộ trao đổi nhiệt diện tích lớn, van tiết lưu điện tử và điều khiển tốc độ, cho hệ số hiệu quả cao ở cả tải đầy và tải một phần."
+    },
+    {
+     "t": "h",
+     "text": "Cơ sở tiết kiệm năng lượng"
+    },
+    {
+     "t": "p",
+     "text": "Với cùng tải lạnh, điện năng giảm theo chênh lệch nghịch đảo hệ số hiệu quả giữa máy cũ và máy mới. Mức tiết kiệm phụ thuộc vào tải lạnh trung bình và số giờ vận hành thực tế."
+    },
+    {
+     "t": "h",
+     "text": "Nội dung thực hiện"
+    },
+    {
+     "t": "b",
+     "items": [
+      "Đo lưu lượng, nhiệt độ nước lạnh và công suất điện để xác định hệ số hiệu quả hiện tại và biểu đồ tải.",
+      "Chọn công suất máy mới theo phụ tải thực, không chỉ theo công suất máy cũ.",
+      "Kiểm tra bơm, tháp giải nhiệt và hệ thống điện để đồng bộ.",
+      "Lắp đặt, chạy thử và đo nghiệm thu hiệu suất."
+     ]
+    },
+    {
+     "t": "h",
+     "text": "Lưu ý khi triển khai và vận hành"
+    },
+    {
+     "t": "b",
+     "items": [
+      "So sánh hệ số hiệu quả ở cùng nhiệt độ nước lạnh, nước giải nhiệt và mức tải.",
+      "Xử lý môi chất lạnh cũ theo quy định, chọn môi chất mới có tác động khí hậu thấp.",
+      "Lập phương án cấp lạnh tạm thời trong thời gian thay máy.",
+      "Duy trì xử lý nước và vệ sinh bình ngưng để giữ hiệu suất."
+     ]
+    },
+    {
+     "t": "ph",
+     "text": "Bổ sung phương án cụ thể: số liệu đo hiệu suất Chiller hiện tại, biểu đồ tải lạnh và cấu hình máy đề xuất"
+    }
+   ],
+   "flags": [],
+   "stats": {},
+   "source": "",
+   "catalog_id": "lanh-09---thay-chiller-hieu-suat-cao",
+   "full_report": false
+  },
+  "dien-06---mba-ton-hao-thap-loi-amorphous": {
+   "title": "Thay máy biến áp cũ bằng máy biến áp tổn hao thấp",
+   "hien_trang": [
+    {
+     "t": "p",
+     "text": "Các máy biến áp đang vận hành thuộc thế hệ cũ, lõi thép và cuộn dây có tổn hao cao hơn máy đạt mức hiệu suất hiện hành."
+    },
+    {
+     "t": "p",
+     "text": "Tổn hao không tải phát sinh suốt thời gian đóng điện kể cả khi dừng sản xuất. Tổn hao có tải tăng theo bình phương dòng điện phụ tải."
+    }
+   ],
+   "de_xuat": [
+    {
+     "t": "p",
+     "text": "Từ hiện trạng nêu trên, đơn vị Kiểm toán đề xuất Công ty thực hiện giải pháp: “Thay máy biến áp cũ bằng máy biến áp tổn hao thấp”."
+    },
+    {
+     "t": "h",
+     "text": "Nguyên lý kỹ thuật"
+    },
+    {
+     "t": "p",
+     "text": "Máy biến áp tổn hao thấp dùng lõi vật liệu vô định hình hoặc thép silic định hướng chất lượng cao để giảm tổn hao không tải, và cuộn dây tiết diện lớn để giảm tổn hao có tải."
+    },
+    {
+     "t": "h",
+     "text": "Cơ sở tiết kiệm năng lượng"
+    },
+    {
+     "t": "p",
+     "text": "Điện năng tiết kiệm bằng phần giảm tổn hao không tải cộng phần giảm tổn hao có tải tại hệ số tải đẳng trị, so với máy biến áp thông thường mới cùng công suất (phương án so sánh), tính trên toàn bộ thời gian đóng điện. Vốn đầu tư chỉ tính phần chênh giá giữa hai loại máy. Lượng điện giảm được nhỏ so với giá máy, nên giải pháp chỉ hợp lý khi máy đã đến hạn thay."
+    },
+    {
+     "t": "h",
+     "text": "Nội dung thực hiện"
+    },
+    {
+     "t": "b",
+     "items": [
+      "Thu thập thông số tổn hao theo biên bản thí nghiệm và đồ thị phụ tải của từng máy.",
+      "Xem xét dồn tải, cắt máy non tải trước khi chọn công suất máy mới.",
+      "Lập yêu cầu kỹ thuật có giới hạn tổn hao không tải và có tải.",
+      "Lắp đặt, thí nghiệm, đóng điện và theo dõi."
+     ]
+    },
+    {
+     "t": "h",
+     "text": "Lưu ý khi triển khai và vận hành"
+    },
+    {
+     "t": "b",
+     "items": [
+      "Chỉ nên thay khi máy đến hạn đại tu hoặc thay thế, hư hỏng hoặc phải nâng công suất; thay máy còn tốt thường không hoàn vốn.",
+      "Yêu cầu biên bản thử nghiệm xác nhận tổn hao của máy mới.",
+      "Kiểm tra kích thước, trọng lượng và nền móng vì máy lõi vô định hình thường lớn hơn.",
+      "Đánh giá độ ồn, sóng hài và lập kế hoạch cắt điện khi thay máy."
+     ]
+    },
+    {
+     "t": "ph",
+     "text": "Bổ sung phương án cụ thể: danh sách máy biến áp đến hạn thay, công suất, tổn hao và hệ số tải đẳng trị"
+    }
+   ],
+   "flags": [],
+   "stats": {},
+   "source": "",
+   "catalog_id": "dien-06---mba-ton-hao-thap-loi-amorphous",
+   "full_report": false
+  },
+  "chieu-sang-04---led-nha-xuong-ket-hop-cam-bien": {
+   "title": "Thay đèn cao áp nhà xưởng bằng đèn LED kết hợp cảm biến",
+   "hien_trang": [
+    {
+     "t": "p",
+     "text": "Nhà xưởng đang chiếu sáng bằng đèn cao áp công suất lớn kèm chấn lưu. Đèn có hiệu suất phát quang thấp, quang thông suy giảm nhanh và tỏa nhiều nhiệt."
+    },
+    {
+     "t": "p",
+     "text": "Đèn cần thời gian khởi động lâu nên thường được bật liên tục cả ở khu vực ít người qua lại hoặc khi đã đủ ánh sáng tự nhiên."
+    }
+   ],
+   "de_xuat": [
+    {
+     "t": "p",
+     "text": "Từ hiện trạng nêu trên, đơn vị Kiểm toán đề xuất Công ty thực hiện giải pháp: “Thay đèn cao áp nhà xưởng bằng đèn LED kết hợp cảm biến”."
+    },
+    {
+     "t": "h",
+     "text": "Nguyên lý kỹ thuật"
+    },
+    {
+     "t": "p",
+     "text": "Đèn LED nhà xưởng có hiệu suất phát quang cao, bật sáng tức thời và cho phép điều chỉnh công suất. Cảm biến hiện diện và cảm biến ánh sáng tự động giảm hoặc tắt đèn khi không cần thiết."
+    },
+    {
+     "t": "h",
+     "text": "Cơ sở tiết kiệm năng lượng"
+    },
+    {
+     "t": "p",
+     "text": "Tiết kiệm gồm hai phần: giảm công suất lắp đặt khi thay đèn và giảm thời gian hoặc mức sáng nhờ cảm biến. Tỷ lệ nhờ cảm biến phụ thuộc vào đặc điểm sử dụng từng khu vực."
+    },
+    {
+     "t": "h",
+     "text": "Nội dung thực hiện"
+    },
+    {
+     "t": "b",
+     "items": [
+      "Đo độ rọi hiện trạng và thống kê số lượng, công suất, thời gian bật đèn theo khu vực.",
+      "Mô phỏng chiếu sáng để chọn số lượng, công suất và góc chiếu.",
+      "Phân vùng điều khiển theo lối đi, kho, khu vực gần cửa lấy sáng.",
+      "Lắp đèn, cảm biến và cài đặt mức sáng, thời gian trễ.",
+      "Đo lại độ rọi và điện năng sau lắp đặt."
+     ]
+    },
+    {
+     "t": "h",
+     "text": "Lưu ý khi triển khai và vận hành"
+    },
+    {
+     "t": "b",
+     "items": [
+      "Bảo đảm độ rọi đạt tiêu chuẩn chiếu sáng nơi làm việc, không giảm số đèn chỉ để tăng tiết kiệm.",
+      "Chọn cấp bảo vệ chống bụi, ẩm, chịu nhiệt phù hợp môi trường.",
+      "Hạn chế chói và nhấp nháy tại khu vực có máy quay.",
+      "Không đặt tắt hoàn toàn ở lối đi và khu vực nguy hiểm; chỉ giảm sáng."
+     ]
+    },
+    {
+     "t": "ph",
+     "text": "Bổ sung phương án cụ thể: số lượng và công suất đèn theo khu vực, độ rọi yêu cầu và phương án phân vùng cảm biến"
+    }
+   ],
+   "flags": [],
+   "stats": {},
+   "source": "",
+   "catalog_id": "chieu-sang-04---led-nha-xuong-ket-hop-cam-bien",
+   "full_report": false
+  },
+  "dien-07---ems-iso-50001": {
+   "title": "Xây dựng hệ thống quản lý năng lượng kết hợp giám sát điện năng trực tuyến",
+   "hien_trang": [
+    {
+     "t": "p",
+     "text": "Điện năng được theo dõi chủ yếu qua hóa đơn hằng tháng và một số đồng hồ tổng. Công ty chưa có số liệu theo thời gian thực của từng khu vực, dây chuyền hay thiết bị lớn."
+    },
+    {
+     "t": "p",
+     "text": "Chưa có chỉ số hiệu quả năng lượng, mục tiêu và phân công trách nhiệm rõ ràng. Lãng phí do chạy không tải, vận hành ngoài giờ hoặc suy giảm thiết bị chậm được phát hiện."
+    }
+   ],
+   "de_xuat": [
+    {
+     "t": "p",
+     "text": "Từ hiện trạng nêu trên, đơn vị Kiểm toán đề xuất Công ty thực hiện giải pháp: “Xây dựng hệ thống quản lý năng lượng kết hợp giám sát điện năng trực tuyến”."
+    },
+    {
+     "t": "h",
+     "text": "Nguyên lý kỹ thuật"
+    },
+    {
+     "t": "p",
+     "text": "Hệ thống quản lý năng lượng theo tiêu chuẩn ISO 50001 vận hành theo chu trình lập kế hoạch, thực hiện, kiểm tra và cải tiến. Đồng hồ đo tại các phụ tải chính truyền dữ liệu về phần mềm giám sát trực tuyến để so sánh với đường cơ sở và cảnh báo bất thường."
+    },
+    {
+     "t": "h",
+     "text": "Cơ sở tiết kiệm năng lượng"
+    },
+    {
+     "t": "p",
+     "text": "Giải pháp tiết kiệm nhờ phát hiện và chấm dứt lãng phí, điều chỉnh thói quen vận hành và duy trì kết quả của các giải pháp khác. Tỷ lệ tiết kiệm là giả định bình quân, chỉ đạt được khi lãnh đạo cam kết và dữ liệu được sử dụng thường xuyên."
+    },
+    {
+     "t": "h",
+     "text": "Nội dung thực hiện"
+    },
+    {
+     "t": "b",
+     "items": [
+      "Thành lập ban quản lý năng lượng, ban hành chính sách và mục tiêu.",
+      "Xác định các hộ tiêu thụ trọng điểm, đường cơ sở và chỉ số hiệu quả.",
+      "Lắp đồng hồ đo, hệ truyền dữ liệu và phần mềm giám sát.",
+      "Đào tạo người vận hành, họp rà soát định kỳ và đánh giá nội bộ."
+     ]
+    },
+    {
+     "t": "h",
+     "text": "Lưu ý khi triển khai và vận hành"
+    },
+    {
+     "t": "b",
+     "items": [
+      "Không cộng trùng phần tiết kiệm đã tính ở giải pháp quản lý nội vi và hệ quản lý tòa nhà.",
+      "Giải pháp quản lý nội vi trong báo cáo đã có phần quản lý năng lượng 1%; khi chọn cả hai giải pháp chỉ tính phần tăng thêm.",
+      "Phần mềm và đồng hồ không tự tạo tiết kiệm; phải giao người phân tích và xử lý cảnh báo.",
+      "Chuẩn hóa đường cơ sở theo sản lượng và các yếu tố ảnh hưởng.",
+      "Kiểm tra độ chính xác đồng hồ và bảo đảm an toàn thông tin cho hệ thống."
+     ]
+    },
+    {
+     "t": "ph",
+     "text": "Bổ sung phương án cụ thể: danh sách điểm đo, chỉ số hiệu quả năng lượng, tổ chức quản lý và lộ trình áp dụng"
+    }
+   ],
+   "flags": [],
+   "stats": {},
+   "source": "",
+   "catalog_id": "dien-07---ems-iso-50001",
+   "full_report": false
+  },
+  "quat-06---may-thoi-khi-turbo-xlnt": {
+   "title": "Thay máy thổi khí bể xử lý nước thải bằng máy thổi khí hiệu suất cao điều khiển theo oxy hòa tan",
+   "hien_trang": [
+    {
+     "t": "p",
+     "text": "Máy thổi khí cấp cho bể sinh học của hệ thống xử lý nước thải thuộc loại thể tích hoặc đã cũ, hiệu suất tổng thấp và chạy gần như liên tục."
+    },
+    {
+     "t": "p",
+     "text": "Lưu lượng khí được giữ cố định trong khi tải ô nhiễm thay đổi theo giờ. Nhiều thời điểm nồng độ oxy hòa tan cao hơn mức vi sinh cần, gây lãng phí điện."
+    }
+   ],
+   "de_xuat": [
+    {
+     "t": "p",
+     "text": "Từ hiện trạng nêu trên, đơn vị Kiểm toán đề xuất Công ty thực hiện giải pháp: “Thay máy thổi khí bể xử lý nước thải bằng máy thổi khí hiệu suất cao điều khiển theo oxy hòa tan”."
+    },
+    {
+     "t": "h",
+     "text": "Nguyên lý kỹ thuật"
+    },
+    {
+     "t": "p",
+     "text": "Máy thổi khí ly tâm tốc độ cao hoặc máy trục vít hiệu suất cao được dẫn động bằng biến tần. Đầu đo oxy hòa tan trong bể gửi tín hiệu về bộ điều khiển để tăng giảm tốc độ máy theo nhu cầu thực."
+    },
+    {
+     "t": "h",
+     "text": "Cơ sở tiết kiệm năng lượng"
+    },
+    {
+     "t": "p",
+     "text": "Điện năng giảm nhờ hiệu suất máy cao hơn ở cùng lưu lượng, áp suất và nhờ cắt giảm lượng khí cấp thừa. Kết quả phụ thuộc vào số giờ chạy, lưu lượng, áp suất đầu đẩy và biến động tải của trạm xử lý."
+    },
+    {
+     "t": "h",
+     "text": "Nội dung thực hiện"
+    },
+    {
+     "t": "b",
+     "items": [
+      "Đo công suất, lưu lượng, áp suất và ghi oxy hòa tan theo ngày đêm.",
+      "Kiểm tra đĩa phân phối khí và đường ống để xử lý tắc, rò trước khi chọn máy.",
+      "Chọn máy có dải điều chỉnh phù hợp, lắp đầu đo và điều khiển.",
+      "Chạy thử, cài đặt giá trị oxy hòa tan và đo nghiệm thu."
+     ]
+    },
+    {
+     "t": "h",
+     "text": "Lưu ý khi triển khai và vận hành"
+    },
+    {
+     "t": "b",
+     "items": [
+      "Không hạ oxy hòa tan dưới mức yêu cầu của vi sinh; chất lượng nước đầu ra phải được theo dõi liên tục.",
+      "Bảo đảm lưu lượng tối thiểu đủ khuấy trộn bùn trong bể.",
+      "Vệ sinh, hiệu chuẩn đầu đo oxy định kỳ vì đầu đo bám bẩn cho tín hiệu sai.",
+      "Máy ly tâm cần tránh vùng mất ổn định và cần lọc khí hút sạch."
+     ]
+    },
+    {
+     "t": "ph",
+     "text": "Bổ sung phương án cụ thể: thông số máy thổi khí hiện tại, số liệu đo oxy hòa tan và cấu hình máy đề xuất"
+    }
+   ],
+   "flags": [],
+   "stats": {},
+   "source": "",
+   "catalog_id": "quat-06---may-thoi-khi-turbo-xlnt",
+   "full_report": false
+  },
+  "khac-13---xe-nang-dien-thay-xe-nang-dau": {
+   "title": "Thay xe nâng dầu bằng xe nâng điện",
+   "hien_trang": [
+    {
+     "t": "p",
+     "text": "Công ty sử dụng xe nâng chạy dầu để vận chuyển nguyên liệu và thành phẩm. Động cơ đốt trong có hiệu suất thấp, đặc biệt khi xe thường xuyên dừng chờ mà vẫn nổ máy."
+    },
+    {
+     "t": "p",
+     "text": "Xe phát sinh khí thải và tiếng ồn trong khu vực kho, xưởng, đồng thời tốn chi phí bảo dưỡng động cơ, dầu bôi trơn và bộ lọc."
+    }
+   ],
+   "de_xuat": [
+    {
+     "t": "p",
+     "text": "Từ hiện trạng nêu trên, đơn vị Kiểm toán đề xuất Công ty thực hiện giải pháp: “Thay xe nâng dầu bằng xe nâng điện”."
+    },
+    {
+     "t": "h",
+     "text": "Nguyên lý kỹ thuật"
+    },
+    {
+     "t": "p",
+     "text": "Xe nâng điện dùng động cơ điện lấy năng lượng từ ắc quy, có khả năng thu hồi một phần năng lượng khi giảm tốc và hạ tải, không tiêu thụ nhiên liệu khi dừng."
+    },
+    {
+     "t": "h",
+     "text": "Cơ sở tiết kiệm năng lượng"
+    },
+    {
+     "t": "p",
+     "text": "Lượng dầu không còn tiêu thụ được thay bằng điện sạc ắc quy. Hiệu suất truyền động cao hơn nên năng lượng quy đổi giảm; điện năng tiêu thụ của Công ty tăng thêm và được thể hiện bằng giá trị âm."
+    },
+    {
+     "t": "h",
+     "text": "Nội dung thực hiện"
+    },
+    {
+     "t": "b",
+     "items": [
+      "Thống kê số giờ chạy, lượng dầu tiêu thụ, tải trọng và quãng đường của từng xe.",
+      "Chọn tải trọng, loại và dung lượng ắc quy theo ca làm việc.",
+      "Bố trí trạm sạc, nguồn điện và thông gió khu vực sạc.",
+      "Đào tạo lái xe, người bảo trì và theo dõi điện sạc thực tế."
+     ]
+    },
+    {
+     "t": "h",
+     "text": "Lưu ý khi triển khai và vận hành"
+    },
+    {
+     "t": "b",
+     "items": [
+      "Sạc ngoài giờ cao điểm khi lịch làm việc cho phép.",
+      "Kiểm tra khả năng cấp điện của hệ thống hiện hữu trước khi lắp trạm sạc.",
+      "Đánh giá nền đường, độ dốc, khu vực ngoài trời và nhu cầu làm việc nhiều ca.",
+      "Tính đến chi phí thay ắc quy trong vòng đời, khoản này chưa có trong bảng tính."
+     ]
+    },
+    {
+     "t": "ph",
+     "text": "Bổ sung phương án cụ thể: số lượng xe, tải trọng, số giờ chạy, lượng dầu tiêu thụ và phương án trạm sạc"
+    }
+   ],
+   "flags": [],
+   "stats": {},
+   "source": "",
+   "catalog_id": "khac-13---xe-nang-dien-thay-xe-nang-dau",
+   "full_report": false
   }
  },
  "by_catalog": {
@@ -5685,6 +6764,21 @@
   "khac-10---thay-dong-co-hs-cao-hon": "khac-10---thay-dong-co-hs-cao-hon",
   "khac-01---he-thong-hho-cho-xe-van-tai": "khac-01---he-thong-hho-cho-xe-van-tai",
   "khac-04---dung-biogas-phat-dien": "khac-04---dung-biogas-phat-dien",
-  "khac-05---dung-biogas-lam-nhien-lieu-dot": "khac-05---dung-biogas-lam-nhien-lieu-dot"
+  "khac-05---dung-biogas-lam-nhien-lieu-dot": "khac-05---dung-biogas-lam-nhien-lieu-dot",
+  "nlmt-03---dien-mat-troi-mai-nha-tu-dung": "nlmt-03---dien-mat-troi-mai-nha-tu-dung",
+  "dien-05---luu-tru-dien-bess-cat-cao-diem": "dien-05---luu-tru-dien-bess-cat-cao-diem",
+  "khi-nen-11---thu-hoi-nhiet-mnk-dun-nuoc-nong": "khi-nen-11---thu-hoi-nhiet-mnk-dun-nuoc-nong",
+  "khi-nen-12---thay-mnk-hai-cap-bien-tan": "khi-nen-12---thay-mnk-hai-cap-bien-tan",
+  "khi-nen-13---van-xa-nuoc-ngung-khong-ton-that": "khi-nen-13---van-xa-nuoc-ngung-khong-ton-that",
+  "nhiet-12---kiem-tra-thay-bay-hoi": "nhiet-12---kiem-tra-thay-bay-hoi",
+  "nhiet-13---thu-hoi-nhiet-xa-day-lo-hoi": "nhiet-13---thu-hoi-nhiet-xa-day-lo-hoi",
+  "nhiet-14---nhien-lieu-sinh-khoi-thay-than": "nhiet-14---nhien-lieu-sinh-khoi-thay-than",
+  "lanh-08---nang-nhiet-do-nuoc-lanh-chiller": "lanh-08---nang-nhiet-do-nuoc-lanh-chiller",
+  "lanh-09---thay-chiller-hieu-suat-cao": "lanh-09---thay-chiller-hieu-suat-cao",
+  "dien-06---mba-ton-hao-thap-loi-amorphous": "dien-06---mba-ton-hao-thap-loi-amorphous",
+  "chieu-sang-04---led-nha-xuong-ket-hop-cam-bien": "chieu-sang-04---led-nha-xuong-ket-hop-cam-bien",
+  "dien-07---ems-iso-50001": "dien-07---ems-iso-50001",
+  "quat-06---may-thoi-khi-turbo-xlnt": "quat-06---may-thoi-khi-turbo-xlnt",
+  "khac-13---xe-nang-dien-thay-xe-nang-dau": "khac-13---xe-nang-dien-thay-xe-nang-dau"
  }
 }
