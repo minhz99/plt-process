@@ -233,9 +233,9 @@
               <div>
                 <strong style="color:#f59e0b">Quy trình tạo Báo cáo Word / Excel MBA:</strong><br>
                 <span style="color:var(--text-muted)">[1] Chạy <strong>Xử lý file sơ bộ</strong> ở tab bên cạnh & tải
-                  file ZIP về → [2] Tải trực tiếp file ZIP đó lên đây (mặc định dùng ảnh tổng quan template).
-                  Nếu muốn đổi ảnh tổng quan khác, giải nén ZIP → thêm file <code>a.png</code> vào thư mục thiết bị →
-                  nén lại rồi tải lên.</span>
+                  file ZIP về → [2] Tải trực tiếp file ZIP đó lên đây (mặc định tự vẽ đồ thị dòng điện 3 pha từ file
+                  <code>INPSxxxx.KEW</code>). Nếu muốn dùng ảnh tổng quan khác, giải nén ZIP → thêm file
+                  <code>a.png</code> vào thư mục thiết bị → nén lại rồi tải lên.</span>
               </div>
             </div>
             <div class="zip-tree-container"
@@ -243,7 +243,7 @@
               <div
                 style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px dashed rgba(139, 92, 246, 0.2); padding-bottom: 8px; margin-bottom: 8px;">
                 <span style="font-weight: 600; color: #a78bfa; display: flex; align-items: center; gap: 6px;">
-                  📦 Cấu trúc ZIP đầu vào tiêu chuẩn (Thêm <code>a.png</code>):
+                  📦 Cấu trúc ZIP đầu vào tiêu chuẩn:
                 </span>
                 <span
                   style="font-size: 0.7rem; background: rgba(139, 92, 246, 0.15); color: #a78bfa; padding: 2px 8px; border-radius: 99px; border: 1px solid rgba(139, 92, 246, 0.25);">
@@ -259,7 +259,7 @@
                 │ ├── <span style="color: var(--text); ">📄 INPS0001.KEW</span> <span
                   style="color: var(--text); font-size: 0.72rem;">(File đo đạc của thiết bị)</span>
                 │ ├── <span style="color: #fbbf24; font-weight: bold;">🖼️ a.png</span> <span
-                  style="color: #fbbf24; font-size: 0.72rem; font-weight: bold;"></span>
+                  style="color: #fbbf24; font-size: 0.72rem; font-weight: bold;">(không bắt buộc, thiếu thì tự vẽ từ INPS)</span>
                 │ ├── <span style="color: var(--text);">🖼️ PS-SD641.BMP</span> <span
                   style="color: var(--text); font-size: 0.72rem;">(Ảnh biểu đồ đo đạc thứ 1)</span>
                 │ ├── <span style="color: var(--text);">🖼️ PS-SD642.BMP</span>
@@ -268,7 +268,7 @@
                   style="color: var(--text); font-size: 0.72rem;">(Thư mục thiết bị 2)</span>
                 │ ├── <span style="color: var(--text); ">📄 INPS0002.KEW</span>
                 │ ├── <span style="color: #fbbf24; font-weight: bold;">🖼️ a.png</span> <span
-                  style="color: #fbbf24; font-size: 0.72rem; font-weight: bold;"></span>
+                  style="color: #fbbf24; font-size: 0.72rem; font-weight: bold;">(không bắt buộc, thiếu thì tự vẽ từ INPS)</span>
                 │ ├── <span style="color: var(--text); ">🖼️ PS-SD643.BMP</span>
                 │ └── <span style="color: var(--text);">...</span>
               </div>

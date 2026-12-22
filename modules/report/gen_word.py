@@ -4,7 +4,8 @@ API chính:
 * ``mba(doc, ...)``, ``device(doc, ...)`` — dựng context cho từng template.
 * ``merge_rendered_docx`` / ``merge_mba_device_docx`` — ghép nhiều file đã render.
 * ``mba_kwargs_from_inps`` / ``mba_kwargs_from_folder`` / ``device_kwargs_from_folder`` —
-  tự chọn ảnh từ thư mục thiết bị (**bắt buộc** ``a.png`` + PS-SDxxx.BMP). Với MBA,
+  tự chọn ảnh từ thư mục thiết bị (PS-SDxxx.BMP **bắt buộc**; ``a.png`` không bắt buộc,
+  thiếu thì tự vẽ đồ thị dòng điện từ INPSxxxx.KEW). Với MBA,
   ``mba_kwargs_from_folder`` tự tìm ``INPSxxxx.KEW`` (cùng quy ước ``find_file`` như phân tích KEW
   và như luồng Excel MBA) rồi gọi ``mba_kwargs_from_inps``; thiếu INPSxxxx.KEW thì bảng dùng ``"—"``.
   **Nhận xét văn bản** (``remarks_mba`` / ``remarks_device``): tự sinh theo dữ liệu từ file INPSxxxx.KEW; có thể ghép thêm ghi chú
@@ -2023,41 +2024,77 @@ def find_overview_png(folder: str | Path) -> Path | None:
         return min(candidates, key=_overview_candidate_key)
     return None
 
-def _require_overview_png_and_bmps(folder: str | Path) -> tuple[Path, list[Path]]:
-    """Trả về ``(ảnh_tổng_quan, danh_sách_PS-SD_BMP)`` hoặc ném lỗi nếu thiếu."""
+def _require_overview_png_and_bmps(
+    folder: str | Path,
+    *,
+    name: str | None = None,
+    warnings: list[str] | None = None,
+) -> tuple[Path, list[Path]]:
+    """Trả về ``(ảnh_tổng_quan, danh_sách_PS-SD_BMP)`` hoặc ném lỗi nếu thiếu.
+
+    Ảnh tổng quan có sẵn được dùng nguyên. Nếu không có thì tự vẽ ``a.png`` từ
+    INPSxxxx.KEW; không vẽ được thì dùng ảnh TEMPLATE và ghi cảnh báo vào ``warnings``.
+    """
     p = Path(folder)
     overview = find_overview_png(p)
-    if overview is None:
-        fallback = _REPO_ROOT / "static" / "word-template" / "a.png"
-        if fallback.is_file():
-            overview = fallback
-        else:
-            raise FileNotFoundError(
-                f"Thiếu file a.png hoặc a(2).png (ảnh tổng quan) trong {p!s}. "
-                "Vui lòng đặt a.png hoặc a(2).png trong thư mục thiết bị."
-            )
     bmps = list_bmp_in_folder(p)
     if not bmps:
         raise FileNotFoundError(f"Không tìm thấy PS-SDxxx.BMP trong {p!s}.")
-    return overview, bmps
+    if overview is not None:
+        return overview, bmps
+
+    from modules.kew.analyse_kew import find_file  # type: ignore
+    from modules.report.overview_chart import OverviewChartError, render_overview_chart
+
+    try:
+        inps_path = find_file(str(p), "INPS")
+        if inps_path is None:
+            reason = "không có file INPS"
+        else:
+            return render_overview_chart(inps_path, p / "a.png"), bmps
+    except OverviewChartError as e:
+        reason = str(e)
+    except Exception as e:  # một thiết bị lỗi không được làm hỏng cả báo cáo
+        reason = f"lỗi vẽ đồ thị {type(e).__name__}"
+
+    fallback = _REPO_ROOT / "static" / "word-template" / "a.png"
+    if not fallback.is_file():
+        raise FileNotFoundError(
+            f"Thiếu file a.png hoặc a(2).png (ảnh tổng quan) trong {p!s}. "
+            "Vui lòng đặt a.png hoặc a(2).png trong thư mục thiết bị."
+        )
+    if warnings is not None:
+        warnings.append(
+            f"«{name or p.name}»: không tự vẽ được đồ thị dòng điện ({reason}), "
+            "dùng ảnh TEMPLATE thay cho a.png."
+        )
+    return fallback, bmps
 
 def _take(lst: list[Path], idx: int, fallback: Path | None) -> Path | None:
     return lst[idx] if 0 <= idx < len(lst) else fallback
 
-def auto_pick_mba_images(folder: str | Path) -> dict[str, str]:
+def auto_pick_mba_images(
+    folder: str | Path,
+    *,
+    name: str | None = None,
+    warnings: list[str] | None = None,
+) -> dict[str, str]:
     """Tự động chọn bộ ảnh phù hợp cho template báo cáo MBA.
 
-    Yêu cầu:
-    - 1 file 'a.png' hoặc 'a(2).png' (hoặc 'a (2).png') cho ảnh tổng quan (imga).
-    - Các file 'PS-SDxxx.BMP' cho ảnh thông số (img1, img2, img4, img6).
+    Ảnh:
+    - 'a.png' hoặc 'a(2).png' (hoặc 'a (2).png') cho ảnh tổng quan (imga); không bắt buộc,
+      thiếu thì tự vẽ từ INPSxxxx.KEW.
+    - Các file 'PS-SDxxx.BMP' (bắt buộc) cho ảnh thông số (img1, img2, img4, img6).
 
     Args:
         folder: Thư mục chứa ảnh của máy biến áp.
+        name: Tên thiết bị dùng trong cảnh báo (mặc định là tên thư mục).
+        warnings: Danh sách nhận cảnh báo khi phải dùng ảnh TEMPLATE.
 
     Returns:
         dict: Mapping các khóa template ảnh với đường dẫn file thực tế.
     """
-    overview, bmps = _require_overview_png_and_bmps(folder)
+    overview, bmps = _require_overview_png_and_bmps(folder, name=name, warnings=warnings)
     fb = bmps[0]
     imga = str(overview)
     return {
@@ -2068,13 +2105,19 @@ def auto_pick_mba_images(folder: str | Path) -> dict[str, str]:
         "img6": str(_take(bmps, 3, fb)),
     }
 
-def auto_pick_device_images(folder: str | Path) -> dict[str, str]:
+def auto_pick_device_images(
+    folder: str | Path,
+    *,
+    name: str | None = None,
+    warnings: list[str] | None = None,
+) -> dict[str, str]:
     """Chọn ảnh cho template device (``imga`` + ``img1``…``img6``).
 
-    * ``imga``: file ảnh tổng quan (``a.png``, ``a(2).png``, ``a (2).png``...) trong thư mục.
+    * ``imga``: file ảnh tổng quan (``a.png``, ``a(2).png``, ``a (2).png``...) trong thư mục;
+      thiếu thì tự vẽ từ INPSxxxx.KEW (``name``/``warnings`` dùng cho cảnh báo TEMPLATE).
     * ``img1``…``img6``: ``PS-SDxxx.BMP`` theo thứ tự dải ảnh, hỗ trợ vòng 999→000.
     """
-    overview, bmps = _require_overview_png_and_bmps(folder)
+    overview, bmps = _require_overview_png_and_bmps(folder, name=name, warnings=warnings)
     fb = bmps[0]
     imga = str(overview)
     return {
@@ -2266,7 +2309,7 @@ def mba_kwargs_from_folder(
     from modules.kew.analyse_kew import find_file  # type: ignore
 
     inps_path = find_file(str(folder), "INPS")
-    images = auto_pick_mba_images(folder)
+    images = auto_pick_mba_images(folder, name=name, warnings=warnings)
     kw = mba_kwargs_from_inps(
         inps_path,
         name=name,
@@ -2302,7 +2345,7 @@ def device_kwargs_from_folder(
     warnings: list[str] | None = None,
 ) -> dict:
     """Tự động chọn ảnh và dữ liệu từ thư mục để dựng tham số cho template thiết bị đo kiểm."""
-    images = auto_pick_device_images(folder)
+    images = auto_pick_device_images(folder, name=name, warnings=warnings)
     nm = _format_name_mid(name)
     return {
         "name": name,
