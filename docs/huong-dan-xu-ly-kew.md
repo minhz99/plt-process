@@ -121,14 +121,15 @@ Quy tắc:
 - File ảnh phải có tên dạng `PS-SDxxx.BMP`; dải ảnh `img` đến `imgend` là inclusive.
 - Các dải ảnh giữa các dòng Excel không được chồng lấn, kể cả khi có `imgomit`.
 - `imgomit` chỉ loại ảnh khỏi việc copy/OCR nếu nằm trong dải.
-- `a.png` cần có sẵn trong thư mục `Sxxxx`, vì bước này chỉ copy nguyên thư mục record, không tạo `a.png`.
+- `a.png` trong thư mục `Sxxxx` không bắt buộc: bước này chỉ copy nguyên thư mục record, còn bước tạo Word sẽ tự vẽ `a.png` từ `INPSxxxx.KEW` khi thiếu.
 
 Thứ tự ảnh để OCR:
 
-- Ảnh hợp lệ đầu tiên sau khi bỏ `imgomit` được xem là màn hình `SD140`.
-- Ảnh thứ 2 là `SD141`.
-- Ảnh thứ 5 là `SD144`.
-- Ảnh thứ 6 là `SD145`.
+- Màn hình của từng ảnh (sau khi bỏ `imgomit`) được nhận diện theo nội dung ảnh, nên chụp đảo thứ tự hoặc thừa ảnh vẫn đọc đúng màn.
+- Vị trí chỉ là mặc định khi không nhận diện được: ảnh thứ 1 là `SD140`, thứ 2 là `SD141`, thứ 5 là `SD144`, thứ 6 là `SD145`.
+- Nhiều ảnh cùng một màn (vd hai ảnh `SD140`): ưu tiên ảnh nằm trong chuỗi liên tiếp dài nhất theo thứ tự `SD140` → `SD145`; hòa thì lấy ảnh đứng trước.
+- Thiếu ảnh của một màn (ảnh ở vị trí mặc định là màn khác hoặc không có): để trống các giá trị của màn đó.
+- Có cảnh báo khi dùng ảnh khác vị trí mặc định, khi có nhiều ảnh `SD140` (nêu ảnh được dùng) và khi thiếu màn.
 - OCR điền các cột: `p`, `cos_phi`, `i_max`, `u_min`, `u_max`, `delta_u`, `delta_i`, `thd`, `tdd`.
 
 Output:
@@ -159,7 +160,7 @@ Input nên là `KEW_HoSoDaXuLy.zip` từ bước sơ bộ. Hệ thống tìm `Pr
 
 Chỉ các dòng Excel có `type = 4` hoặc `type = device4` mới được đưa vào Chương 4. Mỗi thư mục thiết bị cần có:
 
-- `a.png` (nếu thiếu, hệ thống sẽ tự động dùng ảnh mặc định tại `static/word-template/a.png`)
+- `a.png` (không bắt buộc: thiếu thì hệ thống tự vẽ đồ thị dòng điện 3 pha từ `INPSxxxx.KEW`; chỉ khi INPS thiếu hoặc hỏng mới dùng ảnh mặc định `static/word-template/a.png` kèm cảnh báo)
 - Các file `PS-SDxxx.BMP` theo thứ tự số. Template device cần 6 ảnh; nếu ít hơn, code sẽ lặp lại ảnh đầu tiên cho slot thiếu, nhưng nên chuẩn bị đủ 6 ảnh để báo cáo đúng.
 
 Template sử dụng: `static/word-template/device4.docx`.
@@ -184,7 +185,7 @@ Quy tắc phân loại:
 
 Mỗi thư mục MBA/thiết bị cần có:
 
-- `a.png` (nếu thiếu, tự động dùng ảnh mặc định từ `static/word-template/a.png`)
+- `a.png` (không bắt buộc: thiếu thì hệ thống tự vẽ đồ thị dòng điện 3 pha từ `INPSxxxx.KEW`; chỉ khi INPS thiếu hoặc hỏng mới dùng ảnh mặc định `static/word-template/a.png` kèm cảnh báo)
 - `PS-SDxxx.BMP`
 - Với MBA, nên có `INPSxxxx.KEW` để bảng thông số trong template lấy dữ liệu thật. Nếu thiếu, một số bảng sẽ hiện dấu `—`.
 
@@ -257,7 +258,7 @@ Template sử dụng: `static/word-template/table6.docx`.
 - **Không có thư mục Sxxxx**: cột `file` trỏ tới record không có trong ZIP.
 - **Thiếu ảnh BMP**: dải `img` - `imgend` có ảnh không tồn tại.
 - **Trùng dải ảnh**: hai thiết bị có dải ảnh giao nhau.
-- **Thiếu `a.png`**: bước sơ bộ có thể chạy; ở bước tạo Word, nếu thiếu `a.png`, hệ thống sẽ tự động sử dụng ảnh mặc định `static/word-template/a.png` làm fallback.
+- **Thiếu `a.png`**: không phải lỗi. `a.png` không bắt buộc: ở bước tạo Word, thiếu thì hệ thống tự vẽ đồ thị dòng điện 3 pha từ `INPSxxxx.KEW`; chỉ khi INPS thiếu hoặc hỏng mới dùng ảnh mặc định `static/word-template/a.png` kèm cảnh báo.
 - **Chương 4 rỗng**: không có dòng Excel nào có `type = 4`/`device4`.
 - **Excel MBA báo không tìm thấy MBA**: cột `type` chưa điền `MBA`, hoặc tên thư mục không được đoán là MBA.
 
@@ -270,7 +271,7 @@ Template sử dụng: `static/word-template/table6.docx`.
 5. Expose tùy chọn OCR trên UI: bật/tắt `run_ocr`, cho phép/không cho phép `ocr_overwrite`.
 6. Chuẩn hóa lại phân loại MBA/device: Word và Excel MBA đang có hành vi khác nhau khi Excel có `type` trống/không hợp lệ.
 7. Hỗ trợ alias cột để tương thích dữ liệu cũ: `pf -> cos_phi`, `di -> delta_i`, `i1/i2/i3 -> i_max` nếu cần.
-8. Validate `a.png` ngay ở bước sơ bộ để báo lỗi sớm, vì hiện tại lỗi chỉ xuất hiện khi tạo Word.
+8. Kiểm tra `INPSxxxx.KEW` có số liệu dòng điện ngay ở bước sơ bộ, vì thiếu số liệu thì bước tạo Word không tự vẽ được `a.png`.
 9. Làm rõ hỗ trợ định dạng Excel: bước sơ bộ thông báo `.xls` nhưng code chỉ tìm `.xlsx/.xlsm`; nếu cần `.xls` thì thêm engine đọc phù hợp.
 10. Bảo vệ giải nén ZIP: dùng safe extract để chặn đường dẫn nguy hiểm, giới hạn kích thước ZIP và số lượng file.
 11. Gom các hằng số ngưỡng đánh giá (`5%`, `0.9`, `8%`, `12%`, `20%`) vào `config.json` thay vì rải trong `gen_word.py`.
