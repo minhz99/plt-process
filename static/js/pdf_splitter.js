@@ -202,7 +202,7 @@
   });
 
   async function submitPdfSplit() {
-    if (_files.length !== 1) return;
+    if (_running || _files.length !== 1) return;
     const _selectedPdfFile = _files[0].file;
 
     const btn = document.getElementById('btn-pdf-process');
@@ -228,13 +228,10 @@
     showStatus('Đang gửi dữ liệu...');
     // Trạng thái dòng trong danh sách (chế độ một file)
     const item = _files[0];
-    const mark = (status, error = '') => {
-      if (!item) return;
-      item.status = status;
-      item.error = error;
-      renderBatch();
-    };
-    mark('running');
+    _running = true;  // trước lần vẽ lại để nút xoá biến mất ngay
+    item.status = 'running';
+    item.error = '';
+    renderBatch();
 
     // Hiển thị thanh tiến trình (tiến trình thật qua PltProgress)
     const prog = PltProgress.bind({container: 'pdf-progress-container', bar: 'pdf-progress-bar',
@@ -301,23 +298,26 @@
         URL.revokeObjectURL(url);
       }, 400);
 
-      mark('done');
+      item.status = 'done';
 
       // Reset UI sau 3 giây thành công
       setTimeout(() => {
+        if (_running) return;  // không che tiến trình của lượt mới
         if (progressContainer) progressContainer.style.display = 'none';
         showStatus('');
       }, 3000);
 
     } catch (err) {
       if (progressContainer) progressContainer.style.display = 'none';
-      mark('error', err.message || 'Không xử lý được');
-      showError(err.message || 'Có lỗi xảy ra trong quá trình xử lý PDF.');
+      item.status = 'error';
+      item.error = friendlyError(err) || 'Không xử lý được';  // chỉ hiện ở dòng của file
       showStatus('Thất bại', 'danger');
     } finally {
-      if (btn) btn.disabled = false;
+      _running = false;
       if (spin) spin.style.display = 'none';
       if (btnText) btnText.textContent = 'Bắt đầu tách file';
+      setBtnState();
+      renderBatch();
     }
   }
 

@@ -375,3 +375,46 @@ def test_tc40_ten_tep_khong_vao_innerhtml():
 def test_v2_tieu_de_khoi_thanh_cong():
     assert 'Đã tạo file Word đã dịch' in HTML
     assert 'Dịch thành công tài liệu Word' not in HTML
+
+
+def test_tc2_khong_emoji_gradient_mau_cung():
+    js = (ROOT / 'static/js/word_translate.js').read_text(encoding='utf-8')
+    emoji = re.compile('[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF\u23E9-\u23FF\uFE0F]')
+    for source in (HTML, js):
+        assert not emoji.findall(source)
+        assert 'gradient' not in source
+        assert not re.search(r'(?<!&)#[0-9a-fA-F]{6}\b|(?<!&)#[0-9a-fA-F]{3}\b|rgba?\(', source)
+    assert {v.rstrip(';') for v in re.findall(r'\sstyle="([^"]*)"', HTML + js)} <= {'display:none'}
+
+
+def test_tc3_nhan_va_luu_y():
+    for ident in ('trans-src-lang', 'trans-tgt-lang'):
+        assert re.search(r'<label class="field-label" for="%s">' % ident, HTML), ident
+    more = re.search(r'<details class="more">.*?</details>', HTML, re.S).group(0)
+    assert more.count('<li>') == 5
+    for text in ('Google', 'MyMemory', 'Internet', 'SmartArt', 'ngắt dòng', '&lt;1&gt;'):
+        assert text in more, text
+    for tag in re.findall(r'<button\b[^>]*class="icon-btn"[^>]*>', HTML):
+        assert 'aria-label="' in tag, tag
+
+
+def test_tc5_dropzone_va_tab_con():
+    zone = re.search(r'<div id="trans-dropzone"[^>]*>', HTML).group(0)
+    assert 'role="button"' in zone and 'tabindex="0"' in zone
+    assert not re.search(r'ondrag|onkeydown|ondrop', zone)
+    tablist = re.search(r'<div class="tool-subtabs"[^>]*>', HTML).group(0)
+    assert 'role="tablist"' in tablist and 'onkeydown="wtTabKeydown(event)"' in tablist
+    assert 'data-subtab' not in HTML
+    for mode, selected, index in (('auto', 'true', '0'), ('manual', 'false', '-1')):
+        tab = re.search(r'<button[^>]*id="btn-trans-mode-%s"[^>]*>' % mode, HTML).group(0)
+        for part in ('role="tab"', 'aria-controls="trans-pane-%s"' % mode,
+                     'aria-selected="%s"' % selected, 'tabindex="%s"' % index):
+            assert part in tab, (mode, part)
+
+
+def test_vung_canh_bao_luon_hien_va_nhap_csv_bam_duoc():
+    live = re.search(r'<div id="trans-warning-live"[^>]*>', HTML).group(0)
+    assert 'role="status"' in live and 'display:none' not in live
+    button = re.search(r'<button[^>]*trans-import-csv[^>]*>', HTML)
+    assert button and '.click()' in button.group(0)
+

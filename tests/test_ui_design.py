@@ -17,12 +17,11 @@ SWITCHER = (TEMPLATES / "components" / "scripts" / "tool_switcher.html").read_te
 TOOLS = ["kew", "ktnl", "ktnl-gp", "img", "pdf", "image-tools", "qr", "translate"]
 SCOPE_HTML = ["dashboard.html", "components/layout/sidebar.html", "components/scripts/tool_switcher.html"] + [
     f"components/workspaces/{n}.html"
-    for n in ("ktnl", "image", "image_tools", "_image_tool", "pdf", "pdf_scan", "qr")
+    for n in ("ktnl", "image", "image_tools", "_image_tool", "pdf", "pdf_scan", "qr", "translate")
 ]
 SCOPE_JS = ["ktnl_handler", "image_editor", "image_compress", "pdf_splitter", "pdf_scan", "qr_generator",
-            "tool_progress"]
+            "tool_progress", "word_translate"]
 EMOJI = re.compile("[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF\u23E9-\u23FF\uFE0F]")
-TEMP_BLOCK = re.compile(r"/\* TẠM:.*?/\* hết khối TẠM \*/", re.S)
 
 
 def read(rel):
@@ -91,9 +90,9 @@ def test_tc2_js_no_emoji(name):
     assert not EMOJI.findall(js(name))
 
 
-def test_tc2_css_gradient_only_in_temp_block():
-    assert TEMP_BLOCK.search(CSS)
-    assert "linear-gradient" not in TEMP_BLOCK.sub("", CSS)
+def test_tc2_css_no_temp_block_no_gradient():
+    assert "TẠM" not in CSS
+    assert "linear-gradient" not in CSS
 
 
 @pytest.mark.parametrize("rel", SCOPE_HTML)
@@ -289,17 +288,30 @@ def test_tc11_every_class_is_used():
     assert not sorted(css_classes() - words - allowed)
 
 
-# ---------- TC12: hai trang chưa chuyển vẫn có style ----------
-def test_tc12_kew_translate_classes_styled():
+# ---------- TC12: hai trang đã chuyển sang class chung, không còn class/biến cũ ----------
+OLD_CLASSES = ["chart-card", "excel-hero", "kew-upload-feedback", "card"]
+OLD_VARS = ["--upload-bg", "--upload-card", "--elev-shadow", "--accent2", "--accent4", "--surface3"]
+
+
+def test_tc12_old_classes_gone():
     used = set()
     for name in ("kew", "translate"):
         for value in re.findall(r'class="([^"{]*)"', read(f"components/workspaces/{name}.html")):
             used.update(value.split())
-    legacy = {"btn", "chart-card", "excel-hero", "kew-upload-feedback", "tab"} & used
-    assert legacy and legacy <= css_classes(), legacy - css_classes()
+    assert not used & set(OLD_CLASSES)
+    assert not css_classes() & set(OLD_CLASSES)
+    assert [s.strip() for s in re.findall(r"#workspace-(?:translate|kew)\b[^{},]*", css_rules_only())] == [
+        "#workspace-kew", "#workspace-translate"]
 
 
-def test_tc12_temp_block_keeps_buttons_readable():
-    block = TEMP_BLOCK.search(CSS).group(0)
-    assert '[style*="linear-gradient"] { background: var(--accent) !important; }' in block
-    assert block.index('[style*="linear-gradient"]') < block.index(".excel-hero h2")
+def test_tc12_old_vars_gone_and_every_var_declared():
+    sources = [CSS] + [p.read_text(encoding="utf-8")
+                       for p in [*TEMPLATES.rglob("*.html"), *(STATIC / "js").glob("*.js")]]
+    everything = "\n".join(sources)
+    for name in OLD_VARS:
+        assert not re.search(re.escape(name) + r"(?![\w-])", everything), name
+    declared = set(re.findall(r"(--[\w-]+)\s*:", everything))
+    declared |= set(re.findall(r"setProperty\(\s*['\"](--[\w-]+)", everything))
+    # chỉ bắt var() không có giá trị dự phòng
+    missing = {v for v in re.findall(r"var\(\s*(--[\w-]+)\s*\)", everything) if not v.startswith("--bs-")}
+    assert not sorted(missing - declared)
