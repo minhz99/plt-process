@@ -11,6 +11,7 @@ from docx.table import Table
 from docx.text.paragraph import Paragraph
 from openpyxl import load_workbook
 
+from modules.ktnl import noi_vi
 from modules.ktnl import gen_dlnl, loader_gp, remarks, xlsx_template
 from modules.ktnl.gen_dlnl import generate_dlnl
 from modules.ktnl.gen_gp import generate_gp
@@ -93,7 +94,7 @@ def test_tc28_all_numbers_shifted(tmp_path):
 
     out, _ = gp_word(tmp_path, p, use_catalog=False)
     tables = tables_by_solution(out)
-    for no, mark, s in ((1, "AAA", a), (2, "BBB", b), (3, "CCC", c)):
+    for no, mark, s in ((2, "AAA", a), (3, "BBB", b), (4, "CCC", c)):
         assert f"Thông số riêng {mark}" in tables[no]
         assert vn_num(s["invest"], 0) in tables[no]          # bảng kinh tế đúng giải pháp
         for other in {"AAA", "BBB", "CCC"} - {mark}:
@@ -151,7 +152,7 @@ def test_tc31_sheet_taken_by_other_solution(tmp_path):
     assert [s.sheet for s in data.solutions] == [None, "1-X"]
     assert data.solutions[0].blocks == []
     tables = tables_by_solution(gp_word(tmp_path, p, use_catalog=False)[0])
-    assert "CUA-B" not in tables.get(1, "") and "CUA-B" in tables[2]
+    assert "CUA-B" not in tables.get(2, "") and "CUA-B" in tables[3]
 
 
 @pytest.mark.parametrize("invest,saving,sheet_kw", [
@@ -382,10 +383,10 @@ def test_tc37_duplicate_number_without_selection(tmp_path):
     out, dup = run((3, 3), "dup")
     _ref_out, ref = run((3, 4), "ref")
     assert dup == ref
-    assert dup[0]["catalog"] != dup[1]["catalog"]
+    assert dup[1]["catalog"] != dup[2]["catalog"]       # dup[0] là GP1 nội vi
     rows = plan_table(out)
-    assert [r[2:] for r in rows[2:]] == [["x", ""], ["", "x"]]
-    assert [r[1] for r in rows[2:]] == list(names)
+    assert [r[2:] for r in rows[2:]] == [["x", ""], ["x", ""], ["", "x"]]
+    assert [r[1] for r in rows[2:]] == [noi_vi.load()["name"], *names]
 
 
 # ══════════════════════ TC47: ô TT lỗi công thức ══════════════════════
@@ -574,7 +575,7 @@ NOT3P = ("02-Materials", "04-Product", "07-Energy", "09-Consumption rate", "10-B
 # ══════════════════════ TC38: nhãn lệch giữa các sheet ══════════════════════
 
 ALL_TABLES = ("tiêu thụ năng lượng", "TOE", "sản lượng tháng", "sản phẩm", "nguyên liệu",
-              "giá năng lượng", "chi phí", "tổng tiêu thụ", "quy đổi TOE", "suất tiêu hao",
+              "giá năng lượng", "chi phí", "tổng tiêu thụ", "quy đổi TOE", "mức sử dụng",
               "đường cơ sở")
 
 
@@ -862,7 +863,7 @@ def test_tc44_yearly_trend(empty):
 def test_tc44_drop_to_zero_at_end_is_reported():
     text = remarks.yearly_trend("dầu", "lít", Y,
                                 {"Năm 2023": 100, "Năm 2024": 50, "Năm 2025": 0})
-    assert "xuống 0 lít năm 2025" in text and "2023" in text
+    assert "đến năm 2025 không còn phát sinh" in text and "2023" in text
 
 
 @pytest.mark.parametrize("empty", EMPTY)
@@ -1287,11 +1288,11 @@ def test_tc61_equipment_solution_without_sheet(tmp_path):
 
     out, text = _word(tmp_path, p)
     for phrase in MGMT_PHRASES:
-        assert phrase not in text
-    assert NEW_LEAD in text and f"{NEED_SHEET} 1" in text
+        assert phrase not in text[:text.index("Kết luận và kiến nghị")]
+    assert NEW_LEAD in text and f"{NEED_SHEET} 2" in text
     assert "Chi phí đầu tư thực hiện giải pháp ước tính khoảng" in text
     assert "thời gian hoàn vốn giản đơn" in text
-    assert vn_num(10000.0, 1) in tables_by_solution(out)[1]
+    assert vn_num(10000.0, 1) in tables_by_solution(out)[2]
 
 
 # nhóm I có đoạn dẫn chung ở mục Kiến nghị (GROUP_INTRO) nên chỉ soát phần trước đó
@@ -1300,7 +1301,7 @@ def test_tc61_detail_section_clean_in_every_group(tmp_path, group):
     p = make_gp(tmp_path / "g.xlsx", [sol(1, "Thay máy nén giả", group=group)])
     text = _word(tmp_path, p)[1]
     detail = text[:text.index("Kết luận và kiến nghị")]
-    assert f"{NEED_SHEET} 1" in detail
+    assert f"{NEED_SHEET} 2" in detail
     for phrase in MGMT_PHRASES:
         assert phrase not in detail
 
@@ -1319,7 +1320,7 @@ def test_tc61_cost_sentence_drops_missing_parts(tmp_path, invest, payback, want)
     if want:
         assert want in text
     for phrase in MGMT_PHRASES:
-        assert phrase not in text
+        assert phrase not in text[:text.index("Kết luận và kiến nghị")]
 
 
 def test_tc61_one_grouped_warning_and_unused_limit(tmp_path):
@@ -1341,7 +1342,7 @@ def test_tc61_no_unused_clause_without_spare_sheet(tmp_path):
 
 
 @pytest.mark.parametrize("name", [
-    "Tăng cường QUẢN LÝ năng lượng giả", "Thực hiện nội vi giả", "Đào tạo công nhân giả",
+    "Tăng cường QUẢN LÝ năng lượng giả", "Đào tạo công nhân giả",
     "Nâng cao nhận thức giả", "Bảo dưỡng máy nén giả", "Tắt đèn khi không dùng giả",
     unicodedata.normalize("NFD", "Đào tạo vận hành giả"),
 ])
@@ -1399,7 +1400,7 @@ INVEST_NAMES = [
 def _assert_investment(tmp_path, path, count):
     out, text = _word(tmp_path, path)
     detail = text[:text.index("Kết luận và kiến nghị")]
-    for no in range(1, count + 1):
+    for no in range(2, count + 2):
         assert f"{NEED_SHEET} {no}" in detail
     assert detail.count(NEW_LEAD) == count
     for phrase in MGMT_PHRASES:
@@ -1416,7 +1417,7 @@ def test_tc61_investment_name_with_management_word(tmp_path, name):
     assert len(hits) == 1 and f"1 '{name}'" in hits[0]
     out, detail = _assert_investment(tmp_path, p, 1)
     assert "Chi phí đầu tư thực hiện giải pháp ước tính khoảng" in detail
-    assert vn_num(data.solutions[0].invest, 1) in tables_by_solution(out)[1]
+    assert vn_num(data.solutions[0].invest, 1) in tables_by_solution(out)[2]
 
 
 def test_tc61_investment_names_share_one_warning(tmp_path):
@@ -1457,8 +1458,8 @@ NEED_INVEST = "Bổ sung chi phí đầu tư của giải pháp số"
 def test_tc61_placeholder_only_when_both_missing(tmp_path, invest, payback, box):
     s = sol(1, "Lắp biến tần giả", invest=invest, save_cost=None, payback_months=payback)
     text = _word(tmp_path, make_gp(tmp_path / "g.xlsx", [s]))[1]
-    assert (f"[{NEED_INVEST} 1]" in text) == box
-    assert f"{NEED_SHEET} 1" in text
+    assert (f"[{NEED_INVEST} 2]" in text) == box
+    assert f"{NEED_SHEET} 2" in text
 
 
 def test_tc62_management_missing_cost_has_no_placeholder(tmp_path):

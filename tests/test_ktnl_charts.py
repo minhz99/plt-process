@@ -66,7 +66,7 @@ def test_tc9_bars_by_period(tmp_path, figs):
     fig.canvas.draw()
     assert [t.get_text() for t in ax.get_yticklabels()] == [
         "0", "1.500", "3.000", "4.500", "6.000"]
-    assert matplotlib.colors.same_color(ax.get_facecolor(), "#E6E6E6")
+    assert matplotlib.colors.same_color(ax.get_facecolor(), charts.PLOT_BG)
     cols = [matplotlib.colors.to_hex(p.get_facecolor()).upper() for p in ax.patches]
     assert cols == ["#4F81BD", "#C0504D", "#9BBB59", "#8064A2"]
     lab = ax.yaxis.label

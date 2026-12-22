@@ -62,10 +62,11 @@ def test_current_state_drops_numbers_and_tables():
     blocks = [{"t": "p", "text": "Công ty dùng 11 bơm 170 kW. Bơm chạy liên tục."},
               {"t": "table", "caption": "Số đo", "header": [], "rows": [], "ncols": 1}]
     out = current_state(blocks, ctx)
-    assert out[1] == {"t": "b", "items": ["Công suất: 10 kW"]}
-    assert out[2] == {"t": "p", "text": "Bơm chạy liên tục."}
+    assert out[0]["t"] == "p"
+    assert out[0]["text"].endswith("có thông số vận hành chính: công suất 10 kW.")
+    assert out[1] == {"t": "p", "text": "Kết quả kiểm tra thực tế cho thấy bơm chạy liên tục."}
     assert out[-1]["t"] == "ph" and "giải pháp số 2" in out[-1]["text"]
-    assert len(out) == 4
+    assert len(out) == 3
 
 
 def test_facts_from_tech_takes_first_group():

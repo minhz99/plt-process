@@ -1,6 +1,8 @@
 """Nghiệm thu định dạng Word KTNL (TC13, TC14)."""
 from __future__ import annotations
 
+import re
+
 import pytest
 from docx import Document
 from docx.oxml.ns import qn
@@ -35,7 +37,7 @@ def gp_doc(tmp_path_factory):
 
 def _is_caption(p) -> bool:
     return (p.style is not None and p.style.name == "Danh mục hình") or \
-        p.text.strip().startswith("Hình ")
+        re.match(r"Hình \d+(\.\d+)*\.", p.text.strip()) is not None
 
 
 def _check_captions(doc):

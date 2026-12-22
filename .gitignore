@@ -46,6 +46,8 @@ rust/plt_imgcore/target/
 /tools
 /hoa_don_evnspc
 *.xlsx
+!static/ktnl-template/gp_calc.xlsx
+static/ktnl-template/noi_vi_rieng/
 evnspc_session.json
 *.zip
 /agent

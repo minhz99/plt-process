@@ -77,6 +77,9 @@ def _ref_table(self, spec, *, caption=True, header_shade=True):
         _repeat_header(t.rows[ri])
     for row in t.rows:
         _no_split(row)
+    if self._landscape:                       # 1.7.0: hàng dữ liệu trang ngang cao 0,85 cm
+        for ri in range(len(spec.header), nrows):
+            dk._min_height(t.rows[ri], 482)
     _cell_margins(t)
     for ci, dxa in enumerate(col_dxa):
         width = Emu(int(dxa * 635))

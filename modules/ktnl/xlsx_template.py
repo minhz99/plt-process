@@ -26,7 +26,7 @@ MONTHS = list(range(1, 13))
 TOE_ELEC = 0.0001543            # TOE/kWh
 TOE_DO = 1.02                   # TOE/tấn
 DENSITY_DO = 845.0              # kg/m3
-CO2_ELEC = 0.6592               # tCO2/MWh
+CO2_ELEC = 0.6187               # tCO2/MWh, CV 11232/BNNMT-BĐKH ngày 30/09/2026
 ELEC_PRICE = 2000.0             # VNĐ/kWh (GP)
 
 TIER_SHARE = (0.52, 0.20)       # bình thường, cao điểm; thấp điểm là phần còn lại
@@ -500,7 +500,7 @@ _DLNL_GUIDE = [
      "Mỗi khối bắt đầu bằng 'Thống kê tiêu thụ'. Điện theo tháng phải bằng tổng ba khung giờ "
      "ở sheet 06-3 Prices (lệch quá 0,5% công cụ sẽ cảnh báo). Thêm nhiên liệu bằng cách sao "
      "chép nguyên một khối (cách nhau ít nhất một dòng trống)."),
-    ("09-Consumption rate", "Mức sử dụng năng lượng (suất tiêu hao) theo tháng",
+    ("09-Consumption rate", "Mức sử dụng năng lượng theo tháng",
      "Hai bảng 'Bảng 1:' (TOE) và 'Bảng 2:' (Điện). Dòng 'TB' là trung bình của kỳ. "
      "Có thể thêm bảng cho nhiên liệu khác bằng cách sao chép một khối."),
     ("10-Baseline", "Dữ liệu dựng đường cơ sở (hồi quy năng lượng theo sản lượng)",

@@ -240,11 +240,12 @@ def test_tc17_generate_all_routes_edits(books):
 
 def test_tc17_ph_solution_number_follows_order(books):
     sec = by_id(draft("gp", books))["gp:2:hien-trang"]
-    assert "giải pháp số 2" in sec["text"]
+    assert "giải pháp số 3" in sec["text"]
     r = ok(generate("gp", books, {"gp:2:hien-trang": {"text": sec["text"] + "\n\nThêm câu."}},
                     form={"selection": json.dumps([{"src": "excel", "index": 2, "key": "2"}])}))
     text = "\n".join(paragraphs(r.data))
-    assert "Thêm câu." in text and "giải pháp số 2" not in text
+    assert "Thêm câu." in text and "giải pháp số 3" not in text
+    assert "giải pháp số 2" in text
 
 
 # ══════════════════════ TC18: bảng và đi vòng khối <-> chữ ══════════════════════

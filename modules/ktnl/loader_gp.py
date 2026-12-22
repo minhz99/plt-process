@@ -11,18 +11,28 @@ Mỗi sheet giải pháp theo cùng một khuôn: bảng thông số kỹ thuậ
 """
 from __future__ import annotations
 
+import math
 import re
 import unicodedata
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 
 import openpyxl
+from openpyxl.cell.cell import MergedCell
+from openpyxl.utils import column_index_from_string, get_column_letter
 
 from modules.ktnl import finance
 from modules.ktnl.vnnum import (is_num, looks_numeric_text, norm_text, text_num_warnings,
                                 vn_num)
 
 GROUP_NAME = {1: "I", 2: "II", 3: "III"}
+
+# file Excel nhập số liệu do công cụ tạo ra (xem gp_workbook.py)
+GP1_ID = "noi-vi"
+PLT_SHEET = "_PLT"
+PLT_MARK = "PLT-GP"
+GUIDE_SHEET = "Hướng dẫn"
+ERR_NOT_COMPUTED = ("File chưa được tính toán. Hãy mở file bằng Excel, bấm Lưu rồi nạp lại.")
 
 # bộ gom ô số nhập dạng chữ theo từng lần đọc (an toàn đa luồng)
 _TEXT_NUMS: ContextVar[dict | None] = ContextVar("ktnl_gp_text_nums", default=None)
@@ -112,6 +122,11 @@ class Solution:
     entry_id: str | None = None     # mã mục trong danh mục thư viện
     key: str = ""                   # khoá duy nhất theo số TT gốc: '3', '3-2'...
     auto_index: bool = False        # số TT do công cụ tự gán (ô TT lỗi), không dùng để ghép
+    noi_vi: bool = False            # giải pháp nội vi cố định (GP1)
+    noi_vi_auto: bool = False       # GP1 do công cụ tự thêm, không có trong file
+    rate: float | None = None       # tỷ lệ tiết kiệm (%) của GP1
+    base_year: int | None = None    # năm cơ sở ghi ở sheet GP1
+    summed: bool = False            # số liệu cộng từ các dòng con 1.1, 1.2...
 
     @property
     def has_numbers(self) -> bool:
@@ -162,6 +177,9 @@ class GpData:
     elec_year_kwh: float | None = None
     warnings: list[str] = field(default_factory=list)
     no_summary: bool = False        # file không có sheet tổng hợp giải pháp
+    plt: bool = False               # file do công cụ tạo (có sheet _PLT)
+    base_year: int | None = None    # năm cơ sở tìm thấy trong 'Thong tin chung'
+    excel_numbers: set = field(default_factory=set)   # số TT của mọi giải pháp trong file Excel
 
     def totals(self) -> dict:
         """Tổng các chỉ tiêu của mọi giải pháp."""
@@ -644,7 +662,38 @@ def _read_progress(ws, hdr2: int, seen: dict[int, list[Solution]], solutions: li
                 s.phases.append(phases[k])
 
 
-def _read_summary(ws, data: GpData) -> bool:
+def _sum_subrows(ws, sol: Solution, row: int, cols: dict) -> int:
+    """
+    Cộng chỉ tiêu từ các dòng con (1.1, 1.2...) khi dòng giải pháp để trống.
+
+    Số TT của dòng con là chữ, ghi ở cột TT hoặc cột tên; chỉ nhận đúng một cấp con
+    (1.1, không nhận 1.1.1). Trả số dòng đã cộng.
+    """
+    number = re.compile(rf"^{sol.index}\.\d+\.?(?:\s|$)")
+    sums: dict = {}
+    count = 0
+    for r in range(row + 1, ws.max_row + 1):
+        b, c = _txt(ws, r, 2), _txt(ws, r, 3)
+        if (is_num(_val(ws, r, 2)) and not number.match(b)) or _is_tt(b) \
+                or b.lower().startswith("tổng") or c.lower().startswith("tổng"):
+            break
+        if not (number.match(b) or number.match(c)):
+            continue
+        values = {attr: _gnum(ws, r, col) for attr, col in cols.items()
+                  if col and attr != "payback_months"}
+        values = {attr: v for attr, v in values.items() if is_num(v)}
+        for attr, v in values.items():
+            sums[attr] = sums.get(attr, 0) + v
+        count += bool(values)
+    for attr, v in sums.items():
+        setattr(sol, attr, v)
+    if is_num(sol.invest) and is_num(sol.save_cost) and sol.save_cost > 0:
+        sol.payback_months = sol.invest / sol.save_cost * 12
+    return count
+
+
+def _read_summary(ws, data: GpData, *, fuel_note: bool = True,
+                  row_of: dict | None = None) -> bool:
     """
     Đọc bảng tổng hợp kết quả và bảng tiến độ thực hiện.
 
@@ -700,11 +749,20 @@ def _read_summary(ws, data: GpData) -> bool:
         for attr, c in cols.items():
             if c:
                 setattr(s, attr, _gnum(ws, r, c))
+        if ("nội vi" in unicodedata.normalize("NFC", name).casefold()
+                and all(getattr(s, attr) is None for attr in SUMMARY_COLS)):
+            count = _sum_subrows(ws, s, r, cols)
+            if count:
+                s.summed = True
+                data.warnings.append(f"Giải pháp {index} '{name}' không có số ở dòng chính của "
+                                     f"bảng tổng hợp; đã cộng {count} dòng con {index}.x.")
         for c, title in fuels:
             v = _val(ws, r, c)
             if is_num(v) and v and title not in fuel_used:
                 fuel_used.append(title)
         data.solutions.append(s)
+        if row_of is not None:
+            row_of[id(s)] = r
     if renumbered:
         items = ", ".join(f"'{s.name}' ({'tạm đánh số ' if i == 0 else ''}{s.index})"
                           for i, s in enumerate(renumbered))
@@ -713,7 +771,7 @@ def _read_summary(ws, data: GpData) -> bool:
     if bad_names:
         data.warnings.append("Bỏ qua các dòng có tên giải pháp bị lỗi công thức: "
                              f"{', '.join(bad_names)}. Hãy sửa lại file Excel.")
-    for title in fuel_used:
+    for title in fuel_used if fuel_note else ():
         data.warnings.append(f"Bảng tổng hợp có cột nhiên liệu ('{title}') nhưng báo cáo không "
                              "trình bày riêng lượng nhiên liệu tiết kiệm (phần quy đổi TOE đã gồm).")
     for index, same in seen.items():
@@ -729,13 +787,17 @@ def _read_summary(ws, data: GpData) -> bool:
     return _payback_in_years(ws, hdr, cols.get("payback_months"))
 
 
-def _read_constants(ws, data: GpData):
-    """Đọc các hằng số dùng chung: giá điện, lượng tiêu thụ năm cơ sở."""
+def constant_rows(ws):
+    """
+    Các dòng của sheet thông tin chung kèm mục chứa nó.
+
+    Yields:
+        (mục, hàng, nhãn cột B); mục là 'gia', 'tieu_thu', 'toe', 'co2' hoặc None.
+    """
     section = None
     for r in range(1, ws.max_row + 1):
         a = _txt(ws, r, 1)
         b = _txt(ws, r, 2)
-        d = _val(ws, r, 4)
         if re.match(r"^\d+$", a):
             low = b.lower()
             section = ("gia" if "giá năng lượng" in low else
@@ -743,6 +805,13 @@ def _read_constants(ws, data: GpData):
                        "toe" if "toe" in low else
                        "co2" if "co2" in low else None)
             continue
+        yield section, r, b
+
+
+def _read_constants(ws, data: GpData):
+    """Đọc các hằng số dùng chung: giá điện, lượng tiêu thụ năm cơ sở."""
+    for section, r, b in constant_rows(ws):
+        d = _val(ws, r, 4)
         if b and not is_num(d):
             _note_text(ws, r, 4, d)
         if not b or not is_num(d):
@@ -928,6 +997,240 @@ def _verify_finance(sol: Solution):
                 f"tính lại được {b:.2f} tháng.")
 
 
+# ══════════════════════ File nhập số liệu (_PLT) ══════════════════════
+
+_CELL_REF = re.compile(
+    r"(?:(?:'((?:[^']|'')+)'|([^\W\d][\w.]*))!)?"
+    r"(?<![A-Za-z_.])\$?([A-Z]{1,3})\$?(\d+)(?::\$?([A-Z]{1,3})\$?(\d+))?(?![\w(])")
+_PLT_REF = re.compile(r"^=\s*(?:'((?:[^']|'')+)'|([^'!=]+))!\$?([A-Z]{1,3})\$?(\d+)$")
+_MAX_RANGE = 5000       # vùng lớn hơn thế không lan phụ thuộc (bảng của công cụ rất nhỏ)
+
+
+def _formula_text(value) -> str | None:
+    """Chuỗi công thức của một ô (kể cả công thức mảng)."""
+    text = getattr(value, "text", value)
+    return text if isinstance(text, str) and text.startswith("=") else None
+
+
+def _plt_target(formula, static) -> tuple[str, str] | None:
+    """(sheet, ô) mà một dòng _PLT trỏ tới; None nếu đã bị xoá."""
+    text = _formula_text(formula)
+    if text is not None:
+        if "#REF" in text:
+            return None
+        m = _PLT_REF.match(text)
+        if m:
+            return (m.group(1) or m.group(2)).replace("''", "'"), f"{m.group(3)}{m.group(4)}"
+    sheet, _, coord = norm_text(static).rpartition("!")
+    return (sheet, coord) if sheet and re.fullmatch(r"[A-Z]{1,3}\d+", coord) else None
+
+
+def _read_plt(wb, wbf) -> dict | None:
+    """Sheet ẩn mô tả file do công cụ tạo; None nếu không phải file đó."""
+    if PLT_SHEET not in wb.sheetnames or wb[PLT_SHEET]["A1"].value != PLT_MARK:
+        return None
+    ws = wb[PLT_SHEET]
+    wsf = wbf[PLT_SHEET] if wbf is not None and PLT_SHEET in wbf.sheetnames else None
+    out: dict = {"computed": is_num(ws["C1"].value), "sols": {}, "info": []}
+    for r in range(3, ws.max_row + 1):
+        kind, sid, static, label = (ws.cell(r, c).value for c in (1, 2, 4, 5))
+        if kind not in ("sheet", "tt", "nhap", "mau", "giu", "info"):
+            continue
+        ref = _plt_target(wsf.cell(r, 3).value if wsf is not None else None, static)
+        if ref is not None and ref[0] not in wb.sheetnames:
+            ref = None
+        rec = {"ref": ref, "label": norm_text(label), "example": ws.cell(r, 6).value}
+        if kind == "info":
+            out["info"].append(rec)
+            continue
+        sol = out["sols"].setdefault(str(sid), {"sheet": None, "tt": None, "name": "",
+                                                "nhap": [], "mau": [], "giu": []})
+        if kind == "sheet":
+            sol["sheet"] = ref[0] if ref else None
+        elif kind == "tt":
+            sol["tt"], sol["name"] = ref, rec["label"]
+        else:
+            sol[kind].append(rec)
+    return out
+
+
+def _is_blank(value, example) -> bool:
+    """Ô nhập còn trống: rỗng hoặc không phải số (ví dụ là chữ thì nhận chữ)."""
+    if value is None or (isinstance(value, str) and not value.strip()):
+        return True
+    if isinstance(example, str):
+        return False
+    return not is_num(value)
+
+
+def _dependents(wbf) -> dict:
+    """(sheet, ô) -> các ô công thức dùng trực tiếp ô đó."""
+    out: dict = {}
+    for ws in wbf.worksheets:
+        if ws.title == PLT_SHEET:
+            continue
+        for row in ws.iter_rows():
+            for cell in row:
+                text = _formula_text(cell.value)
+                if text is None:
+                    continue
+                here = (ws.title, cell.coordinate)
+                for m in _CELL_REF.finditer(re.sub(r'"[^"]*"', '""', text)):
+                    sheet = (m.group(1) or m.group(2) or ws.title).replace("''", "'")
+                    c1, r1 = column_index_from_string(m.group(3)), int(m.group(4))
+                    c2 = column_index_from_string(m.group(5)) if m.group(5) else c1
+                    r2 = int(m.group(6)) if m.group(6) else r1
+                    if (abs(r2 - r1) + 1) * (abs(c2 - c1) + 1) > _MAX_RANGE:
+                        continue
+                    for rr in range(min(r1, r2), max(r1, r2) + 1):
+                        for cc in range(min(c1, c2), max(c1, c2) + 1):
+                            out.setdefault((sheet, f"{get_column_letter(cc)}{rr}"),
+                                           set()).add(here)
+    return out
+
+
+def _spread(graph: dict, seeds) -> set:
+    """Mọi ô công thức phụ thuộc (trực tiếp hoặc gián tiếp) vào các ô gốc."""
+    seen: set = set()
+    todo = list(seeds)
+    while todo:
+        for cell in graph.get(todo.pop(), ()):
+            if cell not in seen:
+                seen.add(cell)
+                todo.append(cell)
+    return seen
+
+
+def _blank_dependents(wb, graph: dict, seeds) -> None:
+    """
+    Xoá giá trị các ô công thức phụ thuộc ô còn trống.
+
+    Excel tính ô trống thành 0 nên nếu không xoá, số 0 (hoặc số tính thiếu) sẽ
+    lọt vào báo cáo.
+    """
+    for sheet, coord in _spread(graph, seeds):
+        if sheet not in wb.sheetnames:
+            continue
+        cell = wb[sheet][coord]
+        if not isinstance(cell, MergedCell):
+            cell.value = None
+
+
+def _missing_note(labels: list[str]) -> str:
+    """'còn trống 5 ô bắt buộc (a; b; c; ...)'."""
+    head = "; ".join(labels[:3]) + ("; ..." if len(labels) > 3 else "")
+    return f"còn trống {len(labels)} ô bắt buộc ({head})"
+
+
+def _same_sample(value, example) -> bool:
+    """Ô còn đúng số ví dụ (số thực so tương đối 1e-9)."""
+    if is_num(value) and is_num(example):
+        return math.isclose(value, example, rel_tol=1e-9)
+    return value == example
+
+
+def _has_example(example) -> bool:
+    """Ví dụ ghi trong _PLT không trống."""
+    return example is not None and bool(str(example).strip())
+
+
+def _prepare_plt(wb, wbf, plt: dict) -> dict:
+    """
+    Tìm ô còn trống, xoá số tính từ ô trống.
+
+    Ô 'mau', 'giu' bị xoá trống cũng tính là ô còn trống.
+
+    Trả {"info": [nhãn ô chung còn trống],
+         "sols": {id: ([nhãn trống], số ô còn ví dụ, số ô có ví dụ)}}.
+    """
+    def value(ref):
+        return wb[ref[0]][ref[1]].value
+
+    graph = _dependents(wbf) if wbf is not None else {}
+    blank_info = [x for x in plt["info"] if x["ref"] and _is_blank(value(x["ref"]), x["example"])]
+    seeds = [x["ref"] for x in blank_info]
+    sheets = {s["sheet"] for s in plt["sols"].values() if s["sheet"]}
+    missing: dict = {}
+    for sid, sol in plt["sols"].items():
+        required = sol["nhap"] + [x for x in sol["mau"] + sol["giu"] if _has_example(x["example"])]
+        empty = [x for x in required if x["ref"] and _is_blank(value(x["ref"]), x["example"])]
+        sample = [x for x in sol["mau"] if x["ref"] and _has_example(x["example"])]
+        unchanged = sum(_same_sample(value(x["ref"]), x["example"]) for x in sample)
+        seeds += [x["ref"] for x in empty]
+        missing[sid] = ([x["label"] for x in empty], unchanged, len(sample))
+    info = []
+    for x in blank_info:
+        sheet, coord = x["ref"]
+        always = re.search(r"^(giá điện|điện năm cơ sở)", x["label"], re.I)
+        if always or any(c[0] in sheets for c in _spread(graph, [(sheet, coord)])):
+            info.append(x["label"])
+    _blank_dependents(wb, graph, seeds)
+    return {"info": info, "sols": missing}
+
+
+def _norm_name(name: str) -> str:
+    return " ".join(unicodedata.normalize("NFC", str(name or "")).split()).casefold()
+
+
+def _match_plt(data: GpData, plt: dict, row_of: dict, sum_title: str) -> dict:
+    """Ghép giải pháp ở 'Tong hop' với mục trong _PLT: theo tên trước, rồi theo hàng."""
+    matched: dict[int, str] = {}        # id(giải pháp) -> mã
+    names: dict = {}
+    for sid, rec in plt["sols"].items():
+        names.setdefault(_norm_name(rec["name"]), []).append(sid)
+    count: dict = {}
+    for s in data.solutions:
+        count[_norm_name(s.name)] = count.get(_norm_name(s.name), 0) + 1
+    for s in data.solutions:
+        key = _norm_name(s.name)
+        if len(names.get(key, ())) == 1 and count[key] == 1:
+            matched[id(s)] = names[key][0]
+    for s in data.solutions:
+        if id(s) in matched:
+            continue
+        for sid, rec in plt["sols"].items():
+            ref = rec["tt"]
+            if (ref and sid not in matched.values() and ref[0] == sum_title
+                    and int(re.sub(r"\D", "", ref[1])) == row_of.get(id(s))):
+                matched[id(s)] = sid
+                break
+    return matched
+
+
+def _read_gp1_extras(sol: Solution) -> None:
+    """Đọc tỷ lệ, năm cơ sở của GP1 rồi bỏ dòng năm khỏi bảng (tránh in '2.025')."""
+    tech = sol.block("tech")
+    if tech is None:
+        return
+    keep = []
+    for row in tech.rows:
+        label = row.text(1).lower()
+        value = row.cells[3].value if len(row.cells) > 3 else None
+        if label.startswith("năm cơ sở"):
+            if is_num(value) and 2000 <= value <= 2099:
+                sol.base_year = int(value)
+            continue
+        if label.startswith("tỷ lệ tiết kiệm") and is_num(value):
+            sol.rate = float(value)
+        keep.append(row)
+    tech.rows = keep
+
+
+def _base_year(ws) -> int | None:
+    """Năm cơ sở ghi bằng chữ 'năm 20xx' trong sheet thông tin chung."""
+    years = set()
+    for row in ws.iter_rows(max_row=min(ws.max_row, 200), values_only=True):
+        for v in row:
+            if not isinstance(v, str):
+                continue
+            found = [int(y) for y in re.findall(r"năm\s+(20\d\d)(?!\d)",
+                                                unicodedata.normalize("NFC", v), re.I)]
+            if found and "lượng tiêu thụ" in v.lower():
+                return found[0]
+            years.update(found)
+    return years.pop() if len(years) == 1 else None
+
+
 def load_gp(path: str, *, strict: bool = False) -> GpData:
     """
     Đọc toàn bộ file Excel giải pháp tiết kiệm năng lượng.
@@ -974,9 +1277,19 @@ def _load_gp_body(path: str, found: dict) -> GpData:
 
     ws_info = sheet(r"Thong\s*tin|Thông\s*tin")
     ws_sum = sheet(r"Tong\s*hop|Tổng\s*hợp")
+    plt = _read_plt(wb, wbf)
+    state = None
+    if plt is not None:
+        data.plt = True
+        if not plt["computed"]:
+            data.warnings.append(ERR_NOT_COMPUTED)
+        state = _prepare_plt(wb, wbf, plt)
     if ws_info is not None:
         data.company = _txt(ws_info, 1, 1)
+        if plt is not None and data.company.startswith("["):
+            data.company = ""
         _read_constants(ws_info, data)
+        data.base_year = _base_year(ws_info)
     if ws_sum is None:
         data.warnings.append("Không tìm thấy sheet tổng hợp giải pháp.")
         data.no_summary = True
@@ -984,10 +1297,20 @@ def _load_gp_body(path: str, found: dict) -> GpData:
         return data
     if not data.company:
         data.company = _txt(ws_sum, 1, 2)
-    years_title = _read_summary(ws_sum, data)
+    row_of: dict = {}
+    years_title = _read_summary(ws_sum, data, fuel_note=plt is None, row_of=row_of)
     _fix_payback(data, years_title)
-    infos = _scan_sheets(wb, wbf, (ws_sum, ws_info))
-    moved = _match_sheets(data, infos)
+    skip = [ws_sum, ws_info]
+    if plt is not None:
+        skip += [wb[n] for n in (PLT_SHEET, GUIDE_SHEET) if n in wb.sheetnames]
+    infos = _scan_sheets(wb, wbf, skip)
+
+    matched = _match_plt(data, plt, row_of, ws_sum.title) if plt is not None else {}
+    # số cộng từ dòng con không ứng với một sheet tính toán nào
+    others = [s for s in data.solutions if id(s) not in matched and not s.summed]
+    used = {plt["sols"][sid]["sheet"] for sid in matched.values()} if plt is not None else set()
+    part = GpData(solutions=others)
+    moved = _match_sheets(part, [x for x in infos if x.title not in used])
     if moved:
         pairs = "; ".join(f"giải pháp {s.index} <- '{x.title}'" + ("" if x.visible else " (sheet ẩn)")
                           for s, x in moved)
@@ -995,6 +1318,24 @@ def _load_gp_body(path: str, found: dict) -> GpData:
                              f"hoặc sheet đang ẩn: {pairs}.")
 
     by_title = {x.title: x for x in infos}
+    deleted: list[Solution] = []
+    for s in data.solutions:
+        sid = matched.get(id(s))
+        if sid is None:
+            continue
+        sheet_name = plt["sols"][sid]["sheet"]
+        if sheet_name in by_title:
+            s.sheet = sheet_name
+        else:
+            deleted.append(s)
+            for attr in SUMMARY_COLS:
+                setattr(s, attr, None)
+            data.warnings.append(f"Sheet tính toán của giải pháp {s.index} "
+                                 f"'{s.name}' đã bị xoá.")
+        if sid == GP1_ID:
+            s.noi_vi, s.key = True, GP1_ID
+        else:
+            s.entry_id = sid
     _warn_no_sheet(data, infos)
 
     mismatched = []
@@ -1017,6 +1358,23 @@ def _load_gp_body(path: str, found: dict) -> GpData:
     if mismatched:
         data.warnings.append("Số liệu trong sheet lệch bảng tổng hợp, kiểm tra có ghép nhầm "
                              f"sheet không: {'; '.join(mismatched)}.")
+    if state is not None:
+        if state["info"]:
+            data.warnings.append(f"Thong tin chung: {_missing_note(state['info'])}.")
+        for s in data.solutions:
+            sid = matched.get(id(s))
+            if sid is None or s in deleted:
+                continue
+            labels, unchanged, total = state["sols"][sid]
+            notes = [_missing_note(labels) + "."] if labels else []
+            if unchanged and unchanged == total:
+                notes.append("Bảng phụ còn nguyên số ví dụ.")
+            elif unchanged:
+                notes.append(f"Bảng phụ còn {unchanged}/{total} ô giữ số ví dụ.")
+            if notes:
+                data.warnings.append(f"Giải pháp {s.index} '{s.name}': {' '.join(notes)}")
+            if s.noi_vi:
+                _read_gp1_extras(s)
     for s in data.solutions:
         _verify_finance(s)
         if s.mismatches:

@@ -130,7 +130,7 @@ def test_tc7_ui_buttons():
               encoding="utf-8") as f:
         html = f.read()
     assert 'href="/api/ktnl/template/dlnl"' in html
-    assert 'href="/api/ktnl/template/gp"' in html
+    assert "ktnlGpWorkbook()" in html       # phần GP dùng file nhập số liệu theo giải pháp
 
 
 # TC1 (tài liệu)

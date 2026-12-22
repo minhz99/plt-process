@@ -283,8 +283,8 @@ def test_tc12_js_ids_present(ktnl_html):
     assert not missing, missing
 
 
-@pytest.mark.parametrize("fn", ["ktnlPickFile", "ktnlInspect", "ktnlReset", "ktnlSelAll", "ktnlSelGroup",
-                                "ktnlSelRestoreOrder", "ktnlCatalogDebounced", "ktnlCatalogSearch",
+@pytest.mark.parametrize("fn", ["ktnlPickFile", "ktnlInspect", "ktnlReset", "ktnlGpWorkbook",
+                                "ktnlCatalogDebounced",
                                 "ktnlGenerate", "ktnlSankey"])
 def test_tc12_functions(ktnl_html, fn):
     assert f"function {fn}(" in HANDLER.read_text(encoding="utf-8")
@@ -299,33 +299,26 @@ def tag_of(html, id_):
 
 
 @pytest.mark.parametrize("id_,val,mn,mx", [
-    ("ktnl_chapter_material", "3", "1", "20"), ("ktnl_chapter_energy", "5", "1", "20"),
-    ("ktnl_chapter_gp", "7", "1", "20"), ("ktnl_photo_slots", "0", "0", "20")])
+    ("ktnl_chapter_gp", "7", "1", "20")])
 def test_tc13_numeric_defaults(ktnl_html, id_, val, mn, mx):
     t = tag_of(ktnl_html, id_)
     assert f'value="{val}"' in t and f'min="{mn}"' in t and f'max="{mx}"' in t
 
 
-@pytest.mark.parametrize("id_", ["ktnl_include_summary", "ktnl_include_tariff", "ktnl_with_excel",
-                                 "ktnl_use_library_text", "ktnl_highlight_library", "ktnl_sankey_legend",
+@pytest.mark.parametrize("id_", ["ktnl_with_excel", "ktnl_sankey_legend",
                                  "ktnl_gp_with_excel"])
 def test_tc13_checked(ktnl_html, id_):
     assert re.search(r"\bchecked\b", tag_of(ktnl_html, id_))
 
 
-@pytest.mark.parametrize("id_", ["ktnl_update_fields", "ktnl_gp_update_fields"])
-def test_tc13_update_fields_unchecked(ktnl_html, id_):
-    assert not re.search(r"\bchecked\b", tag_of(ktnl_html, id_))
+@pytest.mark.parametrize("id_", ["ktnl_update_fields", "ktnl_include_tariff", "ktnl_sec_term",
+                                 "ktnl_chapter_material", "ktnl_chapter_energy"])
+def test_tc13_removed_dlnl_options(ktnl_html, id_):
+    assert f'id="{id_}"' not in ktnl_html
 
 
 def test_tc13_select_and_links(ktnl_html):
-    m = re.search(r'<select\b[^>]*id="ktnl_sec_term"[^>]*>(.*?)</select>', ktnl_html, re.S)
-    assert m
-    opts = re.findall(r"<option\b[^>]*>", m.group(1))
-    assert len(opts) == 2
-    sel = [o for o in opts if "selected" in o]
-    assert len(sel) == 1 and 'value="muc_su_dung"' in sel[0]
-    for h in ("/api/ktnl/template/dlnl", "/api/ktnl/template/gp", "/api/ktnl/sankey-template"):
+    for h in ("/api/ktnl/template/dlnl", "/api/ktnl/sankey-template"):
         assert f'href="{h}"' in ktnl_html
 
 
@@ -336,8 +329,7 @@ def test_tc14_drop_zone_keyboard(ktnl_html, id_):
     assert 'tabindex="0"' in t and 'role="button"' in t
 
 
-@pytest.mark.parametrize("id_", ["ktnl_chapter_material", "ktnl_chapter_energy", "ktnl_chapter_gp",
-                                 "ktnl_photo_slots", "ktnl_slots_input"])
+@pytest.mark.parametrize("id_", ["ktnl_chapter_gp"])
 def test_tc14_no_inline_style(ktnl_html, id_):
     assert "style=" not in tag_of(ktnl_html, id_)
 
@@ -399,7 +391,7 @@ def test_energy_sidebar_tabs_control_distinct_workspaces(ktnl_html):
 def test_energy_workspace_controls_belong_to_their_tools(ktnl_html):
     controls = {
         "kew": ["kew-field-zip-input", "kew-word-zip-input"],
-        "ktnl": ["ktnl_dlnl_input", "ktnl_inspect_progress", "ktnl_progress", "ktnl_chapter_energy"],
+        "ktnl": ["ktnl_dlnl_input", "ktnl_inspect_progress", "ktnl_progress", "ktnl_with_excel"],
         "ktnl-gp": ["ktnl_gp_input", "ktnl_gp_inspect_progress", "ktnl_gp_progress",
                     "ktnl_chapter_gp", "ktnl_gp_with_excel"],
         "ktnl-sankey": ["ktnl_sankey_legend"],
@@ -409,7 +401,8 @@ def test_energy_workspace_controls_belong_to_their_tools(ktnl_html):
     for tool, ids in controls.items():
         for id_ in ids:
             tag_of(bodies[tool], id_)
-    assert "ktnlGenerate('all')" in bodies["ktnl-gp"]
+    assert "ktnlGenerate('gp')" in bodies["ktnl-gp"]
+    assert "ktnlGpWorkbook()" in bodies["ktnl-gp"]
 
 
 def test_tc19_bundles_single_script():

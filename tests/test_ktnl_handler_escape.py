@@ -105,22 +105,30 @@ def test_tc8_dlnl_empty_products_and_unit():
 
 
 # ---------- TC3 / TC7 ----------
+def sel(name, **kw):
+    """Nạp danh sách giải pháp rồi trả HTML do ktnlRenderSel vẽ."""
+    d = gp(solutions=[{"index": 1, "key": "1", "name": name, "group": 2, "invest": 1,
+                       "save_cost": 2, "payback_months": 3, **kw}])
+    return run_js("ktnlLoadSelection(__args); document.getElementById('ktnl_sel_body').innerHTML",
+                  d)["out"]
+
+
 @needs_node
 def test_tc3_gp_escapes_keeps_static_markup():
     o = run_js("ktnlRenderGp(__args)", gp())["out"]
     assert "<img" not in o
     assert "<b>Công ty:</b>" in o
+    o = sel(X, narr_options=[{"key": X, "title": X, "words": 1}])
+    assert "<img" not in o and "&lt;img" in o
     assert "Đầu tư<br>(tr.VNĐ)" in o
 
 
 @needs_node
 def test_tc7_gp_normal_data_unchanged():
-    d = gp(company="Công ty ABC", warnings=[], solutions=[{
-        "index": 1, "name": "Lắp biến tần", "group": 2, "invest": 1, "save_cost": 2,
-        "payback_months": 3, "location": "Xưởng", "catalog": {"name": "Biến tần"},
-        "catalog_ok": True}])
-    o = run_js("ktnlRenderGp(__args)", d)["out"]
-    for s in ("Công ty ABC", "Lắp biến tần", "Nhóm II", "Biến tần"):
+    assert "Công ty ABC" in run_js("ktnlRenderGp(__args)",
+                                   gp(company="Công ty ABC", warnings=[]))["out"]
+    o = sel("Lắp biến tần")
+    for s in ("Lắp biến tần", "Nhóm II"):
         assert s in o
 
 

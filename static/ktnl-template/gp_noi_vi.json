@@ -1,0 +1,551 @@
+{
+ "version": 1,
+ "name": "Các hoạt động tăng cường quản lý nội vi và bảo dưỡng, sửa chữa nhỏ thường xuyên đối với thiết bị",
+ "blocks": [
+  {
+   "t": "sub",
+   "text": "a. Hiện trạng"
+  },
+  {
+   "t": "p",
+   "runs": [
+    [
+     "Qua quá trình theo dõi và khảo sát công tác quản lý, sử dụng năng lượng tại Công ty, đơn vị Kiểm toán nhận thấy Công ty đã xây dựng và ban hành đầy đủ các quy trình vận hành, bảo dưỡng thiết bị. Hoạt động sản xuất cũng như công tác quản lý, giám sát các quá trình và thiết bị tiêu thụ năng lượng được quan tâm, kiểm soát tương đối tốt, góp phần đảm bảo thiết bị hoạt động ổn định và đáp ứng các yêu cầu sản xuất.",
+     ""
+    ]
+   ]
+  },
+  {
+   "t": "p",
+   "runs": [
+    [
+     "Tuy nhiên, nội dung của các quy trình vận hành và bảo dưỡng hiện nay vẫn chủ yếu tập trung vào việc đảm bảo các yêu cầu kỹ thuật, chất lượng sản phẩm và an toàn thiết bị. Khía cạnh tối ưu hóa vận hành nhằm nâng cao hiệu quả sử dụng năng lượng chưa được khai thác một cách toàn diện. Vì vậy, Công ty vẫn còn cơ hội cải thiện thông qua việc bổ sung và tăng cường các mục tiêu tiết kiệm năng lượng trong quá trình sản xuất, đặc biệt tại những thời điểm và công đoạn còn tiềm năng tối ưu hóa mà không làm ảnh hưởng đến chất lượng sản phẩm cũng như tiến độ sản xuất.",
+     ""
+    ]
+   ]
+  },
+  {
+   "t": "p",
+   "runs": [
+    [
+     "Bên cạnh đó, Ban lãnh đạo Công ty đã thể hiện sự quan tâm và cam kết trong việc triển khai các hoạt động sử dụng năng lượng tiết kiệm, hiệu quả nhằm giảm thiểu chi phí vận hành. Công ty đã phân công cán bộ kiêm nhiệm phụ trách theo dõi, quản lý các thiết bị điện và tình hình sử dụng năng lượng. Đồng thời, Công ty có định hướng và sẵn sàng đầu tư các giải pháp, thiết bị tiết kiệm năng lượng, kể cả những phương án có mức chi phí đầu tư tương đối lớn.",
+     ""
+    ]
+   ]
+  },
+  {
+   "t": "p",
+   "runs": [
+    [
+     "Căn cứ kết quả khảo sát và đánh giá hiện trạng quản lý năng lượng tại Công ty được trình bày tại ",
+     ""
+    ],
+    [
+     "Mục 3.3",
+     "b"
+    ],
+    [
+     ", thông qua ma trận đánh giá gồm 06 tiêu chí với thang điểm từ 0 đến 4, có thể nhận thấy công tác quản lý năng lượng của Công ty hiện đạt mức tốt. Một số tiêu chí đã đạt mức điểm tối đa khi đối chiếu với các cấp độ và chuẩn mực đánh giá tương ứng của hệ thống quản lý năng lượng theo tiêu chuẩn ISO 50001:2018. Đây là cơ sở cho thấy Công ty đã có nền tảng quản lý năng lượng tương đối hoàn thiện, đồng thời tạo điều kiện thuận lợi để tiếp tục duy trì và nâng cao hiệu quả sử dụng năng lượng trong thời gian tới.",
+     ""
+    ]
+   ]
+  },
+  {
+   "t": "sub",
+   "text": "b. Đề xuất giải pháp"
+  },
+  {
+   "t": "p",
+   "runs": [
+    [
+     "Công ty đã có nhiều mặt quản lý và sử dụng năng lượng đạt chất lượng tốt hơn so với mặt bằng chung của các đơn vị sản xuất công nghiệp tại Việt Nam. Tuy nhiên, để việc quản lý năng lượng có tính hệ thống cao, có tính liên tục, có quy trình chuẩn hóa, mang tính chuyên nghiệp hơn nữa thì Công ty nên tăng cường và thực hiện thường xuyên hơn các hoạt động đã đề ra.",
+     ""
+    ]
+   ]
+  },
+  {
+   "t": "p",
+   "runs": [
+    [
+     "Một số hoạt động quản lý nội vi và bảo dưỡng cần chú ý tăng cường như sau:",
+     "i"
+    ]
+   ]
+  },
+  {
+   "t": "b",
+   "items": [
+    "Thực hiện thống kê, kiểm tra định kỳ các thông số về tiêu thụ năng lượng. Trên cơ sở đó tính toán mức sử dụng cho các thời điểm khác nhau, từ đó có các cơ chế thưởng / phạt thích hợp cho các cá nhân, nhóm, phòng ban có liên quan.",
+    "Đối với hệ thống điện: Thống kê, ghi chép và tính toán tiêu hao điện năng cho sản phẩm theo từng giai đoạn. Đưa ra các định mức tiêu thụ cho sản phẩm để nâng cao ý thức của công nhân viên.",
+    "Vệ sinh các thiết bị tiêu thụ điện, các động cơ điện, đảm bảo thiết bị hoạt động ở hiệu suất cao nhất.",
+    "Vệ sinh thường xuyên hơn cho các dàn trao đổi nhiệt của điều hòa không khí, Chiller, làm mát xưởng để nâng cao hiệu suất thiết bị.",
+    "Thực hiện kiểm tra định kỳ tổng thể toàn bộ hệ thống năng lượng trong Công ty (mỗi tháng hoặc quý 1 lần) để đánh giá hiện trạng hoạt động, từ đó đưa ra được kế hoạch bảo trì, bảo dưỡng để nâng cao hiệu quả sử dụng các thiết bị tiêu thụ năng lượng.",
+    "Sắp xếp kế hoạch sản xuất, phối hợp với quy trình vận hành hợp lý sao cho phát huy tải tối đa, hạn chế thiết bị chạy non tải, đặc biệt là các thiết bị tiêu thụ năng lượng lớn.",
+    "Tăng cường và thường xuyên đánh giá để có thể hiệu chỉnh chế độ vận hành bơm, quạt, sao cho có thể tối đa tận dụng hiệu quả của chúng mỗi khi có thể, không nên để nó cứ ở một giá trị đã cài đặt từ đầu khi đã có điều kiện kỹ thuật và mục đích nào đó của nó đã bị thay đổi.",
+    "Tăng cường công tác đào tạo, huấn luyện nâng cao ý thức, kiến thức tiết kiệm năng lượng, tăng cường công tác giám sát vận hành các thiết bị tiêu thụ năng lượng. Vấn đề khó nhất trong việc thực hiện hệ thống quản lý năng lượng là ý thức mỗi con người. Do vậy, để đạt được hiệu quả cao, điều đầu tiên và tiên quyết là phải đào tạo và phổ biến sâu rộng cho mỗi công nhân viên hiểu về vấn đề kỹ thuật tiết kiệm năng lượng và tầm quan trọng của việc tiết kiệm năng lượng."
+   ]
+  },
+  {
+   "t": "p",
+   "runs": [
+    [
+     "Để các hoạt động trên được thực hiện hiệu quả, Công ty cần thiết sớm xem xét kế hoạch xây dựng và đưa vào vận hành hệ thống quản lý năng lượng, gồm các nội dung chủ chốt ví dụ như:",
+     ""
+    ]
+   ]
+  },
+  {
+   "t": "b",
+   "items": [
+    "Xây dựng chính sách tiết kiệm năng lượng toàn diện đi đôi với cam kết thực hiện sát sao từ phía lãnh đạo cấp cao.",
+    "Xây dựng quy trình quản lý nội vi về tiết kiệm năng lượng, lồng ghép với các công việc thường ngày.",
+    "Thường xuyên thực hiện đào tạo nâng cao nhận thức, chuyên môn có liên quan đến việc sử dụng năng lượng tiết kiệm hiệu quả cho các cán bộ, công nhân viên."
+   ]
+  },
+  {
+   "t": "p",
+   "runs": [
+    [
+     "Đề xuất Công ty nên xây dựng ",
+     ""
+    ],
+    [
+     "hệ thống quản lý năng lượng theo tiêu chuẩn ISO 50001:2018",
+     "b"
+    ],
+    [
+     " hoặc tựa theo tiêu chuẩn này ở quy mô đơn giản hóa. Mô hình đề xuất để Công ty thực hiện được thể hiện qua hình bên dưới:",
+     ""
+    ]
+   ]
+  },
+  {
+   "t": "img",
+   "files": [
+    "01_iso50001.png"
+   ],
+   "caption": "Mô hình Hệ thống Quản lý Năng lượng ISO 50001:2018"
+  },
+  {
+   "t": "img",
+   "files": [
+    "02_so_do_ems.png"
+   ],
+   "caption": "Sơ đồ thực hiện hệ thống quản lý năng lượng"
+  },
+  {
+   "t": "img",
+   "files": [
+    "03_hoach_dinh.png"
+   ],
+   "caption": "Quá trình Hoạch định năng lượng"
+  },
+  {
+   "t": "p",
+   "runs": [
+    [
+     "Để hệ thống Quản lý theo tiêu chuẩn ISO 50001:2018 đạt được hiệu quả cao nhất thì các thành viên trong Ban quản lý năng lượng cần thiết phải làm tốt vai trò của mình:",
+     ""
+    ]
+   ]
+  },
+  {
+   "t": "p",
+   "runs": [
+    [
+     "* Chức năng & nhiệm vụ của Ban quản lý năng lượng gồm các nội dung sau:",
+     "b"
+    ]
+   ]
+  },
+  {
+   "t": "plus",
+   "items": [
+    "Đánh giá hiện trạng sử dụng năng lượng và quản lý năng lượng của Công ty;",
+    "Phân tích các điểm mạnh và điểm yếu về hoạt động quản lý năng lượng của Công ty;",
+    "Chuẩn bị chính sách năng lượng;",
+    "Xác định các khu vực sử dụng năng lượng chính cần quan tâm trong Công ty;",
+    "Thiết lập và phê duyệt tất cả các quy trình quản lý năng lượng, các công cụ quản lý năng lượng;",
+    "Phê duyệt mức sử dụng năng lượng cho toàn Công ty;",
+    "Phối hợp tổ chức phổ biến, tuyên truyền, đào tạo về tiết kiệm năng lượng cho tất cả các cán bộ công nhân viên trong Công ty;",
+    "Chuẩn bị và phê duyệt các kế hoạch, mục tiêu tiết kiệm năng lượng của toàn Công ty;",
+    "Giám sát việc thực hiện quản lý năng lượng;",
+    "Hỗ trợ thực hiện quản lý năng lượng và các giải pháp quản lý năng lượng;",
+    "Phê duyệt các chỉ tiêu đánh giá việc thực hiện;",
+    "Thường xuyên xem xét lại để đánh giá việc thực hiện quản lý năng lượng;",
+    "Xem xét lại và điều chỉnh chính sách năng lượng, kế hoạch và mục tiêu tiết kiệm năng lượng."
+   ]
+  },
+  {
+   "t": "p",
+   "runs": [
+    [
+     "Việc tăng cường các hoạt động quản lý nội vi và bảo dưỡng thiết bị có ý nghĩa quan trọng. Triển khai các hoạt động này thường tốn chi phí không lớn nhưng mang lại hiệu quả tiết kiệm năng lượng khá cao và dài hạn.",
+     ""
+    ]
+   ]
+  },
+  {
+   "t": "sub",
+   "text": "c. Tính toán tiềm năng tiết kiệm năng lượng"
+  },
+  {
+   "t": "p",
+   "runs": [
+    [
+     "Nguyên tắc tiết kiệm năng lượng:",
+     "bi"
+    ],
+    [
+     " Giảm thiểu các lãng phí năng lượng do các hoạt động vận hành không hiệu quả, khắc phục kịp các điểm thất thoát năng lượng, tăng cường hoạt động bảo dưỡng để nâng cao hiệu suất của thiết bị và sự hoạt động ổn định của thiết bị, giảm tối đa thời gian chạy không tải của máy, giám sát chặt chẽ và đánh giá được hiệu quả các dự án đầu tư tiết kiệm năng lượng. Quản lý năng lượng với các biện pháp tăng cường về thủ tục quản lý, cải tiến sửa chữa nhỏ, thực hiện liên tục trên quy mô toàn Công ty sẽ liên tục đem lại các lượng tiết kiệm chi phí tuy nhỏ song lại thu được liên tục trên phạm vi tổng thể nên cộng dồn lại cũng vẫn không nhỏ. Việc thường xuyên được làm quen dẫn đến thành thạo và làm chủ về các thủ tục quản lý, quy trình theo dõi, phương pháp đo đếm, cách đánh giá hiệu quả năng lượng trước mỗi hoạt động nhỏ sẽ góp phần tăng năng lực cán bộ, tăng khả năng thành công khi tiến hành các hoạt động tiết kiệm năng lượng quy mô lớn hơn, cũng là một cách làm tiết kiệm năng lượng.",
+     ""
+    ]
+   ]
+  },
+  {
+   "t": "p",
+   "runs": [
+    [
+     "Tiềm năng tiết kiệm:",
+     "bi"
+    ],
+    [
+     " Theo kinh nghiệm hoạt động thực tế đã được tổng kết cả từ các Công ty trong nước lẫn ngoài nước, qua nhiều báo cáo tổng kết được trình bày tại các Hội thảo quốc tế cũng như trong nước, khi triển khai thực hiện các giải pháp quản lý nội vi về tiêu thụ năng lượng một cách đầy đủ và toàn diện theo tiêu chuẩn ISO 50001:2018, sẽ giúp doanh nghiệp kiểm soát và đánh giá liên tục các định mức tiêu thụ năng lượng, hiệu suất các máy móc thiết bị và giám sát tốt các chi phí năng lượng, kết quả đã cho thấy tiềm năng tiết kiệm năng lượng có thể đạt được sẽ vào khoảng 1% ÷ 5% tổng lượng năng lượng tiêu thụ của doanh nghiệp tùy theo mức độ lãng phí năng lượng hiện tại và quy mô đầu tư nâng cấp Hệ thống quản lý năng lượng. Với các Công ty xí nghiệp có trình độ công nghệ vào loại trung bình thì còn có tiềm năng tiết kiệm tới > 5% năng lượng tiêu thụ hàng năm.",
+     ""
+    ]
+   ]
+  },
+  {
+   "t": "p",
+   "runs": [
+    [
+     "Với số liệu tổng tiêu thụ năng lượng của Công ty, nếu việc kiểm toán nội bộ thực hiện thường xuyên, tăng cường quản lý và giám sát chặt chẽ các hoạt động tiết kiệm năng lượng, áp dụng từng bước theo quy trình tiêu chuẩn ISO, nếu đặt ra mục tiêu khá khiêm tốn là ",
+     ""
+    ],
+    [
+     "đạt mức tiết kiệm hàng năm {ty_le}% tổng tiêu thụ {nam} thì dự kiến thu được khoản tiết kiệm năng lượng cho nguồn năng lượng chính là điện năng phục vụ sản xuất lên đến: {kwh} kWh điện/năm tương đương {trieu} triệu VNĐ/năm",
+     "b"
+    ],
+    [
+     ". Trong những năm đầu áp dụng Hệ thống quản lý năng lượng sẽ đem lại mức tiết kiệm lớn hơn.",
+     ""
+    ]
+   ]
+  },
+  {
+   "t": "p",
+   "runs": [
+    [
+     "Một số ví dụ thực tế dưới đây sẽ minh họa nhỏ về lợi ích đem lại khi thực hiện triển khai tốt công tác quản lý nội vi:",
+     ""
+    ]
+   ]
+  },
+  {
+   "t": "p",
+   "runs": [
+    [
+     "Ví dụ 1: Xây dựng hệ thống đo đếm, quản lý, đánh giá sử dụng năng lượng tại các khu vực chính",
+     "bi"
+    ]
+   ]
+  },
+  {
+   "t": "p",
+   "runs": [
+    [
+     "Công ty có thể từng bước xây dựng và xác định định mức tiêu thụ năng lượng trên đơn vị sản phẩm theo từng tháng thông qua việc lắp đặt bổ sung các đồng hồ đo đếm phụ tại những khu vực, phân xưởng hoặc công đoạn sản xuất có mức tiêu thụ năng lượng đáng kể. Việc phân tách và theo dõi lượng năng lượng tiêu thụ tại từng khu vực sẽ giúp Công ty thu thập được số liệu chi tiết, phản ánh sát hơn mức độ sử dụng năng lượng thực tế trong quá trình sản xuất. Trên cơ sở đó, người phụ trách quản lý năng lượng có thể tổng hợp lượng điện năng, nhiên liệu tiêu thụ và sản lượng tương ứng để tính toán định mức tiêu hao năng lượng trên một đơn vị sản phẩm theo từng tháng.",
+     ""
+    ]
+   ]
+  },
+  {
+   "t": "p",
+   "runs": [
+    [
+     "Sau khi thiết lập được hệ thống định mức, Công ty cần thường xuyên theo dõi, thống kê và so sánh mức tiêu thụ năng lượng giữa các tháng, đồng thời xem xét sự biến động của định mức theo từng khu vực và điều kiện vận hành sản xuất. Thông qua quá trình phân tích này, Công ty có thể xác định được những thời điểm hoặc công đoạn có hiệu quả sử dụng năng lượng tốt, từ đó lựa chọn mức định mức tiêu thụ thấp hợp lý làm cơ sở xây dựng mục tiêu phấn đấu cho các kỳ sản xuất tiếp theo. Đối với những khu vực có mức tiêu hao năng lượng cao hơn định mức, người quản lý năng lượng cần phối hợp với bộ phận kỹ thuật và sản xuất để tìm hiểu nguyên nhân, đánh giá các yếu tố ảnh hưởng và đề xuất biện pháp cải thiện phù hợp.",
+     ""
+    ]
+   ]
+  },
+  {
+   "t": "img",
+   "files": [
+    "04_giam_sat_nl.png"
+   ],
+   "caption": "Hệ thống theo dõi, giám sát năng lượng"
+  },
+  {
+   "t": "p",
+   "runs": [
+    [
+     "Một hệ thống giám sát và quản lý năng lượng có thể tích hợp nhiều chức năng nhằm hỗ trợ Công ty kiểm soát quá trình sử dụng năng lượng một cách liên tục và hiệu quả. Các chức năng cơ bản bao gồm:",
+     ""
+    ]
+   ]
+  },
+  {
+   "t": "b",
+   "items": [
+    "Theo dõi liên tục tình hình tiêu thụ năng lượng, hỗ trợ phát hiện sớm các hiện tượng bất thường và những khu vực có nguy cơ gây lãng phí năng lượng.",
+    "Giám sát mức tiêu thụ của các nguồn năng lượng chính như điện, khí gas, dầu và các loại nhiên liệu khác được sử dụng trong hoạt động sản xuất.",
+    "Thu thập, lưu trữ và tổng hợp dữ liệu tiêu thụ năng lượng theo từng khoảng thời gian, khu vực hoặc dây chuyền sản xuất.",
+    "Cung cấp các báo cáo phân tích dưới dạng bảng số liệu, biểu đồ phụ tải, biểu đồ xu hướng tiêu thụ và lịch sử vận hành của hệ thống.",
+    "Thiết lập ngưỡng cảnh báo khi mức tiêu thụ năng lượng vượt quá định mức hoặc xuất hiện các thông số vận hành bất thường; thông tin cảnh báo có thể được gửi đến người phụ trách thông qua email, tin nhắn hoặc các phương thức thông báo phù hợp.",
+    "Hỗ trợ đánh giá hiệu quả sử dụng năng lượng giữa các khu vực, dây chuyền và công đoạn sản xuất, từ đó xác định những vị trí còn tiềm năng tiết kiệm năng lượng."
+   ]
+  },
+  {
+   "t": "p",
+   "runs": [
+    [
+     "Quy trình sản xuất của Công ty bao gồm nhiều công đoạn với đặc điểm vận hành và nhu cầu sử dụng năng lượng khác nhau. Mỗi công đoạn có hệ thống thiết bị, công suất và thời gian hoạt động riêng, do đó mức tiêu thụ năng lượng cũng có sự khác biệt. Để quản lý hiệu quả, Công ty cần xây dựng các biểu mẫu theo dõi và thống kê lượng năng lượng tiêu thụ tại từng khu vực, đồng thời hình thành cơ sở dữ liệu phục vụ công tác đánh giá định kỳ.",
+     ""
+    ]
+   ]
+  },
+  {
+   "t": "p",
+   "runs": [
+    [
+     "Cụ thể, cần thực hiện thu thập đồng bộ các thông tin về lượng năng lượng tiêu thụ, sản lượng thực tế, thời gian vận hành và tình trạng hoạt động của các thiết bị chính. Trên cơ sở dữ liệu thu thập được, Công ty tiến hành tính toán mức sử dụng năng lượng cho từng loại sản phẩm hoặc công đoạn sản xuất, đồng thời xây dựng biểu đồ theo dõi sự biến động của mức sử dụng qua các tháng. Việc đo đếm cần được thực hiện thường xuyên, thống nhất về thời điểm ghi nhận và phương pháp thống kê để đảm bảo tính chính xác, thuận lợi cho việc so sánh và phân tích.",
+     ""
+    ]
+   ]
+  },
+  {
+   "t": "p",
+   "runs": [
+    [
+     "Bên cạnh đó, Công ty cần chú trọng giám sát các thiết bị tiêu thụ năng lượng trọng điểm, đặc biệt là những thiết bị có công suất lớn hoặc thời gian vận hành kéo dài. Thông qua việc đối chiếu mức tiêu thụ thực tế với định mức đã xây dựng, bộ phận quản lý năng lượng có thể kịp thời nhận diện các trường hợp tiêu hao bất thường, xác định nguyên nhân gây tổn thất và đề xuất biện pháp khắc phục. Qua đó, công tác quản lý năng lượng không chỉ dừng lại ở việc thống kê số liệu mà còn hướng đến kiểm soát và cải thiện hiệu quả vận hành thực tế.",
+     ""
+    ]
+   ]
+  },
+  {
+   "t": "img",
+   "files": [
+    "05_giam_sat_dien.png"
+   ],
+   "caption": "Hệ thống giám sát điện"
+  },
+  {
+   "t": "p",
+   "runs": [
+    [
+     "Hệ thống đo lường, phân tích và giám sát nguồn điện nhằm mục đích tự động hóa và quản lý năng lượng sao cho khai thác và sử dụng có hiệu quả nhất nguồn năng lượng điện. Hệ thống giúp cán bộ vận hành xác định được các thông số quan trọng như:",
+     ""
+    ]
+   ]
+  },
+  {
+   "t": "b",
+   "items": [
+    "Hiểu rõ biểu đồ phụ tải, theo dõi trực tuyến tiêu thụ điện, hỗ trợ đội ngũ vận hành và bảo trì tìm cách giảm tiêu thụ điện.",
+    "Xác định rõ chi phí điện cho từng ca, bộ phận, phân xưởng, sản phẩm.",
+    "Xác định tính hợp lý của các giải pháp cải tiến, làm cơ sở để đầu tư các dự án TKNL.",
+    "Chẩn đoán và giảm thời gian dừng máy sự cố một cách tích cực, theo dõi liên tục hoạt động hệ thống.",
+    "Xác định chính xác loại sự cố chất lượng điện năng, thời gian, vị trí của sự cố.",
+    "Gửi các cảnh báo để đề phòng trước khi sự cố xảy ra.",
+    "Phân tích nguyên nhân, hỗ trợ xác định nguyên nhân sự cố nhanh và xử lý triệt để.",
+    "Xác định nguyên nhân sự cố là do thiết bị hay do nguồn điện."
+   ]
+  },
+  {
+   "t": "p",
+   "runs": [
+    [
+     "Hình ảnh một số thiết bị đo đếm điển hình:",
+     ""
+    ]
+   ]
+  },
+  {
+   "t": "img",
+   "files": [
+    "06_do_dem_1.png",
+    "06_do_dem_2.png",
+    "06_do_dem_3.png"
+   ],
+   "caption": "Một số thiết bị đo đếm điển hình"
+  },
+  {
+   "t": "p",
+   "runs": [
+    [
+     "Về quản lý và xử lý dữ liệu năng lượng:",
+     ""
+    ]
+   ]
+  },
+  {
+   "t": "b",
+   "items": [
+    "Các dữ liệu về năng lượng, sản lượng, nguyên liệu, nhật ký vận hành thiết bị cần được thu thập và theo dõi liên tục bằng phần mềm chuyên dụng;",
+    "Dữ liệu cần thu thập hàng ngày và cần phải đánh giá để phát hiện kịp thời các vị trí tổn thất năng lượng, đồng thời đề xuất các giải pháp khắc phục ngay;",
+    "Việc theo dõi, báo cáo đánh giá thực trạng sử dụng năng lượng của các thiết bị, khu vực cần có cán bộ quản lý năng lượng chuyên trách."
+   ]
+  },
+  {
+   "t": "img",
+   "files": [
+    "07_phan_mem.png"
+   ],
+   "caption": "Phần mềm quản lý dữ liệu"
+  },
+  {
+   "t": "b",
+   "items": [
+    "Xây dựng bảng tổng hợp năng lượng để đánh giá tình hình sử dụng năng lượng;",
+    "Xây dựng các biểu đồ so sánh chi phí năng lượng so với chi phí sản xuất;",
+    "Xây dựng các biểu đồ thể hiện mức sử dụng năng lượng cho một số vị trí tiêu thụ năng lượng trọng điểm."
+   ]
+  },
+  {
+   "t": "img",
+   "files": [
+    "08_bao_cao.png"
+   ],
+   "caption": "Một số báo cáo năng lượng cơ bản"
+  },
+  {
+   "t": "p",
+   "runs": [
+    [
+     "Ví dụ 2: Sử dụng nhiệt độ điều hòa ở mức cài đặt 25 - 28°C tại khu vực văn phòng",
+     "bi"
+    ]
+   ]
+  },
+  {
+   "t": "p",
+   "runs": [
+    [
+     "Để nhiệt độ điều hòa quá lạnh không chỉ gây ảnh hưởng đến sức khỏe của cán bộ, nhân viên (cúm, sốc nhiệt) mà còn rất tốn điện. Điều kiện tiện nghi về nhiệt thường được sử dụng hai yếu tố chính để đánh giá là nhiệt độ bầu khô và độ ẩm tương đối. Hình dưới đây minh họa cho vùng tiện nghi về nhiệt trong phòng đối với công việc văn phòng:",
+     ""
+    ]
+   ]
+  },
+  {
+   "t": "img",
+   "files": [
+    "09_tien_nghi.png"
+   ],
+   "caption": "Các điều kiện tiện nghi khu vực văn phòng (vùng tô đen)"
+  },
+  {
+   "t": "p",
+   "runs": [
+    [
+     "Để nâng cao hiệu quả sử dụng năng lượng của hệ thống điều hòa không khí, Công ty cần chú trọng cải thiện điều kiện tiện nghi nhiệt trong phòng thông qua việc hạn chế nguồn nhiệt xâm nhập từ bên ngoài và tăng cường lưu thông không khí. Cụ thể, có thể sử dụng rèm che nắng, phim cách nhiệt hoặc các giải pháp che chắn phù hợp nhằm giảm lượng nhiệt bức xạ từ ánh nắng mặt trời truyền vào không gian làm việc. Đồng thời, việc bố trí thêm quạt hỗ trợ lưu thông không khí sẽ giúp tăng tốc độ chuyển động của không khí, tạo cảm giác mát mẻ và cải thiện điều kiện tiện nghi cho người sử dụng mà không cần phải hạ nhiệt độ điều hòa quá thấp.",
+     ""
+    ]
+   ]
+  },
+  {
+   "t": "p",
+   "runs": [
+    [
+     "Đối với khu vực văn phòng và các không gian làm việc có sử dụng điều hòa, Công ty nên duy trì nhiệt độ cài đặt trong khoảng 25-28°C, tùy thuộc vào điều kiện thời tiết, số lượng người và đặc điểm sử dụng của từng khu vực. Việc duy trì nhiệt độ cài đặt ổn định, phù hợp với nhu cầu thực tế sẽ giúp hạn chế tình trạng máy nén phải hoạt động với tải lớn trong thời gian dài, qua đó giảm điện năng tiêu thụ và hạn chế sự chênh lệch nhiệt độ quá lớn giữa môi trường bên trong và bên ngoài. Ngoài ra, để nâng cao hiệu quả vận hành, Công ty cần lưu ý thực hiện một số biện pháp sau:",
+     ""
+    ]
+   ]
+  },
+  {
+   "t": "p",
+   "runs": [
+    [
+     "Hạn chế thất thoát nhiệt qua các khe hở:",
+     "i"
+    ],
+    [
+     " Cần kiểm tra và xử lý các vị trí có khả năng gây thất thoát không khí lạnh như khe cửa, cửa sổ, vị trí tiếp giáp giữa các tấm vách và các khu vực thông với không gian bên ngoài. Có thể sử dụng gioăng cao su, vật liệu chèn kín hoặc các giải pháp phù hợp để hạn chế không khí lạnh thoát ra ngoài và không khí nóng xâm nhập vào phòng. Điều này giúp giảm tải cho hệ thống điều hòa, đặc biệt tại những khu vực có thời gian sử dụng kéo dài.",
+     ""
+    ]
+   ]
+  },
+  {
+   "t": "p",
+   "runs": [
+    [
+     "Sử dụng điều hòa hợp lý:",
+     "i"
+    ],
+    [
+     " Trong quá trình vận hành, cần đảm bảo cửa ra vào và cửa sổ được đóng kín, hạn chế việc mở cửa liên tục hoặc để cửa mở trong thời gian dài khi điều hòa đang hoạt động. Đồng thời, cần sử dụng rèm hoặc các biện pháp che chắn để hạn chế ánh nắng trực tiếp chiếu vào phòng, giảm tải nhiệt cho hệ thống. Đối với những khu vực có lịch làm việc cố định, có thể chủ động tắt điều hòa trước khi kết thúc giờ làm việc khoảng 15-30 phút nếu điều kiện tiện nghi nhiệt vẫn được đảm bảo. Biện pháp này tận dụng khả năng duy trì nhiệt độ của không gian sau khi ngừng làm lạnh, góp phần giảm thời gian vận hành và tiết kiệm điện năng mà không cần đầu tư thêm thiết bị.",
+     ""
+    ]
+   ]
+  },
+  {
+   "t": "p",
+   "runs": [
+    [
+     "Thực hiện vệ sinh và bảo dưỡng định kỳ:",
+     "i"
+    ],
+    [
+     " Công ty cần xây dựng kế hoạch kiểm tra, vệ sinh và bảo dưỡng hệ thống điều hòa theo định kỳ, đặc biệt chú trọng đến lưới lọc không khí, dàn lạnh, dàn nóng, quạt và hệ thống thoát nước ngưng. Bụi bẩn tích tụ trên lưới lọc và các bề mặt trao đổi nhiệt có thể làm giảm lưu lượng gió, hạn chế khả năng trao đổi nhiệt và khiến thiết bị tiêu thụ nhiều điện năng hơn để đáp ứng yêu cầu làm lạnh. Ngoài ra, cần kiểm tra tình trạng hoạt động của máy nén, quạt, đường ống môi chất lạnh và các bộ phận liên quan nhằm kịp thời phát hiện, xử lý những bất thường, duy trì hiệu suất vận hành và kéo dài tuổi thọ thiết bị.",
+     ""
+    ]
+   ]
+  },
+  {
+   "t": "p",
+   "runs": [
+    [
+     "Việc thực hiện đồng bộ các biện pháp trên sẽ góp phần cải thiện điều kiện tiện nghi nhiệt tại nơi làm việc, giảm tải cho hệ thống điều hòa không khí và hạn chế lượng điện năng tiêu thụ. Đây là những giải pháp có mức đầu tư thấp, dễ triển khai và có thể mang lại hiệu quả tiết kiệm năng lượng trong quá trình vận hành của Công ty.",
+     ""
+    ]
+   ]
+  },
+  {
+   "t": "sub",
+   "text": "d. Ước tính chi phí đầu tư"
+  },
+  {
+   "t": "p",
+   "runs": [
+    [
+     "Những hạng mục chi phí đầu tư chung cho việc triển khai thực hiện giải pháp tăng cường quản lý nội vi bao gồm:",
+     "bi"
+    ]
+   ]
+  },
+  {
+   "t": "plus",
+   "items": [
+    "Các hoạt động giám sát, thống kê dữ liệu tiêu thụ năng lượng, sản phẩm; đánh giá mức sử dụng năng lượng; xây dựng kế hoạch kiểm toán năng lượng.",
+    "Chi phí xây dựng quy trình vận hành chuẩn cho mỗi loại thiết bị nhằm kèm thêm mục tiêu tiết kiệm năng lượng.",
+    "Chi phí thuê tư vấn xây dựng và đánh giá hiệu quả vận hành của Hệ thống quản lý năng lượng theo tiêu chuẩn ISO 50001:2018 hoặc tương đương.",
+    "Chi phí cho các hoạt động đào tạo nâng cao nhận thức cho cán bộ nhân viên hàng năm.",
+    "Chi phí cho các hoạt động nghiên cứu cải tiến, chi cho khen thưởng khi thực hiện các dự án TKNL."
+   ]
+  },
+  {
+   "t": "p",
+   "runs": [
+    [
+     "Đầu tư cho việc tăng cường quản lý tiêu thụ năng lượng là kiểu đầu tư nhỏ lẻ nhưng cần tính liên tục và kịp thời mới đem lại hiệu quả tốt vì thường là cần đầu tư cho các sửa chữa nhỏ, mua sắm thường xuyên nhỏ lẻ để thay thế ngay những chi tiết hư hỏng, rò rỉ thì mang lại hiệu quả nhỏ nhưng lại đạt được ngay mà nếu để đến hạn mới thay thì có khi tổn thất cộng dồn lại đã lớn hơn nhiều lần so với giá trị của chi tiết đó. Ở quy mô một Công ty cỡ vừa với quy mô đầu tư lần đầu ở mức trung bình thì tổng các chi phí trên sẽ vào khoảng ",
+     ""
+    ],
+    [
+     "{dau_tu} triệu",
+     "b"
+    ],
+    [
+     " ",
+     ""
+    ],
+    [
+     "VNĐ",
+     "b"
+    ],
+    [
+     ".",
+     ""
+    ]
+   ]
+  }
+ ]
+}
