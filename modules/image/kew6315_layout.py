@@ -45,6 +45,16 @@ def _map_sd140(overlay: dict) -> dict:
     return overlay
 
 
+def _map_thd(overlay: dict) -> dict:
+    """
+    Vùng ĐỌC riêng cho OCR của các ô THD: giá trị >= 100% dài 6 ký tự và lệch phải 2 px.
+    ``ocr_dx``/``ocr_w`` chỉ dành cho OCR, không ảnh hưởng vùng xóa/vẽ số.
+    """
+    overlay["ocr_dx"] = 2
+    overlay["ocr_w"] = 55
+    return overlay
+
+
 # ─── Định nghĩa cấu trúc các màn hình (SCREENS) ─────────────────────
 # Mỗi màn hình (SDxxx) chứa danh sách các 'overlays' - vị trí các thông số
 # có thể được nhận dạng OCR hoặc chèn thêm số.
@@ -102,12 +112,12 @@ SCREENS = {
     "SD144": {
         "id": "SD144",
         "overlays": make_grid(["V1", "V2", "V3"], [76, 136, 196], 47, "w", font="b") +
-        make_grid(["THDV1", "THDV2", "THDV3"], [76, 136, 196], 63, "g", font="b")
+        list(map(_map_thd, make_grid(["THDV1", "THDV2", "THDV3"], [76, 136, 196], 63, "g", font="b")))
     },
     "SD145": {
         "id": "SD145",
         "overlays": make_grid(["A1", "A2", "A3"], [76, 136, 196], 47, "w", font="b") +
-        make_grid(["THDA1", "THDA2", "THDA3"], [76, 136, 196], 63, "g", font="b")
+        list(map(_map_thd, make_grid(["THDA1", "THDA2", "THDA3"], [76, 136, 196], 63, "g", font="b")))
     }
 }
 
