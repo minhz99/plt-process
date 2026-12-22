@@ -382,6 +382,36 @@ def test_tc12_old_names_still_match(fx):
     assert not errors, errors[:5]
 
 
+# ---------------- Khung giờ / chênh áp (đợt sửa gp_calc) ----------------
+def tou_errors(data):
+    """Mô tả phải theo khung giờ hiện hành và chênh áp qua lọc."""
+    errs = []
+    kn = "\n".join(_all_texts(data["items"]["khi-nen-07---vs-bo-loc-dau-hut-mnk"])).lower()
+    for phrase in ("tỷ lệ tổn thất khí nén", "tỉ lệ tổn thất khí nén", "khí hao hụt"):
+        if phrase in kn:
+            errs.append(("khi-nen-07", phrase))
+    if "chênh áp" not in kn:
+        errs.append(("khi-nen-07", "thiếu chênh áp"))
+    for key in ("lanh-07---tich-lanh", "khac-07---toi-uu-kh-san-xuat"):
+        if "17h30-22h30" not in "\n".join(_all_texts(data["items"][key])):
+            errs.append((key, "thiếu 17h30-22h30"))
+    return errs
+
+
+def test_narrative_air_filter_and_peak_hours(narr):
+    assert tou_errors(narr) == []
+
+
+def test_narrative_old_wording_detected(narr):
+    """Bắt buộc fail: thêm lại câu cũ, xoá mốc giờ thì phải bị bắt."""
+    import copy
+    bad = copy.deepcopy(narr)
+    bad["items"]["khi-nen-07---vs-bo-loc-dau-hut-mnk"]["de_xuat"].append(
+        {"t": "ph", "text": "Đo tỷ lệ tổn thất khí nén"})
+    bad["items"]["lanh-07---tich-lanh"]["de_xuat"] = []
+    assert [k for k, _ in tou_errors(bad)] == ["khi-nen-07", "lanh-07---tich-lanh"]
+
+
 # ---------------- TC13 ----------------
 def _sha(e, keys):
     return hashlib.sha256(json.dumps({k: e.get(k) for k in keys}, ensure_ascii=False,
@@ -711,6 +741,40 @@ _BOM09 = "bom-09---bt-bom-dau-thuy-luc"
 _CAPEX_LEN = {_BOM09: 5, "lanh-02---beone": 4, "dien-01---khu-hai-3-vi-tri": 6}
 
 
+# mã có params trong danh mục được đồng bộ theo bảng tính (đợt sửa lỗi gp_calc)
+_GP_CALC_SYNC = {
+    "khi-nen-07---vs-bo-loc-dau-hut-mnk",
+    "khi-nen-04---1-bt-cho-cum-may-da-co-bdk",
+    "khi-nen-02---bdk-cho-cum-mnk-da-co-bt",
+    "bom-04---bdk-cho-bom-gn-da-co-bt--khong-dieu-chinh-tan-so",
+    "bom-02---thay-dong-co--dc-cu-hs-thap",
+    "bom-05---thay-dong-co-phu-hop-voi-nang-suat",
+    "nhiet-06---chat-tro-chay",
+    "nhiet-11---eplus---che-pham-sinh-hoc",
+    "nhiet-02---xplate---than---xi-mang",
+    "nhiet-02---xplate---cng---gach-men",
+    "nhiet-09---lap-bt-cho-bom-cap-de-giam-ap-suat-hoi",
+    "nhiet-01---bhn",
+    "nhiet-03---chuyen-doi-nguon-nhiet---sd-bom-nhiet---dien-tro",
+    "lanh-03---tang-cuong-giai-nhiet-dan-nong-dh",
+    "lanh-gp-boc-bao-on-cho-kho-lanh",
+    "lanh-05---thay-tgn",
+    "dien-03---bms",
+    "dien-02---bu-cosphi",
+    "dien-04---cai-tao-tram-dien",
+    "nlmt-01---binh-nuoc-nong-nlmt",
+    "khac-07---toi-uu-kh-san-xuat",
+    "khac-02---bai-toan-van-tai",
+    "khac-12---giam-sat-oxy",
+    "khac-11---thay-dong-co-phu-hop-voi-nang-suat",
+    "khac-thay-dong-co",
+    "khac-10---thay-dong-co-hs-cao-hon",
+    "khac-01---he-thong-hho-cho-xe-van-tai",
+    "khac-04---dung-biogas-phat-dien",
+    "khac-05---dung-biogas-lam-nhien-lieu-dot",
+}
+
+
 def _capex_violations(solutions):
     bad = []
     for e in solutions:
@@ -755,7 +819,7 @@ def test_tc7_3_fixture_only_three_hashes_changed(raw_cat, fx):
         if o["struct_sha256"] != new["struct_sha256"]:
             changed.add(sid)
     if changed:  # nếu HEAD đã chứa thay đổi thì changed rỗng là hợp lệ
-        assert changed == set(_CAPEX_LEN)
+        assert changed <= set(_CAPEX_LEN) | _GP_CALC_SYNC
 
 
 def test_tc7_4_checker_detects_old_strings(raw_cat):
