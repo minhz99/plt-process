@@ -21,16 +21,18 @@ API chính:
 
 from __future__ import annotations
 
+import contextvars
 import io
 import os
 import re
 import unicodedata
 import zipfile
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from shutil import copy2
 from tempfile import TemporaryDirectory
-from typing import Any, Iterable, Literal, Mapping, Sequence
+from typing import Any, Iterable, Iterator, Literal, Mapping, Sequence
 
 from docx import Document
 from docx.enum.text import WD_BREAK
@@ -825,8 +827,55 @@ _CURRENT_CHAR_MAP: dict[str, str] = {
     "ổn định": "ổn định",
 }
 
-def _get_random_choice(choices: list[str], seed_text: str, suffix: str = "", extra_seed: object = "") -> str:
-    """Lấy phần tử ngẫu nhiên có hạt giống ổn định (deterministic), hỗ trợ hạt giống bổ sung để tránh trùng văn phong."""
+class _RemarkVariety:
+    """Sổ theo dõi biến thể mẫu câu đã dùng trong MỘT lần dựng báo cáo."""
+
+    __slots__ = ("counts", "last", "picks")
+
+    def __init__(self) -> None:
+        self.counts: dict[tuple, dict[int, int]] = {}  # slot -> {chỉ số chuẩn: số lần dùng}
+        self.last: dict[tuple, int] = {}  # slot -> chỉ số chuẩn của lần chọn gần nhất
+        self.picks: list[tuple[tuple, int]] = []  # nhật ký (slot, chỉ số chuẩn), phục vụ test
+
+
+_REMARK_VARIETY: contextvars.ContextVar[_RemarkVariety | None] = contextvars.ContextVar(
+    "plt_remark_variety", default=None
+)
+
+
+@contextmanager
+def remark_variety_scope() -> Iterator[_RemarkVariety]:
+    """Bật chế độ đa dạng mẫu câu cho một báo cáo; luôn dọn khi thoát, kể cả khi lỗi."""
+    state = _RemarkVariety()
+    token = _REMARK_VARIETY.set(state)
+    try:
+        yield state
+    finally:
+        _REMARK_VARIETY.reset(token)
+
+
+def _variety_pick(state: _RemarkVariety, slot: tuple, choices: list[str], base: int) -> int:
+    """Chọn chỉ số ít dùng nhất của ô ``slot``, ưu tiên tất định bắt đầu từ lựa chọn hash ``base``."""
+    n = len(choices)
+    canon = [choices.index(c) for c in choices]  # chuỗi trùng gộp về lần xuất hiện đầu
+    order = list(dict.fromkeys(canon[(base + k) % n] for k in range(n)))
+    if len(order) > 1 and slot in state.last:
+        order = [i for i in order if i != state.last[slot]]
+    counts = state.counts.setdefault(slot, {})
+    chosen = min(order, key=lambda i: counts.get(i, 0))  # min giữ phần tử đầu khi hoà
+    counts[chosen] = counts.get(chosen, 0) + 1
+    state.last[slot] = chosen
+    state.picks.append((slot, chosen))
+    return chosen
+
+
+def _get_random_choice(
+    choices: list[str], seed_text: str, suffix: str = "", extra_seed: object = "", *, variant: str = ""
+) -> str:
+    """Lấy phần tử ngẫu nhiên có hạt giống ổn định (deterministic), hỗ trợ hạt giống bổ sung để tránh trùng văn phong.
+
+    Trong :func:`remark_variety_scope`, lựa chọn được xoay vòng theo ô ``(suffix, variant, len(choices))``.
+    """
     if not choices:
         return ""
     import hashlib
@@ -834,7 +883,12 @@ def _get_random_choice(choices: list[str], seed_text: str, suffix: str = "", ext
     key = f"{seed_text}_{extra_seed}_{suffix}" if (suffix or extra_seed) else seed_text
     seed_int = int(hashlib.md5(key.encode('utf-8')).hexdigest(), 16)
     r = random.Random(seed_int)
-    return r.choice(choices)
+    n = len(choices)
+    base = r.choice(range(n))  # cùng chỉ số như r.choice(choices)
+    state = _REMARK_VARIETY.get()
+    if state is None:
+        return choices[base]
+    return choices[_variety_pick(state, (suffix, variant, n), choices, base)]
 
 
 def _parse_float_field(v: object) -> float | None:
@@ -1198,8 +1252,10 @@ def _compose_remarks_from_excel_fields(
     def _pct(v: float | None, d: int = 2) -> str:
         return "—" if v is None else f"{v:.{d}f}".replace(".", ",")
 
-    def _pick_tpl(choices: list[str], suffix: str = "") -> str:
-        return _get_random_choice(choices, seed_text=name, suffix=suffix, extra_seed=extra_seed)
+    def _pick_tpl(choices: list[str], suffix: str = "", variant: str = "") -> str:
+        return _get_random_choice(
+            choices, seed_text=name, suffix=suffix, extra_seed=extra_seed, variant=variant
+        )
 
     def _volt(v: float | None, d: int = 1) -> str:
         return "—" if v is None else f"{v:.{d}f}".replace(".", ",")
@@ -1418,7 +1474,9 @@ def _compose_remarks_from_excel_fields(
         _wave_mba_map = remark_templates.get_wave_mba_map(wave)
         _wave_key_mba = wave.lower()
         if _wave_key_mba in _wave_mba_map:
-            mba_wave_sent = _pick_tpl(_wave_mba_map[_wave_key_mba], "wave_mba")
+            mba_wave_sent = _pick_tpl(
+                _wave_mba_map[_wave_key_mba], "wave_mba", variant=_wave_mba_map[_wave_key_mba][0]
+            )
         else:
             mba_wave_sent = f"Biểu đồ dòng điện tiêu thụ tại thời điểm đo kiểm {wave}."
         mba_parts.append(mba_wave_sent)
@@ -1473,7 +1531,9 @@ def _compose_remarks_from_excel_fields(
         both_in = not a.bad("du_dev")
         _vdict_ok = remark_templates.get_volt_verdict_ok_templates()
         _vdict_bad = remark_templates.get_volt_verdict_bad_templates()
-        verdict = _pick_tpl(_vdict_ok if both_in else _vdict_bad, "volt_verdict")
+        verdict = _pick_tpl(
+            _vdict_ok if both_in else _vdict_bad, "volt_verdict", variant="ok" if both_in else "bad"
+        )
         _volt_tpl = remark_templates.get_volt_templates(umin_s, umax_s, dlo_s, dhi_s, verdict)
         volt_sent = _pick_tpl(_volt_tpl, "volt_sent")
     elif u_min is not None and u_max is not None:
@@ -1486,12 +1546,12 @@ def _compose_remarks_from_excel_fields(
             and du_lo >= -_V_DEV_WARN_PCT and du_hi <= _V_DEV_WARN_PCT):
         _lo_bad, _hi_bad = du_lo < -_V_DEV_LIMIT_PCT, du_hi > _V_DEV_LIMIT_PCT
         if _lo_bad and _hi_bad:
-            _vc = remark_templates.get_volt_cause_both_templates()
+            _vc, _vc_key = remark_templates.get_volt_cause_both_templates(), "both"
         elif _lo_bad:
-            _vc = remark_templates.get_volt_cause_low_templates()
+            _vc, _vc_key = remark_templates.get_volt_cause_low_templates(), "low"
         else:
-            _vc = remark_templates.get_volt_cause_high_templates()
-        volt_cause_sent = _pick_tpl(_vc, "volt_cause")
+            _vc, _vc_key = remark_templates.get_volt_cause_high_templates(), "high"
+        volt_cause_sent = _pick_tpl(_vc, "volt_cause", variant=_vc_key)
 
     openings = remark_templates.get_device_openings(name_mid, quality)
     chosen_opening = _pick_tpl(openings, "opening_dev")
@@ -1510,7 +1570,11 @@ def _compose_remarks_from_excel_fields(
         _wave_dev_candidates = remark_templates.get_wave_dev_by_category(cat, wave)
         if du_lo is not None and du_lo < -_V_DEV_LIMIT_PCT:
             _wave_dev_candidates = [s for s in _wave_dev_candidates if "sụt áp" not in s] or _wave_dev_candidates
-        wave_sent = _pick_tpl(_wave_dev_candidates, f"wave_{cat}")
+        wave_sent = _pick_tpl(
+            _wave_dev_candidates,
+            f"wave_{cat}",
+            variant=_wave_dev_candidates[0] if _wave_dev_candidates else "",
+        )
 
     parts: list[str] = []
     parts.append(chosen_opening)
@@ -2419,76 +2483,78 @@ def build_field_word_report(
     skipped_by_filter = 0
     seen_categories: set[str] = set()
 
-    for spec in devices:
-        name = _nfc(str(spec.get("name") or "").strip())
-        folder_raw = spec.get("folder")
-        if not name or not folder_raw:
-            warnings.append(f"Bỏ qua mục thiếu name/folder: {spec!r}.")
-            continue
-        folder = Path(folder_raw)
-        if not folder.is_absolute():
-            folder = root / folder
-        if not folder.is_dir():
-            warnings.append(f"«{name}»: không tìm thấy thư mục {folder}.")
-            continue
+    # Một sổ đa dạng mẫu câu riêng cho mỗi báo cáo: thiết bị liền nhau không lặp mẫu
+    with remark_variety_scope():
+        for spec in devices:
+            name = _nfc(str(spec.get("name") or "").strip())
+            folder_raw = spec.get("folder")
+            if not name or not folder_raw:
+                warnings.append(f"Bỏ qua mục thiếu name/folder: {spec!r}.")
+                continue
+            folder = Path(folder_raw)
+            if not folder.is_absolute():
+                folder = root / folder
+            if not folder.is_dir():
+                warnings.append(f"«{name}»: không tìm thấy thư mục {folder}.")
+                continue
 
-        kind = _resolve_word_section_kind(spec, name=name, default_kind=default_kind)
+            kind = _resolve_word_section_kind(spec, name=name, default_kind=default_kind)
 
-        # Lọc theo chapter_filter
-        if chapter_filter == "chapter4" and kind != "device4":
-            skipped_by_filter += 1
-            continue
-        if chapter_filter == "chapter5" and kind == "device4":
-            skipped_by_filter += 1
-            continue
+            # Lọc theo chapter_filter
+            if chapter_filter == "chapter4" and kind != "device4":
+                skipped_by_filter += 1
+                continue
+            if chapter_filter == "chapter5" and kind == "device4":
+                skipped_by_filter += 1
+                continue
 
-        remarks = str(spec.get("remarks") or "")
-        nom_raw = spec.get("nominal_voltage")
-        nom_v: float | None = None
-        if isinstance(nom_raw, (int, float)) and not isinstance(nom_raw, bool):
-            if not (isinstance(nom_raw, float) and nom_raw != nom_raw):
-                nom_v = float(nom_raw)
-        excel_params = spec.get("excel_params") or {}
+            remarks = str(spec.get("remarks") or "")
+            nom_raw = spec.get("nominal_voltage")
+            nom_v: float | None = None
+            if isinstance(nom_raw, (int, float)) and not isinstance(nom_raw, bool):
+                if not (isinstance(nom_raw, float) and nom_raw != nom_raw):
+                    nom_v = float(nom_raw)
+            excel_params = spec.get("excel_params") or {}
 
-        from modules.kew.analyse_kew import find_file
-        inps_path_check = find_file(str(folder), "INPS")
-        if inps_path_check and os.path.isfile(inps_path_check):
-            st_check = _parse_inps(inps_path_check)
-            if st_check.get("_ct_reversed"):
-                warnings.append(f"«{name}»: {st_check.get('_ct_reversed_msg')}")
+            from modules.kew.analyse_kew import find_file
+            inps_path_check = find_file(str(folder), "INPS")
+            if inps_path_check and os.path.isfile(inps_path_check):
+                st_check = _parse_inps(inps_path_check)
+                if st_check.get("_ct_reversed"):
+                    warnings.append(f"«{name}»: {st_check.get('_ct_reversed_msg')}")
 
-        raw_k = str(spec.get("kind") or "")
-        cat = _detect_equipment_category(name, kind=raw_k or default_kind)
-        is_repeat = cat in seen_categories
-        if cat in ("vfd_inverter", "vsd_compressor", "servo_sewing", "motor_nontai", "lighting", "chiller_hvac", "ups_datacenter", "building_1pha", "welding_furnace"):
-            seen_categories.add(cat)
+            raw_k = str(spec.get("kind") or "")
+            cat = _detect_equipment_category(name, kind=raw_k or default_kind)
+            is_repeat = cat in seen_categories
+            if cat in ("vfd_inverter", "vsd_compressor", "servo_sewing", "motor_nontai", "lighting", "chiller_hvac", "ups_datacenter", "building_1pha", "welding_furnace"):
+                seen_categories.add(cat)
 
-        try:
-            if kind == "mba":
-                kwargs = mba_kwargs_from_folder(
-                    folder, name=name, remarks_mba=remarks,
-                    excel_params=excel_params, raw_kind=raw_k,
-                    is_repeat_category=is_repeat,
-                    warnings=warnings,
-                )
-                kwargs["ds_mba"] = ds_mba
-            else:  # "device" or "device4"
-                kwargs = device_kwargs_from_folder(
-                    folder,
-                    name=name,
-                    remarks_device=remarks,
-                    nominal_voltage=nom_v,
-                    excel_params=excel_params,
-                    raw_kind=raw_k,
-                    is_repeat_category=is_repeat,
-                    warnings=warnings,
-                )
-            sections.append((kind, kwargs))
+            try:
+                if kind == "mba":
+                    kwargs = mba_kwargs_from_folder(
+                        folder, name=name, remarks_mba=remarks,
+                        excel_params=excel_params, raw_kind=raw_k,
+                        is_repeat_category=is_repeat,
+                        warnings=warnings,
+                    )
+                    kwargs["ds_mba"] = ds_mba
+                else:  # "device" or "device4"
+                    kwargs = device_kwargs_from_folder(
+                        folder,
+                        name=name,
+                        remarks_device=remarks,
+                        nominal_voltage=nom_v,
+                        excel_params=excel_params,
+                        raw_kind=raw_k,
+                        is_repeat_category=is_repeat,
+                        warnings=warnings,
+                    )
+                sections.append((kind, kwargs))
 
-        except FileNotFoundError as e:
-            warnings.append(f"«{name}»: {e}.")
-        except Exception as e:
-            warnings.append(f"«{name}»: lỗi dựng section ({e}).")
+            except FileNotFoundError as e:
+                warnings.append(f"«{name}»: {e}.")
+            except Exception as e:
+                warnings.append(f"«{name}»: lỗi dựng section ({e}).")
 
     # Chỉ chèn bảng tổng hợp MBA trong chương 5 (hoặc all)
     if ds_mba and chapter_filter != "chapter4":
