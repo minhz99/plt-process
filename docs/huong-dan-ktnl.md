@@ -256,7 +256,7 @@ Yêu cầu:
 
 Module kèm một danh mục giải pháp dựng sẵn từ thư viện Excel của phòng kỹ thuật
 (thư mục `04 - GP TKNL`), lưu ở `static/ktnl-template/gp_catalog.json`:
-**82 giải pháp Excel thuộc 9 nhóm** (cộng 7 giải pháp chỉ có file mô tả), tổng cộng 1.358 thông số trong đó 588 thông số cần
+**82 giải pháp Excel thuộc 9 nhóm** (cộng 7 giải pháp chỉ có file mô tả), tổng cộng 1.358 thông số trong đó 587 thông số cần
 khảo sát nhập tay.
 
 | Nhóm | Mã | Số giải pháp |

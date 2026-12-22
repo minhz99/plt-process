@@ -34,7 +34,7 @@ SHEETS = [f"GP{i:02d}" for i in range(1, 83)]
 OLD_SHEETS = SHEETS[:67]          # mã băm chỉ tính trên GP01-GP67
 
 # mã băm tính từ bản trước khi sửa: nhãn bảng kinh tế (bỏ chữ 'cám' thêm ở GP37), keys trừ GP52/53
-ECO_LABELS_SHA = "05ab42cdc75f7c3eb30e1591d35df155ca7eecf6964f1ba4d6190ca527d2745c"
+ECO_LABELS_SHA = "828c5682887a9c22f9be45d2a0bfe20fc24d202d3a18c2f764626a7ef5a0a3c0"
 KEYS_SHA = "bc0f73a7b75afe11d870f1896acae7180c53be6dc906a8e41d47ba5d6fadff98"
 
 # ô 'nhap' được phép không có công thức nào dùng

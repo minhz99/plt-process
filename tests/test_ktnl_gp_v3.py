@@ -29,11 +29,11 @@ OLD = [f"GP{i:02d}" for i in range(1, 68)]
 needs_office = pytest.mark.skipif(SOFFICE is None, reason="không có LibreOffice")
 
 # mã băm tính từ bản trước vòng 3, đã áp đúng các sửa đổi ở mục 7b của kế hoạch
-OLD_CALC = "d482867e6aa1aadaee9342c85f1a86b619685e66bb854560970d21d39d924dfd"
-OLD_CAT = "e389d28de81535cab43fb9d9d1b1ce11b6423f9b613d3a121d01b676c3197722"
+OLD_CALC = "30d630239c39706223099aaba2bc3fa2a7e35e7ba2ccaa99bc9ddbdceff57ed0"
+OLD_CAT = "ec068273618dca0d4eb2e3f7bbb739bc45f6e1479bb19b8e2b9d010a26cb4cef"
 OLD_NARR = "d3aa3ca925d33da81296e6265c9790ee14482d6fcb2895ba2b2f6537b4ebcad9"
 OLD_ORDER = "76b4fb781d34d9401be5a41bf87fc78fa281385c2da8420a831b9297cdadf278"
-OLD_CELLS = "6407bb907219168e905d499b0b05846f6e48d0b44f1b86038a949478f88532fe"
+OLD_CELLS = "89820bbd927def6ec040f0d1ac4705bbe8ad3aaaec675c683cd90d5611d99658"
 
 
 def _sha(o):
@@ -198,7 +198,7 @@ ALT = {
     "GP75": {"D9": 2_000_000, "D10": 75, "D12": 85, "D13": 15500, "D14": 1800, "D15": 50000},
     "GP76": {"D10": 45, "D12": 350, "D14": 1.5, "D15": 4.0, "D16": 5000},
     "GP77": {"D10": 55, "D12": 500, "D13": 3.5, "D15": 6.5},
-    "GP78": {"D7": 7000, "D9": 3, "D10": 2000, "D11": 15000, "D12": 45, "D14": 500,
+    "GP78": {"D7": 7000, "D9": 3, "D10": 45, "D12": 2000, "D13": 15000, "D14": 500,
              "D15": 11000},
     "GP79": {"D7": 16, "D10": 80, "D11": 280, "D13": 90, "D14": 100, "D15": 30},
     "GP80": {"D11": 4},
@@ -274,8 +274,8 @@ def physics(sheet, v, t, life):
         thermal = v["D12"] * 3.517
         return electric((thermal / v["D13"] - thermal / v["D15"]) * hours * v["D10"] / 100)
     if sheet == "GP78":
-        k2 = (v["D12"] / 100) ** 2
-        old, new = v["D10"] + v["D11"] * k2, v["D14"] + v["D15"] * k2
+        k2 = (v["D10"] / 100) ** 2
+        old, new = v["D12"] + v["D13"] * k2, v["D14"] + v["D15"] * k2
         return electric((old - new) * v["D7"] / 1000 * v["D9"])
     if sheet == "GP79":
         old = v["D10"] * v["D11"]

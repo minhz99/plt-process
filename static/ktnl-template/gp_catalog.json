@@ -5168,7 +5168,7 @@
        "label": "Lượng tiết kiệm ước tính",
        "unit": "%",
        "input": true,
-       "default": 0.2
+       "default": 0.5
       },
       {
        "label": "Lượng than tiết kiệm được",
@@ -5297,8 +5297,8 @@
       {
        "label": "Tổng đầu tư",
        "unit": "triệu VNĐ",
-       "input": true,
-       "default": 500
+       "input": false,
+       "default": null
       },
       {
        "label": "Tổng tiết kiệm chi phí năng lượng hàng năm đem lại sau khi thực hiện giải pháp TKNL",
@@ -5355,7 +5355,7 @@
     "su dung tam xplate nang cao hieu suat chay cho lo dot, lo nung"
    ],
    "n_params": 11,
-   "n_inputs": 3
+   "n_inputs": 2
   },
   {
    "name": "Lắp biến tần và bộ điều khiển cho bơm cấp nước lò hơi để giảm áp suất hơi vận hành",
@@ -12103,6 +12103,17 @@
        "default": 2
       },
       {
+       "label": "Hệ số tải đẳng trị của máy biến áp",
+       "unit": "%",
+       "input": true,
+       "default": 60
+      }
+     ]
+    },
+    {
+     "label": "Thông tin giải pháp",
+     "params": [
+      {
        "label": "Tổn hao không tải của máy biến áp thông thường cùng công suất (phương án so sánh)",
        "unit": "W",
        "input": true,
@@ -12114,17 +12125,6 @@
        "input": true,
        "default": 10500
       },
-      {
-       "label": "Hệ số tải đẳng trị của máy biến áp",
-       "unit": "%",
-       "input": true,
-       "default": 60
-      }
-     ]
-    },
-    {
-     "label": "Thông tin giải pháp",
-     "params": [
       {
        "label": "Tổn hao không tải của máy mới",
        "unit": "W",

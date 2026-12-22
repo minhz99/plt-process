@@ -939,7 +939,7 @@ def _warn_no_sheet(data: GpData, infos: list[_SheetInfo]):
 ECO_FIELDS = {
     "invest": r"tổng đầu tư",
     "saving": r"tổng tiết kiệm chi phí",
-    "om": r"chi phí (sửa chữa|bảo dưỡng|vận hành)",
+    "om": r"chi phí (sửa chữa|bảo dưỡng|vận hành|thay thế|nâng cấp)",
     "lifetime": r"tuổi thọ",
     "discount": r"hệ số chiết khấu",
 }
