@@ -22,8 +22,8 @@ from urllib.parse import quote
 import openpyxl
 from flask import Blueprint, current_app, jsonify, request, send_file
 
-from modules.ktnl import (ai_assist, catalog, narrative, review, sankey, word_post,
-                          xlsx_template)
+from modules.ktnl import (ai_assist, catalog, gp_workbook, narrative, noi_vi, review, sankey,
+                          word_post, xlsx_template)
 from modules.ktnl.gen_dlnl import draft_dlnl, generate_dlnl
 from modules.ktnl.gen_gp import draft_gp, generate_gp
 from modules.ktnl.loader_dlnl import load_dlnl
@@ -32,7 +32,7 @@ from modules.ktnl.vnnum import is_num, norm_text
 
 ktnl_bp = Blueprint('ktnl_bp', __name__)
 
-KTNL_VERSION = "1.6.0"
+KTNL_VERSION = "1.7.0"
 ALLOWED_EXT = {".xlsx", ".xlsm", ".xls"}
 BASE_DOCX = os.path.join("static", "ktnl-template", "base.docx")
 CATALOG_PATH = catalog.CATALOG_PATH
@@ -172,15 +172,36 @@ def _form_int(name: str, default: int, lo: int, hi: int, label: str) -> int:
 
 def _dlnl_options() -> dict:
     """Mọi tuỳ chọn trình bày phần DLNL, dùng chung cho Word và bản nháp."""
-    term = (request.form.get("sec_term") or "muc_su_dung").strip()
     return {
         "chapter_material": _form_int("chapter_material", 3, 1, 20, "Số chương nguyên liệu"),
         "chapter_energy": _form_int("chapter_energy", 5, 1, 20, "Số chương năng lượng"),
         **{name: request.form.get(name) or None
            for name in ("section_material", "section_price", "section_use", "section_sec")},
-        "sec_term": term if term in ("muc_su_dung", "suat_tieu_hao") else "muc_su_dung",
         "include_tariff": _as_bool(request.form.get("include_tariff"), True),
     }
+
+
+def _refresh_fields(*paths: str) -> None:
+    """
+    Cập nhật trường và mục lục bằng Word (mặc định bật, update_fields=0 thì bỏ qua).
+
+    Làm trên bản sao và chỉ thay file gốc khi thành công, nên máy không có Word hay
+    Word lỗi vẫn trả được file đã sinh.
+    """
+    if not _as_bool(request.form.get("update_fields"), True):
+        return
+    for path in paths:
+        root, ext = os.path.splitext(path)
+        copy = f"{root}.capnhat{ext}"
+        try:
+            shutil.copyfile(path, copy)
+            result = word_post.update_fields(copy)
+            if result.get("ok"):
+                os.replace(copy, path)
+            elif word_post.word_available():
+                current_app.logger.warning("KTNL: %s", result.get("message"))
+        except Exception as exc:                  # noqa: BLE001
+            current_app.logger.warning("KTNL: không cập nhật được bằng Word: %s", exc)
 
 
 def _extract_slots(file_storage, workdir: str) -> str | None:
@@ -340,6 +361,34 @@ def excel_template(kind: str):
                      mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 
 
+@ktnl_bp.route('/gp-workbook', methods=['POST'])
+def gp_workbook_api():
+    """Tạo file Excel nhập số liệu cho các giải pháp đã chọn (JSON {ids, company?})."""
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({"error": "Dữ liệu gửi lên phải là một đối tượng JSON."}), 400
+    company = payload.get("company")
+    company = "" if company is None else company
+    if not isinstance(company, str):
+        return jsonify({"error": "Trường 'company' phải là chuỗi."}), 400
+    workdir = tempfile.mkdtemp(prefix="ktnl_wb_")
+    try:
+        path = gp_workbook.build_workbook(payload.get("ids"), os.path.join(workdir, "gp.xlsx"),
+                                          company=company, catalog_path=CATALOG_PATH)
+        with open(path, "rb") as fh:
+            data = fh.read()
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    except Exception as exc:                      # noqa: BLE001
+        return jsonify({"error": f"Lỗi khi tạo file Excel: {exc}"}), 500
+    finally:
+        shutil.rmtree(workdir, ignore_errors=True)
+    name = _safe_name(gp_workbook.clean_company(company)[:80] or "Nhap so lieu")
+    return send_file(io.BytesIO(data), as_attachment=True,
+                     download_name=f"GP TKNL - {name}.xlsx",
+                     mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+
+
 @ktnl_bp.route('/catalog', methods=['GET'])
 def catalog_list():
     """Tra cứu danh mục giải pháp mẫu theo từ khoá và nhóm."""
@@ -413,10 +462,16 @@ def inspect():
         path = _save_upload(f, workdir)
         if kind == "gp":
             data = load_gp(path)
+            if data.solutions:
+                noi_vi.ensure_first(data, list(data.solutions), renumber=False)
+            missing_images = noi_vi.image_warning()
+            if missing_images:
+                data.warnings.append(missing_images)
             return jsonify({
                 "kind": "gp",
                 "company": data.company,
                 "elec_price": data.elec_price,
+                "plt": data.plt,
                 "solutions": [{
                     "index": s.index, "key": s.key, "name": s.name, "group": s.group,
                     "kind": s.kind, "sheet": s.sheet,
@@ -425,7 +480,9 @@ def inspect():
                     "payback_months": s.payback_months,
                     "blocks": [b.kind for b in s.blocks],
                     "phases": s.phases,
-                    **_catalog_fields(s.name),
+                    "locked": s.noi_vi,
+                    "entry_id": s.entry_id,
+                    **({} if s.noi_vi else _catalog_fields(s.name, s.entry_id)),
                 } for s in data.solutions],
                 "totals": data.totals(),
                 "warnings": data.warnings,
@@ -468,10 +525,15 @@ def _narr_option(entry: dict | None) -> dict | None:
             "flags": info.get("flags", [])}
 
 
-def _catalog_fields(name: str) -> dict:
+def _catalog_fields(name: str, entry_id: str | None = None) -> dict:
     """Thông tin ghép danh mục và nội dung mô tả kèm theo mỗi giải pháp khi kiểm tra dữ liệu."""
     try:
-        m = catalog.match(name, CATALOG_PATH, top=8)
+        entry = next((e for e in catalog.load_catalog(CATALOG_PATH).get("solutions", [])
+                      if entry_id and e.get("id") == entry_id), None)
+        if entry:                       # file do công cụ tạo: biết chắc mục thư viện
+            m = catalog.Match(entry=catalog.public(entry), score=1.0)
+        else:
+            m = catalog.match(name, CATALOG_PATH, top=8)
     except Exception:                                  # noqa: BLE001
         return {}
     options = [o for o in (_narr_option(m.entry), *(_narr_option(a) for a in m.alternatives)) if o]
@@ -481,7 +543,7 @@ def _catalog_fields(name: str) -> dict:
                                 "category_name": m.entry.get("category_name")},
         "catalog_ok": m.ok,
         "catalog_score": m.score,
-        "narr_ok": m.narr_ok,
+        "narr_ok": True if entry else m.narr_ok,
         "narr_options": options[:6],
         "location": catalog.location_for(m.entry if m.ok else None, name),
     }
@@ -502,8 +564,7 @@ def generate_dlnl_api():
         xlsx = os.path.join(workdir, "dlnl.xlsx") if _with_excel() else None
         info = generate_dlnl(path, out, base_docx=BASE_DOCX, xlsx_out=xlsx, edits=edits,
                              workdir=os.path.join(workdir, "fig"), **options)
-        if _as_bool(request.form.get("update_fields")):
-            word_post.update_fields(out)
+        _refresh_fields(out)
         stem = _safe_name(f"DLNL - {info.get('company') or 'Cong ty'}")
         if xlsx:
             response = _send_zip([(out, stem + ".docx"), (xlsx, stem + " - Tinh toan.xlsx")],
@@ -537,8 +598,7 @@ def generate_gp_api():
         xlsx = os.path.join(workdir, "gp.xlsx") if _with_excel() else None
         info = generate_gp(path, out, base_docx=BASE_DOCX, xlsx_out=xlsx, edits=edits,
                            **options)
-        if _as_bool(request.form.get("update_fields")):
-            word_post.update_fields(out)
+        _refresh_fields(out)
         stem = _safe_name(f"GP TKNL - {info.get('company') or 'Cong ty'}")
         if xlsx:
             response = _send_zip([(out, stem + ".docx"), (xlsx, stem + " - Tinh toan.xlsx")],
@@ -621,9 +681,7 @@ def generate_all():
             if xlsx:
                 excels.append((xlsx, stem + " - Tinh toan.xlsx"))
 
-        if _as_bool(request.form.get("update_fields")):
-            for path, _n in outputs:
-                word_post.update_fields(path)
+        _refresh_fields(*(path for path, _n in outputs))
 
         stamp = datetime.now().strftime("%Y%m%d-%H%M")
         response = _send_zip(outputs + excels,

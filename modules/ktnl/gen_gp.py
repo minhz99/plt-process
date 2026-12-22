@@ -14,10 +14,10 @@ import os
 import re
 from dataclasses import asdict
 
-from modules.ktnl import catalog, finance, localize, narrative, review
+from modules.ktnl import catalog, finance, localize, narrative, noi_vi, review
 from modules.ktnl.docx_kit import (BASE_DOCX, C, DocBuilder, NullBuilder, TableSpec,
                                    num_cell, text_cell)
-from modules.ktnl.loader_gp import GROUP_NAME, Block, GpData, Solution, load_gp
+from modules.ktnl.loader_gp import GP1_ID, GROUP_NAME, Block, GpData, Solution, load_gp
 from modules.ktnl.vnnum import is_num, norm_text, vn_num
 
 # Mục con của từng giải pháp, theo các báo cáo mẫu.
@@ -305,7 +305,12 @@ def _prepare_gp(gp_path: str | None, selection: list[dict] | None, catalog_path:
                 use_catalog: bool) -> tuple[GpData, dict]:
     """Đọc file, áp danh sách chọn và ghép danh mục."""
     data = load_gp(gp_path, strict=True) if gp_path else GpData()
+    loaded = list(data.solutions)
     apply_selection(data, selection, catalog_path)
+    noi_vi.ensure_first(data, loaded, warn=bool(gp_path))
+    missing_images = noi_vi.image_warning()
+    if missing_images:
+        data.warnings.append(missing_images)
     matches = _match_catalog(data, catalog_path) if use_catalog else {}
     return data, matches
 
@@ -330,7 +335,8 @@ def _build_gp(b: DocBuilder, data: GpData, matches: dict, rv: review.Review, *,
     _write_detail_sections(b, data, section_detail or f"{chapter}.2", slots_dir,
                            photo_slots if photo_slots is not None else {}, matches,
                            use_library_text=use_library_text, highlight=highlight_library,
-                           narr_path=narrative.path_beside(catalog_path), used=used, rv=rv)
+                           narr_path=narrative.path_beside(catalog_path), used=used, rv=rv,
+                           base_year_label=base_year_label)
     _write_conclusion(b, data, section_end or f"{chapter}.3", base_year_toe, base_year_label)
     rv.finish()
     return used
@@ -445,6 +451,7 @@ def apply_selection(data: GpData, selection: list[dict] | None,
     """
     for s in data.solutions:
         s.orig_index = s.index
+    data.excel_numbers = {s.index for s in data.solutions}
     if selection is None:
         return
     by_index: dict[int, Solution] = {}
@@ -455,6 +462,10 @@ def apply_selection(data: GpData, selection: list[dict] | None,
     entries = {e["id"]: e for e in catalog.load_catalog(catalog_path).get("solutions", [])}
     seen: set = set()
     for item in selection:
+        if item.get("key") == GP1_ID and GP1_ID not in by_key:
+            continue                               # GP1 luôn được thêm sau
+        if item.get("src") == "library" and item.get("id") == GP1_ID:
+            continue
         if (item.get("src") or "excel") == "excel":
             try:
                 key = item.get("key")
@@ -488,9 +499,16 @@ def _match_catalog(data: GpData, catalog_path: str) -> dict:
     out = {}
     entries = {e["id"]: e for e in catalog.load_catalog(catalog_path).get("solutions", [])}
     for s in data.solutions:
+        if s.noi_vi:
+            continue
         if s.library_only:
             e = entries.get(s.entry_id)
             out[_sid(s)] = catalog.Match(entry=catalog.public(e), score=1.0) if e else None
+            continue
+        e = entries.get(s.entry_id) if s.entry_id else None
+        if e:                                      # file do công cụ tạo: biết chắc mục
+            out[_sid(s)] = catalog.Match(entry=catalog.public(e), score=1.0)
+            s.location = s.location or catalog.location_for(e, s.name)
             continue
         try:
             m = catalog.match(s.name, catalog_path)
@@ -529,11 +547,11 @@ def _write_summary_section(b: DocBuilder, data: GpData, no: str, chapter: int = 
     quantified = data.quantified()
     b.para("Sau quá trình khảo sát hiện trạng, đo đạc các thông số vận hành, thu thập số liệu "
            "tiêu thụ năng lượng và đánh giá công tác quản lý, sử dụng năng lượng tại "
-           f"{_company(data)}, đoàn kiểm toán năng lượng đã xác định được "
+           f"{_company(data)}, đơn vị Kiểm toán năng lượng đã xác định được "
            f"{len(data.solutions) or 'một số'} giải pháp tiết kiệm năng lượng có tiềm năng triển khai tại "
            "Công ty.")
     b.para("Trên cơ sở kết quả khảo sát, từng giải pháp được phân tích về hiện trạng thiết bị và "
-           "phương án triển khai. Đồng thời, đoàn kiểm toán tiến hành tính toán mức tiết kiệm năng "
+           "phương án triển khai. Đồng thời, đơn vị Kiểm toán tiến hành tính toán mức tiết kiệm năng "
            "lượng dự kiến, chi phí đầu tư, thời gian hoàn vốn, hiệu quả kinh tế và lượng phát thải "
            "khí nhà kính có thể cắt giảm. Đây là cơ sở để Công ty xem xét, lựa chọn thứ tự ưu "
            "tiên và xây dựng kế hoạch triển khai phù hợp với điều kiện sản xuất cũng như khả năng "
@@ -575,7 +593,7 @@ def _write_summary_section(b: DocBuilder, data: GpData, no: str, chapter: int = 
            f"để đề xuất như trình bày chi tiết ở Chương {chapter} là đáng quan tâm. Để đưa các cơ "
            "hội tiết kiệm năng lượng đó trở thành hiện thực, Công ty cần thiết xây dựng một kế "
            "hoạch triển khai các dự án tiết kiệm năng lượng dựa trên chiến lược, kế hoạch sản "
-           "xuất kinh doanh nói chung và chiến lược tiết kiệm năng lượng nói riêng. Đơn vị kiểm "
+           "xuất kinh doanh nói chung và chiến lược tiết kiệm năng lượng nói riêng. Đơn vị Kiểm "
            "toán năng lượng dự thảo đề xuất một kế hoạch thực hiện như sau:")
     pt = _phase_table(data)
     if pt:
@@ -613,7 +631,8 @@ def _write_detail_sections(b: DocBuilder, data: GpData, no: str,
                            slots_dir: str | None, photo_slots, matches: dict | None = None,
                            *, use_library_text: bool = True, highlight: bool = True,
                            narr_path: str = narrative.NARRATIVE_PATH,
-                           used: dict | None = None, rv: review.Review | None = None):
+                           used: dict | None = None, rv: review.Review | None = None,
+                           base_year_label: str | None = None):
     """
     Viết mục 7.2: trình bày từng giải pháp theo các mục a, b, c, d như báo cáo mẫu.
 
@@ -625,21 +644,31 @@ def _write_detail_sections(b: DocBuilder, data: GpData, no: str,
     used = used if used is not None else {}
     rv = rv if rv is not None else review.Review()
     for s in data.solutions:
+        if s.noi_vi:
+            used[_sid(s)] = None
+            noi_vi.write(b, data, s, no, base_year_label)
+            continue
         m = matches.get(_sid(s))
         slot_no = s.orig_index if s.orig_index is not None and not s.library_only else s.index
+        if s.library_only and slot_no in data.excel_numbers:
+            slot_no = None                         # số này thuộc giải pháp của file Excel
         key, rec = _narrative_for(s, m, use_library_text, narr_path)
         used[_sid(s)] = key
         merged = s.kind == "C"
         b.heading(f"Giải pháp TKNL số {s.index}: {_quote(s.name)}", 3, f"{no}.{s.index}.")
 
-        ctx = _localize_ctx(data, s, rec)
+        ctx = _localize_ctx(data, s, rec, m)
+
+        def slot(part, slot_no=slot_no):
+            return (_read_slot(slots_dir, f"gp{slot_no}_{part}")
+                    if slot_no is not None else None)
 
         b.subhead(SUB_HT_DX if merged else SUB_HT)
         blocks, source = _current_blocks(
-            s, m, rec, ctx, _read_slot(slots_dir, f"gp{slot_no}_hien_trang"), rv)
+            s, m, rec, ctx, slot("hien_trang"), rv)
         _emit(b, rv, s, "hien-trang", "Hiện trạng", blocks, source, highlight=highlight)
         proposal, p_source = _proposal_blocks(
-            s, m, rec, ctx, _read_slot(slots_dir, f"gp{slot_no}_de_xuat"), rv)
+            s, m, rec, ctx, slot("de_xuat"), rv)
         if merged:
             _emit(b, rv, s, "de-xuat", "Đề xuất giải pháp", proposal, p_source,
                   highlight=highlight)
@@ -666,10 +695,18 @@ def _write_detail_sections(b: DocBuilder, data: GpData, no: str,
             _write_feasibility(b, s, remark)
 
 
-def _localize_ctx(data: GpData, s: Solution, rec: dict | None) -> localize.Context:
+def _localize_ctx(data: GpData, s: Solution, rec: dict | None, m=None) -> localize.Context:
     """Thông tin của báo cáo để thay vào nội dung mẫu của thư viện."""
+    location = s.location or ""
+    if location in catalog.DEFAULT_LOCATION.values():
+        location = ""                              # vị trí mặc định trùng tên hệ thống
+    if m is not None and (s.library_only or m.ok):
+        category = m.category
+    else:
+        category = catalog.guess_category(s.name)
     return localize.Context(
-        name=norm_text(s.name), company=_company(data), location=s.location or "",
+        name=norm_text(s.name), company=_company(data), location=location,
+        category=category or "",
         title=norm_text((rec or {}).get("title") or ""), index=s.index,
         facts=localize.facts_from_tech(s.block("tech")))
 
@@ -835,7 +872,7 @@ def _write_conclusion(b: DocBuilder, data: GpData, no: str,
         share = (f", chiếm {vn_num(t['save_toe'] / base_year_toe * 100, 1)}% tổng tiêu thụ "
                  f"năng lượng {label}" if is_num(base_year_toe) and base_year_toe
                  and is_num(t["save_toe"]) else "")
-        b.para(f"Đoàn kiểm toán đã đề xuất {len(quantified)} giải pháp tiết kiệm năng lượng với "
+        b.para(f"Đơn vị Kiểm toán đã đề xuất {len(quantified)} giải pháp tiết kiệm năng lượng với "
                f"tổng tiềm năng tiết kiệm {vn_num(t['save_toe'], 1)} TOE/năm{share}. Tổng mức đầu "
                f"tư dự kiến {vn_num(t['invest'], 1)} triệu VNĐ, mang lại mức tiết kiệm chi phí "
                f"{vn_num(t['save_cost'], 1)} triệu VNĐ/năm và giảm phát thải "

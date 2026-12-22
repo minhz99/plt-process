@@ -36,8 +36,7 @@ WATER_NAMES = {"nước", "nuoc", "water"}
 ELEC_NAMES = {"điện", "dien", "electricity"}
 TARIFF_PATH = os.path.join("static", "ktnl-template", "evn_tariff.json")
 
-# Thuật ngữ cho mục 5.5: báo cáo 2026 dùng "Mức sử dụng", các năm trước "Suất tiêu hao".
-SEC_TERMS = {"muc_su_dung": "Mức sử dụng", "suat_tieu_hao": "Suất tiêu hao"}
+SEC_TERM = "Mức sử dụng"          # thuật ngữ cố định của mục 5.5
 
 
 def _is_water(name: str) -> bool:
@@ -161,7 +160,7 @@ def _elec_three_price_table(data: DlnlData, p: Period) -> TableSpec:
 
 def _item_table(data: DlnlData, items, *, caption: str, label_header: str,
                 with_unit: bool = True, decimals: int = 0, total: bool = True,
-                group: str = "") -> TableSpec:
+                group: str = "", center: bool = False) -> TableSpec:
     """Bảng danh mục (nguyên liệu, sản phẩm, giá, chi phí) theo kỳ, tiêu đề hai tầng."""
     n = len(data.periods)
     fixed = [C("TT", rs=2), C(label_header, rs=2)] + ([C("Đơn vị", rs=2)] if with_unit else [])
@@ -169,13 +168,13 @@ def _item_table(data: DlnlData, items, *, caption: str, label_header: str,
     head2 = [C(p.short) for p in data.periods]
     rows = []
     for i, s in enumerate(items, 1):
-        row = [C(str(i)), text_cell(s.name)]
+        row = [C(str(i)), text_cell(s.name, align="center" if center else "left")]
         if with_unit:
             row.append(C(clean_unit(s.unit) if not is_num(s.unit) else ""))
         row += [num_cell(s.qty.get((p.label, 0)), decimals) for p in data.periods]
         rows.append(row)
     if total and items:
-        row = [C(""), C("Tổng", bold=True, align="left")]
+        row = [C(""), C("Tổng", bold=True, align="center" if center else "left")]
         if with_unit:
             row.append(C(""))
         for p in data.periods:
@@ -236,7 +235,7 @@ def _baseline_table(regs) -> TableSpec:
     for i, r in enumerate(regs, 1):
         c_dec = 0 if abs(r.c) >= 1000 else 3
         a_dec = r.a_decimals()
-        rows.append([C(str(i)), text_cell(r.name), C(r.equation(a_dec)),
+        rows.append([C(str(i)), text_cell(r.name, align="center"), C(r.equation(a_dec)),
                      C(vn_num(r.a, a_dec)), C(vn_num(r.c, c_dec)), C(vn_num(r.r2, 4))])
     return TableSpec(caption="Phương trình của đường cơ sở năng lượng",
                      header=[head], rows=rows, widths=[0.9, 3.0, 2.6, 1.3, 1.5, 1.8])
@@ -288,7 +287,7 @@ def _tariff_table(first_year: int) -> tuple[TableSpec | None, str]:
         return None, ""
     head = [C("TT"), C("Thời điểm áp dụng"), C("Căn cứ pháp lý"), C("Cấp điện áp"),
             C("Giờ bình thường"), C("Giờ thấp điểm"), C("Giờ cao điểm")]
-    rows = [[C(str(i)), C(f"Từ {r['from']}"), C(r["decision"]), text_cell(r["voltage"]),
+    rows = [[C(str(i)), C(f"Từ {r['from']}"), C(r["decision"]), text_cell(r["voltage"], align="center"),
              num_cell(r["bt"]), num_cell(r["td"]), num_cell(r["cd"])]
             for i, r in enumerate(rows_src, 1)]
     spec = TableSpec(caption=f"{tariff.get('caption', 'Biểu giá điện')} (VNĐ/kWh)",
@@ -371,9 +370,8 @@ def _build_dlnl(b: DocBuilder, data: DlnlData, figdir: str, rv: review.Review, *
                 chapter_material: int = 3, chapter_energy: int = 5,
                 section_material: str | None = None, section_price: str | None = None,
                 section_use: str | None = None, section_sec: str | None = None,
-                sec_term: str = "muc_su_dung", include_tariff: bool = True):
+                include_tariff: bool = True):
     """Viết toàn bộ phần DLNL vào bộ dựng; dùng chung cho Word và bản nháp."""
-    term = SEC_TERMS.get(sec_term, sec_term if sec_term else SEC_TERMS["muc_su_dung"])
     stats = calc.period_stats(data)
     product_unit = clean_unit(data.product_unit or
                               (data.products[0].unit if data.products and
@@ -387,20 +385,22 @@ def _build_dlnl(b: DocBuilder, data: DlnlData, figdir: str, rv: review.Review, *
     _write_price_section(b, data, section_price or f"{chapter_energy}.3", include_tariff)
     sub = _write_use_sections(b, data, stats, figdir, section_use or f"{chapter_energy}.4", rv)
     regs = _write_sec_sections(b, data, figdir, section_sec or f"{chapter_energy}.5",
-                               product_unit, term, rv)
+                               product_unit, rv)
     rv.finish()
     return sub, regs
 
 
 def _dlnl_warnings(data: DlnlData, regs) -> list[str]:
-    return list(data.warnings) + [r.trim_warning for r in regs if r.trim_warning]
+    trimmed = [f"Đường cơ sở {r.name}: đã loại {len(r.excluded)} điểm "
+               f"({remarks.excluded_months(r)})." for r in regs if r.excluded]
+    return list(data.warnings) + trimmed + [r.trim_warning for r in regs if r.trim_warning]
 
 
 def generate_dlnl(dlnl_path: str, out_path: str, *, base_docx: str = BASE_DOCX,
                   chapter_material: int = 3, chapter_energy: int = 5,
                   section_material: str | None = None, section_price: str | None = None,
                   section_use: str | None = None, section_sec: str | None = None,
-                  sec_term: str = "muc_su_dung", include_tariff: bool = True,
+                  include_tariff: bool = True,
                   workdir: str | None = None, xlsx_out: str | None = None,
                   edits: dict | None = None) -> dict:
     """
@@ -414,7 +414,6 @@ def generate_dlnl(dlnl_path: str, out_path: str, *, base_docx: str = BASE_DOCX,
         chapter_energy: Số chương chứa các mục năng lượng.
         section_material, section_price, section_use, section_sec: Số mục; None thì
             suy từ số chương.
-        sec_term: 'muc_su_dung' (báo cáo 2026) hoặc 'suat_tieu_hao' (các năm trước).
         include_tariff: Chèn bảng biểu giá điện EVN vào mục giá năng lượng.
         workdir: Thư mục tạm để lưu ảnh biểu đồ.
         xlsx_out: Đường dẫn file Excel tính toán đi kèm; None thì không sinh.
@@ -430,7 +429,7 @@ def generate_dlnl(dlnl_path: str, out_path: str, *, base_docx: str = BASE_DOCX,
     sub, regs = _build_dlnl(
         b, data, figdir, rv, chapter_material=chapter_material, chapter_energy=chapter_energy,
         section_material=section_material, section_price=section_price,
-        section_use=section_use, section_sec=section_sec, sec_term=sec_term,
+        section_use=section_use, section_sec=section_sec,
         include_tariff=include_tariff)
 
     b.save(out_path)
@@ -564,7 +563,7 @@ def _write_price_section(b: DocBuilder, data: DlnlData, no: str, include_tariff:
                             caption=f"Bảng giá trung bình của năng lượng và nước "
                                     f"{stage(data.periods)}",
                             label_header="Năng lượng và nước", group="Giá trung bình",
-                            decimals=0, total=False))
+                            decimals=0, total=False, center=True))
 
 
 # ── 5.4. Dữ liệu tiêu thụ năng lượng ──
@@ -620,7 +619,7 @@ def _write_use_sections(b: DocBuilder, data: DlnlData, stats, figdir: str, no: s
         b.figure([f1], f"Biểu đồ tiêu thụ điện theo tháng và năm {st}")
         _note(b, rv, "dlnl:dien", G_USE, "Điện",
               remarks.series_note("điện năng tiêu thụ", elec.unit or "kWh", periods, elec.qty,
-                                  base=data.base_period),
+                                  base=data.base_period, driver=data.product_month),
               _month_facts(periods, elec.qty, elec.unit or "kWh"))
 
         tier_periods = [p for p in periods
@@ -669,7 +668,7 @@ def _write_use_sections(b: DocBuilder, data: DlnlData, stats, figdir: str, no: s
         b.figure([f], f"Biểu đồ tiêu thụ {lc(s.name)} theo tháng và năm {st}")
         _note(b, rv, f"dlnl:nhien-lieu:{_slug(s.name)}", G_USE, s.name,
               remarks.series_note(f"lượng {lc(s.name)} tiêu thụ", clean_unit(s.unit), periods,
-                                  s.qty, base=data.base_period),
+                                  s.qty, base=data.base_period, driver=data.product_month),
               _month_facts(periods, s.qty, s.unit))
 
     # ── tổng hợp TOE ──
@@ -694,16 +693,19 @@ def _write_use_sections(b: DocBuilder, data: DlnlData, stats, figdir: str, no: s
                "Công ty như sau:")
         b.figure([f], f"Biểu đồ năng lượng quy đổi về TOE {st}")
         txt = remarks.series_note("năng lượng tiêu thụ quy đổi", "TOE", periods,
-                                  data.toe_month, base=data.base_period, decimals=1)
+                                  data.toe_month, base=data.base_period, decimals=1,
+                                  driver=data.product_month)
         facts = _month_facts(periods, data.toe_month, "TOE", 1)
         if data.base_period:
             share = calc.toe_share(data, data.base_period)
             parts = [f"{lc(n)} chiếm {vn_num(pc, 1)}%" for n, _v, pc in share if is_num(pc)]
             if parts:
                 facts.append(f"Cơ cấu TOE {data.base_period.short}: " + "; ".join(parts))
-                txt += (f" Trong cơ cấu năng lượng {when(data.base_period)}, "
-                        + ", ".join(parts) + "; do đó diễn biến tổng mức tiêu thụ năng lượng "
-                        "phụ thuộc chủ yếu vào dạng năng lượng chiếm tỷ trọng lớn nhất.")
+                if len(parts) >= 2:
+                    top = max((x for x in share if is_num(x[2])), key=lambda x: x[2])[0]
+                    txt += (f" Trong cơ cấu năng lượng {when(data.base_period)}, {lc(top)} "
+                            "chiếm tỷ trọng lớn nhất, do đó diễn biến tổng mức tiêu thụ năng "
+                            "lượng phụ thuộc chủ yếu vào dạng năng lượng này.")
         _note(b, rv, "dlnl:toe", G_USE, "Tổng hợp TOE", txt, facts)
 
     # ── nước ──
@@ -724,7 +726,8 @@ def _write_use_sections(b: DocBuilder, data: DlnlData, stats, figdir: str, no: s
         b.figure([f], f"Biểu đồ tình hình tiêu thụ nước {st}")
         _note(b, rv, "dlnl:nuoc", G_USE, "Nước",
               remarks.series_note("lượng nước tiêu thụ", clean_unit(water.unit), periods,
-                                  water.qty, base=data.base_period),
+                                  water.qty, base=data.base_period,
+                                  driver=data.product_month),
               _month_facts(periods, water.qty, water.unit))
 
     # ── chi phí ──
@@ -766,12 +769,11 @@ def _write_use_sections(b: DocBuilder, data: DlnlData, stats, figdir: str, no: s
 # ── 5.5. Mức sử dụng năng lượng và đường cơ sở ──
 
 def _write_sec_sections(b: DocBuilder, data: DlnlData, figdir: str, no: str,
-                        product_unit: str, term: str, rv: review.Review):
-    """Viết mục mức sử dụng (suất tiêu hao) năng lượng và đường cơ sở năng lượng."""
+                        product_unit: str, rv: review.Review):
+    """Viết mục mức sử dụng năng lượng và đường cơ sở năng lượng."""
     st = stage(data.periods)
-    title = (f"{term} năng lượng và đường cơ sở năng lượng" if term == "Mức sử dụng"
-             else f"{term} năng lượng và đường cơ sở")
-    b.heading(title, 2, no + ".")
+    term = SEC_TERM
+    b.heading(f"{term} năng lượng và đường cơ sở năng lượng", 2, no + ".")
 
     if data.sec:
         b.heading(f"{term} năng lượng", 3, f"{no}.1.")
@@ -804,7 +806,8 @@ def _write_sec_sections(b: DocBuilder, data: DlnlData, figdir: str, no: str,
                 facts.append(f"{p.short} ({runit}): {cells}; trung bình = "
                              f"{_fnum(blk.avg.get(p.label), dec)}")
             _note(b, rv, f"dlnl:muc-su-dung:{_slug(blk.fuel)}", G_SEC, blk.fuel,
-                  remarks.sec_note(lc(term), what, runit, data.periods, blk.avg, decimals=dec),
+                  remarks.sec_note(lc(term), what, runit, data.periods, blk.avg, decimals=dec,
+                                   energy=blk.energy, product=blk.product),
                   facts)
 
     regs = calc.baselines(data)
@@ -829,7 +832,7 @@ def _write_sec_sections(b: DocBuilder, data: DlnlData, figdir: str, no: str,
                 x_unit=x_unit.strip(" )"),
                 ylabel=f"Tiêu thụ {lc(y_name.strip())}", y_unit=y_unit.strip(" )"))
             b.figure([f], f"Đường cơ sở năng lượng theo {what}")
-            trim_txt = remarks.baseline_trim_note(r, x_unit.strip(" )"), y_unit.strip(" )"))
+            trim_txt = remarks.baseline_trim_note(r)
             if trim_txt:
                 b.para(trim_txt, italic=True)
         facts = [f"{r.name}: phương trình {r.equation()}; R² = {vn_num(r.r2, 4)}; "

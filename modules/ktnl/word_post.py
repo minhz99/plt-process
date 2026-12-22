@@ -76,6 +76,9 @@ def update_fields(path: str, *, export_pdf: str | None = None,
         try:
             if doc is not None:
                 doc.Close(SaveChanges=0)
+        except Exception:                        # noqa: BLE001
+            pass
+        try:
             if word is not None:
                 word.Quit()
         except Exception:                        # noqa: BLE001

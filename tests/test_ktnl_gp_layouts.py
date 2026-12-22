@@ -11,6 +11,7 @@ from docx import Document
 from flask import Flask
 from openpyxl import Workbook
 
+from modules.ktnl import noi_vi
 from modules.ktnl import gen_gp, loader_gp
 from modules.ktnl.gen_dlnl import generate_dlnl
 from modules.ktnl.gen_gp import draft_gp, generate_gp
@@ -343,7 +344,8 @@ def test_tc4_duplicate_number(tmp_path):
     selection = [{"src": "excel", "index": 3, "key": "3"},
                  {"src": "excel", "index": 3, "key": "3-2"}]
     out, info = gp_word(tmp_path, p, selection=selection, use_catalog=False)
-    assert [s["name"] for s in info["solutions"]] == ["Giải pháp giả A", "Giải pháp giả B"]
+    assert [s["name"] for s in info["solutions"]][1:] == ["Giải pháp giả A", "Giải pháp giả B"]
+    assert info["solutions"][0]["name"] == noi_vi.load()["name"]
     text = "\n".join(paragraphs(out))
     assert "Giải pháp giả A" in text and "Giải pháp giả B" in text
 
@@ -626,9 +628,9 @@ def test_tc10_current_state_excludes_results(tmp_path):
     write_gp_template(p)
     selection = [{**LIB_SEL[0], "narr": _narr_key()}]
     text = _sections(p, selection=selection)["gp:1:hien-trang"]["text"]
-    assert "Công suất định mức máy nén khí: 125 kW" in text
-    assert "Tỷ lệ tiết kiệm điện sau khi lắp biến tần" not in text
-    assert "Điện năng tiết kiệm" not in text
+    assert "công suất định mức máy nén khí 125 kW" in text
+    assert "tỷ lệ tiết kiệm điện sau khi lắp biến tần" not in text.lower()
+    assert "điện năng tiết kiệm" not in text.lower()
     out, _ = gp_word(tmp_path, p, selection=selection)
     cells = {c.text for t in Document(out).tables for r in t.rows for c in r.cells}
     assert {"Tỷ lệ tiết kiệm điện sau khi lắp biến tần", "Điện năng tiết kiệm"} <= cells
@@ -641,7 +643,7 @@ def test_tc10_each_excluded_word(tmp_path, label):
     p = make_gp(tmp_path / "g.xlsx", [sol(1)], sheets={"1-X": dict(invest=107.0, tech=tech)})
     selection = [{**LIB_SEL[0], "narr": _narr_key()}]
     text = _sections(p, selection=selection)["gp:1:hien-trang"]["text"]
-    assert "Công suất hiện tại: 37 kW" in text and label not in text
+    assert "công suất hiện tại 37 kW" in text and label.lower() not in text.lower()
 
 
 def _ungrouped_line(paras):
@@ -653,7 +655,7 @@ def test_tc10_ungrouped_placeholder_lists_exactly(tmp_path):
     p = make_gp(tmp_path / "g.xlsx", sols)
     lines = _ungrouped_line(paragraphs(gp_word(tmp_path, p, use_catalog=False)[0]))
     assert len(lines) == 1
-    assert "Giải pháp 2: Không nhóm hai" in lines[0] and "Giải pháp 3: Nhóm sai" in lines[0]
+    assert "Giải pháp 3: Không nhóm hai" in lines[0] and "Giải pháp 4: Nhóm sai" in lines[0]
     assert "Có nhóm" not in lines[0]
 
 
@@ -661,7 +663,7 @@ def test_tc10_library_solution_counts_as_ungrouped(tmp_path):
     p = make_gp(tmp_path / "g.xlsx", [sol(1, "Có nhóm", 1)])
     selection = [{"src": "excel", "index": 1, "key": "1"}, {"src": "library", "id": LIB_ID}]
     lines = _ungrouped_line(paragraphs(gp_word(tmp_path, p, selection=selection)[0]))
-    assert len(lines) == 1 and "Giải pháp 2:" in lines[0]
+    assert len(lines) == 1 and "Giải pháp 3:" in lines[0]
 
 
 def test_tc10_all_grouped_or_none_grouped(tmp_path):
@@ -669,5 +671,7 @@ def test_tc10_all_grouped_or_none_grouped(tmp_path):
     assert not _ungrouped_line(paragraphs(gp_word(tmp_path, p, use_catalog=False)[0]))
     p = make_gp(tmp_path / "b.xlsx", [sol(1, group=None)])
     paras = paragraphs(gp_word(tmp_path, p, use_catalog=False)[0])
-    assert not _ungrouped_line(paras)
-    assert any("Phân nhóm giải pháp chưa được khai báo" in x for x in paras)
+    # GP1 nội vi luôn thuộc nhóm I nên giải pháp chưa nhóm hiện ở khung chưa phân nhóm
+    lines = _ungrouped_line(paras)
+    assert len(lines) == 1 and "Giải pháp 2:" in lines[0]
+    assert not any("Phân nhóm giải pháp chưa được khai báo" in x for x in paras)

@@ -48,6 +48,8 @@ S_CELL = "Chu trong bang"
 S_CELL_IMG = "Hinh-trong-bang"
 S_TABLE = "Table Grid"
 S_SUBHEAD = "Đoạn văn"           # mục con a./b./c. của giải pháp: gạch chân, không phải Heading
+S_AFTER_TABLE = "Đoạn văn dưới bảng"
+LANDSCAPE_ROW_DXA = 482          # 0,85 cm, hàng dữ liệu của bảng trang ngang
 
 
 # ══════════════════════ XML trợ giúp ══════════════════════
@@ -173,6 +175,12 @@ def _cell_margins(table: Table, left: int = 30, right: int = 30):
     _set_tbl_pr_child(tbl_pr, mar)
 
 
+def _min_height(row, dxa: int):
+    """Đặt chiều cao tối thiểu cho một hàng."""
+    tr_pr = row._tr.get_or_add_trPr()
+    tr_pr.append(_el("w:trHeight", val=dxa, hRule="atLeast"))
+
+
 def _repeat_header(row):
     """Đánh dấu một hàng là hàng tiêu đề lặp lại ở mỗi trang."""
     tr_pr = row._tr.get_or_add_trPr()
@@ -192,8 +200,8 @@ PAGE_PORTRAIT = dict(w=11907, h=16840, orient=None,
                      top=864, right=950, bottom=720, left=1526,
                      header=864, footer=720)
 PAGE_LANDSCAPE = dict(w=16840, h=11907, orient="landscape",
-                      top=1009, right=720, bottom=720, left=862,
-                      header=862, footer=720)
+                      top=1644, right=720, bottom=720, left=862,
+                      header=1298, footer=720)   # header 2,29 cm; lề trên = header + ~1 dòng
 
 
 def _sect_pr(page: dict):
@@ -347,6 +355,9 @@ class DocBuilder:
         self.n_figures = 0
         self._bookmark_id = 9000
         self._landscape = False
+        self._after_table = False      # đoạn chữ kế tiếp nằm ngay dưới một bảng số liệu
+        self._closed_landscape = None  # (đoạn, sectPr, đoạn do ta thêm) của phần ngang vừa đóng
+        self._reopened = False         # vừa mở lại phần ngang, chưa chèn bảng nào
         # đếm caption theo từng chương để ghi sẵn số vào trường SEQ: file mở ra
         # đã đúng số thứ tự trong phần này, F9 chỉ cần khi ghép vào báo cáo lớn
         self._seq: dict[tuple[str, int], int] = {}
@@ -398,28 +409,71 @@ class DocBuilder:
         if p_pr is None:
             p_pr = _el("w:pPr")
             last.insert(0, p_pr)
-        p_pr.append(_sect_pr(page))
+        sect = _sect_pr(page)
+        p_pr.append(sect)
+        return last, sect, not reuse
+
+    def _reopen_landscape(self) -> bool:
+        """
+        Nối tiếp phần ngang vừa đóng nếu phần dọc sau nó chưa có nội dung (chỉ đoạn
+        trống hoặc chú thích bảng), tránh sinh ra một trang dọc trắng.
+        """
+        if self._closed_landscape is None:
+            return False
+        para, sect, added = self._closed_landscape
+        caption = self._pstyle_id(S_TABLE_CAPTION)
+        for el in para.itersiblings():
+            if el.tag == qn("w:sectPr"):
+                continue
+            if el.tag != qn("w:p") or el.find(f"{qn('w:pPr')}/{qn('w:sectPr')}") is not None:
+                return False
+            style = el.find(f"{qn('w:pPr')}/{qn('w:pStyle')}")
+            if style is not None and style.get(qn("w:val")) == caption:
+                continue
+            if any((t.text or "").strip() for t in el.iter(qn("w:t"))) \
+                    or next(el.iter(qn("w:drawing"), qn("w:fldChar")), None) is not None:
+                return False
+        sect.getparent().remove(sect)
+        if added:
+            para.getparent().remove(para)
+        self._closed_landscape = None
+        return True
 
     def begin_landscape(self):
         """Chuyển sang trang ngang cho phần nội dung tiếp theo."""
         if self._landscape:
             return
-        self._close_section(PAGE_PORTRAIT)
+        if self._reopen_landscape():
+            self._reopened = True
+        else:
+            self._close_section(PAGE_PORTRAIT)
         self._landscape = True
 
     def end_landscape(self):
         """Kết thúc phần trang ngang và quay lại trang dọc."""
         if not self._landscape:
             return
-        self._close_section(PAGE_LANDSCAPE)
+        self._closed_landscape = self._close_section(PAGE_LANDSCAPE)
         self._landscape = False
 
     # ── đoạn văn ──
+    def _body_style(self, style: str, text) -> str:
+        """Đổi style đoạn chữ đầu tiên nằm dưới bảng số liệu sang 'Đoạn văn dưới bảng'."""
+        if not self._after_table or not str(text).strip():
+            return style
+        self._after_table = False
+        if style in (S_BODY, S_REMARK) and self._pstyle_id(S_AFTER_TABLE) is not _STYLE_MISSING:
+            return S_AFTER_TABLE
+        return style
+
     def para(self, text: str = "", style: str = S_BODY, *, bold=False, italic=False,
              align=None, underline=False, highlight=False):
         """Thêm một đoạn văn. highlight=True tô nền vàng để người dùng rà soát."""
+        used = self._body_style(style, text)
+        # style nhận xét in nghiêng sẵn: đổi style thì phải đặt nghiêng lên chữ
+        italic = italic or (style == S_REMARK and used != style)
         p = self.doc.add_paragraph()
-        self._set_pstyle(p, style, "Normal")
+        self._set_pstyle(p, used, "Normal")
         if align:
             p.alignment = _ALIGN[align]
         for i, line in enumerate(str(text).split("\n")):
@@ -430,6 +484,24 @@ class DocBuilder:
             r.italic = italic
             r.underline = underline
             if highlight:
+                r.font.highlight_color = 7  # vàng
+        return p
+
+    def rich_para(self, runs: Sequence, style: str = S_BODY):
+        """
+        Đoạn văn nhiều kiểu chữ.
+
+        Args:
+            runs: Danh sách [chữ, kiểu]; kiểu là tổ hợp 'b' (đậm), 'i' (nghiêng),
+                'h' (tô vàng).
+        """
+        p = self.doc.add_paragraph()
+        self._set_pstyle(p, style, "Normal")
+        for text, kind in runs:
+            r = p.add_run(str(text))
+            r.bold = "b" in kind
+            r.italic = "i" in kind
+            if "h" in kind:
                 r.font.highlight_color = 7  # vàng
         return p
 
@@ -445,14 +517,18 @@ class DocBuilder:
 
     def heading(self, text: str, level: int = 2, numbered_text: str | None = None):
         """Thêm tiêu đề mục. numbered_text cho phép tự đánh số, ví dụ '5.4.1.'."""
+        self._after_table = False
         p = self.doc.add_paragraph()
         self._set_pstyle(p, f"heading {level}", "Normal")
         p.add_run((numbered_text + " " if numbered_text else "") + norm_text(text))
+        p.paragraph_format.keep_with_next = True
         return p
 
     def subhead(self, text: str):
         """Mục con a./b./c./d. trong một giải pháp: in đậm nghiêng như báo cáo mẫu."""
-        return self.para(text, style=S_SUBHEAD, bold=True, italic=True)
+        p = self.para(text, style=S_SUBHEAD, bold=True, italic=True)
+        p.paragraph_format.keep_with_next = True
+        return p
 
     def note(self, text: str, *, label: str = "Nhận xét:"):
         """
@@ -465,7 +541,7 @@ class DocBuilder:
         if not text:
             return None
         p = self.doc.add_paragraph()
-        self._set_pstyle(p, S_BODY, "Normal")
+        self._set_pstyle(p, self._body_style(S_BODY, text), "Normal")
         r = p.add_run(label)
         r.bold = True
         r.italic = True
@@ -487,6 +563,7 @@ class DocBuilder:
 
     def page_break(self):
         """Ngắt trang."""
+        self._after_table = False
         self.doc.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
 
     def placeholder(self, text: str):
@@ -508,6 +585,7 @@ class DocBuilder:
         Caption nằm phía trên bảng, đúng như báo cáo mẫu.
         """
         self.n_tables += 1
+        self._after_table = False
         cached = cached or self._seq_next("Bảng")
         p = self.doc.add_paragraph()
         self._set_pstyle(p, S_TABLE_CAPTION, "Normal")
@@ -522,6 +600,7 @@ class DocBuilder:
     def figure_caption(self, title: str, cached: str | None = None):
         """Caption hình: 'Hình <chương>.' + trường SEQ + '. <tiêu đề>', nằm dưới ảnh."""
         self.n_figures += 1
+        self._after_table = False
         cached = cached or self._seq_next("Hình")
         p = self.doc.add_paragraph()
         self._set_pstyle(p, S_FIGURE_CAPTION, "Normal")
@@ -554,6 +633,14 @@ class DocBuilder:
 
         if caption and spec.caption:
             self.table_caption(spec.caption)
+
+        if self._reopened:
+            # hai bảng sát nhau sẽ bị Word nhập làm một: chêm một đoạn trống
+            body = [el for el in self.doc.element.body.iterchildren()
+                    if el.tag != qn("w:sectPr")]
+            if body and body[-1].tag == qn("w:tbl"):
+                self.doc.add_paragraph()
+            self._reopened = False
 
         t = self.doc.add_table(rows=nrows, cols=ncols)
         try:
@@ -613,6 +700,9 @@ class DocBuilder:
             _repeat_header(t.rows[ri])
         for row in t.rows:
             _no_split(row)
+        if self._landscape:
+            for ri in range(len(spec.header), nrows):
+                _min_height(t.rows[ri], LANDSCAPE_ROW_DXA)
         _cell_margins(t)
 
         cells = t._cells
@@ -626,11 +716,13 @@ class DocBuilder:
                 cells[idx].width = width
         if opened:
             self.end_landscape()
+        self._after_table = True
         return t
 
     # ── hình ──
     def _figure_box(self) -> _Cell:
         """Bảng 1 ô không viền, căn giữa, bề rộng bằng vùng nội dung; trả về ô duy nhất."""
+        self._after_table = False
         t = self.doc.add_table(rows=1, cols=1)
         t.alignment = WD_TABLE_ALIGNMENT.CENTER
         _table_fixed_width(t, self.content_width_dxa)
@@ -672,6 +764,19 @@ class DocBuilder:
                    else min(FIG_WIDTH_SINGLE_CM, full - 0.5))
         p = cell.paragraphs[0]
         for i, path in enumerate(imgs[:n]):
+            if i:
+                p.add_run(" ")
+            p.add_run().add_picture(path, width=width)
+        self.figure_caption(caption)
+        return cell._parent
+
+    def figure_row(self, images: Sequence[str], caption: str):
+        """Mọi ảnh nằm trên một hàng, chia đều bề rộng vùng nội dung; caption phía dưới."""
+        cell = self._figure_box()
+        full = CONTENT_WIDTH_CM_LANDSCAPE if self._landscape else CONTENT_WIDTH_CM
+        width = Cm((full - 0.6) / len(images))
+        p = cell.paragraphs[0]
+        for i, path in enumerate(images):
             if i:
                 p.add_run(" ")
             p.add_run().add_picture(path, width=width)

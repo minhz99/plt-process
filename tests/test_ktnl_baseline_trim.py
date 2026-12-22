@@ -140,8 +140,11 @@ def test_tc19_integration(tmp_path):
     from docx import Document
     import re
     year = re.search(r"\d{4}", period).group(0)
-    notes = [p.text for p in Document(out).paragraphs if p.text.startswith("Ghi chú:")]
-    assert any(f"tháng {month}/{year}" in t for t in notes)
+    notes = [p.text for p in Document(out).paragraphs if "đã loại" in p.text]
+    assert any(f"đã loại {len(b['excluded'])} điểm" in t for t in notes), notes
+    assert not any("công cụ" in t or re.search(r"tháng \d", t) for t in notes)
+    # danh sách tháng chỉ còn ở cảnh báo trên giao diện
+    assert any("đã loại" in w and f"tháng {month}/{year}" in w for w in info["warnings"])
     wb = load_workbook(xl)
     ws = wb["Đường cơ sở"]
     texts = [c.value for r in ws.iter_rows() for c in r if isinstance(c.value, str)]
@@ -167,7 +170,8 @@ def test_note_text_for_excluded():
     ys[5] = 200
     r = regress_trimmed(xs, ys, "T", labels=[("Năm 2024", i + 1) for i in range(12)])
     t = baseline_trim_note(r)
-    assert t.startswith("Ghi chú:") and "tháng 6/2024" in t
+    assert t == ("Khi xây dựng đường cơ sở, đơn vị Kiểm toán đã loại 1 điểm có độ lệch lớn "
+                 "so với xu thế chung (đánh dấu trên biểu đồ).")
 
 
 # TC8

@@ -238,7 +238,7 @@ LIB_LABEL = "Bản bạn sửa ở báo cáo trước"
 
 GP_LIB = GENERATE + """
 localStorage.removeItem = k => { delete store[k]; };
-vm_sel = () => { ktnlSel = [{src: 'library', id: 'x', name: 'Giả', checked: true}]; };
+vm_sel = () => { ktnlPicks = [{id: 'x', name: 'Giả'}]; };
 vm_sel();
 const box = () => find(els.ktnl_gp_draft_body, n => n.tag === 'textarea')[0];
 const gens = () => requests.filter(r => r.url === '/api/ktnl/generate-gp')

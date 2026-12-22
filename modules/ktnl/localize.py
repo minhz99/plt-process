@@ -56,6 +56,7 @@ class Context:
     title: str = ""                 # tên giải pháp của file mẫu
     index: int | None = None        # số thứ tự giải pháp trong báo cáo
     facts: list[str] = field(default_factory=list)   # thông số vận hành chính
+    category: str = ""              # nhóm thư viện của giải pháp
 
 
 def site_terms(text: str) -> list[str]:
@@ -217,6 +218,29 @@ def _cap(s: str) -> str:
     return s[:1].upper() + s[1:] if s else s
 
 
+# hệ thống được khảo sát theo nhóm thư viện
+SYSTEM_BY_CATEGORY = {
+    "khi-nen": "hệ thống khí nén",
+    "bom": "hệ thống bơm",
+    "quat": "hệ thống quạt",
+    "nhiet": "hệ thống nhiệt",
+    "lanh": "hệ thống điều hòa không khí và làm lạnh",
+    "chieu-sang": "hệ thống chiếu sáng",
+    "dien": "hệ thống điện",
+}
+OTHER_SYSTEM = "khu vực dự kiến thực hiện giải pháp"
+RESULT_LEAD = "Kết quả kiểm tra thực tế cho thấy "
+
+
+def _lower_first(text: str) -> str:
+    """Viết thường chữ đầu, trừ tên riêng và chữ viết tắt."""
+    first = text.split(maxsplit=1)[0].strip(",.;:()") if text.strip() else ""
+    if (sum(c.isupper() for c in first) >= 2 or any(c.isdigit() for c in first)
+            or first == "Chiller" or text.startswith(("Công ty", "Ban lãnh đạo"))):
+        return text
+    return text[:1].lower() + text[1:]
+
+
 def current_state(lib_blocks: list[dict], ctx: Context) -> list[dict]:
     """
     Phần hiện trạng: thông số của chính báo cáo, câu nguyên lý của mẫu và khung nhắc.
@@ -224,17 +248,28 @@ def current_state(lib_blocks: list[dict], ctx: Context) -> list[dict]:
     Hiện trạng của file mẫu chứa số lượng, công suất, số đo của công trình khác
     nên chỉ giữ các câu không số liệu, không tên riêng.
     """
-    where = f" tại {ctx.location[:1].lower() + ctx.location[1:]}" if ctx.location else ""
     out: list[dict] = []
     if ctx.facts:
-        out.append({"t": "p", "text": f"Qua khảo sát{where}, đoàn kiểm toán ghi nhận một số "
-                                      f"thông số vận hành chính liên quan đến giải pháp "
-                                      f"{_quote(ctx.name)} như sau:"})
-        out.append({"t": "b", "items": list(ctx.facts)})
-    out += localize(lib_blocks, ctx, generic_only=True)
+        where = f" {ctx.location[:1].lower() + ctx.location[1:]}" if ctx.location else ""
+        items = []
+        for fact in ctx.facts[:FACT_LIMIT]:
+            label, sep, value = fact.rpartition(": ")
+            items.append(f"{_lower_first(label)} {value}" if sep else _lower_first(fact))
+        listed = (items[0] if len(items) == 1
+                  else ", ".join(items[:-1]) + " và " + items[-1])
+        system = SYSTEM_BY_CATEGORY.get(ctx.category, OTHER_SYSTEM)
+        out.append({"t": "p", "text": f"Qua quá trình khảo sát, đơn vị Kiểm toán ghi nhận "
+                                      f"{system} tại {ctx.company}{where} có "
+                                      f"{'các ' if len(items) > 1 else ''}thông số vận hành "
+                                      f"chính: {listed}."})
+    library = localize(lib_blocks, ctx, generic_only=True)
+    for i, blk in enumerate(library):
+        if blk["t"] == "p":
+            library[i] = {**blk, "text": RESULT_LEAD + _lower_first(blk["text"])}
+            break
+    out += library
     no = f" của giải pháp số {ctx.index}" if ctx.index is not None else ""
-    out.append({"t": "ph", "text": f"Bổ sung hiện trạng thực tế{no}: danh sách thiết bị, "
-                                   "số lượng, công suất, chế độ vận hành và kết quả đo"})
+    out.append({"t": "ph", "text": f"Bổ sung ảnh hiện trường và kết quả đo{no}"})
     return out
 
 
@@ -255,6 +290,14 @@ def _with_unit(val: str, unit: str) -> str:
 _AFTER_WORDS = ("tiết kiệm", "sau khi", "sau cải tạo", "sau giải pháp")
 
 
+# dòng là hệ số quy đổi, đơn giá, giả thiết: không phải thông số đo tại hiện trường
+_NOT_STATE_WORDS = ("nhiệt dung riêng", "khối lượng riêng", "nhiệt trị", "hệ số quy đổi",
+                    "hệ số phát thải", "hệ số chiết khấu", "hiệu suất biến tần", "giá điện",
+                    "đơn giá", "tỷ giá", "giả thiết", "giả định", "dự kiến", "quy đổi",
+                    "phát thải")
+FACT_LIMIT = 6
+
+
 def row_fact(row) -> str | None:
     """'Tên: giá trị đơn vị' của một hàng bảng kỹ thuật; None nếu không phải hàng thông số."""
     if row.is_group or row.is_total or len(row.cells) < 4:
@@ -265,12 +308,17 @@ def row_fact(row) -> str | None:
     return f"{_cap(label)}: {_with_unit(vn_num(cell.value, cell.decimals), unit)}"
 
 
-def facts_from_tech(tech, limit: int = 8) -> list[str]:
+def _shows_zero(cell) -> bool:
+    """Số in ra chỉ toàn chữ số 0 (không có gì để nêu trong hiện trạng)."""
+    return not re.search(r"[1-9]", vn_num(cell.value, cell.decimals))
+
+
+def facts_from_tech(tech, limit: int = FACT_LIMIT) -> list[str]:
     """
     Các thông số đầu vào của bảng tính kỹ thuật, dạng 'Tên: giá trị đơn vị'.
 
-    Lấy nhóm đầu tiên của bảng (thường là thông tin hiện trạng/vận hành),
-    dừng ở nhóm thứ hai hoặc hàng tổng.
+    Lấy nhóm đầu tiên của bảng (thường là thông tin vận hành) và các nhóm nối
+    tiếp có nhãn "hiện trạng"; dừng ở nhóm khác hoặc khi đủ `limit`.
     """
     if tech is None:
         return []
@@ -279,11 +327,13 @@ def facts_from_tech(tech, limit: int = 8) -> list[str]:
     for r in tech.rows:
         if r.is_group:
             groups += 1
-            if groups > 1:
+            if groups > 1 and "hiện trạng" not in r.text(1).lower():
                 break
             continue
         fact = row_fact(r)
-        if fact is None or any(w in r.text(1).lower() for w in _AFTER_WORDS):
+        label = r.text(1).lower()
+        if (fact is None or label.startswith("chọn") or _shows_zero(r.cells[3])
+                or any(w in label for w in _AFTER_WORDS + _NOT_STATE_WORDS)):
             continue
         out.append(fact)
         if len(out) >= limit:

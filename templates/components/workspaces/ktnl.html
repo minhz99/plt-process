@@ -22,7 +22,7 @@
                onclick="document.getElementById('ktnl_dlnl_input').click()">
             <div style="font-size:1.8rem; margin-bottom:6px; color:var(--accent2);">⚡</div>
             <div id="ktnl_dlnl_name" style="font-weight:600; font-size:0.9rem; color:var(--text);">Kéo thả hoặc bấm để chọn</div>
-            <div style="font-size:0.76rem; color:var(--text-muted); margin-top:4px;">Ví dụ: 2026 - DLNL - DAERIM.xlsx</div>
+            <div style="font-size:0.76rem; color:var(--text-muted); margin-top:4px;">Ví dụ: 2026 - DLNL - Ten cong ty.xlsx</div>
             <input type="file" id="ktnl_dlnl_input" accept=".xlsx,.xlsm" style="display:none;"
                    onchange="ktnlPickFile(this,'dlnl')">
           </div>
@@ -38,33 +38,7 @@
 
     <div class="card">
       <h3 class="excel-step-title">2. Tuỳ chọn</h3>
-      <div class="form-row">
-        <div class="form-col">
-          <label style="font-size:0.8rem;">Chương chứa nguyên liệu / sản phẩm</label>
-          <input type="number" id="ktnl_chapter_material" value="3" min="1" max="20">
-        </div>
-        <div class="form-col">
-          <label style="font-size:0.8rem;">Chương dữ liệu năng lượng</label>
-          <input type="number" id="ktnl_chapter_energy" value="5" min="1" max="20">
-        </div>
-      </div>
-
-      <div style="display:flex; gap:18px; margin-top:12px; flex-wrap:wrap; font-size:0.84rem;">
-        <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
-          <input type="checkbox" id="ktnl_update_fields" data-ktnl-option="ktnl_update_fields"> Cập nhật trường và mục lục bằng Word
-        </label>
-        <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"
-               title="Chèn bảng biểu giá điện EVN qua các thời kỳ và ghi chú khung giờ vào mục Giá năng lượng">
-          <input type="checkbox" id="ktnl_include_tariff" checked> Chèn biểu giá điện EVN vào mục Giá năng lượng
-        </label>
-        <label style="display:flex; align-items:center; gap:6px;"
-               title="Báo cáo từ 2026 dùng 'Mức sử dụng năng lượng'; các năm trước dùng 'Suất tiêu hao năng lượng'">
-          Thuật ngữ mục 5.5:
-          <select id="ktnl_sec_term" style="padding:2px 6px;">
-            <option value="muc_su_dung" selected>Mức sử dụng năng lượng</option>
-            <option value="suat_tieu_hao">Suất tiêu hao năng lượng</option>
-          </select>
-        </label>
+      <div style="display:flex; gap:18px; flex-wrap:wrap; font-size:0.84rem;">
         <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"
                title="Tải về file ZIP gồm file Word và file Excel tính toán có công thức để kiểm tra, chỉnh sửa số liệu">
           <input type="checkbox" id="ktnl_with_excel" data-ktnl-option="ktnl_with_excel" checked> Kèm file Excel tính toán
@@ -99,10 +73,10 @@
       <div id="ktnl_progress_bar"></div>
       <div style="margin-top:12px; font-size:0.78rem; color:var(--text-muted); line-height:1.6;">
         Khi bật <b>Kèm file Excel tính toán</b>, công cụ tải về một file ZIP gồm Word và Excel.
-        Trong Excel, ô nền vàng là số liệu lấy từ file gốc, ô trắng là công thức (tổng, giá bình quân, TOE, suất tiêu hao,
+        Trong Excel, ô nền vàng là số liệu lấy từ file gốc, ô trắng là công thức (tổng, giá bình quân, TOE, mức sử dụng,
         đường cơ sở), ô nền xanh là số trong file gốc để đối chiếu.<br>
         Số bảng và số hình dùng trường SEQ theo từng chương nên sẽ tự đánh số lại khi mở trong Word.
-        Sau khi mở file, nhấn <b>Ctrl + A</b> rồi <b>F9</b> để cập nhật, hoặc bật tuỳ chọn cập nhật bằng Word ở trên.
+        Máy có Microsoft Word thì trường và mục lục được cập nhật tự động; không có Word thì mở file, nhấn <b>Ctrl + A</b> rồi <b>F9</b>.
       </div>
     </div>
   </div>
@@ -115,163 +89,95 @@
       <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px;">
         <div>
           <h2 class="excel-heading" style="margin-bottom:0.35rem;">Giải pháp TKNL</h2>
-          <p class="excel-hero-sub" style="margin-top:0;">Sinh phần Word <b>Giải pháp tiết kiệm năng lượng</b> từ file Excel hoặc thư viện giải pháp.</p>
+          <p class="excel-hero-sub" style="margin-top:0;">Chọn giải pháp, nhập số liệu vào file Excel, nạp lại rồi tạo phần Word <b>Giải pháp tiết kiệm năng lượng</b>.</p>
         </div>
         <div id="ktnl_gp_status" data-ktnl-status style="font-size:0.78rem; color:var(--text-muted); text-align:right; min-width:170px;">Đang kiểm tra module…</div>
       </div>
     </div>
 
     <div class="card">
-      <h3 class="excel-step-title">1. Chọn file Excel nguồn</h3>
-      <div class="form-row" style="gap:14px; align-items:stretch;">
-        <div class="form-col">
-          <label style="font-size:0.82rem; font-weight:600;">Giải pháp TKNL (GP)</label>
-          <div class="file-drop-zone" id="ktnl_gp_zone" tabindex="0" role="button"
-               onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}"
-               style="border:2px dashed var(--border); border-radius:10px; padding:22px 16px; text-align:center; background:var(--surface2); cursor:pointer;"
-               onclick="document.getElementById('ktnl_gp_input').click()">
-            <div style="font-size:1.8rem; margin-bottom:6px; color:var(--accent2);">💡</div>
-            <div id="ktnl_gp_name" style="font-weight:600; font-size:0.9rem; color:var(--text);">Kéo thả hoặc bấm để chọn</div>
-            <div style="font-size:0.76rem; color:var(--text-muted); margin-top:4px;">Ví dụ: 2026 - GP KTNL - DAERIM.xlsx</div>
-            <input type="file" id="ktnl_gp_input" accept=".xlsx,.xlsm" style="display:none;"
-                   onchange="ktnlPickFile(this,'gp')">
-          </div>
-        </div>
-      </div>
-      <div style="display:flex; gap:8px; margin-top:14px; flex-wrap:wrap;">
-        <button class="btn-small btn-outline" onclick="ktnlInspect('gp')">Kiểm tra dữ liệu GP</button>
-        <a class="btn-small btn-outline" href="/api/ktnl/template/gp">Tải mẫu Excel GP</a>
-        <button class="btn-small btn-outline" onclick="ktnlReset('gp')">Xóa lựa chọn</button>
-      </div>
-      <div id="ktnl_gp_inspect_progress" role="status" style="margin-top:8px; font-size:0.85rem;"></div>
-    </div>
-
-    <!-- 2. Chọn giải pháp đưa vào báo cáo -->
-    <div class="card" id="ktnl_sel_card">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
-        <h3 class="excel-step-title" style="margin:0;">2. Chọn giải pháp đưa vào báo cáo</h3>
-        <span id="ktnl_sel_summary" style="font-size:0.8rem; color:var(--text-muted);"></span>
-      </div>
-      <p style="font-size:0.82rem; color:var(--text-muted); margin:6px 0 10px;">
-        Tick các giải pháp muốn đưa vào phần Giải pháp, dùng mũi tên để đổi thứ tự. Số thứ tự trong báo cáo, bảng tổng hợp, tổng đầu tư và phân nhóm kiến nghị sẽ tính lại theo các giải pháp đã chọn.
-        Có thể thêm giải pháp từ thư viện ở thẻ bên dưới; giải pháp đó chỉ có phần mô tả, bảng tính để trống chờ bạn bổ sung.
-      </p>
-      <div id="ktnl_sel_tools" style="display:none; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
-        <button class="btn-small btn-outline" onclick="ktnlSelAll(true)">Chọn tất cả</button>
-        <button class="btn-small btn-outline" onclick="ktnlSelAll(false)">Bỏ chọn tất cả</button>
-        <button class="btn-small btn-outline" onclick="ktnlSelGroup(1)">Chỉ nhóm I</button>
-        <button class="btn-small btn-outline" onclick="ktnlSelGroup(2)">Chỉ nhóm II</button>
-        <button class="btn-small btn-outline" onclick="ktnlSelGroup(3)">Chỉ nhóm III</button>
-        <button class="btn-small btn-outline" onclick="ktnlSelRestoreOrder()">Thứ tự như file Excel</button>
-      </div>
-      <div id="ktnl_sel_body" style="font-size:0.84rem;">
-        <span style="color:var(--text-muted);">Chọn file Excel giải pháp ở bước 1, hoặc thêm giải pháp từ thư viện bên dưới.</span>
-      </div>
-    </div>
-
-    <div class="card">
-      <h3 class="excel-step-title">3. Tuỳ chọn</h3>
-      <div class="form-row">
-        <div class="form-col">
-          <label style="font-size:0.8rem;">Chương giải pháp</label>
-          <input type="number" id="ktnl_chapter_gp" value="7" min="1" max="20">
-        </div>
-        <div class="form-col">
-          <label style="font-size:0.8rem;">Khung ảnh trống mỗi giải pháp</label>
-          <input type="number" id="ktnl_photo_slots" value="0" min="0" max="20">
-        </div>
-      </div>
-
-      <div style="display:flex; gap:18px; margin-top:12px; flex-wrap:wrap; font-size:0.84rem;">
-        <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
-          <input type="checkbox" id="ktnl_include_summary" checked> Sinh kèm bảng tổng hợp cho chương mở đầu
-        </label>
-        <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
-          <input type="checkbox" id="ktnl_gp_update_fields" data-ktnl-option="ktnl_update_fields"> Cập nhật trường và mục lục bằng Word
-        </label>
-        <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"
-               title="Tải về file ZIP gồm file Word và file Excel tính toán có công thức để kiểm tra, chỉnh sửa số liệu">
-          <input type="checkbox" id="ktnl_gp_with_excel" data-ktnl-option="ktnl_with_excel" checked> Kèm file Excel tính toán
-        </label>
-        <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"
-               title="Điền phần Hiện trạng và Đề xuất từ file mô tả trong thư viện khi bạn chưa soạn nội dung">
-          <input type="checkbox" id="ktnl_use_library_text" checked> Tự điền Hiện trạng / Đề xuất từ thư viện
-        </label>
-        <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"
-               title="Nội dung thư viện viết cho công trình khác nên cần rà lại số liệu, tên thiết bị">
-          <input type="checkbox" id="ktnl_highlight_library" checked> Tô vàng nội dung lấy từ thư viện để rà soát
-        </label>
-      </div>
-
-      <div style="margin-top:12px;">
-        <label class="ktnl-field-label" style="font-size:0.8rem;">Nội dung hiện trạng / đề xuất (tuỳ chọn, file ZIP chứa gp1_hien_trang.md, gp1_de_xuat.md…)</label>
-        <input type="file" id="ktnl_slots_input" accept=".zip">
-      </div>
-    </div>
-
-    <!-- Thư viện giải pháp -->
-    <div class="card">
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
-        <h3 class="excel-step-title" style="margin:0;">Thư viện giải pháp mẫu</h3>
+        <h3 class="excel-step-title" style="margin:0;">1. Chọn giải pháp</h3>
         <span id="ktnl_cat_count" style="font-size:0.78rem; color:var(--text-muted);"></span>
       </div>
-      <p style="font-size:0.82rem; color:var(--text-muted); margin:6px 0 10px;">
-        Danh mục dựng từ thư viện Excel và file mô tả giải pháp. Bấm vào một giải pháp để xem thông số cần khảo sát, hạng mục đầu tư và đoạn mô tả mẫu; bấm <b>+ Thêm</b> để đưa giải pháp vào báo cáo.
-      </p>
-
-      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
-        <input type="text" id="ktnl_cat_q" placeholder="Tìm theo tên, ví dụ: biến tần máy nén khí"
-               oninput="ktnlCatalogDebounced()"
-               style="flex:1; min-width:220px; padding:8px 12px; border-radius:6px; border:1px solid var(--border); background:var(--surface); color:var(--text);">
-        <button class="btn-small btn-outline" onclick="ktnlCatalogSearch()">Tìm</button>
-      </div>
+      <p style="font-size:0.82rem; color:var(--text-muted); margin:6px 0 10px;">Tick giải pháp cần làm rồi tải file Excel để nhập số liệu.</p>
+      <label for="ktnl_gp_company" style="font-size:0.8rem;">Tên công ty (không bắt buộc)</label>
+      <input type="text" id="ktnl_gp_company" maxlength="200"
+             style="padding:8px 12px; border-radius:6px; border:1px solid var(--border); background:var(--surface); color:var(--text); width:100%; box-sizing:border-box; margin-bottom:10px;">
+      <input type="text" id="ktnl_cat_q" placeholder="Tìm theo tên, ví dụ: biến tần máy nén khí"
+             oninput="ktnlCatalogDebounced()"
+             style="padding:8px 12px; border-radius:6px; border:1px solid var(--border); background:var(--surface); color:var(--text); width:100%; box-sizing:border-box; margin-bottom:10px;">
       <div id="ktnl_cat_chips" style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;"></div>
 
       <div style="display:flex; gap:14px; flex-wrap:wrap; align-items:flex-start;">
         <div id="ktnl_cat_list" style="flex:1; min-width:260px; max-height:330px; overflow:auto; font-size:0.84rem;"></div>
         <div id="ktnl_cat_detail" style="flex:1; min-width:260px; max-height:330px; overflow:auto; font-size:0.84rem;
              border-left:1px solid var(--border); padding-left:14px;">
-          <span style="color:var(--text-muted);">Chọn một giải pháp để xem chi tiết.</span>
+          <span style="color:var(--text-muted);">Bấm vào tên giải pháp để xem chi tiết.</span>
         </div>
       </div>
+
+      <div style="font-weight:600; font-size:0.85rem; margin-top:12px;">Giải pháp đã chọn</div>
+      <div id="ktnl_pick_list" style="font-size:0.84rem;">
+        <div style="padding:6px 0;">&#128274; 1. Quản lý nội vi và bảo dưỡng (luôn có)</div>
+      </div>
+      <div style="margin-top:12px;">
+        <button class="btn-primary" onclick="ktnlGpWorkbook()">Tải file Excel nhập số liệu</button>
+      </div>
+      <div id="ktnl_gp_book_msg" role="status" style="margin-top:8px; font-size:0.85rem;"></div>
     </div>
 
-    <div class="card" id="ktnl_gp_inspect_card" style="display:none;">
-      <h3 class="excel-step-title">4. Kết quả kiểm tra dữ liệu</h3>
-      <div id="ktnl_gp_inspect_body" style="font-size:0.85rem;"></div>
+    <div class="card" id="ktnl_sel_card">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+        <h3 class="excel-step-title" style="margin:0;">2. Nạp file Excel đã nhập</h3>
+        <span id="ktnl_sel_summary" style="font-size:0.8rem; color:var(--text-muted);"></span>
+      </div>
+      <p style="font-size:0.82rem; color:var(--text-muted); margin:6px 0 10px;">Nhập xong, bấm Lưu bằng Excel rồi kéo file vào đây.</p>
+      <div class="file-drop-zone" id="ktnl_gp_zone" tabindex="0" role="button"
+           onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}"
+           style="border:2px dashed var(--border); border-radius:10px; padding:22px 16px; text-align:center; background:var(--surface2); cursor:pointer;"
+           onclick="document.getElementById('ktnl_gp_input').click()">
+        <div style="font-size:1.8rem; margin-bottom:6px; color:var(--accent2);">&#128161;</div>
+        <span id="ktnl_gp_name" style="font-weight:600; font-size:0.9rem; color:var(--text);">Kéo thả hoặc bấm để chọn</span>
+        <button type="button" class="btn-small btn-outline" id="ktnl_gp_clear" title="Bỏ file" aria-label="Bỏ file"
+                style="display:none; margin-left:8px;" onkeydown="event.stopPropagation()"
+                onclick="event.stopPropagation(); ktnlReset('gp')">&#215;</button>
+        <input type="file" id="ktnl_gp_input" accept=".xlsx,.xlsm" style="display:none;"
+               onchange="ktnlPickFile(this,'gp')">
+      </div>
+      <div id="ktnl_gp_inspect_progress" role="status" style="margin-top:8px; font-size:0.85rem;"></div>
+      <div id="ktnl_gp_inspect_card" style="display:none;">
+        <div id="ktnl_gp_inspect_body" style="font-size:0.85rem;"></div>
+      </div>
+      <div id="ktnl_sel_body" style="font-size:0.84rem; margin-top:8px;"></div>
     </div>
 
     <div class="card" id="ktnl_gp_draft_card">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
-        <h3 class="excel-step-title" style="margin:0;">5. Xem và sửa nội dung (không bắt buộc)</h3>
+        <h3 class="excel-step-title" style="margin:0;">3. Xem và sửa nội dung (không bắt buộc)</h3>
         <span id="ktnl_gp_draft_count" style="font-size:0.8rem; color:var(--text-muted);"></span>
       </div>
-      <p style="font-size:0.82rem; color:var(--text-muted); margin:6px 0 10px;">
-        Sửa và duyệt từng đoạn trước khi xuất Word. Không duyệt vẫn xuất được; mục đã duyệt không còn tô vàng.
-      </p>
+      <p style="font-size:0.82rem; color:var(--text-muted); margin:6px 0 10px;">Sửa và duyệt từng đoạn; mục đã duyệt không còn tô vàng.</p>
       <button class="btn-small btn-outline" onclick="ktnlDraftLoad('gp')">Xem và sửa nội dung</button>
       <div id="ktnl_gp_draft_msg" role="status" style="margin-top:8px; font-size:0.85rem;"></div>
       <div id="ktnl_gp_draft_body" style="font-size:0.85rem;"></div>
     </div>
 
     <div class="card">
-      <h3 class="excel-step-title">6. Sinh file Word và Excel tính toán</h3>
-      <div style="display:flex; gap:10px; flex-wrap:wrap;">
-        <button class="btn-primary" onclick="ktnlGenerate('gp')">Tạo phần Giải pháp</button>
-        <button class="btn-primary" onclick="ktnlGenerate('all')">Tạo cả hai (ZIP)</button>
+      <h3 class="excel-step-title">4. Tạo Word</h3>
+      <p style="font-size:0.82rem; color:var(--text-muted); margin:0 0 10px;">Chưa nạp file Excel thì Word chỉ có phần mô tả.</p>
+      <div class="form-row">
+        <div class="form-col">
+          <label style="font-size:0.8rem;">Số chương</label>
+          <input type="number" id="ktnl_chapter_gp" value="7" min="1" max="20">
+        </div>
       </div>
-      <p style="margin:8px 0 0; font-size:0.82rem; color:var(--text-muted);">Để tạo ZIP gồm cả hai phần, chọn file DLNL ở mục Dữ liệu năng lượng.</p>
+      <label style="display:flex; align-items:center; gap:6px; cursor:pointer; margin:10px 0; font-size:0.84rem;">
+        <input type="checkbox" id="ktnl_gp_with_excel" checked> Kèm file Excel tính toán
+      </label>
+      <button class="btn-primary" onclick="ktnlGenerate('gp')">Tạo phần Giải pháp</button>
       <div id="ktnl_gp_progress" role="status" style="margin-top:12px; font-size:0.85rem; color:var(--text-muted);"></div>
       <div id="ktnl_gp_progress_bar"></div>
-      <div style="margin-top:12px; font-size:0.78rem; color:var(--text-muted); line-height:1.6;">
-        Khi bật <b>Kèm file Excel tính toán</b>, mỗi nút tải về một file ZIP gồm file Word và file Excel:
-        ô nền vàng là số liệu lấy từ file gốc, ô trắng là công thức (tổng, giá bình quân, TOE, suất tiêu hao,
-        đường cơ sở, dòng tiền, NPV, IRR, B/C, thời gian hoàn vốn), ô nền xanh là số trong file gốc để đối chiếu.<br>
-        Số bảng và số hình dùng trường SEQ theo từng chương nên sẽ tự đánh số lại khi mở trong Word.
-        Sau khi mở file, nhấn <b>Ctrl + A</b> rồi <b>F9</b> để cập nhật, hoặc bật tuỳ chọn cập nhật bằng Word ở trên.
-        Nội dung lấy từ thư viện được tô vàng, hãy rà số liệu và tên thiết bị trước khi gửi khách hàng.
-        Ảnh hiện trường không được sinh tự động; nếu đặt số khung ảnh lớn hơn 0, công cụ chèn sẵn khung trống kèm caption để bạn dán ảnh vào.
-      </div>
     </div>
   </div>
 </div>

@@ -78,17 +78,17 @@ class Series:
 
 @dataclass
 class SecBlock:
-    """Bảng suất tiêu hao của một dạng năng lượng."""
+    """Bảng mức sử dụng của một dạng năng lượng."""
     fuel: str
     energy_unit: str = ""
     rate_unit: str = ""
     energy: dict = field(default_factory=dict)   # (period, month) -> tiêu thụ
     product: dict = field(default_factory=dict)  # (period, month) -> sản lượng
-    rate: dict = field(default_factory=dict)     # (period, month) -> suất tiêu hao
-    avg: dict = field(default_factory=dict)      # period -> suất tiêu hao trung bình
+    rate: dict = field(default_factory=dict)     # (period, month) -> mức sử dụng
+    avg: dict = field(default_factory=dict)      # period -> mức sử dụng trung bình
 
     def has_data(self) -> bool:
-        """Bảng có số liệu suất tiêu hao khác 0."""
+        """Bảng có số liệu mức sử dụng khác 0."""
         return any(is_num(v) and v != 0 for v in self.rate.values())
 
 
@@ -466,7 +466,7 @@ def _read_item_list(ws, label_col: int, unit_col: int, first_value_col: int) -> 
 # ── 09-Consumption rate ──
 
 def _read_sec(ws, data: DlnlData):
-    """Đọc các bảng suất tiêu hao, mỗi dạng năng lượng một bảng."""
+    """Đọc các bảng mức sử dụng, mỗi dạng năng lượng một bảng."""
     for r in _find_rows(ws, 1, r"^Bảng\s*\d+\s*:"):
         fuel = ""
         for c in range(2, 9):
@@ -558,7 +558,7 @@ def _stores(data: DlnlData) -> list[tuple[str, dict]]:
     for s in data.toe_split:
         out += [("quy đổi TOE", s.qty), ("quy đổi TOE", s.cost)]
     for b in data.sec:
-        out += [("suất tiêu hao", d) for d in (b.energy, b.product, b.rate)]
+        out += [("mức sử dụng", d) for d in (b.energy, b.product, b.rate)]
     out += [("điện ba giá", data.elec_tiers), ("điện ba giá", data.elec_tier_cost)]
     return out
 
@@ -584,7 +584,7 @@ def _move_label(data: DlnlData, old: str, new: str) -> set[str]:
                 moved.add(name)
     for b in data.sec:
         if old in b.avg and _move_key(b.avg, old, new):
-            moved.add("suất tiêu hao")
+            moved.add("mức sử dụng")
     for row in data.baseline_rows:
         if row["period"] == old:
             row["period"] = new
@@ -609,8 +609,8 @@ def _align_labels(data: DlnlData):
         for label, v in b.avg.items():
             if label not in known:
                 tables = used.setdefault(label, [])
-                if _nonzero(v) and "suất tiêu hao" not in tables:
-                    tables.append("suất tiêu hao")
+                if _nonzero(v) and "mức sử dụng" not in tables:
+                    tables.append("mức sử dụng")
     for row in data.baseline_rows:
         if row["period"] is not None and row["period"] not in known:
             used.setdefault(row["period"], [])
@@ -824,7 +824,7 @@ def _split_unit(name: str, unit: str = "") -> tuple[str, str]:
 
 
 def _split_unit_names(data: DlnlData):
-    """Bỏ đơn vị nằm trong tên nhiên liệu ở các bảng theo kỳ và khối suất tiêu hao."""
+    """Bỏ đơn vị nằm trong tên nhiên liệu ở các bảng theo kỳ và khối mức sử dụng."""
     for group in (data.fuels, data.toe_split, data.totals, data.costs, data.prices):
         for s in group:
             s.name, s.unit = _split_unit(s.name, s.unit if not is_num(s.unit) else "")
@@ -837,7 +837,7 @@ def _derive_missing(data: DlnlData):
     Dựng lại chuỗi số liệu theo tháng khi sheet 07-Energy theo mẫu cũ không đọc được.
 
     - Điện: cộng ba khung giờ ở sheet điện ba giá (lượng và chi phí).
-    - Nhiên liệu khác, TOE và sản lượng tháng: lấy từ các khối suất tiêu hao.
+    - Nhiên liệu khác, TOE và sản lượng tháng: lấy từ các khối mức sử dụng.
     """
     derived = []
     if data.fuel("Điện") is None and data.elec_tiers:
@@ -876,7 +876,7 @@ def _derive_missing(data: DlnlData):
     if derived:
         data.warnings.append("Sheet 07-Energy/04-Product không theo mẫu mới; số liệu tháng của "
                              + ", ".join(derived) + " được lấy từ sheet điện ba giá và bảng "
-                             "suất tiêu hao.")
+                             "mức sử dụng.")
 
 
 def _factor(table: dict, name: str):
@@ -972,7 +972,7 @@ def _validate(data: DlnlData):
     if not data.product_month:
         data.warnings.append("Thiếu số liệu sản lượng theo tháng (sheet 04-Product).")
     if not data.sec:
-        data.warnings.append("Không đọc được bảng suất tiêu hao (sheet 09-Consumption rate).")
+        data.warnings.append("Không đọc được bảng mức sử dụng (sheet 09-Consumption rate).")
     if not data.baseline_rows:
         data.warnings.append("Không đọc được dữ liệu đường cơ sở (sheet 10-Baseline).")
 

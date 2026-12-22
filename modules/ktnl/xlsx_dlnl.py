@@ -10,10 +10,10 @@ File gồm các sheet:
     TOE            Quy đổi TOE theo tháng bằng công thức, đối chiếu với file gốc
     Chi phí - Giá  Cơ cấu chi phí, giá bình quân theo kỳ
     Sản phẩm       Sản lượng theo tháng, nguyên liệu, sản phẩm
-    Suất tiêu hao  Suất tiêu hao theo tháng và trung bình kỳ
+    Mức sử dụng    Mức sử dụng theo tháng và trung bình kỳ
     Đường cơ sở    Dữ liệu và hồi quy SLOPE/INTERCEPT/RSQ, đồ thị phân tán
 
-Số liệu đầu vào chép từ file DLNL gốc; tổng, tỷ lệ, giá, TOE, suất tiêu hao và
+Số liệu đầu vào chép từ file DLNL gốc; tổng, tỷ lệ, giá, TOE, mức sử dụng và
 đường cơ sở đều là công thức nên kiểm toán viên kiểm tra và sửa được trực tiếp.
 """
 from __future__ import annotations
@@ -130,7 +130,7 @@ def build_dlnl_xlsx(data: DlnlData, out_path: str) -> dict:
     if data.product_month or data.products or data.materials:
         _write_products(add_sheet(wb, "Sản phẩm", used), data, ctx)
     if data.sec:
-        _write_sec(add_sheet(wb, "Suất tiêu hao", used), data, notes)
+        _write_sec(add_sheet(wb, "Mức sử dụng", used), data, notes)
     regs = calc.baselines(data)
     if regs:
         _write_baseline(add_sheet(wb, "Đường cơ sở", used), data, regs)
@@ -577,10 +577,10 @@ def _write_products(sh: Sheet, data: DlnlData, ctx: _Ctx):
     sh.widths(15, 36, 10, *([14] * len(periods)))
 
 
-# ══════════════════════ Suất tiêu hao ══════════════════════
+# ══════════════════════ Mức sử dụng ══════════════════════
 
 def _rate_scale(blk) -> float:
-    """Hệ số nhân giữa suất tiêu hao trong file gốc và tỷ số năng lượng / sản lượng."""
+    """Hệ số nhân giữa mức sử dụng trong file gốc và tỷ số năng lượng / sản lượng."""
     ratios = []
     for key, rate in blk.rate.items():
         e, q = blk.energy.get(key), blk.product.get(key)
@@ -593,7 +593,7 @@ def _rate_scale(blk) -> float:
 
 
 def _avg_mode(blk, data: DlnlData, scale: float) -> str:
-    """Suất tiêu hao trung bình của file gốc là trung bình tháng hay tổng/tổng."""
+    """Mức sử dụng trung bình của file gốc là trung bình tháng hay tổng/tổng."""
     hits = {"avg": 0, "ratio": 0}
     for p in data.periods:
         ref = blk.avg.get(p.label)
@@ -610,7 +610,7 @@ def _avg_mode(blk, data: DlnlData, scale: float) -> str:
 
 
 def _write_sec(sh: Sheet, data: DlnlData, notes: list[str]):
-    sh.title_line("SUẤT TIÊU HAO NĂNG LƯỢNG")
+    sh.title_line("MỨC SỬ DỤNG NĂNG LƯỢNG")
     periods = data.periods
     unit_p = data.product_unit or "sản phẩm"
     max_cols = 1
@@ -620,8 +620,8 @@ def _write_sec(sh: Sheet, data: DlnlData, notes: list[str]):
         runit = clean_unit(blk.rate_unit)
         d = max(3, auto_decimals(list(blk.rate.values()) + list(blk.avg.values())))
         fmt_rate = "#,##0." + "0" * d
-        sh.caption(f"Suất tiêu hao {blk.fuel}" + (f" ({runit})" if runit else ""))
-        sh.note(f"Suất tiêu hao = năng lượng / sản lượng"
+        sh.caption(f"Mức sử dụng {blk.fuel}" + (f" ({runit})" if runit else ""))
+        sh.note(f"Mức sử dụng = năng lượng / sản lượng"
                 + (f" × {scale:,.0f}".replace(",", ".") if scale != 1 else "")
                 + ". Trung bình kỳ: "
                 + ("tổng năng lượng / tổng sản lượng." if mode == "ratio"
@@ -633,7 +633,7 @@ def _write_sec(sh: Sheet, data: DlnlData, notes: list[str]):
             sh.head(r, c0, p.short, cs=3)
             sh.head(r + 1, c0, f"{blk.fuel}\n({blk.energy_unit})" if blk.energy_unit else blk.fuel)
             sh.head(r + 1, c0 + 1, unit_p)
-            sh.head(r + 1, c0 + 2, f"Suất TH\n({runit})" if runit else "Suất TH")
+            sh.head(r + 1, c0 + 2, f"Mức SD\n({runit})" if runit else "Mức SD")
         sh.ws.row_dimensions[r + 1].height = 30
         first = r + 2
         for i, m in enumerate(MONTHS):
@@ -840,7 +840,7 @@ def _write_overview(sh: Sheet, data: DlnlData, ctx: _Ctx, notes: list[str]):
         rr += 1
     if "Tổng năng lượng quy đổi" in rows_written and "Tổng sản lượng" in rows_written:
         t, q = rows_written["Tổng năng lượng quy đổi"], rows_written["Tổng sản lượng"]
-        sh.put(rr, 1, "Suất tiêu hao năng lượng quy đổi")
+        sh.put(rr, 1, "Mức sử dụng năng lượng quy đổi")
         sh.put(rr, 2, f"TOE/{data.product_unit}" if data.product_unit else "TOE/đv", align="center")
         for j in range(len(periods)):
             c = col(3 + j)

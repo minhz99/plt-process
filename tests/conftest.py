@@ -13,6 +13,13 @@ import pytest
 DATA_DIR = Path(__file__).parent / "data"
 
 
+@pytest.fixture(autouse=True)
+def _no_word(monkeypatch):
+    """Cập nhật bằng Word là mặc định: test không được mở Microsoft Word thật."""
+    from modules.ktnl import word_post
+    monkeypatch.setattr(word_post, "word_available", lambda: False)
+
+
 @pytest.fixture(scope="session")
 def sample_devices() -> list[dict]:
     """Bộ dữ liệu mẫu (thông số như cột Excel hiện trường) dùng chung cho các test."""

@@ -64,7 +64,7 @@ def _alltext(doc):
 def test_tc1_below_threshold(gp_file, tmp_path):
     d = _gen(gp_file, tmp_path, base_year_toe=329.7, base_year_label="năm 2025")
     assert _concl(d) == "Tổng tiêu thụ năng lượng của Công ty trong năm 2025 là 329,7 TOE. " + SAVE
-    txt = _alltext(d)
+    txt = _concl(d)          # nguyên văn GP1 nội vi có các cụm này
     assert "trọng điểm" not in txt and "tương đối lớn" not in txt
 
 

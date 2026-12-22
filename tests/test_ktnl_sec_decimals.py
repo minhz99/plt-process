@@ -55,12 +55,10 @@ def test_tc4_toe_table_four_decimals(built):
 
 def test_tc4_toe_remark(built):
     paras, _ = _words(built[0])
-    p = next(x for x in paras if "TOE/tấn (năm 2024)" in x)
-    vals = re.findall(r"(\d,\d+) TOE/tấn", p)
-    assert len(vals) >= 3
-    assert vals[0] != vals[1]
-    assert all(re.fullmatch(r"0,0\d{3}", v) for v in vals)
-    assert "giảm nhẹ 2,7%" in p
+    p = next(x for x in paras if x.startswith("Nhận xét: Mức sử dụng năng lượng bình quân"))
+    assert "giảm trong giai đoạn 2024 - 2025" in p
+    assert re.findall(r"\d+(?:,\d+)?%", p) == ["2,7%"]
+    assert "TOE/tấn" not in p                       # không còn số tuyệt đối trong nhận xét
 
 
 # ── TC5 ──
@@ -69,8 +67,9 @@ def test_tc5_kwh_per_ton_two_decimals(built):
     t = tabs[ELEC_TBL]
     assert t[-1][9] == "156,56"
     assert t[-1][3] == "160,54"
-    p = next(x for x in paras if "kWh/tấn (năm 2024)" in x)
-    assert "160,54 kWh/tấn" in p and "156,61 kWh/tấn" in p
+    p = next(x for x in paras if x.startswith("Nhận xét: Mức sử dụng điện bình quân"))
+    assert re.findall(r"\d+(?:,\d+)?%", p) == ["2,4%"]
+    assert "kWh" not in p
 
 
 # ── TC6 ──
@@ -102,7 +101,7 @@ def test_tc6_baseline_table_a_small():
 # ── TC7 ──
 def test_tc7_excel_formats(built):
     wb = load_workbook(built[1])
-    sh = wb["Suất tiêu hao"]
+    sh = wb["Mức sử dụng"]
     fm = {}
     for row in sh.iter_rows():
         for c in row:

@@ -9,6 +9,7 @@ import re
 import pytest
 from docx import Document
 
+from modules.ktnl import noi_vi
 from modules.ktnl import catalog, gen_gp, narrative
 from modules.ktnl.localize import Context, current_state, generic_name, site_terms
 
@@ -311,7 +312,14 @@ def test_tc8_hien_trang(narr, key):
             assert not sent.rstrip().endswith(":"), (key, sent)
     out = current_state(ht, Context(name=rec["title"], title=rec["title"]))
     assert out[-1]["t"] == "ph"
-    assert out[:-1] == ht
+    expected = [dict(b) for b in ht]
+    first = next(b for b in expected if b["t"] == "p")
+    word = first["text"].split()[0]
+    keep = (sum(c.isupper() for c in word) >= 2 or word == "Chiller"
+            or first["text"].startswith(("Công ty", "Ban lãnh đạo")))
+    lead = first["text"] if keep else first["text"][0].lower() + first["text"][1:]
+    first["text"] = "Kết quả kiểm tra thực tế cho thấy " + lead
+    assert out[:-1] == expected
 
 
 @pytest.mark.parametrize("key", ORDER)
@@ -440,8 +448,8 @@ def test_tc17_generate_report_from_library(tmp_path):
     ids = [ID_KN10, ID_MD04, "dien-01---khu-hai-2-vi-tri"]
     out = tmp_path / "gp.docx"
     res = gen_gp.generate_gp(None, str(out), selection=[{"src": "library", "id": i} for i in ids])
-    assert res["warnings"] == []
-    assert len(res["solutions"]) == 3
+    assert [w for w in res["warnings"] if not w.startswith("Thiếu hình")] == []
+    assert len(res["solutions"]) == 4                 # thêm GP1 nội vi
     text = _docx_text(str(out))
     for i in ids:
         assert NAMES[i] in text, i
@@ -453,8 +461,15 @@ def test_tc18_unknown_library_id_rejected(tmp_path):
     out = tmp_path / "gp.docx"
     res = gen_gp.generate_gp(None, str(out),
                              selection=[{"src": "library", "id": "khong-ton-tai"}])
-    assert res["solutions"] == []
+    assert [s["name"] for s in res["solutions"]] == [noi_vi.load()["name"]]
     assert any("Bỏ qua giải pháp thư viện 'khong-ton-tai'" in w for w in res["warnings"])
+
+
+def test_no_doan_kiem_toan():
+    for path in ("static/ktnl-template/gp_narrative.json", "modules/ktnl/gen_gp.py",
+                 "modules/ktnl/localize.py"):
+        with open(path, encoding="utf-8") as f:
+            assert "đoàn kiểm toán" not in f.read().lower(), path
 
 
 def test_tc18_unmatched_name_not_ok():

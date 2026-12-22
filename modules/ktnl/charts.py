@@ -2,8 +2,8 @@
 """
 Vẽ biểu đồ cho phần Dữ liệu năng lượng bằng matplotlib, xuất ảnh PNG.
 
-Hình thức bám theo biểu đồ trong báo cáo mẫu: nền vùng vẽ màu xám nhạt, lưới
-ngang, chú giải nằm trên, nhãn trục đứng gồm hai dòng (tên in đậm, đơn vị in
+Hình thức bám theo biểu đồ trong báo cáo mẫu: nền vùng vẽ màu xám rất nhạt, viền
+và lưới xám nhẹ, chú giải nằm trên (biểu đồ tròn: phía dưới), nhãn trục đứng gồm hai dòng (tên in đậm, đơn vị in
 nghiêng trong ngoặc), nhãn trục ngang đặt ở cuối trục. Chữ dùng font chân cùng
 hệ với báo cáo.
 """
@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import math
 import os
+import textwrap
 from contextlib import contextmanager
 from contextvars import ContextVar
 from functools import wraps
@@ -34,16 +35,18 @@ PALETTE = ["#4F81BD", "#C0504D", "#9BBB59", "#8064A2", "#4BACC6", "#F79646"]
 TIER_COLORS = {"bt": "#1F4E79", "cd": "#C0504D", "td": "#9BBB59"}
 MARKERS = ["^", "o", "D", "s", "v", "*"]
 
-PLOT_BG = "#E6E6E6"
-GRID_COLOR = "#808080"
-AXIS_COLOR = "#000000"
-FRAME_COLOR = "#8C8C8C"
+PLOT_BG = "#F7F7F7"
+GRID_COLOR = "#D9D9D9"
+EDGE_COLOR = AXIS_COLOR = FRAME_COLOR = "#BFBFBF"   # mọi đường viền
+TEXT_COLOR = "#404040"
 Y_LEVELS = 5                                  # số mức trên trục Y của biểu đồ cột
 NICE_MANTISSA = (1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10)
 
 FS_TICK = 10.5
 FS_LABEL = 11.5
 FS_LEGEND = 10.5
+FS_MIN = 8.5                    # cỡ chữ nhỏ nhất khi phải thu nhãn dài
+MARGIN_IN = 0.06                # khoảng trắng ngoài cùng của hình
 
 _FONT_READY = False
 
@@ -88,16 +91,23 @@ def _setup_font():
 
 
 def _new_axes(size):
-    """Tạo khung vẽ với nền và đường viền giống biểu đồ của báo cáo mẫu."""
+    """Tạo khung vẽ với nền và đường viền xám nhẹ."""
     _setup_font()
-    fig, ax = plt.subplots(figsize=size)
+    fig, ax = plt.subplots(figsize=size, dpi=DPI)
     fig.patch.set_facecolor("white")
     ax.set_facecolor(PLOT_BG)
-    for side in ("top", "right", "bottom", "left"):
-        ax.spines[side].set_color(AXIS_COLOR)
-        ax.spines[side].set_linewidth(0.8)
-    ax.tick_params(labelsize=FS_TICK, length=2.5, width=0.7, color=AXIS_COLOR, pad=2)
+    _style_axes(ax)
     return fig, ax
+
+
+def _style_axes(ax):
+    """Bốn cạnh khung xám nhẹ, chữ trục xám đậm."""
+    for side in ("top", "right", "bottom", "left"):
+        ax.spines[side].set_visible(True)
+        ax.spines[side].set_color(EDGE_COLOR)
+        ax.spines[side].set_linewidth(0.8)
+    ax.tick_params(labelsize=FS_TICK, length=2.5, width=0.7, color=AXIS_COLOR,
+                   labelcolor=TEXT_COLOR, pad=2)
 
 
 def _grid(ax, decimals: int = 0):
@@ -131,34 +141,64 @@ def nice_ylim(vmax, levels: int = Y_LEVELS) -> tuple[float, float]:
 
 def _tick_decimals(step: float) -> int:
     """Số chữ số thập phân tối thiểu để hiển thị đúng bước chia."""
-    for d in range(0, 7):
-        if abs(round(step, d) - step) < 1e-9 * max(1.0, abs(step)):
+    for d in range(0, 13):
+        if abs(round(step, d) - step) <= 1e-9 * abs(step):
             return d
-    return 6
+    return 12
+
+
+def nice_range(lo: float, hi: float, pad: float = 0.10,
+               ticks: int = 5) -> tuple[float, float, list[float]]:
+    """
+    Khoảng trục bám theo dữ liệu: nới `pad` mỗi phía, mốc chia "đẹp" nằm trong khoảng.
+
+    Giới hạn không làm tròn để điểm dữ liệu nằm giữa khung. Dữ liệu không âm thì
+    bỏ các mốc âm.
+    """
+    lo, hi = float(lo), float(hi)
+    span = hi - lo
+    if span <= max(abs(lo), abs(hi)) * 1e-9:
+        span = abs(lo) * 0.1 or 1.0
+        low, high = lo - span, hi + span
+    else:
+        low, high = lo - pad * span, hi + pad * span
+    need = (high - low) / max(1, ticks)
+    k = math.floor(math.log10(need))
+    step = next(m * 10.0 ** k for m in (1, 2, 2.5, 5, 10, 20)
+                if m * 10.0 ** k >= need * (1 - 1e-9))
+    marks = [float(f"{i * step:.12g}")
+             for i in range(math.ceil(low / step), math.floor(high / step) + 1)]
+    if lo >= 0:
+        marks = [v for v in marks if v >= 0]
+    return low, high, marks
+
+
+def _zero_axis(ax, values, decimals: int = 0) -> bool:
+    """
+    Trục Y từ 0 với 5 mức chia đều; đỉnh dữ liệu không chạm khung.
+
+    Returns:
+        bool: False khi có giá trị âm (giữ cách tự chia trục).
+    """
+    nums = [float(v) for v in values if is_num(v)]
+    if any(v < 0 for v in nums):
+        ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _p: vn_num(v, decimals)))
+        return False
+    top, step = nice_ylim(max(nums) * 1.04 if nums else 0)
+    ax.set_ylim(0, top)
+    ax.set_yticks([i * step for i in range(Y_LEVELS)])
+    dec = max(decimals, _tick_decimals(step))
+    ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _p: vn_num(v, dec)))
+    return True
 
 
 def _bar_y_axis(ax, values, *, unit: str = "", ylabel: str = "", decimals: int = 0):
-    """
-    Trục Y của biểu đồ cột: 5 mức chia đều từ 0, tiêu đề trục là đơn vị in đậm.
-
-    Có giá trị âm thì giữ cách tự chia trục cũ.
-    """
-    nums = [float(v) for v in values if is_num(v)]
-    if all(v >= 0 for v in nums):
-        top, step = nice_ylim(max(nums) if nums else 0)
-        ax.set_ylim(0, top)
-        ax.set_yticks([i * step for i in range(Y_LEVELS)])
-        dec = max(decimals, _tick_decimals(step))
-        ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _p: vn_num(v, dec)))
-        ax.grid(axis="y", color=GRID_COLOR, linewidth=0.6)
-        ax.set_axisbelow(True)
-    else:
-        _grid(ax, decimals)
-    ax.set_ylabel(unit or ylabel, fontweight="bold", rotation=90, fontsize=FS_LABEL)
-    for side in ("top", "right"):
-        ax.spines[side].set_visible(False)
-    for side in ("left", "bottom"):
-        ax.spines[side].set_color(FRAME_COLOR)
+    """Trục Y của biểu đồ cột: 5 mức chia đều từ 0, tiêu đề trục là đơn vị in đậm."""
+    _zero_axis(ax, values, decimals)
+    ax.grid(axis="y", color=GRID_COLOR, linewidth=0.6)
+    ax.set_axisbelow(True)
+    ax.set_ylabel(unit or ylabel, fontweight="bold", rotation=90, fontsize=FS_LABEL,
+                  color=TEXT_COLOR)
 
 
 def _frame(fig):
@@ -171,63 +211,126 @@ def _ylabel(ax, name: str, unit: str = ""):
     """
     Ghi nhãn trục đứng thành hai dòng: tên in đậm và đơn vị in nghiêng.
 
-    Nhãn được vẽ ở bước lưu hình, sau khi đã chốt vị trí vùng vẽ, để không đè
-    lên số trên trục. matplotlib không cho trộn đậm và nghiêng trong một nhãn
-    nên phải dùng hai đối tượng chữ riêng.
+    matplotlib không cho trộn đậm và nghiêng trong một nhãn nên tên là chú thích
+    neo vào mép trái của nhãn đơn vị.
     """
     if not name:
         return
     if not unit:
-        ax.set_ylabel(name, fontsize=FS_LABEL, fontweight="bold", labelpad=6)
+        ax.set_ylabel(name, fontsize=FS_LABEL, fontweight="bold", color=TEXT_COLOR)
         return
-    ax.set_ylabel("")
-    ax._ktnl_ylabel = (name, unit)
-
-
-def _draw_ylabels(fig):
-    """Vẽ nhãn trục đứng hai dòng theo toạ độ hình, sau khi đã chốt bố cục."""
-    for ax in fig.axes:
-        info = getattr(ax, "_ktnl_ylabel", None)
-        if not info:
-            continue
-        name, unit = info
-        box = ax.get_position()
-        y = (box.y0 + box.y1) / 2
-        fig.text(0.013, y, name, rotation=90, ha="left", va="center",
-                 fontsize=FS_LABEL, fontweight="bold")
-        fig.text(0.050, y, f"({unit})", rotation=90, ha="left", va="center",
-                 fontsize=FS_LABEL - 1.5, style="italic")
+    ax.set_ylabel(f"({unit})", fontsize=FS_LABEL - 1.5, style="italic", color=TEXT_COLOR)
+    ax.annotate(name, xy=(0, 0.5), xycoords=ax.yaxis.label, xytext=(-1.5, 0),
+                textcoords="offset points", rotation=90, ha="right", va="center",
+                fontsize=FS_LABEL, fontweight="bold", color=TEXT_COLOR,
+                annotation_clip=False)
 
 
 def _xlabel_end(ax, text: str):
     """Ghi nhãn trục ngang ở cuối trục, như cách trình bày của báo cáo mẫu."""
     if text:
-        ax.set_xlabel(text, fontsize=FS_LABEL, fontweight="bold", loc="right")
+        ax.set_xlabel(text, fontsize=FS_LABEL, fontweight="bold", loc="right",
+                      color=TEXT_COLOR)
 
 
-def _legend_top(ax, ncol: int):
-    """Đặt chú giải nằm ngang phía trên vùng vẽ."""
-    ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=max(1, ncol),
-              frameon=False, fontsize=FS_LEGEND, handlelength=1.0,
-              handleheight=0.9, columnspacing=1.2, borderpad=0.1,
-              handletextpad=0.4)
+def _legend_top(ax, ncol: int, handles=None, labels=None):
+    """Ghi nhận chú giải nằm ngang phía trên vùng vẽ; được đặt khi chốt bố cục."""
+    if handles is None:
+        handles, labels = ax.get_legend_handles_labels()
+    ax.figure._ktnl_legend = (handles, labels, max(1, ncol))
 
 
-def _left_for(unit: str, pair: bool) -> float | None:
-    """Chọn lề trái đủ rộng cho nhãn trục đứng hai dòng."""
-    if not unit:
-        return None
-    return 0.26 if pair else 0.155
+def _fig_legend(fig, handles, labels, ncol: int, *, loc: str, y: float,
+                size: float = FS_LEGEND):
+    """Chú giải canh giữa hình; rộng quá 96% thì giảm số cột rồi giảm cỡ chữ."""
+    renderer = fig.canvas.get_renderer()
+    while True:
+        leg = fig.legend(handles, labels, loc=loc, bbox_to_anchor=(0.5, y), ncol=ncol,
+                         frameon=False, fontsize=size, labelcolor=TEXT_COLOR,
+                         handlelength=1.0, handleheight=0.9, columnspacing=1.2,
+                         borderpad=0.1, borderaxespad=0.0, handletextpad=0.4)
+        box = leg.get_window_extent(renderer)
+        if box.width <= 0.96 * fig.bbox.width or (ncol <= 1 and size <= 6):
+            return box
+        leg.remove()
+        if ncol > 1:
+            ncol -= 1
+        else:
+            size -= 0.5
 
 
-def _save(fig, outdir: str, name: str, *, left: float | None = None) -> str:
-    """Lưu hình ra PNG và trả về đường dẫn."""
+def _fit_text(fig, text, limit: float, *, vertical: bool):
+    """Thu cỡ chữ (rồi xuống dòng) để chữ không dài quá `limit` điểm ảnh."""
+    renderer = fig.canvas.get_renderer()
+
+    def length():
+        box = text.get_window_extent(renderer)
+        return box.height if vertical else box.width
+
+    raw = text.get_text()
+    while length() > limit and text.get_fontsize() > FS_MIN:
+        text.set_fontsize(max(FS_MIN, text.get_fontsize() - 0.5))
+    width = len(raw)
+    while length() > limit and width > 8:
+        width = int(width * 0.8)
+        text.set_text(textwrap.fill(raw, width))
+
+
+def _layout(fig):
+    """
+    Bố cục biểu đồ có trục: tiêu đề, chú giải, vùng vẽ từ trên xuống; khoảng trắng
+    ngoài cùng bên trái và bên phải bằng nhau, tính theo bề rộng nhãn trục thật.
+
+    Hai trục đứng thì lấy phần nhãn rộng hơn cho cả hai bên để khung vẽ ở chính giữa.
+    """
+    width, height = fig.bbox.width, fig.bbox.height
+    margin = MARGIN_IN * fig.dpi
+    renderer = fig.canvas.get_renderer()
+    top = height - margin
+
+    title = getattr(fig, "_ktnl_title", "")
+    if title:
+        t = fig.text(0.5, top / height, title, ha="center", va="top", fontsize=FS_LABEL,
+                     color=TEXT_COLOR)
+        _fit_text(fig, t, width - 2 * margin, vertical=False)
+        top = t.get_window_extent(renderer).y0 - margin
+    legend = getattr(fig, "_ktnl_legend", None)
+    if legend:
+        top = _fig_legend(fig, *legend, loc="upper center", y=top / height).y0 - margin
+
+    main = fig.axes[0]
+    fig.subplots_adjust(left=0.18, right=0.9, bottom=0.2, top=top / height)
+    avail = top - margin - 0.42 * fig.dpi          # chừa chỗ cho số và nhãn trục ngang
+    for ax in fig.axes:
+        for text in [ax.yaxis.label] + [c for c in ax.texts if c.get_rotation() == 90]:
+            if text.get_text():
+                _fit_text(fig, text, avail, vertical=True)
+        if ax.xaxis.label.get_text():
+            _fit_text(fig, ax.xaxis.label, 0.75 * width, vertical=False)
+
+    plot_top = top
+    for _ in range(3):
+        fig.canvas.draw()
+        pos = main.get_window_extent()
+        boxes = [ax.get_tightbbox(renderer) for ax in fig.axes]
+        left = pos.x0 - min(b.x0 for b in boxes)
+        right = max(b.x1 for b in boxes) - pos.x1
+        below = pos.y0 - min(b.y0 for b in boxes)
+        above = max(0.0, max(b.y1 for b in boxes) - pos.y1)
+        if len(fig.axes) > 1:
+            left = right = max(left, right)
+        plot_top = top - above
+        fig.subplots_adjust(left=(margin + left) / width,
+                            right=1 - (margin + right) / width,
+                            bottom=(margin + below) / height, top=plot_top / height)
+
+
+def _save(fig, outdir: str, name: str) -> str:
+    """Chốt bố cục, lưu hình ra PNG và trả về đường dẫn."""
     os.makedirs(outdir, exist_ok=True)
     path = os.path.join(outdir, f"{name}.png")
-    fig.tight_layout(pad=0.35)
-    if left is not None:
-        fig.subplots_adjust(left=left)
-    _draw_ylabels(fig)
+    if not getattr(fig, "_ktnl_fixed", False):     # biểu đồ tròn, phân tán đã tự bố cục
+        _layout(fig)
     _frame(fig)
     fig.savefig(path, dpi=DPI, facecolor=fig.get_facecolor(),
                 edgecolor=fig.patch.get_edgecolor())
@@ -271,14 +374,14 @@ def bars_by_month(outdir: str, name: str, series: list[tuple[str, list]], *,
         ys = [v * scale if is_num(v) else 0 for v in (list(vals) + [None] * 12)[:12]]
         all_ys.extend(ys)
         ax.bar([x + i * width - 0.39 + width / 2 for x in xs], ys, width,
-               label=label, color=PALETTE[i % len(PALETTE)], zorder=3)
+               label=label, color=PALETTE[i % len(PALETTE)], edgecolor=EDGE_COLOR,
+               linewidth=0.6, zorder=3)
     ax.set_xticks(list(xs))
     ax.set_xticklabels([str(m) for m in range(1, 13)])
     ax.set_xlim(-0.6, 11.6)
     _bar_y_axis(ax, all_ys, unit=unit, ylabel=ylabel, decimals=decimals)
     _xlabel_end(ax, "Tháng")
-    if title:
-        ax.set_title(title, fontsize=FS_LABEL)
+    fig._ktnl_title = title
     if len(series) > 1:
         _legend_top(ax, len(series))
     return _save(fig, outdir, name)
@@ -292,11 +395,88 @@ def bars_by_period(outdir: str, name: str, labels: list[str], values: list, *,
     fig, ax = _new_axes(SIZE_PAIR if pair else SIZE_SINGLE)
     ys = [v * scale if is_num(v) else 0 for v in values]
     ax.bar(labels, ys, color=[PALETTE[i % len(PALETTE)] for i in range(len(ys))],
-           width=0.45, zorder=3)
+           width=0.45, edgecolor=EDGE_COLOR, linewidth=0.6, zorder=3)
     _bar_y_axis(ax, ys, unit=unit, ylabel=ylabel, decimals=decimals)
-    if title:
-        ax.set_title(title, fontsize=FS_LABEL)
+    fig._ktnl_title = title
     return _save(fig, outdir, name)
+
+
+def _draw_pie(ax, values: list[float], colors: list[str], fontsize: float):
+    """
+    Vẽ hình tròn: lát từ 10% ghi phần trăm bên trong; lát nhỏ hơn ghi bên ngoài.
+
+    Returns:
+        tuple: (các lát, danh sách (góc giữa, chữ phần trăm) cần đặt bên ngoài).
+    """
+    wedges = ax.pie(values, colors=colors[: len(values)], startangle=90, counterclock=False,
+                    shadow=False,
+                    wedgeprops={"linewidth": 0.6, "edgecolor": EDGE_COLOR})[0]
+    total = sum(values)
+    outside = []
+    for wedge, v in zip(wedges, values):
+        if v <= 0:
+            continue
+        pct = v / total * 100
+        mid = math.radians((wedge.theta1 + wedge.theta2) / 2)
+        text = vn_num(pct, 1) + "%"
+        if pct >= 10:
+            ax.text(0.62 * math.cos(mid), 0.62 * math.sin(mid), text, ha="center",
+                    va="center", color="white", fontweight="bold", fontsize=fontsize)
+        else:
+            outside.append((mid, text))
+    return wedges, outside
+
+
+def _pie_outside(fig, pies: list, fontsize: float):
+    """
+    Đặt giới hạn trục chung cho mọi hình tròn (cùng đường kính) và xếp nhãn ngoài
+    theo từng bên, đẩy theo chiều dọc để không đè nhau.
+
+    Args:
+        pies: [(ax, [(góc, chữ)])].
+
+    Returns:
+        list: các nhãn ngoài đã tạo.
+    """
+    notes = []
+    any_out = any(out for _ax, out in pies)
+    xlim, ylim = (1.5, 1.45) if any_out else (1.08, 1.08)
+    for ax, _out in pies:
+        ax.set_xlim(-xlim, xlim)
+        ax.set_ylim(-ylim, ylim)
+        ax.set_aspect("equal", adjustable="box")
+    if not any_out:
+        return notes
+    fig.canvas.draw()
+    renderer = fig.canvas.get_renderer()
+    for ax, out in pies:
+        if not out:
+            continue
+        probe = ax.text(0, 0, "0,0%", fontsize=fontsize)
+        box = probe.get_window_extent(renderer)
+        probe.remove()
+        unit = ax.get_window_extent().height / (2 * ylim)      # điểm ảnh / đơn vị dữ liệu
+        gap = box.height / unit * 1.08
+        for side in (1, -1):
+            items = sorted(((1.22 * math.sin(a), a, t) for a, t in out
+                            if (1 if math.cos(a) >= 0 else -1) == side), reverse=True)
+            ys = [y for y, _a, _t in items]
+            for i in range(1, len(ys)):
+                ys[i] = min(ys[i], ys[i - 1] - gap)
+            if ys and ys[-1] < -ylim + gap / 2:
+                ys[-1] = -ylim + gap / 2
+                for i in range(len(ys) - 2, -1, -1):
+                    ys[i] = max(ys[i], ys[i + 1] + gap)
+            for y, (_y, a, text) in zip(ys, items):
+                # ở phía trên hình tròn, chữ được kéo vào gần để hình không bị thu nhỏ
+                x = side * max(0.55, math.sqrt(max(0.0, 1.15 ** 2 - y * y)))
+                notes.append(ax.annotate(
+                    text, xy=(math.cos(a), math.sin(a)), xytext=(x, y),
+                    ha="left" if side > 0 else "right", va="center",
+                    fontsize=fontsize, color=TEXT_COLOR, annotation_clip=False,
+                    arrowprops={"arrowstyle": "-", "color": "#A6A6A6",
+                                "linewidth": 0.6, "shrinkA": 1, "shrinkB": 0}))
+    return notes
 
 
 @_drawable
@@ -304,37 +484,41 @@ def pie_share(outdir: str, name: str, labels: list[str], values: list, *,
               corner: str = "", title: str = "", pair: bool = True,
               colors: list[str] | None = None) -> str:
     """
-    Biểu đồ tròn tỷ trọng: phần trăm in trắng bên trong, chú giải phía dưới.
+    Biểu đồ tròn tỷ trọng kèm phần trăm, chú giải phía dưới.
 
     Args:
         corner: Chữ ghi ở góc trên bên phải, thường là nhãn kỳ số liệu.
     """
     _setup_font()
     pairs = [(l, float(v)) for l, v in zip(labels, values) if is_num(v) and v > 0]
-    fig, ax = plt.subplots(figsize=SIZE_PIE if pair else SIZE_SINGLE)
+    fig = plt.figure(figsize=SIZE_PIE if pair else SIZE_SINGLE, dpi=DPI)
     fig.patch.set_facecolor("white")
+    fig._ktnl_fixed = True
     if not pairs:
-        ax.axis("off")
         return _save(fig, outdir, name)
-    wedges, _texts, autotexts = ax.pie(
-        [v for _l, v in pairs],
-        autopct=lambda p: vn_num(p, 1) + "%",
-        colors=colors or PALETTE[: len(pairs)],
-        startangle=90, counterclock=False, shadow=True,
-        textprops={"fontsize": FS_TICK},
-        wedgeprops={"linewidth": 0.6, "edgecolor": "white"})
-    for t in autotexts:
-        t.set_color("white")
-        t.set_fontweight("bold")
-    ax.axis("equal")
+    renderer = fig.canvas.get_renderer()
+    height = fig.bbox.height
+    margin = MARGIN_IN * fig.dpi
+    top = height - margin
+    heads = []
     if corner:
-        ax.text(1.0, 1.08, corner, transform=ax.transAxes, ha="right", va="bottom",
-                fontsize=FS_LABEL, fontweight="bold")
-    ax.legend(wedges, [l for l, _v in pairs], loc="lower center",
-              bbox_to_anchor=(0.5, -0.12), ncol=min(3, len(pairs)), frameon=False,
-              fontsize=FS_LEGEND - 1, handlelength=1.0, columnspacing=1.0)
+        heads.append(fig.text(1 - margin / fig.bbox.width, top / height, corner, ha="right",
+                              va="top", fontsize=FS_LABEL, fontweight="bold",
+                              color=TEXT_COLOR))
+        top = heads[-1].get_window_extent(renderer).y0 - margin / 2
     if title:
-        ax.set_title(title, fontsize=FS_LABEL)
+        t = fig.text(0.5, top / height, title, ha="center", va="top", fontsize=FS_LABEL,
+                     color=TEXT_COLOR)
+        _fit_text(fig, t, fig.bbox.width - 2 * margin, vertical=False)
+        top = t.get_window_extent(renderer).y0 - margin / 2
+    ax = fig.add_axes((0, 0, 1, 1))
+    wedges, outside = _draw_pie(ax, [v for _l, v in pairs], colors or PALETTE, FS_TICK)
+    box = _fig_legend(fig, wedges, [l for l, _v in pairs],
+                      2 if len(pairs) == 4 else min(3, len(pairs)),
+                      loc="lower center", y=margin / height, size=FS_LEGEND - 1)
+    bottom = box.y1 + margin
+    ax.set_position((0.0, bottom / height, 1.0, (top - bottom) / height))
+    _pie_outside(fig, [(ax, outside)], FS_TICK - 1)
     return _save(fig, outdir, name)
 
 
@@ -344,22 +528,25 @@ def lines_by_month(outdir: str, name: str, series: list[tuple[str, list]], *,
                    decimals: int = 0, scale: float = 1.0) -> str:
     """Biểu đồ đường theo tháng, mỗi kỳ một màu và một dạng điểm đánh dấu."""
     fig, ax = _new_axes(SIZE_PAIR if pair else SIZE_SINGLE)
+    all_ys: list = []
     for i, (label, vals) in enumerate(series):
         ys = [v * scale if is_num(v) else None for v in (list(vals) + [None] * 12)[:12]]
+        all_ys.extend(ys)
         ax.plot(range(1, 13), ys, marker=MARKERS[i % len(MARKERS)], markersize=5,
+                markeredgecolor=EDGE_COLOR, markeredgewidth=0.6,
                 linewidth=1.4, label=label, color=PALETTE[i % len(PALETTE)], zorder=3)
     ax.set_xticks(range(1, 13))
     ax.set_xticklabels([str(m) for m in range(1, 13)])
     ax.set_xlim(0.4, 12.6)
-    ax.set_ylim(bottom=0)
+    _zero_axis(ax, all_ys, decimals)
+    ax.grid(axis="y", color=GRID_COLOR, linewidth=0.6)
+    ax.set_axisbelow(True)
     _ylabel(ax, ylabel, unit)
     _xlabel_end(ax, "Tháng")
-    _grid(ax, decimals)
-    if title:
-        ax.set_title(title, fontsize=FS_LABEL)
+    fig._ktnl_title = title
     if len(series) > 1:
         _legend_top(ax, len(series))
-    return _save(fig, outdir, name, left=_left_for(unit, pair))
+    return _save(fig, outdir, name)
 
 
 @_drawable
@@ -370,25 +557,42 @@ def bar_and_line(outdir: str, name: str, labels: list[str], bars: list, line: li
     """Biểu đồ kết hợp cột và đường, dùng cho tiêu thụ kèm chi phí."""
     fig, ax = _new_axes(SIZE_PAIR if pair else SIZE_SINGLE)
     ys = [v * bar_scale if is_num(v) else 0 for v in bars]
-    ax.bar(labels, ys, color=PALETTE[0], width=0.45, zorder=3,
-           label=f"{bar_label} ({bar_unit})" if bar_unit else bar_label)
+    ax.bar(labels, ys, color=PALETTE[0], edgecolor=EDGE_COLOR, linewidth=0.6, width=0.45,
+           zorder=3, label=f"{bar_label} ({bar_unit})" if bar_unit else bar_label)
     _bar_y_axis(ax, ys, unit=bar_unit, ylabel=bar_label, decimals=bar_dec)
     ax2 = ax.twinx()
+    _style_axes(ax2)
     ax2.set_facecolor("none")
-    ax2.plot(labels, [v if is_num(v) else None for v in line], color=PALETTE[1],
-             marker="o", markersize=5, linewidth=1.4, zorder=4,
+    line_ys = [v if is_num(v) else None for v in line]
+    ax2.plot(labels, line_ys, color=PALETTE[1], marker="o", markersize=5,
+             markeredgecolor=EDGE_COLOR, markeredgewidth=0.6, linewidth=1.4, zorder=4,
              label=f"{line_label} ({line_unit})" if line_unit else line_label)
     ax2.set_ylabel(f"{line_label} ({line_unit})" if line_unit else line_label,
-                   fontsize=FS_LABEL - 1, fontweight="bold")
-    ax2.yaxis.set_major_formatter(FuncFormatter(lambda v, _p: vn_num(v, line_dec)))
-    ax2.tick_params(labelsize=FS_TICK)
+                   fontsize=FS_LABEL - 1, fontweight="bold", color=TEXT_COLOR)
+    _zero_axis(ax2, line_ys, line_dec)
     h1, l1 = ax.get_legend_handles_labels()
     h2, l2 = ax2.get_legend_handles_labels()
-    ax.legend(h1 + h2, l1 + l2, loc="lower center", bbox_to_anchor=(0.5, 1.01),
-              ncol=2, frameon=False, fontsize=FS_LEGEND, handlelength=1.2)
-    if title:
-        ax.set_title(title, fontsize=FS_LABEL)
+    _legend_top(ax, 2, h1 + h2, l1 + l2)
+    fig._ktnl_title = title
     return _save(fig, outdir, name)
+
+
+def _free_corner(fig, ax, box_text, points: list, order: list) -> bool:
+    """Đặt khung chữ vào góc đầu tiên không đè lên điểm và đường nào."""
+    fig.canvas.draw()
+    renderer = fig.canvas.get_renderer()
+    pixels = ax.transData.transform(points) if points else []
+    radius = 4.0 * fig.dpi / 72
+    for right, up in order:
+        box_text.set_position((0.965 if right else 0.035, 0.945 if up else 0.055))
+        box_text.set_ha("right" if right else "left")
+        box_text.set_va("top" if up else "bottom")
+        box_text.update_bbox_position_size(renderer)
+        box = box_text.get_bbox_patch().get_window_extent(renderer)
+        if not any(box.x0 - radius <= x <= box.x1 + radius
+                   and box.y0 - radius <= y <= box.y1 + radius for x, y in pixels):
+            return True
+    return False
 
 
 @_drawable
@@ -398,36 +602,85 @@ def scatter_baseline(outdir: str, name: str, reg, *, xlabel: str = "Tổng sản
     """
     Biểu đồ phân tán kèm đường cơ sở.
 
-    Phương trình và hệ số R² đặt trong khung ở góc dưới bên phải, giống cách
-    Excel hiển thị nhãn đường xu thế trong báo cáo mẫu.
+    Hai trục bám theo khoảng dữ liệu; phương trình và R² đặt trong khung ở góc còn
+    trống; điểm bị loại vẽ dấu x xám và có chú giải.
     """
     fig, ax = _new_axes(SIZE_PAIR if pair else SIZE_SINGLE)
-    ax.scatter(reg.xs, reg.ys, s=26, marker="D", color=PALETTE[0],
-               edgecolors="#2F5597", linewidths=0.4, zorder=3)
+    exc = getattr(reg, "excluded", []) or []
+    used = ax.scatter(reg.xs, reg.ys, s=26, marker="D", color=PALETTE[0],
+                      edgecolors=EDGE_COLOR, linewidths=0.6, zorder=3)
+    line_x, line_y, fitted = [], [], None
     if reg.ok and reg.xs:
         x0, x1 = min(reg.xs), max(reg.xs)
-        pad = (x1 - x0) * 0.04 if x1 > x0 else 1
-        ax.plot([x0 - pad, x1 + pad],
-                [reg.a * (x0 - pad) + reg.c, reg.a * (x1 + pad) + reg.c],
-                color="#C00000", linewidth=1.5, zorder=4)
-        ax.text(0.98, 0.05, f"{reg.equation()}\nR² = {vn_num(reg.r2, 4)}",
-                transform=ax.transAxes, ha="right", va="bottom",
-                fontsize=FS_TICK, fontweight="bold", color="#1F3864",
-                bbox=dict(boxstyle="square,pad=0.35", fc="white",
-                          ec="#4F81BD", lw=0.9))
-    exc = getattr(reg, "excluded", []) or []
+        line_x = [x0 + (x1 - x0) * i / 200 for i in range(201)]
+        line_y = [reg.a * x + reg.c for x in line_x]
+        fitted = ax.plot([x0, x1], [line_y[0], line_y[-1]], color="#C00000",
+                         linewidth=1.5, zorder=4)[0]
+    dropped = None
     if exc:
-        ax.scatter([e["x"] for e in exc], [e["y"] for e in exc], s=30, marker="x",
-                   color="#7F7F7F", linewidths=1.0, zorder=3)
-    ax.set_xlim(left=0)
-    ax.set_ylim(bottom=0)
+        dropped = ax.scatter([e["x"] for e in exc], [e["y"] for e in exc], s=30, marker="x",
+                             color="#7F7F7F", linewidths=1.1, zorder=3)
+        keys = [(used, "Điểm số liệu"), (fitted, "Đường cơ sở"), (dropped, "Điểm bị loại")]
+        keys = [(h, l) for h, l in keys if h is not None]
+        _legend_top(ax, len(keys), [h for h, _l in keys], [l for _h, l in keys])
+
+    xs = [float(v) for v in list(reg.xs) + [e["x"] for e in exc]]
+    ys = [float(v) for v in list(reg.ys) + [e["y"] for e in exc]]
+    all_y = ys + (line_y[:1] + line_y[-1:])
+    ticks = 5
+    while True:
+        xlo, xhi, xmarks = (nice_range(min(xs), max(xs), ticks=ticks) if xs
+                            else (0.0, 1.0, [0.0, 1.0]))
+        xdec = _tick_decimals(xmarks[1] - xmarks[0]) if len(xmarks) > 1 else 0
+        long_x = max((len(vn_num(v, xdec)) for v in xmarks), default=0) > 10
+        if ticks <= 2 or not long_x or len(xmarks) <= 4:
+            break
+        ticks -= 1
+    ylo, yhi, ymarks = nice_range(min(all_y), max(all_y)) if all_y else (0.0, 1.0, [0.0, 1.0])
+
+    def apply_y(low, high, marks):
+        ax.set_ylim(low, high)
+        ax.set_yticks(marks)
+        dec = _tick_decimals(marks[1] - marks[0]) if len(marks) > 1 else 0
+        _grid(ax, dec)
+
+    ax.set_xlim(xlo, xhi)
+    ax.set_xticks(xmarks)
+    ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _p: vn_num(v, xdec)))
+    apply_y(ylo, yhi, ymarks)
     _ylabel(ax, ylabel or reg.name, y_unit)
     _xlabel_end(ax, f"{xlabel} ({x_unit})" if x_unit else xlabel)
-    ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _p: vn_num(v, 0)))
-    _grid(ax, 0)
-    if title:
-        ax.set_title(title, fontsize=FS_LABEL)
-    return _save(fig, outdir, name, left=_left_for(y_unit, pair))
+    fig._ktnl_title = title
+    _layout(fig)
+    fig._ktnl_fixed = True
+
+    if fitted is not None:
+        r2 = vn_num(reg.r2, 4) if is_num(reg.r2) else "-"
+        eq = ax.text(0.965, 0.055, f"{reg.equation()}\nR² = {r2}", transform=ax.transAxes,
+                     ha="right", va="bottom", fontsize=FS_TICK - (1.5 if pair else 0),
+                     fontweight="bold", color="#1F3864", zorder=5, gid="ktnl-eq",
+                     multialignment="left",
+                     bbox=dict(boxstyle="square,pad=0.35", fc="white", ec=EDGE_COLOR,
+                               lw=0.8))
+        points = list(zip(xs, ys)) + list(zip(line_x, line_y))
+        rising = reg.a >= 0
+        order = ([(True, False), (False, True), (False, False), (True, True)] if rising
+                 else [(False, False), (True, True), (True, False), (False, True)])
+        if not _free_corner(fig, ax, eq, points, order):
+            # không góc nào trống: nới trần trục Y thêm đúng chỗ cho khung chữ
+            box = eq.get_bbox_patch().get_window_extent(fig.canvas.get_renderer())
+            share = min(0.6, box.height / ax.get_window_extent().height + 0.12)
+            high = ylo + (max(all_y) - ylo) / (1 - share)
+            step = ymarks[1] - ymarks[0] if len(ymarks) > 1 else (high - ylo) / 4
+            while (high - ylo) / step > 8:
+                step *= 2
+            marks = [float(f"{i * step:.12g}")
+                     for i in range(math.ceil(ylo / step), math.floor(high / step) + 1)]
+            if min(all_y) >= 0:
+                marks = [v for v in marks if v >= 0]
+            apply_y(ylo, high, marks)
+            _free_corner(fig, ax, eq, points, [(False, True), (True, True)])
+    return _save(fig, outdir, name)
 
 
 @_drawable
@@ -437,45 +690,65 @@ def pies_by_period(outdir: str, name: str, periods: list[str], shares: list[list
     Nhiều biểu đồ tròn cạnh nhau, mỗi kỳ một hình, chung một chú giải.
 
     Báo cáo mẫu trình bày tỷ trọng điện ba giá của tất cả các kỳ trong một hình.
+    Kỳ không có số liệu được bỏ qua; hàng cuối thiếu ô thì canh giữa.
 
     Args:
         periods: Nhãn kỳ, ghi phía trên từng hình tròn.
         shares: Mỗi kỳ một danh sách giá trị theo thứ tự `labels`.
     """
     _setup_font()
-    n = max(1, len(periods))
-    ncol = min(n, 4)
-    nrow = (n + ncol - 1) // ncol
-    fig, axes = plt.subplots(nrow, ncol, figsize=(SIZE_SINGLE[0], 1.75 * nrow + 0.45),
-                             squeeze=False)
+    n0 = max(1, len(periods))
+    nrow0 = (n0 + min(n0, 4) - 1) // min(n0, 4)
+    fig = plt.figure(figsize=(SIZE_SINGLE[0], 1.75 * nrow0 + 0.45), dpi=DPI)
     fig.patch.set_facecolor("white")
-    colors = colors or PALETTE
-    wedges = None
-    for i in range(nrow * ncol):
-        ax = axes[i // ncol][i % ncol]
-        ax.axis("off")
-        if i >= n:
-            continue
-        vals = [float(v) if is_num(v) and v > 0 else 0.0 for v in shares[i]]
-        if not sum(vals):
-            continue
-        w, _t, auto = ax.pie(vals, colors=colors[: len(vals)], startangle=90,
-                             counterclock=False, shadow=True,
-                             autopct=lambda p: vn_num(p, 1) + "%" if p >= 3 else "",
-                             pctdistance=0.62, textprops={"fontsize": FS_TICK - 1.5},
-                             wedgeprops={"linewidth": 0.6, "edgecolor": "white"})
-        for t in auto:
-            t.set_color("white")
-            t.set_fontweight("bold")
-        ax.set_title(periods[i], fontsize=FS_TICK, fontweight="bold", pad=2)
-        ax.axis("equal")
-        wedges = wedges or w
-    if wedges is not None:
-        fig.legend(wedges, labels, loc="lower center", ncol=len(labels), frameon=False,
-                   fontsize=FS_LEGEND - 0.5, handlelength=1.0, columnspacing=1.2)
+    items = []
+    for period, share in zip(periods, shares):
+        vals = [float(v) if is_num(v) and v > 0 else 0.0 for v in share]
+        if sum(vals):
+            items.append((period, vals))
+    if items:
+        n = len(items)
+        ncol = n if n <= 4 else (3 if n <= 6 else 4)
+        nrow = (n + ncol - 1) // ncol
+        height = fig.bbox.height
+        margin = MARGIN_IN * fig.dpi
+        head = 0.22 * fig.dpi                     # chỗ cho nhãn kỳ phía trên mỗi hình
+        axes = [fig.add_axes((0, 0, 0.1, 0.1)) for _ in items]
+        pies, wedges = [], None
+        for ax, (period, vals) in zip(axes, items):
+            w, outside = _draw_pie(ax, vals, colors or PALETTE, FS_TICK - 1.5)
+            ax.set_title(period, fontsize=FS_TICK, fontweight="bold", pad=2,
+                         color=TEXT_COLOR)
+            pies.append((ax, outside))
+            wedges = wedges or w
+        box = _fig_legend(fig, wedges, labels, len(labels), loc="lower center",
+                          y=margin / height, size=FS_LEGEND - 0.5)
+        bottom = box.y1 + margin
+        cell_h = (height - margin - bottom) / nrow
+        inset = 0.0                               # chừa đều hai mép cho nhãn ngoài
+        for _ in range(8):
+            cell_w = (1 - 2 * inset) / ncol
+            for i, ax in enumerate(axes):
+                row, col = divmod(i, ncol)
+                in_row = min(ncol, n - row * ncol)
+                x = inset + (col + (ncol - in_row) / 2) * cell_w
+                y = height - margin - (row + 1) * cell_h
+                ax.set_position((x, y / height, cell_w, (cell_h - head) / height))
+            notes = _pie_outside(fig, pies, FS_TICK - 2)
+            fig.canvas.draw()
+            renderer = fig.canvas.get_renderer()
+            boxes = [t.get_window_extent(renderer) for t in notes]
+            over = max((max(margin / 2 - b.x0, b.x1 - (fig.bbox.width - margin / 2))
+                        for b in boxes), default=0)
+            if over <= 0:
+                break
+            inset += over / fig.bbox.width + 0.002
+            for t in notes:
+                t.remove()
+        else:
+            _pie_outside(fig, pies, FS_TICK - 2)
     os.makedirs(outdir, exist_ok=True)
     path = os.path.join(outdir, f"{name}.png")
-    fig.tight_layout(pad=0.3, rect=(0, 0.08, 1, 1))
     _frame(fig)
     fig.savefig(path, dpi=DPI, facecolor="white", edgecolor=fig.patch.get_edgecolor())
     plt.close(fig)
