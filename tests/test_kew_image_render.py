@@ -47,7 +47,11 @@ SD141_VALUES = {
     "A3": "5", "Adeg3": "-18.8",
     "freq": "50.17", "V_unb": "0.2", "A_unb": "100.0",
 }
-SD142_VALUES = {"V1": "396.3", "V2": "394.6", "V3": "394.1"}
+SD142_VALUES = {
+    "V1": "396.3", "V2": "394.6", "V3": "394.1",
+    "A1": "4", "A2": "0", "A3": "5",
+}
+SD143_VALUES = dict(SD142_VALUES)
 SD144_VALUES = {
     "V1": "396.3", "V2": "394.6", "V3": "394.1",
     "THDV1": "1.33", "THDV2": "1.24", "THDV3": "1.26",
@@ -55,7 +59,7 @@ SD144_VALUES = {
 SD145_VALUES = {"A1": "4", "A2": "0", "A3": "5"}
 
 ROUNDTRIP = {
-    0: SD140_VALUES, 1: SD141_VALUES, 2: SD142_VALUES,
+    0: SD140_VALUES, 1: SD141_VALUES, 2: SD142_VALUES, 3: SD143_VALUES,
     4: SD144_VALUES, 5: SD145_VALUES,
 }
 
@@ -208,7 +212,8 @@ def test_tc4_layout_positions_sd145():
 _NAMES = [f"{c}{col}.bmp" for c in list("0123456789") + ["dot", "minus"] for col in "wg"]
 
 
-@pytest.mark.parametrize("folder,size", [("digits", (9, 15)), ("digits-b", (9, 15)), ("digits-deg", (7, 12))])
+@pytest.mark.parametrize("folder,size", [("digits", (9, 15)), ("digits-b", (9, 15)), ("digits-deg", (7, 12)),
+                                         ("digits-b-dim", (9, 15))])
 def test_tc5_font_resources(folder, size):
     d = STATIC / folder
     assert len(_NAMES) == 24
@@ -625,3 +630,184 @@ def test_clear_new_tc12_missing_icon_file(tmp_path):
     with pytest.raises(FileNotFoundError):
         clear_time_area(img, str(tmp_path))
     assert img.tobytes() == before.tobytes()
+
+
+# ── Chữ số xám ở hàng mờ (SD142 / SD143) ──────────────────────────────────────
+DIM = STATIC / "digits-b-dim"
+GRAY = (182, 182, 170)
+BTN_V, BTN_A = (275, 108), (275, 128)
+BLUE = (0, 0, 255)
+COLS = (76, 136, 196)
+ROW = {"V": (47, "w"), "A": (63, "g")}
+DIM_ROW = {2: "A", 3: "V"}                    # SD142: hàng A xám; SD143: hàng V xám
+NEW_TEXTS = ("012.3", "456.7", "-89.0")       # đủ 0-9, '.', '-'
+
+
+def _other(row):
+    return "A" if row == "V" else "V"
+
+
+def _ids(row):
+    return [f"{row}{i}" for i in (1, 2, 3)]
+
+
+def _apply(img, idx, params):
+    draw = ImageDraw.Draw(img)
+    for oid, text in params.items():
+        apply_text_to_image(img, draw, _overlay(idx, oid), text, DIGITS)
+    return img
+
+
+def _expected_paste(img, folder, row, x, text):
+    """Dán tay glyph theo neo len5 (độc lập với code đang kiểm tra), trên nền đã xoá."""
+    y, colour = ROW[row]
+    bg = img.getpixel((x - 49, y))
+    ImageDraw.Draw(img).rectangle([x - 49, y - 14, x, y], fill=bg)
+    x_eff = x + len(text) - 5
+    for k, ch in enumerate(reversed(text)):
+        name = {".": "dot", "-": "minus"}.get(ch, ch)
+        with Image.open(folder / f"{name}{colour}.bmp") as g:
+            img.paste(g.convert("RGB"), (x_eff - 9 * k - 7, y - 14))
+    return img
+
+
+def _cell_pixels(img, row, x):
+    y = ROW[row][0]
+    return [img.getpixel((xx, yy))[:3] for yy in range(y - 14, y + 1) for xx in range(x - 49, x + 1)]
+
+
+def _has_black(pixels):
+    return any(max(p) < 128 for p in pixels)
+
+
+@pytest.mark.parametrize("idx", [2, 3], ids=["SD142", "SD143"])
+@pytest.mark.parametrize("oid", list(SD142_VALUES))
+def test_dim_tc1_cell_exact(idx, oid):
+    out = _apply(_load(idx), idx, {oid: SD142_VALUES[oid]})
+    assert _changed_pixels(_load(idx), out) == set()
+
+
+@pytest.mark.parametrize("idx", [2, 3], ids=["SD142", "SD143"])
+def test_dim_tc1_http_exact(client, idx):
+    resp = _post_process(client, idx, SD142_VALUES)
+    assert resp.status_code == 200
+    out = Image.open(io.BytesIO(resp.data)).convert("RGB")
+    assert _changed_pixels(_load(idx), out) == set()
+
+
+@pytest.mark.parametrize("idx", [2, 3], ids=["SD142", "SD143"])
+def test_dim_tc2_new_values_gray(client, idx):
+    dim = DIM_ROW[idx]
+    lit = _other(dim)
+    params = dict(zip(_ids(dim), NEW_TEXTS))
+    params.update(zip(_ids(lit), NEW_TEXTS))
+    resp = _post_process(client, idx, params)
+    assert resp.status_code == 200
+    out = Image.open(io.BytesIO(resp.data)).convert("RGB")
+    exp = _load(idx)
+    for x, text in zip(COLS, NEW_TEXTS):
+        _expected_paste(exp, DIM, dim, x, text)
+        _expected_paste(exp, STATIC / "digits-b", lit, x, text)
+    for x in COLS:
+        cell = _cell_pixels(out, dim, x)
+        assert not _has_black(cell)
+        assert GRAY in cell
+        assert _has_black(_cell_pixels(out, lit, x))
+    assert _changed_pixels(exp, out) == set()
+
+
+@pytest.mark.parametrize("photo,screen_idx", [(3, 2), (2, 3)], ids=["SD143-as-2", "SD142-as-3"])
+def test_dim_tc3_wrong_screen_order(client, photo, screen_idx):
+    dim = DIM_ROW[photo]
+    data = {
+        "file": (io.BytesIO((KEW / f"{SCREEN_NAMES[photo]}.bmp").read_bytes()), "x.bmp"),
+        "screenIdx": str(screen_idx),
+        "parameters": json.dumps(dict(zip(_ids(dim), NEW_TEXTS))),
+    }
+    resp = client.post("/api/image/process", data=data, content_type="multipart/form-data")
+    assert resp.status_code == 200
+    out = Image.open(io.BytesIO(resp.data)).convert("RGB")
+    exp = _load(photo)
+    for x, text in zip(COLS, NEW_TEXTS):
+        _expected_paste(exp, DIM, dim, x, text)
+    assert _changed_pixels(exp, out) == set()
+
+
+@pytest.mark.parametrize("idx", [2, 3], ids=["SD142", "SD143"])
+def test_dim_tc4_repair_black_digits(idx):
+    dim = DIM_ROW[idx]
+    img = _load(idx)
+    for oid, x in zip(_ids(dim), COLS):
+        _expected_paste(img, STATIC / "digits-b", dim, x, SD142_VALUES[oid])
+    assert all(_has_black(_cell_pixels(img, dim, x)) for x in COLS)
+    _apply(img, idx, {oid: SD142_VALUES[oid] for oid in _ids(dim)})
+    assert _changed_pixels(_load(idx), img) == set()
+
+
+def _assert_both_rows_black(img, idx):
+    exp = img.copy()
+    params = {}
+    for row in ("V", "A"):
+        for oid, x, text in zip(_ids(row), COLS, NEW_TEXTS):
+            _expected_paste(exp, STATIC / "digits-b", row, x, text)
+            params[oid] = text
+    _apply(img, idx, params)
+    assert _changed_pixels(exp, img) == set()
+
+
+@pytest.mark.parametrize("idx", [2, 3], ids=["SD142", "SD143"])
+@pytest.mark.parametrize("colour", [(255, 255, 255), (0, 0, 254), (1, 0, 255)])
+def test_dim_tc5_no_button_selected_is_black(idx, colour):
+    img = _load(idx)
+    img.putpixel(BTN_V, colour)
+    img.putpixel(BTN_A, colour)
+    _assert_both_rows_black(img, idx)
+
+
+@pytest.mark.parametrize("idx", [2, 3], ids=["SD142", "SD143"])
+@pytest.mark.parametrize("size", [(640, 480), (260, 100), (321, 240), (319, 240), (320, 241), (320, 239)])
+def test_dim_tc6_other_sizes_are_black(idx, size):
+    img = Image.new("RGB", size, (255, 255, 255))
+    img.paste(_load(idx), (0, 0))
+    for px in (BTN_V, BTN_A):
+        if px[0] < size[0] and px[1] < size[1]:
+            img.putpixel(px, BLUE)
+    _assert_both_rows_black(img, idx)
+
+
+@pytest.mark.parametrize("idx", [2, 3], ids=["SD142", "SD143"])
+def test_dim_tc6_rgba_still_gray(idx):
+    dim = DIM_ROW[idx]
+    img = _load(idx).convert("RGBA")
+    _apply(img, idx, dict(zip(_ids(dim), NEW_TEXTS)))
+    assert all(not _has_black(_cell_pixels(img, dim, x)) for x in COLS)
+
+
+def test_dim_tc7_glyph_set():
+    assert sorted(p.name for p in DIM.iterdir()) == sorted(_NAMES)
+    for name in _NAMES:
+        with Image.open(DIM / name) as im:
+            assert im.size == (9, 15), name
+            rgb = im.convert("RGB")
+            assert not _has_black([rgb.getpixel((x, y)) for y in range(15) for x in range(9)]), name
+
+
+def test_dim_tc8_only_sd142_sd143_have_dim_when():
+    for name, screen in SCREENS.items():
+        for o in screen["overlays"]:
+            if name in ("SD142", "SD143"):
+                assert o["dim_when"] == ("A" if o["id"].startswith("V") else "V"), (name, o["id"])
+            else:
+                assert "dim_when" not in o, (name, o["id"])
+
+
+@pytest.mark.parametrize("button", [BTN_V, BTN_A], ids=["btnV", "btnA"])
+@pytest.mark.parametrize("idx", [0, 1, 4, 5], ids=["SD140", "SD141", "SD144", "SD145"])
+def test_dim_tc8_other_screens_unaffected(idx, button):
+    plain, marked = _load(idx), _load(idx)
+    plain.putpixel(button, (255, 255, 255))
+    marked.putpixel(button, BLUE)
+    params = {o["id"]: "12.3" for o in _screen(idx)["overlays"]}
+    _apply(plain, idx, params)
+    _apply(marked, idx, params)
+    assert _changed_pixels(plain, marked) <= {button}
