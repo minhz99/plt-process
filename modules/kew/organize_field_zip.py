@@ -19,6 +19,12 @@ from typing import Any, Iterable, Optional, Sequence
 
 import pandas as pd
 
+from modules.kew.current_trend import (
+    LU_MIN_TRANSITIONS,
+    count_level_transitions,
+    trim_transients,
+)
+
 _SKIP_DIR_NAMES = {"__MACOSX"}
 
 # ── Cột bắt buộc người dùng phải điền vào Excel hiện trường ──────────────────
@@ -68,6 +74,10 @@ _IMG_MOD = 1000
 
 _BMP_RE = re.compile(r"^PS-SD(\d{3})\.BMP$", re.IGNORECASE)
 _S_DIR_RE = re.compile(r"^S(\d{4})$", re.IGNORECASE)
+# Thư mục thiết bị dạng "S2520-Máy nén khí số 1" và file đánh dấu dữ liệu đo
+_S_NAMED_DIR_RE = re.compile(r"^\s*[Ss]\s*\d{3,4}\s*[-_–—]\s*\S", re.UNICODE)
+_DEVICE_MARKER_RE = re.compile(r"^INPS.*\.KEW$", re.IGNORECASE)
+_PREARRANGED_MAX_DEPTH = 5
 
 _WIN_RESERVED = {
     "CON", "PRN", "AUX", "NUL",
@@ -936,6 +946,10 @@ def _estimate_current_char_from_df(df: pd.DataFrame) -> str | None:
     9. biến đổi liên tục
     10. biến đổi liên tục theo tải
     11. load/unload
+
+    Đoạn khởi động/dừng ở hai đầu chuỗi được cắt trước khi thống kê
+    (``trim_transients``); load/unload cần ít nhất ``LU_MIN_TRANSITIONS`` lần
+    chuyển mức.
     """
     import numpy as np
 
@@ -970,6 +984,9 @@ def _estimate_current_char_from_df(df: pd.DataFrame) -> str | None:
     if mean_val < 0.1:  # Thiết bị không chạy hoặc dòng cực nhỏ
         return "ổn định"
 
+    mean_currents = pd.Series(trim_transients(mean_currents.to_numpy(dtype=float)))
+    mean_val = float(mean_currents.mean())
+
     std_val = mean_currents.std()
     cv = std_val / mean_val if mean_val > 0 else 0.0
 
@@ -995,7 +1012,12 @@ def _estimate_current_char_from_df(df: pd.DataFrame) -> str | None:
             return "cao đột biến và có tính chu kỳ"
 
     # 1. Kiểm tra load/unload (chạy bimodal)
-    if mid_ratio < 0.15 and p90 > 0 and (p10 / p90) < 0.65:
+    if (
+        mid_ratio < 0.15
+        and p90 > 0
+        and (p10 / p90) < 0.65
+        and count_level_transitions(mean_currents.to_numpy()) >= LU_MIN_TRANSITIONS
+    ):
         return "load/unload"
 
     # 2. Kiểm tra mức độ ổn định & các dạng trend
@@ -1303,66 +1325,106 @@ class PreArrangedDevice:
 def scan_prearranged_devices(root: str) -> tuple[list[PreArrangedDevice], list[str]]:
     """Quét các thư mục thiết bị đã được đặt tên sẵn trong chế độ pre-arranged.
 
-    Tìm kiếm các thư mục con trực tiếp trong ``root`` (không phải ``Sxxxx``)
-    có chứa ít nhất một ảnh ``PS-SDxxx.BMP``. Ảnh có thể nằm trực tiếp hoặc
-    trong thư mục con của thư mục thiết bị.
+    Thiết bị là thư mục con (không phải ``Sxxxx`` thuần) có ít nhất một ảnh
+    ``PS-SDxxx.BMP`` trong cây con. Ảnh có thể nằm trực tiếp hoặc trong thư mục
+    con của thư mục thiết bị.
+
+    Thư mục bọc (VD ``KEW/``) được đi xuống (tối đa 5 cấp): thư mục không có BMP
+    trực tiếp, không có ``INPS*.KEW``, và có từ 2 thư mục con chứa BMP trở lên,
+    hoặc có thư mục con dạng ``Sxxxx-Tên`` chứa BMP, hoặc thư mục con duy nhất
+    chứa BMP cũng là thư mục bọc (VD ``Dự án/KEW/...``).
 
     Args:
         root (str): Thư mục gốc đã giải nén.
 
     Returns:
         tuple[list[PreArrangedDevice], list[str]]: Một tuple gồm:
-            - Danh sách ``PreArrangedDevice`` theo thứ tự thư mục.
-            - Danh sách cảnh báo.
+            - Danh sách ``PreArrangedDevice`` theo thứ tự duyệt thư mục.
+            - Danh sách cảnh báo (VD trùng tên thư mục thiết bị).
     """
     warnings: list[str] = []
     devices: list[PreArrangedDevice] = []
+    used_names: set[str] = set()
 
-    # Lấy danh sách thư mục con trực tiếp, bỏ qua __MACOSX và ._*
-    try:
-        entries = sorted(os.listdir(root))
-    except OSError:
-        return devices, warnings
+    def _child_dirs(path: str) -> list[str]:
+        try:
+            entries = sorted(os.listdir(path))
+        except OSError:
+            return []
+        return [
+            e for e in entries
+            if os.path.isdir(os.path.join(path, e))
+            and e not in _SKIP_DIR_NAMES
+            and not e.startswith("._")
+            and not _S_DIR_RE.match(e)  # Sxxxx là chế độ thông thường
+        ]
 
-    excel_row = 2  # Header ở row 1
-    for entry in entries:
-        full_path = os.path.join(root, entry)
-        if not os.path.isdir(full_path):
-            continue
-        if entry in _SKIP_DIR_NAMES or entry.startswith("._"):
-            continue
-        # Bỏ qua thư mục có tên dạng Sxxxx (là chế độ thông thường)
-        if _S_DIR_RE.match(entry):
-            continue
-
-        # Quét ảnh BMP trong thư mục này (đệ quy)
-        bmp_indices: list[int] = []
-        for dirpath, _, filenames in os.walk(full_path):
+    def _bmp_indices(path: str) -> list[int]:
+        found: list[int] = []
+        for dirpath, _, filenames in os.walk(path):
             if _is_skipped_path(dirpath):
                 continue
             for fn in filenames:
                 m = _BMP_RE.match(fn)
                 if m:
-                    bmp_indices.append(int(m.group(1)))
+                    found.append(int(m.group(1)))
+        return found
 
-        if not bmp_indices:
-            # Thư mục không có ảnh BMP → bỏ qua (có thể là thư mục phụ trợ)
-            continue
-
-        bmp_indices = _circular_img_order(bmp_indices)
-        img_start = bmp_indices[0]
-        img_end = bmp_indices[-1]
-
+    def _add_device(name: str, path: str, indices: list[int]) -> None:
+        unique = name
+        n = 2
+        while unique in used_names:
+            unique = f"{name}_{n}"
+            n += 1
+        if unique != name:
+            rel = os.path.relpath(path, root)
+            warnings.append(
+                f"Thư mục thiết bị trùng tên «{name}» ({rel}) — đổi thành «{unique}» trong kết quả."
+            )
+        used_names.add(unique)
+        indices = _circular_img_order(indices)
         devices.append(PreArrangedDevice(
-            folder_name=entry,
-            folder_path=full_path,
-            bmp_indices=bmp_indices,
-            img_start=img_start,
-            img_end=img_end,
-            excel_row=excel_row,
+            folder_name=unique,
+            folder_path=os.path.abspath(path),
+            bmp_indices=indices,
+            img_start=indices[0],
+            img_end=indices[-1],
+            excel_row=len(devices) + 2,  # Header ở row 1
         ))
-        excel_row += 1
 
+    def _is_wrapper(path: str, depth: int) -> bool:
+        """``path`` (ở cấp ``depth``) chỉ bọc các thư mục thiết bị khác."""
+        if depth > _PREARRANGED_MAX_DEPTH:
+            return False
+        try:
+            files = [f for f in os.listdir(path) if os.path.isfile(os.path.join(path, f))]
+        except OSError:
+            files = []
+        if any(_BMP_RE.match(f) or _DEVICE_MARKER_RE.match(f) for f in files):
+            return False
+        bmp_children = [
+            c for c in _child_dirs(path) if _bmp_indices(os.path.join(path, c))
+        ]
+        if len(bmp_children) >= 2 or any(_S_NAMED_DIR_RE.match(c) for c in bmp_children):
+            return True
+        return len(bmp_children) == 1 and _is_wrapper(
+            os.path.join(path, bmp_children[0]), depth + 1
+        )
+
+    def _walk(dir_path: str, depth: int) -> None:
+        if depth > _PREARRANGED_MAX_DEPTH:
+            return
+        for entry in _child_dirs(dir_path):
+            path = os.path.join(dir_path, entry)
+            indices = _bmp_indices(path)
+            if not indices:
+                continue  # có thể là thư mục phụ trợ
+            if _is_wrapper(path, depth + 1):
+                _walk(path, depth + 1)
+                continue
+            _add_device(entry, path, indices)
+
+    _walk(root, 0)
     return devices, warnings
 
 
