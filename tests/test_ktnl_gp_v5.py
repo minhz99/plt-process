@@ -9,6 +9,7 @@ import copy
 import hashlib
 import io
 import json
+import math
 import re
 import subprocess
 
@@ -49,6 +50,18 @@ HAND = {  # sheet: (điện kWh, dầu lít, chi phí triệu, đầu tư triệ
     "GP88": (19_500, None, 39.0, 240, 1),
 }
 
+# vòng 6 (1.9.1): chín ghi chú cột E (trước đó đều trống) và một rào đón ở lanh-02
+NOTES_V6 = {("GP71", "E12"): "Bình quân trong thời gian máy chạy, không lấy bình quân cả năm",
+            ("GP71", "E15"): "Lấy theo bảng dữ liệu của nhà sản xuất ở cùng áp suất",
+            ("GP74", "E12"): "Bình quân trong thời gian lò chạy, không lấy bình quân cả năm",
+            ("GP76", "E12"): "Bình quân trong thời gian áp dụng, không lấy bình quân cả năm",
+            ("GP77", "E12"): "Bình quân trong thời gian Chiller chạy, không lấy bình quân cả năm",
+            ("GP82", "E10"): "Lấy từ sổ cấp dầu chia cho giờ chạy",
+            ("GP82", "E12"): "Tính tại đầu ra ắc quy, chưa gồm tổn thất sạc",
+            ("GP86", "E10"): "Bình quân trong các giờ nắng nóng có phun sương",
+            ("GP88", "E12"): "Đo độ rọi thực tế theo giờ để xác định"}
+HEDGE_V6 = "Theo nhà cung cấp, điện năng giảm nhờ "
+
 
 def _sha(o):
     return hashlib.sha256(json.dumps(o, ensure_ascii=False, sort_keys=True,
@@ -80,9 +93,16 @@ def undo_v5(calc, cat, narr, book):
         a = next(i for i, b in enumerate(blocks) if b.get("text") == "Nguyên lý kỹ thuật") + 1
         z = next(i for i in range(a, len(blocks)) if blocks[i]["t"] == "h")
         del blocks[a:z]
+    [b] = [b for b in narr["items"]["lanh-02---beone"]["de_xuat"]
+           if b.get("text", "").startswith(HEDGE_V6)]
+    assert not re.search(r"\d", b["text"])
+    b["text"] = "Điện năng giảm nhờ " + b["text"][len(HEDGE_V6):]
     copy_book = openpyxl.load_workbook(TPL / "gp_calc.xlsx")
     for (sheet, coord), old in OLD_CELL.items():
         copy_book[sheet][coord] = old
+    for (sheet, coord), note in NOTES_V6.items():
+        assert copy_book[sheet][coord].value == note, (sheet, coord)
+        copy_book[sheet][coord] = None
     return calc, cat, narr, copy_book
 
 
@@ -153,7 +173,7 @@ def runs(tmp_path_factory):
     base = tmp_path_factory.mktemp("v5")
     calc = _json("gp_calc.json")
     paths = []
-    for name in ("base", "blank"):
+    for name in ("base", "blank", "alt"):
         wb = openpyxl.load_workbook(TPL / "gp_calc.xlsx")
         for coord, (_label, example) in calc["info"].items():
             wb[INFO][coord] = example
@@ -161,13 +181,19 @@ def runs(tmp_path_factory):
             for coord, (_label, kind, example) in spec["inputs"].items():
                 if kind == "nhap" and not (name == "blank" and spec["sheet"] in NEW_V5):
                     wb[spec["sheet"]][coord] = example
+        if name == "alt":
+            for coord, value in INFO_ALT.items():
+                wb[INFO][coord] = value
+            for sheet, changes in ALT.items():
+                for coord, value in changes.items():
+                    wb[sheet][coord] = value
         paths.append(base / f"{name}.xlsx")
         wb.save(paths[-1])
     subprocess.run([SOFFICE, f"-env:UserInstallation={(base / 'profile').as_uri()}",
                     "--headless", "--convert-to", "xlsx", "--outdir", str(base / "out"),
                     *map(str, paths)], check=True, capture_output=True, timeout=400)
     return {n: openpyxl.load_workbook(base / "out" / f"{n}.xlsx", data_only=True)
-            for n in ("base", "blank")}
+            for n in ("base", "blank", "alt")}
 
 
 def _eco_row(ws, needle):
@@ -207,6 +233,85 @@ def test_tc2_hand_numbers_and_finance(runs, specs, sheet):
     assert _eco_row(ws, "hoàn vốn giản đơn") == pytest.approx(invest / cost * 12, rel=1e-3)
     assert _eco_row(ws, "hoàn vốn chiết khấu") == pytest.approx(
         ref.discounted_payback_months, rel=1e-3)
+
+
+# bộ số thứ hai: đổi cả ô 'nhap' lẫn hệ số 'giu' để công thức không khớp nhờ trùng hợp
+INFO_ALT = {"D9": 2300, "D11": 21000, "D106": 280, "D107": 16}
+ALT = {
+    "GP83": {"D10": 65, "D12": 7, "D13": 33, "D14": 45, "D16": 28, "E27": 3.2},
+    "GP84": {"D9": 13, "D10": 22, "D11": 65, "D12": 78, "D14": 3.1, "D15": 8, "D16": 9,
+             "E29": 9.5},
+    "GP85": {"D8": 1250, "D10": 13, "D11": 22, "D12": 65, "D13": 78, "D15": 95, "D16": 7,
+             "D17": 5, "E30": 1.8, "E31": 6},
+    "GP86": {"D7": 1400, "D8": 18000, "D10": 320, "D12": 4.5, "D13": 2.6, "D14": 2.2,
+             "D15": 1.7, "E27": 150},
+    "GP87": {"D10": 70, "D12": 420, "D13": 58, "D14": 2100, "D15": 300, "D17": 390, "D18": 24,
+             "D19": 140, "D20": 55, "D21": 75, "E33": 0.32, "E34": 22},
+    "GP88": {"D9": 14, "D10": 8, "D12": 55, "D13": 26, "E22": 7.5},
+}
+
+
+def physics(sheet, v):
+    """Các đại lượng tính từ nguyên lý vật lý, không đọc công thức trong file Excel."""
+    pe, pdo = INFO_ALT["D9"], INFO_ALT["D11"]
+    days, hours = INFO_ALT["D106"], INFO_ALT["D106"] * INFO_ALT["D107"]
+
+    def result(kwh, invest, cost=None, litres=None):
+        out = dict(elec=kwh, toe=kwh * 0.0001543, co2=kwh / 1000 * 0.6187,
+                   cost=kwh * pe / 1e6 if cost is None else cost, invest=invest)
+        if litres is not None:
+            tonnes = litres * 850 / 1e6
+            out["fuel"] = litres
+            out["toe"] += tonnes * 42705 / 41868
+            out["co2"] += tonnes * 73000 * 42705 / 1e9
+        return out
+
+    def water():  # nhiệt hữu ích kWh/năm và lít dầu lò cũ phải đốt
+        kj = v["D9" if sheet == "GP84" else "D10"] * 1000 * 4.186 * days
+        kj *= (v["D11"] - v["D10"]) if sheet == "GP84" else (v["D12"] - v["D11"])
+        eff = v["D12" if sheet == "GP84" else "D13"] / 100
+        return kj / 3600, kj / eff / 42705 / 850 * 1000
+
+    if sheet == "GP83":
+        run = hours * v["D10"] / 100
+        kwh = v["D12"] * v["D13"] * v["D14"] / 100 * v["D16"] / 100 * run
+        return result(kwh, v["D12"] * v["D13"] * v["E27"])
+    if sheet == "GP84":
+        heat, litres = water()
+        used = heat * (1 + v["D15"] / 100) / v["D14"]
+        size = math.ceil(heat * (1 + v["D15"] / 100) / (days * v["D16"]))
+        return result(-used, size * v["E29"], (litres * pdo - used * pe) / 1e6, litres)
+    if sheet == "GP85":
+        heat, litres = water()
+        used = heat * (1 + v["D16"] / 100) / (v["D15"] / 100)
+        size = math.ceil(used / (days * v["D17"]))
+        return result(-used, size * v["E30"] + v["D10"] * v["E31"],
+                      (litres * pdo - used * v["D8"]) / 1e6, litres)
+    if sheet == "GP86":
+        kwh = (v["D10"] * v["D12"] * v["D13"] / 100 - v["D14"]) * v["D7"]
+        return result(kwh, v["E27"], (kwh * pe - v["D15"] * v["D7"] * v["D8"]) / 1e6)
+    if sheet == "GP87":
+        run = hours * v["D10"] / 100
+        kwh = (v["D12"] * v["D13"] - v["D17"] * v["D18"]) / 1000 * run
+        return result(kwh, v["D17"] * v["E33"] + v["E34"])
+    if sheet == "GP88":
+        return result(v["D9"] * v["D10"] * days * v["D12"] / 100, v["D13"] * v["E22"])
+    raise AssertionError(sheet)
+
+
+@pytest.mark.parametrize("sheet", NEW_V5)
+def test_tc2_physics_other_inputs(runs, specs, sheet):
+    wb, v = runs["alt"], ALT[sheet]
+    assert set(v) >= {c for c, i in specs[sheet]["inputs"].items() if i[1] == "nhap"}
+    assert all(v[c] != specs[sheet]["inputs"][c][2] for c in v)
+    want = physics(sheet, v)
+    assert set(specs[sheet]["keys"]) - {"fuel_unit"} == set(want)
+    assert _errors(wb[sheet]) == []
+    for name, value in want.items():
+        assert _key(wb, specs, sheet, name) == pytest.approx(value, rel=1e-6), name
+    if sheet == "GP87":
+        lux = (v["D17"] * v["D18"] * v["D19"] * v["D20"] / 100 * v["D21"] / 100) / v["D14"]
+        assert wb[sheet]["D23"].value == pytest.approx(lux, rel=1e-6)
 
 
 def test_tc2_gp87_lux_and_gp07_saving(runs, specs):
