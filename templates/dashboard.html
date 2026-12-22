@@ -12,7 +12,7 @@
       h.setAttribute('data-bs-theme', get('plt_theme') === 'light' ? 'light' : 'dark');
       var tools = ['kew','ktnl','ktnl-gp','img','pdf','image-tools','qr','translate'];
       var alias = {'ktnl/gp':'ktnl-gp','pdf-scan':'pdf','office':'pdf','compress':'image-tools','convert':'image-tools','word-translate':'translate'};
-      var pick = function (p) { return alias[p] || (tools.indexOf(p) >= 0 ? p : ''); };
+      var pick = function (p) { return Object.prototype.hasOwnProperty.call(alias, p) ? alias[p] : (tools.indexOf(p) >= 0 ? p : ''); };
       h.setAttribute('data-tool', pick(location.pathname.replace(/^\/|\/$/g, '')) || pick(get('plt_active_tool')) || 'ktnl');
     })();
   </script>

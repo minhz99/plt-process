@@ -300,7 +300,7 @@ async function _qrDoPreview() {
     }
 
     placeholder.style.display = 'none';
-    spinner.style.display = 'block';
+    spinner.style.display = 'grid';
 
     try {
         const res = await fetch('/api/qr/preview', { method: 'POST', body: formData });

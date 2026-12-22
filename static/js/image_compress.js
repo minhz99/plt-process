@@ -125,7 +125,7 @@
       row.className = 'cmp-row';
 
       const thumb = document.createElement('div');
-      thumb.className = 'cmp-thumb';
+      thumb.className = 'cmp-thumb checker';
       const img = document.createElement('img');
       img.alt = '';
       img.loading = 'lazy';

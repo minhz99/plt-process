@@ -54,6 +54,7 @@
         icon.className = 'bi bi-x-lg';
         x.appendChild(icon);
         x.title = 'Xóa khỏi danh sách';
+        x.setAttribute('aria-label', `Xóa ${it.file.name} khỏi danh sách`);
         x.className = 'icon-btn';
         x.addEventListener('click', () => { _files.splice(i, 1); onListChanged(); });
         row.appendChild(x);
@@ -225,6 +226,15 @@
     if (btnText) btnText.textContent = 'Đang xử lý...';
     showError('');
     showStatus('Đang gửi dữ liệu...');
+    // Trạng thái dòng trong danh sách (chế độ một file)
+    const item = _files[0];
+    const mark = (status, error = '') => {
+      if (!item) return;
+      item.status = status;
+      item.error = error;
+      renderBatch();
+    };
+    mark('running');
 
     // Hiển thị thanh tiến trình (tiến trình thật qua PltProgress)
     const prog = PltProgress.bind({container: 'pdf-progress-container', bar: 'pdf-progress-bar',
@@ -291,6 +301,8 @@
         URL.revokeObjectURL(url);
       }, 400);
 
+      mark('done');
+
       // Reset UI sau 3 giây thành công
       setTimeout(() => {
         if (progressContainer) progressContainer.style.display = 'none';
@@ -299,6 +311,7 @@
 
     } catch (err) {
       if (progressContainer) progressContainer.style.display = 'none';
+      mark('error', err.message || 'Không xử lý được');
       showError(err.message || 'Có lỗi xảy ra trong quá trình xử lý PDF.');
       showStatus('Thất bại', 'danger');
     } finally {

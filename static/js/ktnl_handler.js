@@ -354,7 +354,7 @@ async function ktnlCatalogSearch() {
       return '<div class="cat-row">'
         + '<input type="checkbox" aria-label="Chọn" ' + (added ? 'checked' : '')
         + ' onchange="ktnlPickToggle(' + ktnlJsArg(e.id) + ')">'
-        + '<div class="cat-row-body" onclick="ktnlCatalogDetail(' + ktnlJsArg(e.id) + ')">'
+        + '<div class="cat-row-body" tabindex="0" role="button" onclick="ktnlCatalogDetail(' + ktnlJsArg(e.id) + ')">'
         + '<div class="cat-row-title">' + ktnlEsc(e.name) + '</div>'
         + '<div class="cat-row-meta">' + ktnlEsc(meta.join(' · '))
         + '</div></div></div>';
@@ -758,7 +758,7 @@ function ktnlIconButton(icon, label, onClick) {
 
 /** Ô văn bản nhiều dòng. */
 function ktnlTextBox(value, readOnly) {
-  const box = ktnlEl('textarea', '', 'input note');
+  const box = ktnlEl('textarea', '', 'input');
   box.value = value;
   box.readOnly = !!readOnly;
   box.rows = Math.min(14, Math.max(3, value.split('\n').length + Math.floor(value.length / 110)));

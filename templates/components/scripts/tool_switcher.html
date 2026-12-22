@@ -172,12 +172,13 @@ function restoreToolFromLocation(restoreSavedTool = false) {
 window.addEventListener('popstate', () => restoreToolFromLocation());
 
 /* ── VÙNG CHỌN FILE (.dropzone): bàn phím và trạng thái kéo thả ──
-   Nghe ở pha capture vì các công cụ chặn lan truyền sự kiện kéo thả. */
-const zoneOf = e => e.target.closest?.('.dropzone');
+   Nghe ở pha capture vì các công cụ chặn lan truyền sự kiện kéo thả.
+   Phím Enter/Space cũng dùng cho các khối bấm được khác (không phải <button>). */
+const zoneOf = e => e.target.closest?.('.dropzone:not([aria-disabled="true"])');
 document.addEventListener('keydown', e => {
-    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('.dropzone')) {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('.dropzone, .cat-row-body, .qr-logo-box')) {
         e.preventDefault();
-        e.target.click();
+        if (e.target.getAttribute('aria-disabled') !== 'true') e.target.click();
     }
 });
 ['dragenter', 'dragover'].forEach(type =>

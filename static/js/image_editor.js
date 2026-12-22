@@ -10,6 +10,12 @@ let SLOT_MAPPING = [null, null, null, null, null, null]; // slot index → PENDI
     document.getElementById('ei-bulk-upload-area').onclick = () => document.getElementById('ei-bulk-input').click();
     document.getElementById('ei-param-box')?.addEventListener('input', e => e.target.classList?.remove('ei-auto'));
 
+    /** Thoát ký tự HTML cho tên file và thông báo lỗi. */
+    function eiEsc(s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, c => (
+        { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
     /**
      * Xử lý khi kéo thả nhiều file vào vùng tải lên.
      * @param {File[]} files - Danh sách các file.
@@ -30,7 +36,7 @@ let SLOT_MAPPING = [null, null, null, null, null, null]; // slot index → PENDI
         el.ondragstart = (e) => e.dataTransfer.setData('text/plain', id);
         el.innerHTML = `
         <img src="${url}" alt="">
-        <div class="ei-caption">${file.name}</div>
+        <div class="ei-caption">${eiEsc(file.name)}</div>
     `;
         container.appendChild(el);
       });
@@ -54,7 +60,7 @@ let SLOT_MAPPING = [null, null, null, null, null, null]; // slot index → PENDI
       content.innerHTML = `
     <div class="ei-slot-image">
         <img src="${fileObj.url}" alt="">
-        <div class="ei-caption">${fileObj.file.name}</div>
+        <div class="ei-caption">${eiEsc(fileObj.file.name)}</div>
         <button type="button" class="slot-clear" title="Bỏ ảnh" aria-label="Bỏ ảnh" onclick="clearSlot(${slotIdx}); event.stopPropagation();"><i class="bi bi-x-lg"></i></button>
     </div>
   `;
@@ -94,7 +100,7 @@ let SLOT_MAPPING = [null, null, null, null, null, null]; // slot index → PENDI
 
       errorEl.style.display = 'none';
       gallery.innerHTML = '';
-      resultsContainer.style.display = 'block';
+      resultsContainer.style.display = 'flex';
       btnSubmit.disabled = true;
       btnZip.style.display = 'none';
       spinner.style.display = 'inline-block';
@@ -153,7 +159,7 @@ let SLOT_MAPPING = [null, null, null, null, null, null]; // slot index → PENDI
         const card = document.createElement('div');
         card.className = 'result-card';
         card.innerHTML = `
-      <div class="ei-caption">${file.name}</div>
+      <div class="ei-caption">${eiEsc(file.name)}</div>
       <div class="skeleton"></div>
     `;
         gallery.appendChild(card);
@@ -179,15 +185,15 @@ let SLOT_MAPPING = [null, null, null, null, null, null]; // slot index → PENDI
 
           card.innerHTML = `
         <div class="result-head">
-          <div class="ei-caption">${file.name}</div>
-          <a href="${url}" download="${file.name}"><i class="bi bi-download"></i> Lưu</a>
+          <div class="ei-caption">${eiEsc(file.name)}</div>
+          <a href="${url}" download="${eiEsc(file.name)}"><i class="bi bi-download"></i> Lưu</a>
         </div>
         <img src="${url}" alt="" onclick="window.open('${url}')" />
         ${tsLabel}
       `;
           EDITED_FILES.push({ blob, name: file.name });
         } catch (err) {
-          card.innerHTML = `<div class="alert-error">Lỗi: ${err.message}</div>`;
+          card.innerHTML = `<div class="alert-error">Lỗi: ${eiEsc(err.message)}</div>`;
         }
         eiProg.set(((order + 1) / selectedFiles.length) * 100, `Đã xử lý ${order + 1}/${selectedFiles.length} ảnh`);
       }
