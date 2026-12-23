@@ -27,7 +27,7 @@
   }
 
   function isZipFile(file) {
-    return /\.zip$/i.test(file.name) || (file.type && file.type.indexOf('zip') !== -1);
+    return /\.(zip|rar)$/i.test(file.name) || /zip|rar/.test(file.type || '');
   }
 
   function triggerDownload(blob, filename) {
@@ -317,7 +317,7 @@
                 showStatus('Đang nạp ảnh từ ' + file.name + ': ' + k + ' ảnh…', 'muted');
               }
             } catch (err) {
-              notes.push(file.name + ': Lỗi kết nối khi giải nén ZIP');
+              notes.push(file.name + ': Lỗi kết nối khi giải nén');
             }
           } else if (isImageFile(file)) {
             addItem(file, file.name);

@@ -69,6 +69,7 @@ kew_tasks = {}
 kew_tasks_lock = threading.Lock()
 
 _TASK_TTL_SECONDS = 1800
+_SESSION_TTL_SECONDS = 4 * 3600  # task có bảng thiết bị: tính từ lần truy cập cuối
 _ABORTED_MESSAGE = "Lỗi hệ thống: tiến trình dừng bất thường."
 
 
@@ -91,7 +92,8 @@ def _cleanup_old_tasks():
         expired = [
             tid for tid, task in kew_tasks.items()
             if task.get("status") != "processing"
-            and now - task.get("finished_at", task.get("created_at", 0)) > _TASK_TTL_SECONDS
+            and now - max(task.get("finished_at", task.get("created_at", 0)),
+                          task.get("last_access", 0)) > task.get("ttl", _TASK_TTL_SECONDS)
         ]
         removed = [(tid, kew_tasks.pop(tid)) for tid in expired]
     for tid, task in removed:
@@ -110,6 +112,41 @@ def _cleanup_old_tasks():
                     kew_tasks[tid] = task
 
 
+def _touch(task):
+    """Gia hạn task có bảng thiết bị (gọi khi đang giữ ``kew_tasks_lock``)."""
+    if task and "last_access" in task:
+        task["last_access"] = time.time()
+
+
+def _archive_upload_file():
+    """(file tải lên, None) hoặc (None, phản hồi 400)."""
+    from modules import archive
+
+    zf = request.files.get("zip") or request.files.get("file")
+    if zf is None or not getattr(zf, "filename", None):
+        return None, (jsonify({"error": "Cần upload file ZIP (form field zip hoặc file)."}), 400)
+    if not archive.has_archive_ext(zf.filename):
+        return None, (jsonify({"error": "Chỉ chấp nhận file .zip hoặc .rar."}), 400)
+    return zf, None
+
+
+def _read_archive_upload():
+    """(bytes dạng ZIP, tên file, None) hoặc (None, None, phản hồi 400). Nhận cả RAR."""
+    from modules import archive
+
+    zf, error = _archive_upload_file()
+    if error:
+        return None, None, error
+    data = zf.read()
+    if not data:
+        return None, None, (jsonify({"error": "File ZIP rỗng."}), 400)
+    try:
+        data = archive.ensure_zip_bytes(data)
+    except archive.ArchiveError as e:
+        return None, None, (jsonify({"error": str(e)}), 400)
+    return data, str(zf.filename), None
+
+
 @kew_bp.route("/organize-field-zip", methods=["POST"])
 def organize_field_zip():
     """
@@ -124,19 +161,12 @@ def organize_field_zip():
 
     _cleanup_old_tasks()
 
-    zf = request.files.get("zip") or request.files.get("file")
-    if zf is None or not getattr(zf, "filename", None):
-        return jsonify({"error": "Cần upload file ZIP (form field zip hoặc file)."}), 400
-    if not str(zf.filename).lower().endswith(".zip"):
-        return jsonify({"error": "Chỉ chấp nhận file .zip."}), 400
+    zip_bytes, filename, error = _read_archive_upload()
+    if error:
+        return error
+    from modules.archive import strip_archive_ext
 
-    original_filename = str(zf.filename)
-    if original_filename.lower().endswith(".zip"):
-        original_filename = original_filename[:-4]
-
-    zip_bytes = zf.read()
-    if not zip_bytes:
-        return jsonify({"error": "File ZIP rỗng."}), 400
+    original_filename = strip_archive_ext(filename)
 
     task_id = str(uuid.uuid4())
     work_dir = tempfile.mkdtemp(prefix=f"kew_field_org_{task_id}_")
@@ -212,9 +242,12 @@ def get_task_status(task_id):
     with kew_tasks_lock:
         task = kew_tasks.get(task_id)
         if task:
+            _touch(task)
             keys = ["status", "progress", "step", "warnings", "errors"]
             if "files" in task:
                 keys += ["input", "files"]
+            if "revision" in task:
+                keys += ["revision", "update_errors"]
             data = {k: task[k] for k in keys}
     if not task:
         return jsonify({"error": "Không tìm thấy thông tin tiến trình hoặc tiến trình đã quá hạn."}), 404
@@ -232,13 +265,13 @@ def process_kew():
     from modules.compress.rust_backend import ImgcoreMissingError
     from modules.kew import pipeline
 
+    from modules import archive
+
     _cleanup_old_tasks()
 
-    zf = request.files.get("zip") or request.files.get("file")
-    if zf is None or not getattr(zf, "filename", None):
-        return jsonify({"error": "Cần upload file ZIP (form field zip hoặc file)."}), 400
-    if not str(zf.filename).lower().endswith(".zip"):
-        return jsonify({"error": "Chỉ chấp nhận file .zip."}), 400
+    zf, error = _archive_upload_file()
+    if error:
+        return error
 
     raw_reports = request.form.get("reports")
     if raw_reports is None:
@@ -251,13 +284,13 @@ def process_kew():
     project_name = pipeline.safe_project_name(request.form.get("project_name"), str(zf.filename))
 
     work_dir = tempfile.mkdtemp(prefix="kew1_")
-    zip_path = Path(work_dir) / "upload.zip"
+    zip_path = Path(work_dir) / "upload.bin"
     started = False
     try:
         zf.save(str(zip_path))
         if zip_path.stat().st_size == 0:
             return jsonify({"error": "File ZIP rỗng."}), 400
-        if not zipfile.is_zipfile(zip_path):
+        if not (zipfile.is_zipfile(zip_path) or archive.is_rar(zip_path)):
             return jsonify({"error": "File ZIP không hợp lệ hoặc bị hỏng."}), 400
 
         task_id = str(uuid.uuid4())
@@ -275,6 +308,11 @@ def process_kew():
                 "input": None,
                 "files": [],
                 "paths": {},
+                "ttl": _SESSION_TTL_SECONDS,
+                "last_access": time.time(),
+                "state": None,
+                "revision": 0,
+                "update_errors": [],
             }
 
         def update(values):
@@ -296,7 +334,8 @@ def process_kew():
                     on_input=lambda info: update({"input": info}),
                 )
                 finish("completed", progress=100, step="Hoàn tất", input=result.input,
-                       files=result.files, paths=result.paths, warnings=result.warnings)
+                       files=result.files, paths=result.paths, warnings=result.warnings,
+                       state=result.state, last_access=time.time())
             except pipeline.PipelineError as e:
                 finish("failed", errors=e.errors, warnings=e.warnings)
             except ImgcoreMissingError as e:
@@ -315,12 +354,121 @@ def process_kew():
             shutil.rmtree(work_dir, ignore_errors=True)
 
 
+_NO_TABLE = "Không tìm thấy bảng thiết bị hoặc tiến trình đã quá hạn."
+_STALE = "Bảng đã được cập nhật ở cửa sổ khác. Tải lại trang để lấy bản mới."
+
+
+def _table_task(task_id):
+    """(task, None) hoặc (None, phản hồi lỗi). Gọi khi đang giữ ``kew_tasks_lock``."""
+    task = kew_tasks.get(task_id)
+    if not task or "revision" not in task or task["status"] == "failed":
+        return None, (jsonify({"error": _NO_TABLE}), 404)
+    _touch(task)
+    if task["status"] == "processing":
+        return None, (jsonify({"error": "Tiến trình chưa hoàn thành.", "code": "busy"}), 409)
+    if task["state"] is None:
+        return None, (jsonify({"error": _NO_TABLE}), 404)
+    return task, None
+
+
+@kew_bp.route("/devices/<task_id>", methods=["GET"])
+def get_devices(task_id):
+    """Bảng thiết bị của hồ sơ vừa xử lý."""
+    from modules.kew import pipeline
+
+    with kew_tasks_lock:  # giữ khóa để bản hồ sơ không bị thay giữa lúc đọc
+        task, error = _table_task(task_id)
+        if error:
+            return error
+        try:
+            return jsonify(pipeline.device_payload(task["state"]))
+        except Exception as e:
+            pipeline.log_exception(e)
+            return jsonify({"error": "Không đọc được bảng thiết bị."}), 500
+
+
+@kew_bp.route("/rebuild/<task_id>", methods=["POST"])
+def rebuild_task(task_id):
+    """Ghi bảng thiết bị đã sửa và dựng lại báo cáo (chạy nền)."""
+    from modules.compress.rust_backend import ImgcoreMissingError
+    from modules.kew import device_table, pipeline
+
+    body = request.get_json(silent=True)
+    with kew_tasks_lock:
+        task, error = _table_task(task_id)
+        if error:
+            return error
+        if not isinstance(body, dict):
+            return jsonify({"error": "Dữ liệu gửi lên không hợp lệ.", "errors": []}), 400
+        reports = body.get("reports")
+        if reports is not None and not (
+                isinstance(reports, list) and all(r in pipeline.REPORT_KEYS for r in reports)):
+            return jsonify({"error": "Danh sách báo cáo không hợp lệ.", "errors": []}), 400
+        if "revision" in body and body["revision"] != task["revision"]:
+            return jsonify({"error": _STALE, "code": "stale"}), 409
+        state, work_dir = task["state"], task["work_dir"]
+        task["status"] = "processing"  # chiếm task trước khi kiểm dữ liệu
+    submitted = body.get("devices")
+    started = False
+    try:
+        try:
+            pipeline.check_devices(state, submitted)
+        except device_table.FieldError as e:
+            return jsonify({"error": str(e), "errors": e.errors}), 400
+
+        def update(values):
+            with kew_tasks_lock:
+                if task_id in kew_tasks:
+                    kew_tasks[task_id].update(values)
+
+        def finish(**values):
+            now = time.time()
+            update({"status": "completed", "finished_at": now, "last_access": now,
+                    "progress": 100, **values})
+
+        def worker():
+            done = False
+            try:
+                result = pipeline.rebuild(
+                    state, Path(work_dir), submitted, reports,
+                    progress=lambda pct, step: update({"progress": pct, "step": step}),
+                )
+                finish(step="Hoàn tất", state=result.state, revision=result.state.revision,
+                       input=result.input, files=result.files, paths=result.paths,
+                       warnings=result.warnings)
+                done = True
+                old = state.version_dir
+                for d in ([old] if old else [Path(work_dir) / "staging", Path(work_dir) / "out"]):
+                    shutil.rmtree(d, ignore_errors=True)
+            except (pipeline.PipelineError, device_table.FieldError, ImgcoreMissingError) as e:
+                finish(update_errors=[pipeline.shorten_paths(e)])
+                done = True
+            except Exception as e:
+                pipeline.log_exception(e)
+                finish(update_errors=[pipeline.shorten_paths(f"Lỗi hệ thống: {e}")])
+                done = True
+            finally:
+                if not done:
+                    finish(update_errors=[_ABORTED_MESSAGE])
+
+        update({"progress": 0, "step": "Đang cập nhật báo cáo...", "update_errors": []})
+        threading.Thread(target=worker, daemon=True).start()
+        started = True
+        return jsonify({"task_id": task_id, "revision": state.revision + 1})
+    finally:
+        if not started:
+            with kew_tasks_lock:
+                if task_id in kew_tasks:
+                    kew_tasks[task_id]["status"] = "completed"
+
+
 @kew_bp.route("/task-file/<task_id>/<key>", methods=["GET"])
 def download_task_file(task_id, key):
     """Tải một file kết quả theo khóa trong danh sách ``files`` của task."""
     missing = {"error": "Không tìm thấy tệp kết quả hoặc tệp đã bị xóa do hết hạn."}
     with kew_tasks_lock:
         task = kew_tasks.get(task_id)
+        _touch(task)
         status = task["status"] if task else None
         path = task.get("paths", {}).get(key) if task else None
     if not task:
@@ -386,15 +534,9 @@ def generate_word_report():
     """
     from modules.report.gen_word import build_word_report_from_zip
 
-    zf = request.files.get("zip") or request.files.get("file")
-    if zf is None or not getattr(zf, "filename", None):
-        return jsonify({"error": "Cần upload file ZIP (form field zip hoặc file)."}), 400
-    if not str(zf.filename).lower().endswith(".zip"):
-        return jsonify({"error": "Chỉ chấp nhận file .zip."}), 400
-
-    zip_bytes = zf.read()
-    if not zip_bytes:
-        return jsonify({"error": "File ZIP rỗng."}), 400
+    zip_bytes, _, error = _read_archive_upload()
+    if error:
+        return error
 
     out_name = _safe_out_name(request.form.get("filename"), "BaoCao_KEW.docx", (".docx",))
 
@@ -441,15 +583,9 @@ def generate_chapter4():
     """
     from modules.report.gen_word import build_chapter4_from_zip
 
-    zf = request.files.get("zip") or request.files.get("file")
-    if zf is None or not getattr(zf, "filename", None):
-        return jsonify({"error": "Cần upload file ZIP (form field zip hoặc file)."}), 400
-    if not str(zf.filename).lower().endswith(".zip"):
-        return jsonify({"error": "Chỉ chấp nhận file .zip."}), 400
-
-    zip_bytes = zf.read()
-    if not zip_bytes:
-        return jsonify({"error": "File ZIP rỗng."}), 400
+    zip_bytes, _, error = _read_archive_upload()
+    if error:
+        return error
 
     out_name = _safe_out_name(request.form.get("filename"), "Chương 4.docx", (".docx",))
 
@@ -494,15 +630,9 @@ def generate_chapter5():
     """
     from modules.report.gen_word import build_chapter5_from_zip
 
-    zf = request.files.get("zip") or request.files.get("file")
-    if zf is None or not getattr(zf, "filename", None):
-        return jsonify({"error": "Cần upload file ZIP (form field zip hoặc file)."}), 400
-    if not str(zf.filename).lower().endswith(".zip"):
-        return jsonify({"error": "Chỉ chấp nhận file .zip."}), 400
-
-    zip_bytes = zf.read()
-    if not zip_bytes:
-        return jsonify({"error": "File ZIP rỗng."}), 400
+    zip_bytes, _, error = _read_archive_upload()
+    if error:
+        return error
 
     out_name = _safe_out_name(request.form.get("filename"), "Chương 5.docx", (".docx",))
 
@@ -550,15 +680,9 @@ def generate_table6():
     """
     from modules.report.gen_word import generate_table6_from_zip
 
-    zf = request.files.get("zip") or request.files.get("file")
-    if zf is None or not getattr(zf, "filename", None):
-        return jsonify({"error": "Cần upload file ZIP (form field zip hoặc file)."}), 400
-    if not str(zf.filename).lower().endswith(".zip"):
-        return jsonify({"error": "Chỉ chấp nhận file .zip."}), 400
-
-    zip_bytes = zf.read()
-    if not zip_bytes:
-        return jsonify({"error": "File ZIP rỗng."}), 400
+    zip_bytes, _, error = _read_archive_upload()
+    if error:
+        return error
 
     out_name = _safe_out_name(request.form.get("filename"), "Bang_TongHop_Table6.docx", (".docx",))
     work = tempfile.mkdtemp(prefix="kew_table6_")
@@ -604,16 +728,9 @@ def generate_excel_mba():
     )
     from modules.report.gen_excel_mba import generate_mba_excel_from_devices
 
-    zf = request.files.get("zip") or request.files.get("file")
-    if zf is None or not getattr(zf, "filename", None):
-        return jsonify({"error": "Cần upload file ZIP (form field zip hoặc file)."}), 400
-    
-    if not str(zf.filename).lower().endswith(".zip"):
-        return jsonify({"error": "Chỉ chấp nhận file .zip."}), 400
-
-    zip_bytes = zf.read()
-    if not zip_bytes:
-        return jsonify({"error": "File ZIP rỗng."}), 400
+    zip_bytes, _, error = _read_archive_upload()
+    if error:
+        return error
 
     out_name = _safe_out_name(request.form.get("filename"), "BaoCao_MBA.xlsm", (".xlsm", ".xlsx"))
 

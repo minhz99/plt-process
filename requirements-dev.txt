@@ -20,6 +20,8 @@ pypdfium2>=4.18.0
 # Ảnh/số học dùng trong pdf_api, image_api
 Pillow>=10.0.0
 numpy>=1.26.0
+# Đọc file RAR (modules/archive.py)
+unrar2-cffi>=0.5.0; python_version >= "3.10" and python_version < "3.15" and (platform_machine == "AMD64" or platform_machine == "x86_64")
 # app.py import mọi blueprint: qr_api import qrcode ở cấp module
 qrcode[pil]>=8.0
 # Lõi Rust mã hoá PNG (bắt buộc cho test PNG) - wheel ở GitHub Release imgcore-v0.3.0

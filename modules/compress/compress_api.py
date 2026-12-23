@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from flask import Blueprint, request, jsonify, send_file, current_app, Response
 from PIL import Image, ImageOps
 
+from modules import archive
 from modules.compress import rust_backend
 
 try:
@@ -26,7 +27,7 @@ compress_bp = Blueprint('compress_bp', __name__)
 logger = logging.getLogger(__name__)
 
 ALLOWED_IMAGE_EXTENSIONS = {'.jpg', '.jpeg', '.png', '.webp', '.avif', '.tiff', '.tif', '.bmp', '.heic', '.heif'}
-ALLOWED_EXTENSIONS = ALLOWED_IMAGE_EXTENSIONS | {'.zip'}
+ALLOWED_EXTENSIONS = ALLOWED_IMAGE_EXTENSIONS | {'.zip', '.rar'}
 
 OUTPUT_FORMATS = {
     'jpg': {'id': 'jpg', 'label': 'JPG', 'ext': 'jpg', 'mime': 'image/jpeg', 'pil': 'JPEG', 'alpha': False, 'lossy': True},
@@ -276,6 +277,10 @@ def _safe_name(name, default='image'):
     return '/'.join(parts) or default
 
 
+def _is_image_name(name):
+    return os.path.splitext(name)[1].lower() in ALLOWED_IMAGE_EXTENSIONS
+
+
 def _zip_image_entries(zf):
     entries = []
     for zip_info in zf.infolist():
@@ -328,8 +333,8 @@ def convert():
         return jsonify({"error": "Không tìm thấy tệp ảnh trong yêu cầu"}), 400
     filename = f.filename
     ext = os.path.splitext(filename)[1].lower()
-    if ext == '.zip':
-        return jsonify({"error": "Tệp ZIP hãy gửi tới /api/compress/extract-zip"}), 400
+    if ext in archive.ARCHIVE_EXTS:
+        return jsonify({"error": "Tệp ZIP/RAR hãy gửi tới /api/compress/extract-zip"}), 400
     if ext not in ALLOWED_IMAGE_EXTENSIONS:
         return jsonify({"error": "Định dạng tệp không được hỗ trợ"}), 400
     try:
@@ -368,15 +373,22 @@ def extract_zip():
     f = request.files.get('file')
     if f is None or not f.filename:
         return jsonify({"error": "Không tìm thấy tệp ZIP trong yêu cầu"}), 400
-    if os.path.splitext(f.filename)[1].lower() != '.zip':
-        return jsonify({"error": "Tệp phải có đuôi .zip"}), 400
+    if not archive.has_archive_ext(f.filename):
+        return jsonify({"error": "Tệp phải có đuôi .zip hoặc .rar"}), 400
     tmp = tempfile.TemporaryFile()
     zf = None
     try:
         shutil.copyfileobj(f.stream, tmp)
         tmp.seek(0)
+        converted = archive.ensure_zip_file(tmp, accept=_is_image_name)
+        if converted is not tmp:
+            tmp.close()
+            tmp = converted
         zf = zipfile.ZipFile(tmp)
         entries = _zip_image_entries(zf)
+    except archive.ArchiveError as e:
+        tmp.close()
+        return jsonify({"error": str(e)}), 400
     except zipfile.BadZipFile:
         if zf is not None:
             zf.close()
@@ -487,8 +499,9 @@ def process():
 
             file_content = file.read()
 
-            if ext == '.zip':
+            if ext in archive.ARCHIVE_EXTS:
                 try:
+                    file_content = archive.ensure_zip_bytes(file_content, accept=_is_image_name)
                     with zipfile.ZipFile(io.BytesIO(file_content), 'r') as zf_in:
                         entries = _zip_image_entries(zf_in)
                         for info, entry_name in entries:
@@ -508,6 +521,9 @@ def process():
                     if not entries:
                         stats['failed'] += 1
                         stats['errors'].append(f"{filename}: Không tìm thấy hình ảnh hợp lệ bên trong file ZIP")
+                except archive.ArchiveError as e:
+                    stats['failed'] += 1
+                    stats['errors'].append(f"{filename}: {e}")
                 except Exception as e:
                     stats['failed'] += 1
                     stats['errors'].append(f"{filename}: Lỗi khi đọc file ZIP ({str(e)})")

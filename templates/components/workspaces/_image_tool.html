@@ -5,12 +5,12 @@
     <div class="panel">
       <h3 class="panel-title"><i class="bi bi-images"></i> Chọn hình ảnh cần {% if mode == 'convert' %}chuyển đổi{% else %}nén{% endif %}</h3>
 
-      <input type="file" id="{{ p }}-file-input" accept="image/*,.heic,.heif,.avif,.zip" multiple style="display:none">
+      <input type="file" id="{{ p }}-file-input" accept="image/*,.heic,.heif,.avif,.zip,.rar" multiple style="display:none">
       <div id="{{ p }}-drop-area" class="dropzone" tabindex="0" role="button" aria-label="Chọn hoặc kéo thả ảnh"
         onclick="document.getElementById('{{ p }}-file-input').click()">
         <i class="bi bi-file-earmark-image"></i>
-        <div class="dropzone-title">Chọn hoặc kéo thả hình ảnh, file ZIP</div>
-        <div class="dropzone-sub">JPG, PNG, WEBP, AVIF, HEIC, TIFF, BMP, ZIP</div>
+        <div class="dropzone-title">Chọn hoặc kéo thả hình ảnh, file ZIP/RAR</div>
+        <div class="dropzone-sub">JPG, PNG, WEBP, AVIF, HEIC, TIFF, BMP, ZIP, RAR</div>
       </div>
 
       <div id="{{ p }}-file-list" class="file-list"></div>
@@ -84,7 +84,7 @@
         <li><strong>Kích thước:</strong> Ảnh lớn tự động thu nhỏ, giữ nguyên tỷ lệ, không phóng to.</li>
         <li><strong>Metadata:</strong> Tùy chọn xóa GPS, thông tin camera, ngày chụp...</li>
         <li><strong>Từng ảnh:</strong> Mỗi ảnh xử lý riêng, tải riêng được; ảnh đã tối ưu sẵn cùng định dạng sẽ giữ nguyên bản gốc.</li>
-        <li><strong>Hàng loạt &amp; ZIP:</strong> Không giới hạn số lượng ảnh, có thể nạp file ZIP chứa ảnh và tải tất cả kết quả dưới dạng ZIP.</li>
+        <li><strong>Hàng loạt &amp; ZIP:</strong> Không giới hạn số lượng ảnh, có thể nạp file ZIP/RAR chứa ảnh và tải tất cả kết quả dưới dạng ZIP.</li>
       </ul>
     </details>
   </div>
