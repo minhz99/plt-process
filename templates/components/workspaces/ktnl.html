@@ -38,6 +38,7 @@
       <p class="hint">Sửa và duyệt từng đoạn trước khi xuất Word. Không duyệt vẫn xuất được; mục đã duyệt không còn tô vàng.</p>
       <div class="actions">
         <button type="button" class="btn-ghost btn-sm" onclick="ktnlDraftLoad('dlnl')"><i class="bi bi-pencil-square"></i> Xem và sửa nội dung</button>
+        <button type="button" class="btn-ghost btn-sm" onclick="ktnlAiOpen()"><i class="bi bi-gear"></i> Cài đặt AI</button>
       </div>
       <div>
         <div id="ktnl_draft_msg" role="status" class="note"></div>
@@ -151,6 +152,7 @@
       <p class="hint">Sửa và duyệt từng đoạn; mục đã duyệt không còn tô vàng.</p>
       <div class="actions">
         <button type="button" class="btn-ghost btn-sm" onclick="ktnlDraftLoad('gp')"><i class="bi bi-pencil-square"></i> Xem và sửa nội dung</button>
+        <button type="button" class="btn-ghost btn-sm" onclick="ktnlAiOpen()"><i class="bi bi-gear"></i> Cài đặt AI</button>
       </div>
       <div>
         <div id="ktnl_gp_draft_msg" role="status" class="note"></div>
@@ -171,3 +173,48 @@
     </div>
   </div>
 </div>
+
+<dialog id="ktnl_ai_dialog" class="dialog" aria-labelledby="ktnl_ai_title" onclose="ktnlAiClosed()">
+  <form class="stack" autocomplete="off" onsubmit="event.preventDefault(); ktnlAiSave()">
+    <h3 id="ktnl_ai_title" class="panel-title">Cài đặt AI</h3>
+    <fieldset id="ktnl_ai_fields" class="stack" disabled>
+      <div class="field">
+        <label class="field-label" for="ktnl_ai_service">Dịch vụ</label>
+        <select class="input" id="ktnl_ai_service" onchange="ktnlAiService()">
+          <option value="gemini">Google Gemini</option>
+          <option value="openai">OpenAI</option>
+          <option value="other">Khác</option>
+        </select>
+      </div>
+      <div class="field">
+        <label class="field-label" for="ktnl_ai_url">Địa chỉ dịch vụ</label>
+        <input type="text" class="input" id="ktnl_ai_url" maxlength="500" spellcheck="false"
+               oninput="ktnlAiUrlInput()">
+      </div>
+      <div class="field">
+        <label class="field-label" for="ktnl_ai_key">Khoá API</label>
+        <input type="password" class="input" id="ktnl_ai_key" autocomplete="new-password">
+      </div>
+      <div class="field">
+        <label class="field-label" for="ktnl_ai_model">Mô hình</label>
+        <input type="text" class="input" id="ktnl_ai_model" list="ktnl_ai_models" spellcheck="false">
+        <datalist id="ktnl_ai_models"></datalist>
+        <div class="actions">
+          <button type="button" class="btn-ghost btn-sm" onclick="ktnlAiModels()">Lấy danh sách mô hình</button>
+        </div>
+      </div>
+      <div class="actions">
+        <button type="submit" class="btn-primary btn-sm">Lưu</button>
+        <button type="button" class="btn-danger btn-sm" id="ktnl_ai_delete" onclick="ktnlAiDelete()">Xoá khoá đã lưu</button>
+      </div>
+    </fieldset>
+    <div id="ktnl_ai_msg" role="status" class="note"></div>
+    <div class="alert-warn">Khi bấm nhờ AI, nội dung và số liệu khách hàng của mục đó được gửi tới dịch vụ đã chọn.
+      Gemini gói miễn phí có thể dùng dữ liệu để cải thiện sản phẩm, nên dùng khoá trả phí.</div>
+    <p class="hint">Khoá lưu trên máy này, không nằm trong thư mục mã nguồn; máy khác trong mạng không xem được khoá
+      nhưng vẫn dùng được nút Nhờ AI viết lại.</p>
+    <div class="actions">
+      <button type="button" class="btn-ghost btn-sm" onclick="document.getElementById('ktnl_ai_dialog').close()">Đóng</button>
+    </div>
+  </form>
+</dialog>
