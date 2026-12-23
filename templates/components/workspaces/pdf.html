@@ -64,9 +64,9 @@
       </div>
 
       <div class="field divider">
-        <label class="field-label" for="pdf-custom-name">Tên file ZIP xuất ra (Tùy chọn)</label>
+        <label class="field-label" for="pdf-custom-name">Tên file nén xuất ra (Tùy chọn)</label>
         <input type="text" class="input" id="pdf-custom-name" placeholder="Ví dụ: Tai-lieu-in-an">
-        <p class="hint">Để trống thì dùng tên file PDF gốc. Khi tách nhiều file: đây là tên ZIP gộp (mặc định <code>tach-file-in-hang-loat.zip</code>); mỗi file gốc nằm trong một thư mục con.</p>
+        <p class="hint">Để trống thì dùng tên file PDF gốc. Khi tách nhiều file: đây là tên file gộp (mặc định <code>tach-file-in-hang-loat</code>); mỗi file gốc nằm trong một thư mục con.</p>
       </div>
 
       <div class="actions divider">
@@ -74,7 +74,8 @@
           <span id="pdf-spinner" class="spin" style="display:none"></span>
           <span id="pdf-btn-text">Bắt đầu tách file</span>
         </button>
-        <button type="button" class="btn-ghost" id="btn-pdf-download-all" style="display:none"><i class="bi bi-download"></i> Tải ZIP gộp</button>
+        <button type="button" class="btn-ghost" id="btn-pdf-download-all" style="display:none"><i class="bi bi-download"></i> Tải file gộp</button>
+        {% include 'components/archive_format.html' %}
         <button type="button" class="btn-ghost" id="btn-pdf-clear" style="display:none">Xóa danh sách</button>
         <span id="pdf-file-label" class="hint">Chưa chọn file PDF</span>
         <span id="pdf-status" class="hint push"></span>
@@ -94,13 +95,13 @@
     <details class="more">
       <summary>Cách hoạt động</summary>
       <ul>
-        <li><strong>Kết quả:</strong> một file ZIP gồm tệp bìa, tệp màu và tệp không màu để in với chi phí tối ưu.</li>
+        <li><strong>Kết quả:</strong> một file nén gồm tệp bìa, tệp màu và tệp không màu để in với chi phí tối ưu.</li>
         <li><strong>Tệp bìa (<code>00-bia-[tên].pdf</code>):</strong> (Tuỳ chọn) Tách riêng trang 1 để in màu trên bìa cứng. Nếu chọn in 2 mặt, trang 2 (mặt sau bìa) sẽ tự động được loại bỏ để không làm lộn xộn nội dung ruột.</li>
         <li><strong>Tệp màu (<code>01-mau-[tên].pdf</code>):</strong> Chứa các trang nội dung có chứa màu sắc để đem đi in riêng.</li>
         <li><strong>Tệp không màu (<code>02-khong-mau-[tên].pdf</code>):</strong> Chứa các trang nội dung hoàn toàn trắng đen để in laser.</li>
         <li><strong>Logic in 2 mặt:</strong> Hệ thống bắt cặp chính xác các trang theo định dạng vật lý của một tờ giấy (Trang lẻ và Trang chẵn liên tiếp). Nếu một tờ có ít nhất 1 mặt màu, cả tờ (2 trang) sẽ được đẩy sang tệp màu để máy in 2 mặt có thể in đúng định dạng mà không bị lệch mặt trước/mặt sau.</li>
-        <li><strong>Đổi tên tệp:</strong> Cho phép tuỳ chỉnh tên của file ZIP đóng gói. Định dạng xuất mặc định sẽ là <code>00-bia</code>, <code>01-mau</code> và <code>02-khong-mau</code>.</li>
-        <li><strong>Tách hàng loạt:</strong> Chọn hoặc kéo thả nhiều file PDF, hệ thống tách lần lượt từng file với cùng một bộ tùy chọn và hiện tiến trình file i/N. File lỗi không làm dừng cả lô; lỗi hiện ở từng dòng. Cuối lô tải về một ZIP gộp, mỗi file gốc nằm trong một thư mục con, các file lỗi được liệt kê trong <code>_LOI.txt</code>.</li>
+        <li><strong>Đổi tên tệp:</strong> Cho phép tuỳ chỉnh tên của file nén đóng gói. Định dạng xuất mặc định sẽ là <code>00-bia</code>, <code>01-mau</code> và <code>02-khong-mau</code>.</li>
+        <li><strong>Tách hàng loạt:</strong> Chọn hoặc kéo thả nhiều file PDF, hệ thống tách lần lượt từng file với cùng một bộ tùy chọn và hiện tiến trình file i/N. File lỗi không làm dừng cả lô; lỗi hiện ở từng dòng. Cuối lô tải về một file nén gộp, mỗi file gốc nằm trong một thư mục con, các file lỗi được liệt kê trong <code>_LOI.txt</code>.</li>
         <li><strong>Ngoại lệ thủ công:</strong> Bạn có thể nhập số trang (`5, 9`) hoặc dải trang (`81-83`) để ép một số trang vào tệp màu hoặc không màu nhằm ghi đè nhận diện tự động.</li>
       </ul>
     </details>

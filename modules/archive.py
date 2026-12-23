@@ -1,13 +1,16 @@
-"""Nhận biết file RAR và đổi sang ZIP để mọi công cụ xử lý chung một đường."""
+"""Nhận biết file RAR, đổi RAR sang ZIP để xử lý chung và đóng ZIP kết quả thành RAR."""
 
 from __future__ import annotations
 
 import io
 import os
 import re
+import shutil
+import subprocess
 import sys
 import tempfile
 import threading
+import time
 import zipfile
 from pathlib import Path
 from typing import BinaryIO, Callable
@@ -38,9 +41,21 @@ _MSG_VOLUME = "File RAR chia nhiều phần chưa được hỗ trợ, hãy nén
 _MSG_BROKEN = "File RAR không hợp lệ hoặc bị hỏng."
 _MSG_TOO_BIG = "File RAR giải nén ra quá lớn, hãy chia nhỏ rồi nạp lại."
 
+RAR_TIMEOUT = 900
+_WIN_BAD_CHARS = frozenset('<>"|?*')
+_WIN_RESERVED_NAMES = frozenset(
+    ["CON", "PRN", "AUX", "NUL"]
+    + [f"{kind}{number}" for kind in ("COM", "LPT") for number in range(1, 10)]
+)
+_MSG_RAR_FAILED = "Không nén được file RAR."
+
 
 class ArchiveError(ValueError):
     """``str(e)`` là câu tiếng Việt hiển thị được cho người dùng."""
+
+
+class RarUnavailableError(ArchiveError):
+    """Máy chủ không có Rar.exe để tạo file RAR."""
 
 
 def has_archive_ext(filename: object) -> bool:
@@ -429,3 +444,142 @@ def ensure_zip_bytes(
         max_total_bytes=max_total_bytes, max_entries=max_entries,
     ) as converted:
         return converted.read()
+
+
+def _registry_rar_candidates() -> list[str]:
+    """Đường dẫn Rar.exe suy từ các khóa registry do WinRAR ghi."""
+    import winreg
+
+    keys = (
+        (r"SOFTWARE\WinRAR", ("exe64", "exe32")),
+        (r"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\WinRAR.exe", ("",)),
+    )
+    found: list[str] = []
+    for hive in (winreg.HKEY_LOCAL_MACHINE, winreg.HKEY_CURRENT_USER):
+        for view in (winreg.KEY_WOW64_64KEY, winreg.KEY_WOW64_32KEY):
+            for subkey, names in keys:
+                try:
+                    with winreg.OpenKey(hive, subkey, 0, winreg.KEY_READ | view) as key:
+                        for name in names:
+                            try:
+                                value = winreg.QueryValueEx(key, name)[0]
+                            except OSError:
+                                continue
+                            folder = os.path.dirname(str(value).strip().strip('"'))
+                            if folder:
+                                found.append(os.path.join(folder, "Rar.exe"))
+                except OSError:
+                    continue
+    return found
+
+
+def find_rar_exe() -> str | None:
+    """Đường dẫn trình nén RAR dòng lệnh, hoặc ``None``. Không bao giờ dùng WinRAR.exe.
+
+    Không cache: cài WinRAR xong không phải khởi động lại máy chủ.
+    """
+    configured = os.environ.get("PLT_RAR_EXE", "").strip()
+    if configured:
+        usable = os.path.isfile(configured) and os.path.basename(configured).lower() != "winrar.exe"
+        return configured if usable else None
+    windows = os.name == "nt"
+    candidates = _registry_rar_candidates() if windows else []
+    for variable in ("ProgramW6432", "ProgramFiles", "ProgramFiles(x86)"):
+        base = os.environ.get(variable)
+        if base:
+            candidates.append(os.path.join(base, "WinRAR", "Rar.exe"))
+    for candidate in candidates:
+        if os.path.isfile(candidate):
+            return candidate
+    return shutil.which("Rar.exe" if windows else "rar")
+
+
+def _check_windows_name(name: str) -> None:
+    """Ném ``ArchiveError`` nếu có phần tên Windows không tạo được đúng nguyên văn."""
+    for part in name.split("/"):
+        stem = part.split(".", 1)[0].rstrip(" ").upper()
+        if _WIN_BAD_CHARS.intersection(part) or part.endswith((".", " ")) or stem in _WIN_RESERVED_NAMES:
+            raise ArchiveError(_MSG_RAR_FAILED)
+
+
+def _extract_for_rar(zip_path: str | Path, target: str) -> None:
+    """Giải nén ZIP ra ``target``; mục trùng tên thì lỗi chứ không ghi đè."""
+    files = 0
+    with zipfile.ZipFile(zip_path) as zf:
+        for info in zf.infolist():
+            name = _safe_name(info.filename)
+            if not name:
+                continue
+            _check_windows_name(name)
+            path = os.path.join(target, *name.split("/"))
+            if info.is_dir():
+                os.makedirs(path, exist_ok=True)
+                continue
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with zf.open(info) as source, open(path, "xb") as handle:
+                shutil.copyfileobj(source, handle, 1 << 20)
+            files += 1
+            try:
+                stamp = time.mktime(info.date_time + (0, 0, -1))
+                os.utime(path, (stamp, stamp))
+            except (ValueError, OverflowError, OSError):
+                pass
+    if not files:
+        raise ArchiveError(_MSG_RAR_FAILED)
+
+
+def _rar_env() -> dict[str, str] | None:
+    """Ngoài Windows, ``rar`` đọc tên file theo locale; locale C làm hỏng tên tiếng Việt."""
+    if os.name == "nt":
+        return None
+    locale_name = "en_US.UTF-8" if sys.platform == "darwin" else "C.UTF-8"
+    return {**os.environ, "LC_ALL": locale_name}
+
+
+def zip_to_rar(zip_path: str | Path, rar_path: str | Path, *, timeout: float = RAR_TIMEOUT) -> None:
+    """Đóng nội dung một ZIP thành RAR bằng Rar.exe. Lỗi thì không để lại ``rar_path``.
+
+    Raises:
+        RarUnavailableError: Không có Rar.exe.
+        ArchiveError: Không nén được.
+    """
+    exe = find_rar_exe()
+    if not exe:
+        raise RarUnavailableError("Máy chủ chưa có WinRAR để tạo file RAR.")
+    try:
+        work = os.path.abspath(tempfile.mkdtemp(prefix="plt_rar_"))
+        try:
+            content = os.path.join(work, "d")
+            output = os.path.join(work, "out.rar")
+            os.mkdir(content)
+            _extract_for_rar(zip_path, content)
+            # Không truyền tên file nào: rar tự lấy cả thư mục hiện hành, nên tên
+            # bắt đầu bằng "-" hay "@" không thành tham số.
+            result = subprocess.run(
+                [os.path.abspath(exe), "a", "-r", "-y", "-inul", "-cfg-", "--", output],
+                cwd=content,
+                env=_rar_env(),
+                shell=False,
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=timeout,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                check=False,
+            )
+            if result.returncode != 0 or not is_rar(output):
+                raise ArchiveError(_MSG_RAR_FAILED)
+            try:
+                shutil.move(output, str(rar_path))
+            except BaseException:
+                try:
+                    os.remove(rar_path)
+                except OSError:
+                    pass
+                raise
+        finally:
+            shutil.rmtree(work, ignore_errors=True)
+    except ArchiveError:
+        raise
+    except Exception as exc:
+        raise ArchiveError(_MSG_RAR_FAILED) from exc

@@ -3,7 +3,7 @@
   <div class="page" id="tab-edit-img">
     <div class="page-head">
       <div>
-        <h2 class="page-title">Sửa ảnh đo</h2>
+        <h2 class="page-title">Sửa ảnh KEW</h2>
         <p class="page-desc">Thay số liệu và thời gian trên ảnh màn hình KEW (.BMP).</p>
       </div>
     </div>
@@ -105,8 +105,9 @@
           <span id="ei-btn-text">Tiếp tục xử lý</span>
         </button>
         <button type="button" class="btn-ghost" id="btn-edit-img-zip" onclick="downloadEditedZip()" style="display:none;">
-          <i class="bi bi-file-earmark-zip"></i> Tải toàn bộ ZIP
+          <i class="bi bi-file-earmark-zip"></i> Tải toàn bộ
         </button>
+        {% include 'components/archive_format.html' %}
       </div>
       <div id="ei-progress"></div>
       <div id="ei-error" class="alert-error" style="display:none;"></div>

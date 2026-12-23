@@ -3,6 +3,8 @@
   var _running = false;
   var _bundleBlob = null;
   var _bundleName = '';
+  var _bundleData = null;    // dữ liệu đã đóng gói, để đóng gói lại khi đổi loại file nén
+  var _bundleFormat = null;  // loại file đã yêu cầu cho _bundleBlob
 
   function setBtnState() {
     const btn = document.getElementById('btn-pdf-process');
@@ -66,6 +68,8 @@
   function onListChanged() {
     _bundleBlob = null;
     _bundleName = '';
+    _bundleData = null;
+    _bundleFormat = null;
     setFileLabel();
     setBtnState();
     renderBatch();
@@ -145,6 +149,68 @@
     }
   }
 
+  function archiveFormat() {
+    return typeof PltArchive !== 'undefined' ? PltArchive.get() : null;
+  }
+
+  // Đóng gói các kết quả tách thành một file gộp rồi tải về
+  async function packBundle(data) {
+    const format = archiveFormat();
+    const fd = new FormData();
+    data.files.forEach((f) => fd.append('files', f.blob, f.name));
+    fd.append('name', data.name);
+    fd.append('errors', data.errors);
+    const res = await PltProgress.request('/api/pdf/split-bundle', {
+      body: fd,
+      headers: typeof PltArchive !== 'undefined' ? PltArchive.headers() : {}
+    });
+    if (!res.ok) {
+      let errMsg = `Lỗi HTTP ${res.status}`;
+      try {
+        const errData = await res.json();
+        if (errData && errData.error) errMsg = errData.error;
+      } catch (_) {}
+      throw new Error(errMsg);
+    }
+    const blob = await res.blob();
+    const custom = data.name.replace(/\.rar$/i, '');
+    const fallback = custom
+      ? (custom.toLowerCase().endsWith('.zip') ? custom : custom + '.zip')
+      : 'tach-file-in-hang-loat.zip';
+    let name = PltProgress.parseFilename(res.headers.get('Content-Disposition'), fallback);
+    if (typeof PltArchive !== 'undefined') name = PltArchive.received(res, name);
+    _bundleBlob = blob;
+    _bundleName = name;
+    _bundleData = data;
+    _bundleFormat = format;
+    triggerDownload(_bundleBlob, _bundleName);
+  }
+
+  async function downloadBundle() {
+    if (!_bundleBlob) return;
+    if (archiveFormat() === _bundleFormat) {
+      triggerDownload(_bundleBlob, _bundleName || 'tach-file-in-hang-loat.zip');
+      return;
+    }
+    if (_running) return;
+    _running = true;
+    setBtnState();
+    renderBatch();
+    showError('');
+    showStatus('Đang đóng gói lại...');
+    try {
+      await packBundle(_bundleData);
+      showStatus('Đã đóng gói lại', 'success');
+    } catch (err) {
+      showError(friendlyError(err));
+      showStatus('Đóng gói thất bại', 'danger');
+    } finally {
+      _running = false;
+      setBtnState();
+      renderBatch();
+    }
+  }
+
   // Khởi tạo các sự kiện drag & drop và click chọn file
   document.addEventListener('DOMContentLoaded', () => {
     const inp = document.getElementById('pdf-file-input');
@@ -185,9 +251,7 @@
 
     const btnAll = document.getElementById('btn-pdf-download-all');
     if (btnAll) {
-      btnAll.addEventListener('click', () => {
-        if (_bundleBlob) triggerDownload(_bundleBlob, _bundleName || 'tach-file-in-hang-loat.zip');
-      });
+      btnAll.addEventListener('click', downloadBundle);
     }
 
     const btnClear = document.getElementById('btn-pdf-clear');
@@ -250,6 +314,7 @@
     try {
       const response = await PltProgress.request('/api/pdf/split', {
         body: fd,
+        headers: typeof PltArchive !== 'undefined' ? PltArchive.headers() : {},
         expectedMs: PltProgress.estimateMs(_selectedPdfFile.size, {baseMs: 4000, msPerMB: 2500}),
         onProgress: (info) => prog.update(info, {
           upload: `Đang tải file PDF lên máy chủ... ${Math.round((info.fraction || 0) * 100)}%`,
@@ -267,7 +332,7 @@
       }
 
       // Xử lý khi thành công
-      prog.done('Hoàn tất! Đang đóng gói tệp ZIP...');
+      prog.done('Hoàn tất! Đang đóng gói file nén...');
       showStatus('Thành công!', 'success');
 
       const blob = await response.blob();
@@ -278,13 +343,16 @@
       if (origName.toLowerCase().endsWith('.pdf')) {
         origName = origName.slice(0, -4);
       }
-      let downloadName = customName ? `${customName}.zip` : `${origName}.zip`;
-      if (customName && customName.toLowerCase().endsWith('.zip')) {
-        downloadName = customName;
-      } else if (!customName) {
+      // Đuôi .rar người dùng gõ thì bỏ: đuôi thật do loại file nén quyết định
+      const custom = customName.replace(/\.rar$/i, '');
+      let downloadName = custom ? `${custom}.zip` : `${origName}.zip`;
+      if (custom && custom.toLowerCase().endsWith('.zip')) {
+        downloadName = custom;
+      } else if (!custom) {
         // Fallback name if custom name not provided
         downloadName = `in-${origName}.zip`;
       }
+      if (typeof PltArchive !== 'undefined') downloadName = PltArchive.received(response, downloadName);
 
       // Kích hoạt download
       const a = document.createElement('a');
@@ -343,6 +411,8 @@
     _running = true;
     _bundleBlob = null;
     _bundleName = '';
+    _bundleData = null;
+    _bundleFormat = null;
     if (btn) btn.disabled = true;
     if (spin) spin.style.display = 'inline-block';
     if (btnText) btnText.textContent = 'Đang xử lý...';
@@ -418,33 +488,18 @@
         return;
       }
 
-      prog.set(100, `Đang đóng gói ZIP gộp (${ok} file)...`);
-      const fd = new FormData();
-      okItems.forEach((it) => {
-        const stem = it.file.name.replace(/\.pdf$/i, '');
-        fd.append('files', it.resultBlob, stem + '.zip');
-      });
-      fd.append('name', customName);
-      fd.append('errors', JSON.stringify(items.filter(it => it.status === 'error')
-        .map(it => ({name: it.file.name, error: it.error}))));
+      prog.set(100, `Đang đóng gói file gộp (${ok} file)...`);
+      const data = {
+        files: okItems.map((it) => ({
+          blob: it.resultBlob, name: it.file.name.replace(/\.pdf$/i, '') + '.zip'
+        })),
+        name: customName,
+        errors: JSON.stringify(items.filter(it => it.status === 'error')
+          .map(it => ({name: it.file.name, error: it.error})))
+      };
 
       try {
-        const res = await PltProgress.request('/api/pdf/split-bundle', {body: fd});
-        if (!res.ok) {
-          let errMsg = `Lỗi HTTP ${res.status}`;
-          try {
-            const errData = await res.json();
-            if (errData && errData.error) errMsg = errData.error;
-          } catch (_) {}
-          throw new Error(errMsg);
-        }
-        const blob = await res.blob();
-        const fallback = customName
-          ? (customName.toLowerCase().endsWith('.zip') ? customName : customName + '.zip')
-          : 'tach-file-in-hang-loat.zip';
-        _bundleBlob = blob;
-        _bundleName = PltProgress.parseFilename(res.headers.get('Content-Disposition'), fallback);
-        triggerDownload(_bundleBlob, _bundleName);
+        await packBundle(data);
         showStatus(fail ? `Xong ${ok}/${N} file, ${fail} file lỗi` : `Đã tách ${ok} file`, fail ? 'danger' : 'success');
         if (fail > 0) showError(`${fail} file lỗi (xem từng dòng, chi tiết trong _LOI.txt).`);
       } catch (err) {

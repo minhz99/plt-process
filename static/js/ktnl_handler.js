@@ -184,7 +184,8 @@ async function ktnlSaveResponse(res, fallbackName) {
   const blob = await res.blob();
   const disp = res.headers.get('Content-Disposition') || '';
   const m = disp.match(/filename\*?=(?:UTF-8'')?"?([^";]+)"?/i);
-  const name = m ? decodeURIComponent(m[1]) : fallbackName;
+  let name = m ? decodeURIComponent(m[1]) : fallbackName;
+  if (typeof PltArchive !== 'undefined') name = PltArchive.received(res, name);
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = name;
@@ -254,9 +255,10 @@ async function ktnlGenerate(kind) {
   const progHost = document.getElementById(kind === 'gp' ? 'ktnl_gp_progress_bar' : 'ktnl_progress_bar');
   const prog = (typeof PltProgress !== 'undefined' && progHost) ? PltProgress.create(progHost) : null;
   try {
+    const headers = typeof PltArchive !== 'undefined' ? PltArchive.headers() : {};
     const req = (typeof PltProgress !== 'undefined')
-      ? PltProgress.request(url, { body: fd, expectedMs: 20000, onProgress: (info) => { if (prog) prog.update(info); } })
-      : fetch(url, { method: 'POST', body: fd });
+      ? PltProgress.request(url, { body: fd, headers: headers, expectedMs: 20000, onProgress: (info) => { if (prog) prog.update(info); } })
+      : fetch(url, { method: 'POST', body: fd, headers: headers });
     const res = await req;
     if (!res.ok) {
       if (prog) prog.fail('Thất bại');

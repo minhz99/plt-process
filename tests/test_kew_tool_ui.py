@@ -355,7 +355,7 @@ def _file(key, status, reason="", filename="f.docx"):
 DONE = {"status": 200, "body": {
     "status": "completed", "progress": 100, "step": "Hoàn tất", "errors": [],
     "warnings": [EVIL],
-    "input": {"kind": "raw", "label": "ZIP thô", "devices": 3, "notice": ""},
+    "input": {"kind": "raw", "label": "File đo thô", "devices": 3, "notice": ""},
     "files": [_file("project", "ok", filename=EVIL + ".zip"),
               _file("chapter5", "ok", filename=EVIL + ".docx"),
               _file("chapter4", "skipped", "Không có thiết bị type 4."),
@@ -400,7 +400,7 @@ def test_tc20_failure_counter_resets_and_5xx_retries():
 def test_tc20_404_stops_immediately():
     (snap,) = _js(RUN, [{"status": 404}])
     assert len([q for q in snap["requests"] if "task-status" in q["url"]]) == 1
-    assert "Tiến trình không còn trên máy chủ, hãy nạp lại ZIP." in snap["error"]
+    assert "Tiến trình không còn trên máy chủ, hãy nạp lại file đo." in snap["error"]
     assert snap["resumeHidden"] is True and snap["runDisabled"] is False
 
 
@@ -475,7 +475,7 @@ VN = ["Nhà máy Đông_processed.zip", "Chương 5 Nhà máy Đông.docx", "NX 
 # Hàng 0..4: project, chapter4 (không có), chapter5, excel_mba, table6
 MANY = {"status": 200, "body": {
     "status": "completed", "progress": 100, "step": "Hoàn tất", "errors": [], "warnings": [],
-    "input": {"kind": "arranged", "label": "Hồ sơ", "devices": 3, "notice": ""},
+    "input": {"kind": "arranged", "label": "File đo", "devices": 3, "notice": ""},
     "files": [_file("project", "ok", filename=VN[0]),
               _file("chapter4", "skipped", "Không có thiết bị type 4."),
               _file("chapter5", "ok", filename=VN[1]),
@@ -688,7 +688,7 @@ def test_tc13_static_pick_column():
 
 def test_tc14_no_bundle_left_in_ui_and_docs():
     html = _read(HTML)
-    assert re.findall(r"[^.>]*trọn bộ[^.<]*", html) == [" ZIP trọn bộ của bản cũ cũng vậy (thư mục "]
+    assert re.findall(r"[^.>]*trọn bộ[^.<]*", html) == [" File trọn bộ của bản cũ cũng vậy (thư mục "]
     assert "bundle" not in html and "bundle" not in _read(JS) and "trọn bộ" not in _read(JS)
     assert '"bundle"' not in Path(pipeline.__file__).read_text(encoding="utf-8")
     docs = _read(ROOT / "docs" / "huong-dan-xu-ly-kew.md")

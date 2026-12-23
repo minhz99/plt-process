@@ -49,8 +49,8 @@ PAYLOAD = {"revision": 0, "devices": DEVICES, "type_groups": device_table.TYPE_G
 def _done(revision=0, **extra):
     body = {"status": "completed", "progress": 100, "step": "Hoàn tất", "errors": [], "warnings": [],
             "revision": revision, "update_errors": [],
-            "input": {"kind": "arranged", "label": "Hồ sơ", "devices": 3, "notice": ""},
-            "files": [{"key": "project", "label": "Hồ sơ KEW đã xử lý", "filename": "a_processed.zip",
+            "input": {"kind": "arranged", "label": "File đo", "devices": 3, "notice": ""},
+            "files": [{"key": "project", "label": "File đo đã xử lý", "filename": "a_processed.zip",
                        "status": "ok", "size": 10, "reason": ""},
                       {"key": "table6", "label": "Bảng 6.3", "filename": "b.docx",
                        "status": "ok", "size": 10, "reason": ""}]}
@@ -448,7 +448,7 @@ def test_tc23_script_order():
 # ───────────────────────── TC24, B2-B4 ─────────────────────────
 def test_tc24_help_text():
     html = _read(HTML)
-    assert re.search(r"<summary>Hướng dẫn cấu trúc ZIP và các cột Excel</summary>", html)
+    assert re.search(r"<summary>Hướng dẫn cấu trúc file đo và các cột Excel</summary>", html)
     assert "Nén cả thư mục mẹ" in html and "└── Nhà máy A/" in html
     docs = _read(ROOT / "docs" / "huong-dan-xu-ly-kew.md")
     assert "thư mục mẹ" in docs.lower()

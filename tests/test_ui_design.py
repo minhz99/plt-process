@@ -15,13 +15,13 @@ TEMPLATES = ROOT / "templates"
 STATIC = ROOT / "static"
 CSS = (STATIC / "css" / "style.css").read_text(encoding="utf-8")
 SWITCHER = (TEMPLATES / "components" / "scripts" / "tool_switcher.html").read_text(encoding="utf-8")
-TOOLS = ["kew", "ktnl", "ktnl-gp", "img", "pdf", "image-tools", "qr", "translate"]
+TOOLS = ["kew", "img", "ktnl", "ktnl-gp", "pdf", "image-tools", "qr", "translate"]
 SCOPE_HTML = ["dashboard.html", "components/layout/sidebar.html", "components/scripts/tool_switcher.html"] + [
     f"components/workspaces/{n}.html"
     for n in ("ktnl", "image", "image_tools", "_image_tool", "pdf", "pdf_scan", "qr", "translate")
-]
+] + ["components/archive_format.html"]
 SCOPE_JS = ["ktnl_handler", "image_editor", "image_compress", "pdf_splitter", "pdf_scan", "qr_generator",
-            "tool_progress", "word_translate"]
+            "tool_progress", "word_translate", "archive_format"]
 EMOJI = re.compile("[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF\u23E9-\u23FF\uFE0F]")
 
 

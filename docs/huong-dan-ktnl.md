@@ -73,6 +73,8 @@ Phụ thuộc thêm so với các module khác: `matplotlib` (đã thêm vào `r
 | `/api/ktnl/ai/models` | POST | Chỉ từ máy chạy app. JSON `{url, key}`: trả `{models}` của dịch vụ |
 | `/api/ktnl/template/<kind>` | GET | Tải file Excel mẫu: `kind` = `dlnl` (`Mau DLNL.xlsx`) hoặc `gp` (`Mau GP TKNL.xlsx`); giá trị khác trả 404 kèm `error` |
 
+Các endpoint `generate-*` mặc định trả ZIP; gửi header `X-PLT-Archive: rar` thì nhận RAR (trang web gửi header này khi chọn loại file nén RAR). Máy chủ không tạo được RAR thì vẫn trả ZIP kèm header `X-PLT-Archive-Fallback`.
+
 Tham số form chính:
 
 | Tên | Mặc định | Ý nghĩa |
@@ -84,7 +86,7 @@ Tham số form chính:
 | `chapter` | 7 | Chương chứa các giải pháp |
 | `include_summary` | 1 | Sinh kèm bảng tổng hợp cho chương mở đầu |
 | `photo_slots` | 0 | Số khung ảnh trống sinh cho mỗi giải pháp |
-| `slots` | - | File ZIP hoặc RAR chứa nội dung hiện trạng/đề xuất |
+| `slots` | - | File RAR hoặc ZIP chứa nội dung hiện trạng/đề xuất |
 | `base_year_toe` | - | Tổng tiêu thụ năng lượng năm cơ sở (TOE) dùng cho kết luận |
 | `update_fields` | 1 | Dùng Word cập nhật trường và mục lục sau khi sinh (`0` để tắt); máy không có Word hoặc Word lỗi thì vẫn trả file đã sinh |
 | `with_excel` | 1 | Kèm file Excel tính toán; `0` thì `/generate-dlnl` và `/generate-gp` trả về riêng file Word |
@@ -104,7 +106,7 @@ trừ khi gửi `section_*`. Số chương nhận 1..20, `photo_slots` 0..20.
 2. Sửa nội dung, đánh dấu **Đã duyệt** nếu muốn. Số không có trong dữ liệu được cảnh báo, không chặn.
 3. Tạo Word như thường: các mục đã sửa hoặc đã duyệt được gửi kèm. Không duyệt vẫn xuất được.
 
-Quy tắc của `edits`: `text` thay nội dung mục (ưu tiên hơn file ZIP nội dung và thư viện); `text`
+Quy tắc của `edits`: `text` thay nội dung mục (ưu tiên hơn file nén nội dung và thư viện); `text`
 rỗng thì bỏ cả đoạn; `approved` bỏ tô vàng nội dung thư viện (khung nhắc vẫn vàng); mục lạ hoặc
 `sig` cũ bị bỏ qua, cảnh báo trả về ở header `X-Ktnl-Edit-Warnings` (JSON, mã hoá URL).
 Tối đa 500 mục, mỗi mục 20.000 ký tự. Bản sửa dở được lưu trong trình duyệt theo tên, kích thước
@@ -115,7 +117,7 @@ và thời điểm sửa của file.
 - Có bản sửa đã lưu mà chưa mở nháp thì khi xuất Word có lời nhắc ở dòng trạng thái.
 - Mục có bản gốc dài hơn 20.000 ký tự không sửa được trên web.
 
-Cú pháp văn bản (dùng cả cho file trong ZIP nội dung):
+Cú pháp văn bản (dùng cả cho file trong file nén nội dung):
 
 | Viết | Thành |
 | --- | --- |
@@ -547,12 +549,12 @@ Caption bảng nằm phía trên bảng, caption hình nằm dưới hình, đú
 Phần mô tả hiện trạng và đề xuất của từng giải pháp do kiểm toán viên viết. Có ba cách,
 theo thứ tự ưu tiên khi trùng nhau:
 
-1. Soạn trước thành file văn bản và nén thành ZIP (cách bên dưới); N là số thứ tự giải pháp
+1. Soạn trước thành file văn bản và nén thành RAR (cách bên dưới); N là số thứ tự giải pháp
    **trong file Excel**, không đổi khi bạn tick chọn lại hay đổi thứ tự trong báo cáo.
 2. Để công cụ tự điền từ thư viện mô tả (mục 3B), tô vàng để rà soát.
 3. Khi không có cả hai, công cụ chèn khung nhắc `[Mô tả hiện trạng của giải pháp số N]` để điền trong Word.
 
-Cách soạn file ZIP (nén thành RAR cũng được):
+Cách soạn file nén RAR (ZIP cũng được):
 
 ```
 gp1_hien_trang.md

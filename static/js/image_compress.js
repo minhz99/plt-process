@@ -536,7 +536,9 @@
           const arc = (dir ? dir + '/' : '') + it.resultName;
           fd.append('files', it.resultBlob, arc);
         });
-        const res = await fetch(API + '/bundle', { method: 'POST', body: fd });
+        const options = { method: 'POST', body: fd };
+        if (typeof PltArchive !== 'undefined') options.headers = PltArchive.headers();
+        const res = await fetch(API + '/bundle', options);
         if (!res.ok) {
           let msg = 'Lỗi server (' + res.status + ')';
           try {
@@ -546,7 +548,9 @@
           showError(msg);
           return;
         }
-        triggerDownload(await res.blob(), MODE === 'compress' ? 'images-compressed.zip' : 'images-converted.zip');
+        let name = MODE === 'compress' ? 'images-compressed.zip' : 'images-converted.zip';
+        if (typeof PltArchive !== 'undefined') name = PltArchive.received(res, name);
+        triggerDownload(await res.blob(), name);
       } catch (e) {
         showError('Lỗi kết nối mạng hoặc server không phản hồi.');
       } finally {

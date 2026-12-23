@@ -504,7 +504,7 @@ def test_tc8_giao_dien():
     assert r"\.(zip|rar)$/i" in body and "/zip|rar/" in body
     accept = re.search(r'accept="([^"]+)"', html).group(1).split(",")
     assert ".zip" in accept and ".rar" in accept
-    assert "file ZIP/RAR" in html
+    assert "file RAR/ZIP" in html
     assert "Lỗi kết nối khi giải nén ZIP" not in js and "Lỗi kết nối khi giải nén" in js
 
 

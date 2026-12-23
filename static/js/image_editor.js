@@ -212,21 +212,46 @@ let SLOT_MAPPING = [null, null, null, null, null, null]; // slot index → PENDI
       btn.disabled = true;
       btn.textContent = 'Đang nén...';
 
-      const zip = new JSZip();
-      EDITED_FILES.forEach(item => {
-        zip.file(item.name, item.blob);
-      });
-
-      try {
-        const content = await zip.generateAsync({ type: 'blob' });
-        const url = URL.createObjectURL(content);
+      const save = (blob, name) => {
+        const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = 'Meter_Images.zip';
+        a.download = name;
         document.body.appendChild(a);
         a.click();
         a.remove();
         URL.revokeObjectURL(url);
+      };
+
+      try {
+        document.getElementById('ei-error').style.display = 'none';
+        let rarFailed = false;
+        // Trình duyệt không tạo được RAR: gửi ảnh cho máy chủ đóng gói
+        if (typeof PltArchive !== 'undefined' && PltArchive.get() === 'rar') {
+          try {
+            const fd = new FormData();
+            EDITED_FILES.forEach(item => fd.append('files', item.blob, item.name));
+            const res = await fetch('/api/compress/bundle',
+              { method: 'POST', headers: PltArchive.headers(), body: fd });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const blob = await res.blob();
+            save(blob, PltArchive.received(res, 'Meter_Images.rar'));
+            return;
+          } catch (err) {
+            rarFailed = true;
+          }
+        }
+
+        const zip = new JSZip();
+        EDITED_FILES.forEach(item => {
+          zip.file(item.name, item.blob);
+        });
+        save(await zip.generateAsync({ type: 'blob' }), 'Meter_Images.zip');
+        if (rarFailed) {
+          const errorEl = document.getElementById('ei-error');
+          errorEl.textContent = 'Không tạo được RAR nên đã tải file ZIP thay thế.';
+          errorEl.style.display = 'block';
+        }
       } catch (err) {
         const errorEl = document.getElementById('ei-error');
         errorEl.textContent = `Không thể tạo ZIP: ${err.message}`;

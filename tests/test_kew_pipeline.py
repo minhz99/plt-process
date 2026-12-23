@@ -579,7 +579,7 @@ def test_tc9_missing_rows_and_folders_warned(client):
         text = "\n".join(run.status["warnings"])
         assert f"«{VFD}»: có trong Excel nhưng không có thư mục thiết bị." in text
         assert "«Lạ»: thư mục thiết bị chưa có dòng trong Excel, đã thêm dòng vào Excel." in text
-        assert "Không đưa vào hồ sơ" in text and "ghi_chu.txt" in text
+        assert "Không đưa vào file đo đã xử lý" in text and "ghi_chu.txt" in text
     finally:
         run.close()
 
@@ -646,8 +646,8 @@ def tmpdir_spy(monkeypatch, tmp_path):
 @pytest.mark.parametrize("data,name,form,message", [
     (None, None, {}, "Cần upload file ZIP (form field zip hoặc file)."),
     (b"abc", "x.txt", {}, "Chỉ chấp nhận file .zip hoặc .rar."),
-    (b"", "x.zip", {}, "File ZIP rỗng."),
-    (b"not a zip", "x.zip", {}, "File ZIP không hợp lệ hoặc bị hỏng."),
+    (b"", "x.zip", {}, "File nén rỗng."),
+    (b"not a zip", "x.zip", {}, "File nén không hợp lệ hoặc bị hỏng."),
     (b"PK", "x.zip", {"reports": "chapter4,hack"}, "Danh sách báo cáo không hợp lệ."),
 ])
 def test_tc13_rejected_requests(client, tmpdir_spy, data, name, form, message):
@@ -1095,7 +1095,7 @@ def test_v4_excel_project_case_clash_and_dropped_excels(tmp_path):
     assert len({f.casefold() for f in folders}) == 2, folders
     assert sorted(p.name for p in dest.rglob("*.KEW")) == ["INPS0001.KEW", "INPS0002.KEW"]
     assert [p.name for p in dest.rglob("*") if ".xls" in p.name.lower()] == ["h.xlsx"]
-    dropped = [w for w in warnings if "không được đưa vào hồ sơ" in w]
+    dropped = [w for w in warnings if "không được đưa vào file đo đã xử lý" in w]
     assert len(dropped) == 3, warnings
     for name in ("k1/Bom/a.xls", "k1/Bom/b.XLSB", "k1/Bom/sub/c.XLSX"):
         assert any(name in w for w in dropped), name

@@ -146,7 +146,7 @@ def test_tc10_nothing_missing_keeps_excel_bytes(client, monkeypatch):
     try:
         assert run.status["status"] == "completed", run.status
         assert run.project()[ks.EXCEL_NAME] == _unzip(data)[XL]
-        assert run.status["input"]["label"] == "Hồ sơ đã sắp xếp: giữ số liệu trong Excel"
+        assert run.status["input"]["label"] == "File đo đã sắp xếp: giữ số liệu trong Excel"
     finally:
         run.close()
 

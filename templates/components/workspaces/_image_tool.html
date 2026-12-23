@@ -9,8 +9,8 @@
       <div id="{{ p }}-drop-area" class="dropzone" tabindex="0" role="button" aria-label="Chọn hoặc kéo thả ảnh"
         onclick="document.getElementById('{{ p }}-file-input').click()">
         <i class="bi bi-file-earmark-image"></i>
-        <div class="dropzone-title">Chọn hoặc kéo thả hình ảnh, file ZIP/RAR</div>
-        <div class="dropzone-sub">JPG, PNG, WEBP, AVIF, HEIC, TIFF, BMP, ZIP, RAR</div>
+        <div class="dropzone-title">Chọn hoặc kéo thả hình ảnh, file RAR/ZIP</div>
+        <div class="dropzone-sub">JPG, PNG, WEBP, AVIF, HEIC, TIFF, BMP, RAR, ZIP</div>
       </div>
 
       <div id="{{ p }}-file-list" class="file-list"></div>
@@ -53,7 +53,8 @@
           <span id="{{ p }}-spinner" class="spin" style="display:none"></span>
           <span id="{{ p }}-btn-text">{% if mode == 'convert' %}Chuyển đổi{% else %}Nén ảnh{% endif %}</span>
         </button>
-        <button type="button" class="btn-ghost" id="btn-{{ p }}-download-all" disabled><i class="bi bi-file-earmark-zip"></i> Tải tất cả (ZIP)</button>
+        <button type="button" class="btn-ghost" id="btn-{{ p }}-download-all" disabled><i class="bi bi-file-earmark-zip"></i> Tải tất cả</button>
+        {% include 'components/archive_format.html' %}
         <button type="button" class="btn-danger" id="btn-{{ p }}-clear" disabled><i class="bi bi-trash"></i> Xóa hết</button>
         <span id="{{ p }}-file-label" class="hint">Chưa chọn ảnh</span>
         <span id="{{ p }}-status" class="hint push"></span>
@@ -84,7 +85,7 @@
         <li><strong>Kích thước:</strong> Ảnh lớn tự động thu nhỏ, giữ nguyên tỷ lệ, không phóng to.</li>
         <li><strong>Metadata:</strong> Tùy chọn xóa GPS, thông tin camera, ngày chụp...</li>
         <li><strong>Từng ảnh:</strong> Mỗi ảnh xử lý riêng, tải riêng được; ảnh đã tối ưu sẵn cùng định dạng sẽ giữ nguyên bản gốc.</li>
-        <li><strong>Hàng loạt &amp; ZIP:</strong> Không giới hạn số lượng ảnh, có thể nạp file ZIP/RAR chứa ảnh và tải tất cả kết quả dưới dạng ZIP.</li>
+        <li><strong>Hàng loạt &amp; file nén:</strong> Không giới hạn số lượng ảnh, có thể nạp file RAR/ZIP chứa ảnh và tải tất cả kết quả trong một file nén.</li>
       </ul>
     </details>
   </div>

@@ -10,6 +10,7 @@ import traceback
 import tempfile
 from flask import Blueprint, request, jsonify, send_file, current_app
 
+from modules.archive import strip_archive_ext
 from modules.compress.rust_backend import ImgcoreMissingError, PDF_COLOR_UNAVAILABLE_MSG, require
 
 try:
@@ -259,8 +260,7 @@ def split_pdf():
     
     custom_filename = request.form.get('custom_filename', '').strip()
     if custom_filename:
-        if custom_filename.lower().endswith('.zip'):
-            custom_filename = custom_filename[:-4]
+        custom_filename = strip_archive_ext(custom_filename)
         base_name = custom_filename
     
     # Xác định thư mục tạm bên trong thư mục temp của dự án
@@ -452,6 +452,8 @@ def _pdf_bundle_folder(zip_filename):
 
 def _pdf_bundle_download_name(raw):
     name = _pdf_safe_component(raw, fallback='')
+    if name.lower().endswith('.rar'):
+        name = name[:-4]
     if not name:
         return PDF_BUNDLE_DEFAULT_NAME
     if not name.lower().endswith('.zip'):
