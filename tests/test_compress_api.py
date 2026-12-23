@@ -545,3 +545,111 @@ def test_tc28_settings_change_only():
     assert re.search(r"addEventListener\(\s*['\"]input['\"]\s*,\s*onSettingsChanged", JS) is None
     assert "addEventListener('change', onSettingsChanged)" in JS
     assert re.search(r"addEventListener\(\s*['\"]input['\"][\s\S]{0,120}qualityValue\.textContent", JS)
+
+
+# ---- RAR (gói 1: TC2, TC7)
+RAR_DATA = ROOT / "tests/data/rar"
+
+try:
+    from unrar.cffi import unrarlib as _unrarlib  # noqa: F401
+    _HAS_UNRAR = True
+except (ImportError, OSError):
+    _HAS_UNRAR = False
+needs_unrar = pytest.mark.skipif(not _HAS_UNRAR, reason="chưa cài unrar2-cffi")
+
+
+def _rar_images():
+    return (RAR_DATA / "anh.rar").read_bytes(), (RAR_DATA / "anh.zip").read_bytes()
+
+
+def _extracted(client, content, name):
+    r = _post_zip(client, content, name)
+    assert r.status_code == 200, r.data[:200]
+    items, end = _unpack(r.data)
+    assert end["errors"] == [] and end["count"] == len(items)
+    return {m["name"]: (m["mime"], d) for m, d in items}
+
+
+@needs_unrar
+@pytest.mark.parametrize("name", ["x.rar", "x.RAR", "x.zip"])
+def test_rar_tc7_extract_giong_zip(client, name):
+    rar, zipped = _rar_images()
+    expected = _extracted(client, zipped, "x.zip")
+    assert sorted(expected) == ["a.jpg", "sub/b.png", "ảnh 2.png"]
+    assert _extracted(client, rar, name) == expected
+
+
+@needs_unrar
+def test_rar_tc2_ruot_zip(client):
+    _, zipped = _rar_images()
+    assert _extracted(client, zipped, "x.rar") == _extracted(client, zipped, "x.zip")
+
+
+def _processed(client, content, name, **form):
+    r = _process(client, [(content, name)], **form)
+    assert r.status_code == 200, r.data[:200]
+    z = zipfile.ZipFile(io.BytesIO(r.data))
+    return {n: z.read(n) for n in z.namelist()}, json.loads(r.headers["X-Compress-Stats"])
+
+
+@needs_unrar
+@pytest.mark.parametrize("name", ["in.rar", "in.zip"])
+def test_rar_tc7_process_giong_zip(client, name):
+    rar, zipped = _rar_images()
+    want, want_stats = _processed(client, zipped, "in.zip", format="png")
+    got, stats = _processed(client, rar, name, format="png")
+    assert got == want and stats == want_stats and stats["success"] == 3
+
+
+@needs_unrar
+def test_rar_tc7_process_gioi_han_anh(client, monkeypatch):
+    rar, zipped = _rar_images()
+    with zipfile.ZipFile(io.BytesIO(zipped)) as z:
+        sizes = {n: z.getinfo(n).file_size for n in z.namelist() if n != "note.txt"}
+    monkeypatch.setattr(compress_api, "ZIP_MAX_ENTRY_BYTES", max(sizes.values()) - 1)
+    _, want = _processed(client, zipped, "in.zip")
+    _, got = _processed(client, rar, "in.zip")
+    assert got == want and got["failed"] >= 1
+    r = _post_zip(client, rar, "x.rar")
+    _, end = _unpack(r.data)
+    assert len(end["errors"]) == want["failed"]
+
+
+@needs_unrar
+@pytest.mark.parametrize("fixture,needle", [
+    ("mat_khau.rar", "mật khẩu"), ("ma_hoa_tieu_de.rar", "mật khẩu"),
+    ("chia.part1.rar", "chia nhiều phần"), ("thuong.rar", "Không tìm thấy hình ảnh"),
+])
+def test_rar_tc7_tu_choi(client, fixture, needle):
+    data = (RAR_DATA / fixture).read_bytes()
+    r = _post_zip(client, data, "x.rar")
+    assert r.status_code == 400
+    # Mục mật khẩu không phải ảnh bị bỏ qua: chỉ còn "không có ảnh".
+    error = r.get_json()["error"]
+    if fixture == "mat_khau.rar":
+        assert "Không tìm thấy hình ảnh" in error
+    else:
+        assert needle in error
+    r = _process(client, [(data, "x.rar")])
+    assert r.status_code == 400
+    assert any(e.startswith("x.rar: ") for e in r.get_json()["stats"]["errors"])
+
+
+@needs_unrar
+def test_rar_tc7_qua_lon(client, monkeypatch):
+    from modules import archive
+    rar, _ = _rar_images()
+    monkeypatch.setattr(archive, "MAX_TOTAL_BYTES", 100)
+    r = _post_zip(client, rar, "x.rar")
+    assert r.status_code == 400 and "quá lớn" in r.get_json()["error"]
+    r = _process(client, [(rar, "x.rar")])
+    assert r.status_code == 400
+    assert "quá lớn" in r.get_json()["stats"]["errors"][0]
+
+
+def test_rar_tc7_convert_va_duoi_la(client):
+    r = _post_convert(client, b"Rar!\x1a\x07\x01\x00", "x.rar")
+    assert r.status_code == 400
+    assert r.get_json()["error"] == "Tệp ZIP/RAR hãy gửi tới /api/compress/extract-zip"
+    r = _post_zip(client, b"x", "x.7z")
+    assert r.status_code == 400 and r.get_json()["error"] == "Tệp phải có đuôi .zip hoặc .rar"

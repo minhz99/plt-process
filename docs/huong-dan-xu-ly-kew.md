@@ -8,16 +8,19 @@ Tài liệu này tổng hợp theo code hiện tại của dự án `plt-process
 
 Một cửa sổ duy nhất (`templates/components/workspaces/kew.html`, `static/js/kew_tool.js`):
 
-1. Chọn hoặc kéo thả một file ZIP.
+1. Chọn hoặc kéo thả một file ZIP hoặc RAR.
 2. Kiểm tra **Tên dự án** (mặc định lấy từ tên ZIP) và các báo cáo cần tạo: Chương 4, Chương 5, Excel MBA, Bảng 6.3.
-3. Bấm **Xử lý và tạo báo cáo**. Xong, trình duyệt tự tải ZIP trọn bộ; bảng kết quả cho tải riêng từng file. Cảnh báo nằm trong khung gập trên trang.
+3. Bấm **Xử lý và tạo báo cáo**. Xong, bấm **Tải ZIP trọn bộ** hoặc tải riêng từng file. Cảnh báo nằm trong khung gập trên trang.
+4. Sửa **Bảng thiết bị** ngay trên trang (tên, loại, Pđm, số liệu, đặc tính dòng điện, thứ tự; dán được nhiều ô từ Excel), rồi bấm **Cập nhật báo cáo**. Ảnh không bị đọc lại. Trong báo cáo, MBA luôn đứng trước.
 
-Kết quả được giữ trên máy chủ 30 phút kể từ lúc xong.
+Kết quả và bảng được giữ trên máy chủ đến khi không dùng 4 giờ. Tải lại trang trong cùng thẻ trình duyệt vẫn thấy kết quả.
 
 ### API Flask
 
-- `POST /api/kew/process` (multipart): `zip` (hoặc `file`); `project_name` tùy chọn; `reports` là các khóa `chapter4,chapter5,excel_mba,table6` ngăn bằng dấu phẩy (không gửi = tất cả, gửi rỗng = chỉ hồ sơ). Trả `{"task_id", "project_name"}`.
+- `POST /api/kew/process` (multipart, nhận ZIP và RAR): `zip` (hoặc `file`); `project_name` tùy chọn; `reports` là các khóa `chapter4,chapter5,excel_mba,table6` ngăn bằng dấu phẩy (không gửi = tất cả, gửi rỗng = chỉ hồ sơ). Trả `{"task_id", "project_name"}`.
 - `GET /api/kew/task-status/<task_id>`: `status`, `progress`, `step`, `warnings`, `errors`; task của `/process` có thêm `input` (loại ZIP, số thiết bị) và `files` (từng file với `status` = `ok`/`skipped`/`failed`).
+- `GET /api/kew/devices/<task_id>`: bảng thiết bị (`revision`, `devices`, `type_groups`, `current_chars`).
+- `POST /api/kew/rebuild/<task_id>` (JSON): `{"revision", "devices": [...theo thứ tự mới], "reports"}`; ghi bảng vào Excel và dựng lại báo cáo. `400` kèm `errors` theo ô, `409` khi đang chạy hoặc bảng đã cũ.
 - `GET /api/kew/task-file/<task_id>/<key>`: tải một file (`bundle`, `project`, hoặc khóa báo cáo).
 
 API cũ vẫn giữ cho script bên ngoài:
@@ -28,7 +31,8 @@ API cũ vẫn giữ cho script bên ngoài:
 
 ### Module xử lý
 
-- `modules/kew/pipeline.py`: nhận dạng loại ZIP, vẽ `a.png`, tạo báo cáo và đóng gói cho `/process`.
+- `modules/kew/pipeline.py`: nhận dạng loại hồ sơ, vẽ `a.png`, tạo báo cáo, đóng gói và dựng lại theo bảng thiết bị.
+- `modules/kew/device_table.py`: đọc, kiểm và ghi bảng thiết bị vào Excel.
 - `modules/kew/organize_field_zip.py`: đọc Excel hiện trường, map thư mục `Sxxxx`, copy ảnh BMP, chạy OCR, tạo `Project_Output`.
 - `modules/image/ocr_kew.py`: OCR các ảnh màn hình KEW6315 để điền các cột thông số vào Excel.
 - `modules/kew/analyse_kew.py`: parse file `INPSxxxx.KEW` và tổng hợp thông số.
@@ -78,7 +82,7 @@ Tên cột được so khớp không phân biệt hoa thường và bỏ khoản
 
 ### Cột thông số đo/OCR
 
-Với ZIP thô, các cột này được tạo nếu chưa có; số liệu đọc được từ ảnh và `current_char` **luôn được tính lại và ghi đè** lên ô đã có. Muốn giữ số sửa tay, hãy sửa Excel trong hồ sơ đã xử lý rồi nạp lại ZIP đó (không OCR lại, không ghi đè).
+Với ZIP thô, các cột này được tạo nếu chưa có; số liệu đọc được từ ảnh và `current_char` **luôn được tính lại và ghi đè** lên ô đã có. Muốn sửa số, dùng Bảng thiết bị trên trang.
 
 | Cột | Cách dùng |
 | --- | --- |
@@ -94,15 +98,14 @@ Với ZIP thô, các cột này được tạo nếu chưa có; số liệu đ�
 
 Lưu ý: Một số mô tả cũ trong giao diện/readme nhắc đến `pf`, `i1`, `i2`, `i3`, `di`. Code hiện tại không đọc các cột đó cho nhận xét chính; schema đúng là `cos_phi`, `i_max`, `delta_i`.
 
-## 3. Một lần nạp: ba loại ZIP đầu vào
+## 3. Một lần nạp: hai loại hồ sơ đầu vào
 
-Hệ thống tự nhận loại, người dùng không phải chọn.
+Hệ thống tự nhận loại, người dùng không phải chọn. Nén bằng ZIP hoặc RAR đều được.
 
 | Loại | Dấu hiệu | Xử lý |
 | --- | --- | --- |
-| ZIP thô | Có Excel, cột `file` trỏ tới thư mục `Sxxxx` trong ZIP | Sắp xếp, OCR, điền `current_char`, tạo báo cáo |
-| ZIP đã sắp xếp | Không có Excel | Tạo Excel, OCR, tạo báo cáo |
-| ZIP đã xử lý | Có Excel và thư mục thiết bị trùng cột `name` | Giữ nguyên Excel (từng byte), không OCR, chỉ tạo lại báo cáo |
+| Thô (`raw`) | Có Excel, cột `file` trỏ tới thư mục `Sxxxx` | Sắp xếp, OCR, điền `current_char`, tạo báo cáo |
+| Đã sắp xếp (`arranged`) | Mỗi thiết bị một thư mục đặt tên sẵn | Có Excel thì giữ số liệu trong Excel, chỉ đọc ảnh cho phần còn trống; không có Excel thì tạo Excel và OCR |
 
 ### 3.1. ZIP thô
 
@@ -139,13 +142,30 @@ Thứ tự ảnh để OCR:
 
 Sai cột `file`, thiếu thư mục `Sxxxx`, thiếu ảnh hoặc trùng dải ảnh thì dừng toàn bộ và nêu lỗi.
 
-### 3.1b. ZIP đã sắp xếp, chưa có Excel
+### 3.1b. Hồ sơ đã sắp xếp
 
-Mỗi thiết bị là một thư mục đặt tên sẵn, có `INPSxxxx.KEW` và ảnh `PS-SDxxx.BMP`. Excel được tạo mới để trống `file`, `type`, `pdm`, nên mọi thiết bị vào Chương 5 như thiết bị thường, còn Chương 4 và Excel MBA ghi "Không có". Để có đủ: giải nén ZIP trọn bộ, điền `type` (`MBA`, `4`...) và `pdm`, nén lại rồi nạp.
+Mỗi thiết bị là một thư mục đặt tên sẵn, có `INPSxxxx.KEW` và ảnh `PS-SDxxx.BMP`. Có thể nén thẳng các thư mục thiết bị, hoặc **nén cả thư mục mẹ**:
+
+```text
+HoSo.zip
+└── Nhà máy A/
+    ├── file-hien-truong.xlsx   (không bắt buộc)
+    ├── MBA T1/
+    │   ├── INPS0001.KEW
+    │   └── PS-SD100.BMP ...
+    └── Máy nén khí 2/
+        ├── INPS0002.KEW
+        └── PS-SD200.BMP ...
+```
+
+- Ảnh BMP nằm ngoài thư mục thiết bị bị bỏ qua và có cảnh báo.
+- Không có Excel: Excel được tạo mới để trống `file`, `type`, `pdm`, nên mọi thiết bị vào Chương 5. Chọn loại và nhập Pđm trong bảng thiết bị rồi bấm **Cập nhật báo cáo**.
+- Có Excel trùng tên (cột `name`): thư mục chưa có dòng được thêm dòng; thiết bị trống cả 9 cột số liệu được đọc từ ảnh; `current_char` trống được ước lượng từ INPS. Không có gì để điền thì Excel giữ nguyên từng byte.
+- Excel không khớp tên nhưng thư mục có đủ INPS và ảnh: bỏ Excel đó, đọc số liệu từ ảnh, có cảnh báo.
 
 Excel `.xls` cũ chưa được hỗ trợ: lưu lại thành `.xlsx`.
 
-### 3.1c. ZIP trọn bộ (đầu ra) và nạp lại
+### 3.1c. ZIP trọn bộ (đầu ra)
 
 ```text
 <tên>_tron_bo.zip
@@ -163,9 +183,8 @@ Excel `.xls` cũ chưa được hỗ trợ: lưu lại thành `.xlsx`.
     └── Bảng 6.3 <tên>.docx
 ```
 
-- Thiết bị chưa có `a.png` thì được vẽ từ `INPSxxxx.KEW` và lưu vào hồ sơ; `a.png` có sẵn giữ nguyên.
-- Muốn sửa số liệu hay ảnh: giải nén, sửa Excel hoặc thay `a.png`, nén lại (bọc thêm một thư mục cũng được) rồi nạp. Thư mục `BAO_CAO/` cũ bị bỏ qua.
-- Tên thư mục thiết bị phải trùng cột `name`. Chỉ Excel được chọn và các thư mục thiết bị được đưa vào hồ sơ mới; phần còn lại có cảnh báo.
+- ZIP trọn bộ nạp lại được; thư mục `BAO_CAO/` cũ bị bỏ qua.
+- Thiết bị chưa có `a.png` thì được vẽ từ `INPSxxxx.KEW` và lưu vào hồ sơ; `a.png` có sẵn giữ nguyên. Muốn dùng ảnh riêng thì đặt `a.png` vào thư mục thiết bị trước khi nén.
 - Một báo cáo lỗi không làm mất hồ sơ và các báo cáo khác; lý do hiện ở đúng dòng.
 
 ### 3.2. Tạo chương 4

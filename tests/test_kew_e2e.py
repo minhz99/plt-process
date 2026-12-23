@@ -487,7 +487,7 @@ def test_tc14a_missing_name_column(client, ep):
 def test_tc14b_reject_non_zip_name(client, ep):
     r = _post(client, ep, b"whatever", name="x.txt")
     assert r.status_code == 400
-    assert r.get_json()["error"] == "Chỉ chấp nhận file .zip."
+    assert r.get_json()["error"] == "Chỉ chấp nhận file .zip hoặc .rar."
 
 
 def test_tc14c_bad_zip(tmp_path):

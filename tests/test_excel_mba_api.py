@@ -104,7 +104,7 @@ def test_tc7_only_loose_file(client, gen_calls):
 def test_tc9_non_zip_name_rejected(client, gen_calls):
     r = _post(client, b"whatever", name="x.txt")
     assert r.status_code == 400
-    assert r.get_json()["error"] == "Chỉ chấp nhận file .zip."
+    assert r.get_json()["error"] == "Chỉ chấp nhận file .zip hoặc .rar."
 
 
 def test_tc9_uppercase_zip_accepted(client, gen_calls):

@@ -4,16 +4,16 @@
     <div class="page-head">
       <div>
         <h2 class="page-title">Xử lý KEW và tạo báo cáo</h2>
-        <p class="page-desc">Nạp một file ZIP, hệ thống tự nhận loại hồ sơ, xử lý và tạo báo cáo trong một lần.</p>
+        <p class="page-desc">Nạp một file ZIP/RAR, hệ thống tự nhận loại hồ sơ, xử lý và tạo báo cáo. Sửa thiết bị ngay trên trang rồi cập nhật báo cáo.</p>
       </div>
     </div>
 
     <div class="panel">
-      <input type="file" id="kew1-zip-input" accept=".zip,application/zip" hidden>
+      <input type="file" id="kew1-zip-input" accept=".zip,.rar,application/zip,application/vnd.rar" hidden>
       <div id="kew1-drop" class="dropzone" role="button" tabindex="0">
         <i class="bi bi-file-earmark-zip" aria-hidden="true"></i>
-        <div class="dropzone-title">Chọn hoặc kéo thả file ZIP hồ sơ KEW6315</div>
-        <div class="dropzone-sub">ZIP thô, ZIP đã sắp xếp hoặc ZIP đã xử lý</div>
+        <div class="dropzone-title">Chọn hoặc kéo thả file ZIP/RAR hồ sơ KEW6315</div>
+        <div class="dropzone-sub">ZIP/RAR hồ sơ thô hoặc đã sắp xếp</div>
       </div>
       <div id="kew1-file-label" class="hint kew1-name">Chưa chọn file</div>
 
@@ -43,13 +43,29 @@
 
     <div id="kew1-result" class="panel" hidden>
       <div id="kew1-kind" class="panel-title"></div>
+      <div class="actions">
+        <button type="button" class="btn-primary" id="btn-kew1-bundle" disabled>Tải ZIP trọn bộ</button>
+        <span id="kew1-bundle-info" class="hint kew1-name"></span>
+      </div>
       <div id="kew1-notice" class="alert-warn" hidden></div>
+      <div id="kew1-stale" class="alert-warn" hidden>Các file tải về chưa gồm thay đổi trong bảng. Bấm «Cập nhật báo cáo» trước khi tải.</div>
       <table id="kew1-files" class="table-plain kew1-table">
         <thead>
           <tr><th>Tệp</th><th>Trạng thái</th><th>Tải</th></tr>
         </thead>
         <tbody></tbody>
       </table>
+      <div id="kew1-devices" hidden>
+        <div class="panel-title">Bảng thiết bị</div>
+        <div class="hint">Sửa trực tiếp trong bảng, dán được nhiều ô từ Excel. Đổi vị trí bằng nút lên, xuống hoặc kéo tay nắm.</div>
+        <div id="kew1-grid" class="kew1-grid"></div>
+        <div class="actions kew1-savebar">
+          <button type="button" class="btn-primary" id="btn-kew1-update" disabled>Cập nhật báo cáo</button>
+          <button type="button" class="btn-ghost" id="btn-kew1-undo" disabled>Hoàn tác thay đổi</button>
+        </div>
+        <div id="kew1-devices-note" class="hint kew1-name" role="status"></div>
+        <div class="hint">Trong báo cáo, MBA luôn đứng trước; thứ tự trong mỗi nhóm theo bảng này.</div>
+      </div>
     </div>
 
     <details id="kew1-warnings" class="more" hidden>
@@ -58,11 +74,11 @@
     </details>
 
     <details id="kew1-help" class="more">
-      <summary>Cấu trúc ZIP và các cột Excel</summary>
+      <summary>Hướng dẫn cấu trúc ZIP và các cột Excel</summary>
 
-        <p>Hệ thống tự nhận ba loại ZIP. Báo cáo mặc định tự vẽ đồ thị dòng điện 3 pha từ file <code>INPSxxxx.KEW</code> và lưu thành <code>a.png</code> trong từng thư mục thiết bị. Muốn dùng ảnh khác: giải nén ZIP trọn bộ, thay <code>a.png</code>, nén lại rồi nạp.</p>
+        <p>Hệ thống tự nhận hai loại hồ sơ, nén bằng ZIP hoặc RAR. Báo cáo mặc định tự vẽ đồ thị dòng điện 3 pha từ file <code>INPSxxxx.KEW</code> và lưu thành <code>a.png</code> trong từng thư mục thiết bị. Muốn dùng <code>a.png</code> riêng thì đặt vào thư mục thiết bị trước khi nén.</p>
 
-        <div><strong>1. ZIP thô</strong>: Excel hiện trường, thư mục record và ảnh gốc. Hệ thống sắp xếp ảnh vào thiết bị và đọc số liệu.</div>
+        <div><strong>1. Hồ sơ thô</strong>: Excel hiện trường, thư mục record và ảnh gốc. Hệ thống sắp xếp ảnh vào thiết bị và đọc số liệu.</div>
         <div class="kew1-tree">KEW.zip
 ├── file-hien-truong.xlsx
 ├── S0001/
@@ -72,35 +88,36 @@
 ├── PS-SD641.BMP
 └── PS-SD642.BMP ...</div>
 
-        <div><strong>2. ZIP đã sắp xếp, chưa có Excel</strong>: hệ thống tạo Excel và đọc số liệu. Cột <code>type</code>, <code>pdm</code> để trống nên mọi thiết bị vào Chương 5.</div>
+        <div><strong>2. Hồ sơ đã sắp xếp</strong>: mỗi thiết bị một thư mục. Chưa có Excel thì hệ thống tạo Excel và đọc số liệu từ ảnh. Có Excel (tên thư mục trùng cột <code>name</code>) thì giữ số liệu trong Excel và chỉ đọc ảnh cho phần còn trống.</div>
         <div class="kew1-tree">KEW.zip
 ├── MBA T1/
+│   ├── a.png   (không bắt buộc, thiếu thì tự vẽ từ INPS)
 │   ├── INPS0001.KEW
 │   └── PS-SD100.BMP ...
 └── Máy nén khí 2/
+    ├── a.png   (không bắt buộc, thiếu thì tự vẽ từ INPS)
     ├── INPS0002.KEW
     └── PS-SD200.BMP ...</div>
 
-        <div><strong>3. ZIP đã xử lý</strong> (kể cả ZIP trọn bộ): giữ nguyên Excel, không đọc lại ảnh, chỉ tạo lại báo cáo. Tên thư mục trùng cột <code>name</code>.</div>
-        <div class="kew1-tree">du-an_tron_bo.zip
-├── KEW_du-an/
-│   ├── file-hien-truong.xlsx
-│   ├── MBA T1/
-│   │   ├── INPS0001.KEW
-│   │   ├── a.png   (không bắt buộc, thiếu thì tự vẽ từ INPS)
-│   │   └── PS-SD641.BMP ...
-│   └── Máy nén khí 2/
-│       ├── INPS0002.KEW
-│       ├── a.png   (không bắt buộc, thiếu thì tự vẽ từ INPS)
-│       └── PS-SD643.BMP ...
-└── BAO_CAO/   (bị bỏ qua khi nạp lại)</div>
+        <div><strong>Nén cả thư mục mẹ</strong> cũng được:</div>
+        <div class="kew1-tree">KEW.zip
+└── Nhà máy A/
+    ├── file-hien-truong.xlsx   (không bắt buộc)
+    ├── MBA T1/
+    │   ├── INPS0001.KEW
+    │   └── PS-SD100.BMP ...
+    └── Máy nén khí 2/
+        ├── INPS0002.KEW
+        └── PS-SD200.BMP ...</div>
+
+        <p>ZIP trọn bộ tải từ trang này nạp lại được (thư mục <code>BAO_CAO</code> bị bỏ qua). Sau khi xử lý, tên, loại, số liệu và thứ tự thiết bị sửa ngay trong bảng thiết bị.</p>
 
         <div><strong>Các cột Excel</strong> (không phân biệt hoa thường):</div>
         <ul>
           <li><code>stt</code> (thứ tự), <code>name</code> (tên thiết bị/MBA), <code>file</code> (thư mục record dạng <code>S0001</code>), <code>img</code> và <code>imgend</code> (ảnh đầu và cuối dạng <code>PS-SDxxx.BMP</code>).</li>
           <li><code>type</code>: loại thiết bị, quyết định Chương 4 hay Chương 5.</li>
           <li><code>pdm</code>: công suất định mức (kW/kVA), dùng tính % mang tải khi có thêm <code>p</code>.</li>
-          <li><code>current_char</code>: đặc tính dòng điện. Với ZIP thô, số liệu đọc từ ảnh và <code>current_char</code> luôn được tính lại và ghi đè; muốn giữ số sửa tay thì nạp lại ZIP đã xử lý.</li>
+          <li><code>current_char</code>: đặc tính dòng điện. Với hồ sơ thô, số liệu đọc từ ảnh và <code>current_char</code> luôn được tính lại và ghi đè.</li>
           <li>Tùy chọn: <code>imgomit</code> (ảnh bỏ qua trong dải), <code>imglu</code> (ảnh load/unload máy nén).</li>
         </ul>
 
@@ -122,7 +139,7 @@
             <li>Biến tần: <code>biến đổi mượt mà theo tần số</code>.</li>
             <li>Chu kỳ công nghệ: <code>biến đổi theo bậc tải</code>, <code>biến đổi theo ca sản xuất</code>, <code>biến đổi tuần hoàn theo chu kỳ công nghệ</code>.</li>
             <li>Xung, khởi động: <code>cao đột biến và có tính chu kỳ</code>, <code>dòng đỉnh nhọn khi khởi động</code>.</li>
-            <li>Để trống: tự ước lượng từ dòng điện 3 pha trong file <code>INPS</code> (khi xử lý ZIP thô hoặc ZIP chưa có Excel).</li>
+            <li>Để trống: tự ước lượng từ dòng điện 3 pha trong file <code>INPS</code>.</li>
           </ul>
         </details>
 

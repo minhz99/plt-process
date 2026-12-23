@@ -84,7 +84,7 @@ Tham số form chính:
 | `chapter` | 7 | Chương chứa các giải pháp |
 | `include_summary` | 1 | Sinh kèm bảng tổng hợp cho chương mở đầu |
 | `photo_slots` | 0 | Số khung ảnh trống sinh cho mỗi giải pháp |
-| `slots` | - | File ZIP chứa nội dung hiện trạng/đề xuất |
+| `slots` | - | File ZIP hoặc RAR chứa nội dung hiện trạng/đề xuất |
 | `base_year_toe` | - | Tổng tiêu thụ năng lượng năm cơ sở (TOE) dùng cho kết luận |
 | `update_fields` | 1 | Dùng Word cập nhật trường và mục lục sau khi sinh (`0` để tắt); máy không có Word hoặc Word lỗi thì vẫn trả file đã sinh |
 | `with_excel` | 1 | Kèm file Excel tính toán; `0` thì `/generate-dlnl` và `/generate-gp` trả về riêng file Word |
@@ -552,7 +552,7 @@ theo thứ tự ưu tiên khi trùng nhau:
 2. Để công cụ tự điền từ thư viện mô tả (mục 3B), tô vàng để rà soát.
 3. Khi không có cả hai, công cụ chèn khung nhắc `[Mô tả hiện trạng của giải pháp số N]` để điền trong Word.
 
-Cách soạn file ZIP:
+Cách soạn file ZIP (nén thành RAR cũng được):
 
 ```
 gp1_hien_trang.md
