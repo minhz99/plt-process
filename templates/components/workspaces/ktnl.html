@@ -50,7 +50,8 @@
       <h3 class="panel-title">3. Tạo báo cáo</h3>
       <div class="actions">
         <button type="button" class="btn-primary" onclick="ktnlGenerate('dlnl')">Tạo phần Dữ liệu năng lượng</button>
-        <label class="check" title="Tải về file ZIP gồm file Word và file Excel tính toán có công thức để kiểm tra, chỉnh sửa số liệu">
+        {% include 'components/archive_format.html' %}
+        <label class="check" title="Tải về file nén gồm file Word và file Excel tính toán có công thức để kiểm tra, chỉnh sửa số liệu">
           <input type="checkbox" id="ktnl_with_excel" data-ktnl-option="ktnl_with_excel" checked> Kèm file Excel tính toán
         </label>
       </div>
@@ -62,7 +63,7 @@
 
     <details class="more">
       <summary>Hướng dẫn mở file Word và Excel</summary>
-      <p>Khi bật <b>Kèm file Excel tính toán</b>, công cụ tải về một file ZIP gồm Word và Excel.
+      <p>Khi bật <b>Kèm file Excel tính toán</b>, công cụ tải về một file nén (RAR hoặc ZIP) gồm Word và Excel.
         Trong Excel, ô nền vàng là số liệu lấy từ file gốc, ô trắng là công thức (tổng, giá bình quân, TOE, mức sử dụng,
         đường cơ sở), ô nền xanh là số trong file gốc để đối chiếu.</p>
       <p>Số bảng và số hình dùng trường SEQ theo từng chương nên sẽ tự đánh số lại khi mở trong Word.
@@ -165,6 +166,7 @@
       <p class="hint">Xuất Word kèm file Excel tính toán. Chưa nạp file Excel thì Word chỉ có phần mô tả.</p>
       <div class="actions">
         <button type="button" class="btn-primary" onclick="ktnlGenerate('gp')">Tạo phần Giải pháp</button>
+        {% include 'components/archive_format.html' %}
       </div>
       <div class="progress-slot">
         <div id="ktnl_gp_progress" role="status" class="note muted"></div>

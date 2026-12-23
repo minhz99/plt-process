@@ -1,6 +1,6 @@
 # Hướng Dẫn File Excel Hiện Trường Cho Xử Lý KEW
 
-Tài liệu này mô tả riêng file Excel hiện trường đang được code đọc trong phần **Xử lý KEW**. Hướng dẫn đầy đủ theo từng loại ZIP và báo cáo nằm tại `docs/huong-dan-xu-ly-kew.md`.
+Tài liệu này mô tả riêng file Excel hiện trường đang được code đọc trong phần **Xử lý KEW**. Hướng dẫn đầy đủ theo từng loại file đo và báo cáo nằm tại `docs/huong-dan-xu-ly-kew.md`.
 
 ## Định Dạng File
 
@@ -31,7 +31,7 @@ Tài liệu này mô tả riêng file Excel hiện trường đang được code
 
 ## Cột OCR/Thông Số Đo
 
-Các cột này có thể để trống. Với ZIP thô, OCR tạo và điền nếu đọc được ảnh, và **ghi đè** ô đã có dữ liệu (cả `current_char`). Muốn sửa số, dùng Bảng thiết bị trên trang sau khi xử lý. Với hồ sơ đã sắp xếp có Excel, số liệu trong Excel được giữ; chỉ thiết bị trống cả 9 cột mới đọc từ ảnh.
+Các cột này có thể để trống. Với file đo thô, OCR tạo và điền nếu đọc được ảnh, và **ghi đè** ô đã có dữ liệu (cả `current_char`). Muốn sửa số, dùng Bảng thiết bị trên trang sau khi xử lý. Với file đo đã sắp xếp có Excel, số liệu trong Excel được giữ; chỉ thiết bị trống cả 9 cột mới đọc từ ảnh.
 
 | Cột | Mô tả |
 | --- | --- |
@@ -48,7 +48,7 @@ Các cột này có thể để trống. Với ZIP thô, OCR tạo và điền n
 ## Lưu Ý Quan Trọng
 
 - Schema hiện tại dùng `cos_phi`, `i_max`, `delta_i`; không dùng các tên cũ như `pf`, `i1`, `i2`, `i3`, `di` cho luồng chính.
-- `file` phải trỏ tới một thư mục record tồn tại trong ZIP, ví dụ `S0001`.
+- `file` phải trỏ tới một thư mục record tồn tại trong file đo, ví dụ `S0001`.
 - `img` đến `imgend` là dải ảnh bao gồm cả hai đầu.
 - Dải ảnh giữa các thiết bị không được chồng lấn.
 - `imgomit` chỉ nên chứa số ảnh nằm trong dải của chính thiết bị đó.

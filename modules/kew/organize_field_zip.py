@@ -672,7 +672,7 @@ def validate_plans_against_fs(
     errors: list[str] = []
     for p in plans:
         if p.s_key not in s_map:
-            errors.append(f"Thiết bị «{p.device_raw}»: không có thư mục {p.s_key} trong ZIP.")
+            errors.append(f"Thiết bị «{p.device_raw}»: không có thư mục {p.s_key} trong file nén.")
         kept = [n for n in _iter_img_range(p.img_start, p.img_end) if n not in p.img_omit]
         if not kept:
             errors.append(
@@ -1184,7 +1184,7 @@ def process_field_zip_bytes(
     warnings: list[str] = []
     
     if progress_callback:
-        progress_callback(5, "Giải nén tệp ZIP hiện trường...")
+        progress_callback(5, "Giải nén file đo...")
 
     extract = os.path.join(work_dir, "in")
     os.makedirs(extract, exist_ok=True)
@@ -1335,7 +1335,7 @@ def process_extracted_field_dir(
     proj = os.path.join(staging, out_folder_name)
     if make_zip:
         if progress_callback:
-            progress_callback(99, "Đóng gói kết quả thành tệp ZIP...")
+            progress_callback(99, "Đóng gói kết quả...")
         out_zip = os.path.join(work_dir, f"{original_filename}_processed.zip")
         zip_directory(proj, out_zip)
     else:
@@ -1846,9 +1846,9 @@ def process_prearranged_zip_bytes(
     if not devices:
         return "", warnings, [
             "Không tìm thấy file Excel và không phát hiện thư mục thiết bị nào "
-            "có ảnh BMP. Vui lòng kiểm tra lại cấu trúc ZIP:\n"
-            "  • Chế độ thông thường: ZIP cần có file .xlsx kế hoạch + thư mục Sxxxx + ảnh BMP.\n"
-            "  • Chế độ đã sắp xếp sẵn: ZIP cần có thư mục thiết bị (tên bất kỳ, không phải Sxxxx) "
+            "có ảnh BMP. Vui lòng kiểm tra lại cấu trúc file nén:\n"
+            "  • Chế độ thông thường: file nén cần có file .xlsx kế hoạch + thư mục Sxxxx + ảnh BMP.\n"
+            "  • Chế độ đã sắp xếp sẵn: file nén cần có thư mục thiết bị (tên bất kỳ, không phải Sxxxx) "
             "chứa ảnh PS-SDxxx.BMP bên trong."
         ]
 
@@ -1933,7 +1933,7 @@ def process_prearranged_zip_bytes(
 
     # ── Nén kết quả ───────────────────────────────────────────────────────────
     if make_zip and progress_callback:
-        progress_callback(98, "Đóng gói kết quả thành tệp ZIP...")
+        progress_callback(98, "Đóng gói kết quả...")
 
     out_folder_name = f"KEW_{original_filename}"
     staging = os.path.join(work_dir, "staging")

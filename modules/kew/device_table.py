@@ -91,7 +91,7 @@ def project_excel(project: Path) -> Path:
     for p in sorted(Path(project).iterdir()):
         if p.is_file() and p.suffix.lower() in (".xlsx", ".xlsm") and not p.name.startswith("~$"):
             return p
-    raise FileNotFoundError("Không tìm thấy file Excel trong hồ sơ.")
+    raise FileNotFoundError("Không tìm thấy file Excel trong file đo.")
 
 
 def device_folders(project: Path) -> list[str]:
@@ -472,7 +472,7 @@ def validate(rows: dict[str, Row], submitted: object,
         if "name" in changed[i] and keys[i] & reserved:
             errors.append({"id": out[i]["id"], "field": "name",
                            "message": "Tên trùng với một dòng Excel không có thư mục "
-                                      "hoặc một file trong hồ sơ."})
+                                      "hoặc một file trong file đo."})
     for i in sorted(duplicated):
         errors.append({"id": out[i]["id"], "field": "name",
                        "message": "Tên thiết bị bị trùng."})

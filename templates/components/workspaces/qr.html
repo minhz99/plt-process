@@ -238,7 +238,7 @@
           <div id="qr-batch-area" style="display:none;">
             <textarea id="qr-batch-data" class="input input--mono" rows="6" aria-label="Nội dung tạo hàng loạt"
               placeholder="Nhập mỗi dòng một nội dung QR, ví dụ:&#10;https://google.com&#10;https://facebook.com&#10;https://youtube.com"></textarea>
-            <p class="hint">Mỗi dòng = 1 mã QR. Dùng chung màu sắc, kích thước, mức sửa lỗi phía trên. Kết quả tải về dạng ZIP.</p>
+            <p class="hint">Mỗi dòng = 1 mã QR. Dùng chung màu sắc, kích thước, mức sửa lỗi phía trên. Kết quả tải về trong một file nén.</p>
           </div>
         </div>
       </div>
@@ -260,7 +260,10 @@
           </button>
           <button type="button" class="btn-ghost btn-block" id="btn-qr-download-svg" onclick="qrDownload('svg')" disabled><i class="bi bi-filetype-svg"></i> Tải về SVG</button>
           <button type="button" class="btn-ghost btn-block" id="btn-qr-copy" onclick="qrCopyToClipboard()" disabled><i class="bi bi-clipboard" id="qr-copy-icon"></i> <span id="qr-copy-text">Sao chép vào clipboard</span></button>
-          <button type="button" class="btn-ghost btn-block" id="btn-qr-batch-download" onclick="qrBatchDownload()" style="display:none;"><i class="bi bi-file-earmark-zip"></i> Tải hàng loạt (ZIP)</button>
+          <button type="button" class="btn-ghost btn-block" id="btn-qr-batch-download" onclick="qrBatchDownload()" style="display:none;"><i class="bi bi-file-earmark-zip"></i> Tải hàng loạt</button>
+          <div class="actions" id="qr-batch-archive" style="display:none">
+            {% include 'components/archive_format.html' %}
+          </div>
 
           <div id="qr-error" class="alert-error" style="display:none;"></div>
 

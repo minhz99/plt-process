@@ -36,7 +36,8 @@
           <span id="office-spinner-scan" class="spin" style="display:none"></span>
           <span id="office-btn-text-scan">Chọn tệp PDF &amp; tải bản scan</span>
         </button>
-        <button type="button" class="btn-ghost" id="btn-office-download-all-scan" style="display:none"><i class="bi bi-file-earmark-zip"></i> Tải tất cả (ZIP)</button>
+        <button type="button" class="btn-ghost" id="btn-office-download-all-scan" style="display:none"><i class="bi bi-file-earmark-zip"></i> Tải tất cả</button>
+        {% include 'components/archive_format.html' %}
         <button type="button" class="btn-ghost" id="btn-office-clear-scan" style="display:none"><i class="bi bi-trash"></i> Xóa danh sách</button>
         <span id="office-status-scan" class="hint push">Chưa chọn tệp</span>
       </div>
@@ -44,7 +45,7 @@
       <div id="office-scan-progress"></div>
 
       <p class="hint">Mỗi trang được chuyển thành ảnh: không còn chữ để sao chép/tìm kiếm, đã bỏ metadata, liên kết, form và chú thích.</p>
-      <p class="hint">Nhiều tệp: tải từng tệp hoặc bấm Tải tất cả (ZIP).</p>
+      <p class="hint">Nhiều tệp: tải từng tệp hoặc bấm Tải tất cả.</p>
 
       <div id="office-error-scan" class="alert-error" style="display:none"></div>
     </div>

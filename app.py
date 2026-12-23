@@ -11,6 +11,7 @@ from modules.qr.qr_api import qr_bp
 from modules.translate.translate_api import translate_bp
 from modules.office.office_api import office_bp
 from modules.ktnl.ktnl_api import ktnl_bp
+from modules import rar_response
 
 def _env_int(name, default):
     """
@@ -44,6 +45,7 @@ app.register_blueprint(qr_bp, url_prefix='/api/qr')
 app.register_blueprint(translate_bp, url_prefix='/api/translate')
 app.register_blueprint(office_bp, url_prefix='/api/office')
 app.register_blueprint(ktnl_bp, url_prefix='/api/ktnl')
+rar_response.init_app(app)
 
 
 

@@ -30,7 +30,7 @@ REPORT_DIR = "BAO_CAO"
 REPORT_KEYS = ("chapter4", "chapter5", "excel_mba", "table6")
 
 _LABELS = {
-    "project": "Hồ sơ KEW đã xử lý",
+    "project": "File đo đã xử lý",
     "chapter4": "Chương 4",
     "chapter5": "Chương 5",
     "excel_mba": "Excel MBA",
@@ -42,9 +42,9 @@ _REPORT_FILENAMES = {
     "excel_mba": "NX MBA {}.xlsm",
     "table6": "Bảng 6.3 {}.docx",
 }
-_LABEL_RAW = "ZIP thô: đã sắp xếp và đọc số liệu từ ảnh"
-_LABEL_ARRANGED_NEW = "Hồ sơ đã sắp xếp: đã tạo Excel và đọc số liệu từ ảnh"
-_LABEL_ARRANGED_EXCEL = "Hồ sơ đã sắp xếp: giữ số liệu trong Excel"
+_LABEL_RAW = "File đo thô: đã sắp xếp và đọc số liệu từ ảnh"
+_LABEL_ARRANGED_NEW = "File đo đã sắp xếp: đã tạo Excel và đọc số liệu từ ảnh"
+_LABEL_ARRANGED_EXCEL = "File đo đã sắp xếp: giữ số liệu trong Excel"
 _NO_TYPE_NOTICE = (
     "Chưa chọn loại thiết bị nên tất cả vào Chương 5 như thiết bị thường. Chọn loại và "
     "nhập Pđm trong bảng thiết bị, rồi bấm «Cập nhật báo cáo»."
@@ -452,7 +452,7 @@ def detect_input(root: Path) -> ZipInput:
             raise PipelineError(
                 "Không có thư mục thiết bị nào trùng tên với cột name trong Excel. "
                 "Tên trong Excel: " + ", ".join(excel_names[:5])
-                + ". Thư mục trong ZIP: " + ", ".join(d.name for d in inps_dirs[:5]) + "."
+                + ". Thư mục trong file nén: " + ", ".join(d.name for d in inps_dirs[:5]) + "."
             )
     return _raw_input(root, excels)
 
@@ -487,7 +487,7 @@ def _build_from_excel(root: Path, found: ZipInput, dest: Path) -> list[str]:
             if p != found.excel:
                 warnings.append(
                     f"«{p.relative_to(root).as_posix()}»: file Excel trong thư mục thiết bị "
-                    "không được đưa vào hồ sơ."
+                    "không được đưa vào file đo đã xử lý."
                 )
         return ignored
 
@@ -517,7 +517,7 @@ def _build_from_excel(root: Path, found: ZipInput, dest: Path) -> list[str]:
     _collect(root)
     if skipped:
         warnings.append(
-            "Không đưa vào hồ sơ: " + ", ".join(f"«{n}»" for n in skipped) + "."
+            "Không đưa vào file đo đã xử lý: " + ", ".join(f"«{n}»" for n in skipped) + "."
         )
     return warnings
 
@@ -644,7 +644,7 @@ def _drop_nested_excels(project: Path, warnings: list[str]) -> None:
             if p.is_file() and p.suffix.lower().startswith(".xls"):
                 warnings.append(
                     f"«{p.relative_to(project).as_posix()}»: file Excel trong thư mục thiết bị "
-                    "không được đưa vào hồ sơ."
+                    "không được đưa vào file đo đã xử lý."
                 )
                 p.unlink()
 
@@ -749,7 +749,7 @@ def _extract(archive_path: Path, dest: Path) -> Path:
         zip_path = Path(archive.ensure_zip(archive_path))
     except archive.ArchiveError as e:
         raise PipelineError(str(e)) from e
-    bad = "File ZIP không hợp lệ hoặc bị hỏng."
+    bad = "File nén không hợp lệ hoặc bị hỏng."
     try:
         with zipfile.ZipFile(zip_path) as zf:
             if any(i.flag_bits & 0x1 for i in zf.infolist()):
@@ -856,7 +856,7 @@ def run_pipeline(zip_path: Path, work_dir: Path, project_name: str,
         if on_input:
             on_input(dict(info))
 
-    _progress(0, "Giải nén tệp ZIP...")
+    _progress(0, "Giải nén file đo...")
     extract = work_dir / "in"
     extract.mkdir(parents=True, exist_ok=True)
     used_archive = _extract(zip_path, extract)
@@ -865,7 +865,7 @@ def run_pipeline(zip_path: Path, work_dir: Path, project_name: str,
     except OSError as e:  # Windows: file đang bị phần mềm khác giữ
         log_exception(e)
     removed = clean_extracted(extract)
-    _progress(3, "Nhận dạng loại hồ sơ...")
+    _progress(3, "Nhận dạng loại file đo...")
     try:
         found = detect_input(extract)
     except PipelineError as e:
@@ -881,7 +881,7 @@ def run_pipeline(zip_path: Path, work_dir: Path, project_name: str,
         "notice": "",
     }
     _notify(info)
-    _progress(5, "Đã nhận dạng hồ sơ")
+    _progress(5, "Đã nhận dạng file đo")
 
     warnings = [*removed, *found.warnings]
     staging = work_dir / "staging"
@@ -896,7 +896,7 @@ def run_pipeline(zip_path: Path, work_dir: Path, project_name: str,
             info["label"] += f", đọc ảnh cho {read_count} thiết bị còn trống"
     else:
         def _organize_progress(pct: int, step: str) -> None:
-            _progress(5 + pct * 0.65, "Đã sắp xếp xong hồ sơ" if pct >= 100 else step)
+            _progress(5 + pct * 0.65, "Đã sắp xếp xong file đo" if pct >= 100 else step)
 
         out, organize_warnings, fatal = organize.process_extracted_field_dir(
             str(extract), str(work_dir), original_filename=project_name,
@@ -992,7 +992,7 @@ def rebuild(state: ProjectState, work_dir: Path, submitted: object,
     version = Path(work_dir) / f"v{revision}"
     shutil.rmtree(version, ignore_errors=True)
     try:
-        _progress(0, "Đang cập nhật hồ sơ...")
+        _progress(0, "Đang cập nhật file đo...")
         staging = version / "staging"
         project = staging / f"KEW_{state.project_name}"
         project.mkdir(parents=True)

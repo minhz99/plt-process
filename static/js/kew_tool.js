@@ -6,8 +6,8 @@
     var RETRY_MS = 2000;
     var MAX_FAILURES = 10;
     var EXPIRED_MSG = 'Kết quả đã hết hạn (4 giờ không dùng), hãy xử lý lại.';
-    var GONE_MSG = 'Tiến trình không còn trên máy chủ, hãy nạp lại ZIP.';
-    var DISCARD_MSG = 'Bảng có thay đổi chưa cập nhật. Bấm lần nữa để bỏ thay đổi và xử lý hồ sơ mới.';
+    var GONE_MSG = 'Tiến trình không còn trên máy chủ, hãy nạp lại file đo.';
+    var DISCARD_MSG = 'Bảng có thay đổi chưa cập nhật. Bấm lần nữa để bỏ thay đổi và xử lý file đo mới.';
     var STORE_KEY = 'kew1.task';
     var DOWNLOAD_GAP_MS = 400;     // nghỉ giữa hai file khi tải nhiều file
     var REVOKE_MS = 60000;
@@ -70,6 +70,7 @@
         var restoring = false;  // đang khôi phục task sau khi tải lại trang
         var discardArmed = false;
         var picks = [];         // file tải được đang hiện: {key, filename, label, box, button}
+        var names = [];         // ô tên file trong bảng: {el, filename}
         var unpicked = Object.create(null);  // khóa file người dùng đã bỏ tích
         var pickAll = $('kew1-pick-all');
         var downloadBtn = $('btn-kew1-download');
@@ -120,6 +121,11 @@
                 p.button.disabled = busy;
             });
             $('kew1-multi-hint').hidden = n < 2;
+        }
+
+        /* Tên hiện trên trang theo loại file nén đang chọn */
+        function shownName(filename) {
+            return typeof PltArchive === 'undefined' ? filename : PltArchive.nameFor(filename);
         }
 
         function checkboxes() {
@@ -193,6 +199,7 @@
             resumeBtn.hidden = true;
             $('kew1-result').hidden = true;
             picks = [];
+            names = [];
             unpicked = Object.create(null);
             downloadStatus.textContent = '';
             syncPicks();
@@ -276,14 +283,17 @@
             function next(i) {
                 var f = list[i];
                 var stopped = 'Dừng ở file ' + (i + 1) + '/' + total + '.';
-                downloadStatus.textContent = 'Đang tải ' + (i + 1) + '/' + total + ': ' + f.filename;
-                fetch(base + encodeURIComponent(f.key), { cache: 'no-store' }).then(function (r) {
+                downloadStatus.textContent = 'Đang tải ' + (i + 1) + '/' + total + ': ' + shownName(f.filename);
+                var options = { cache: 'no-store' };
+                if (typeof PltArchive !== 'undefined') options.headers = PltArchive.headers();
+                fetch(base + encodeURIComponent(f.key), options).then(function (r) {
                     if (!r.ok) {
                         finish(stopped, downloadError(r.status));
                         return null;
                     }
                     return r.blob().then(function (blob) {
-                        saveBlob(blob, f.filename);
+                        saveBlob(blob, typeof PltArchive === 'undefined' ? f.filename :
+                            PltArchive.received(r, f.filename));
                         if (i + 1 < total) setTimeout(function () { next(i + 1); }, DOWNLOAD_GAP_MS);
                         else finish('Đã gửi ' + total + ' file, xem trong mục tải xuống của trình duyệt.');
                     });
@@ -319,6 +329,7 @@
             var body = $('kew1-files').querySelector('tbody');
             body.textContent = '';
             picks = [];
+            names = [];
             (data.files || []).forEach(function (f) {
                 var row = document.createElement('tr');
                 var pickCell = cell(row, '', 'kew1-pick');
@@ -327,7 +338,8 @@
                 label.textContent = f.label;
                 var name = document.createElement('div');
                 name.className = 'muted';
-                name.textContent = f.filename;
+                name.textContent = shownName(f.filename);
+                names.push({ el: name, filename: f.filename });
                 first.appendChild(label);
                 first.appendChild(name);
                 cell(row, statusText(f), f.status === 'failed' ? 'kew1-name kew1-failed text-err' : 'kew1-name');
@@ -575,6 +587,11 @@
             }
         }
         downloadBtn.addEventListener('click', function () { downloadFiles(picked(), downloadBtn); });
+        if (typeof PltArchive !== 'undefined') {
+            PltArchive.onChange(function () {
+                names.forEach(function (n) { n.el.textContent = shownName(n.filename); });
+            });
+        }
         pickAll.addEventListener('change', function () {
             var on = pickAll.checked;
             picks.forEach(function (p) {

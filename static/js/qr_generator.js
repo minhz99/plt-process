@@ -66,6 +66,8 @@ document.addEventListener('DOMContentLoaded', () => {
         batchToggle.addEventListener('change', () => {
             const batchArea = document.getElementById('qr-batch-area');
             const batchBtn = document.getElementById('btn-qr-batch-download');
+            const archiveBox = document.getElementById('qr-batch-archive');
+            if (archiveBox) archiveBox.style.display = batchToggle.checked ? '' : 'none';
             if (batchToggle.checked) {
                 batchArea.style.display = 'block';
                 batchBtn.style.display = 'flex';
@@ -478,7 +480,9 @@ async function qrBatchDownload() {
     }, 100);
 
     try {
-        const res = await fetch('/api/qr/batch', { method: 'POST', body: formData });
+        const options = { method: 'POST', body: formData };
+        if (typeof PltArchive !== 'undefined') options.headers = PltArchive.headers();
+        const res = await fetch('/api/qr/batch', options);
 
         clearInterval(fauxTimer);
 
@@ -507,7 +511,8 @@ async function qrBatchDownload() {
         }
 
         const blob = await res.blob();
-        _qrTriggerDownload(blob, 'qrcodes.zip');
+        _qrTriggerDownload(blob, typeof PltArchive !== 'undefined'
+            ? PltArchive.received(res, 'qrcodes.zip') : 'qrcodes.zip');
     } catch (err) {
         clearInterval(fauxTimer);
         _qrShowError('Lỗi kết nối: ' + err.message);

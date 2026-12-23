@@ -139,7 +139,7 @@ def _read_archive_upload():
         return None, None, error
     data = zf.read()
     if not data:
-        return None, None, (jsonify({"error": "File ZIP rỗng."}), 400)
+        return None, None, (jsonify({"error": "File nén rỗng."}), 400)
     try:
         data = archive.ensure_zip_bytes(data)
     except archive.ArchiveError as e:
@@ -175,7 +175,7 @@ def organize_field_zip():
         kew_tasks[task_id] = {
             "status": "processing",
             "progress": 0,
-            "step": "Giải nén tệp ZIP hiện trường...",
+            "step": "Giải nén file đo...",
             "created_at": time.time(),
             "work_dir": work_dir,
             "original_filename": original_filename,
@@ -289,16 +289,16 @@ def process_kew():
     try:
         zf.save(str(zip_path))
         if zip_path.stat().st_size == 0:
-            return jsonify({"error": "File ZIP rỗng."}), 400
+            return jsonify({"error": "File nén rỗng."}), 400
         if not (zipfile.is_zipfile(zip_path) or archive.is_rar(zip_path)):
-            return jsonify({"error": "File ZIP không hợp lệ hoặc bị hỏng."}), 400
+            return jsonify({"error": "File nén không hợp lệ hoặc bị hỏng."}), 400
 
         task_id = str(uuid.uuid4())
         with kew_tasks_lock:
             kew_tasks[task_id] = {
                 "status": "processing",
                 "progress": 0,
-                "step": "Giải nén tệp ZIP...",
+                "step": "Giải nén file đo...",
                 "created_at": time.time(),
                 "work_dir": work_dir,
                 "original_filename": project_name,
@@ -478,7 +478,10 @@ def download_task_file(task_id, key):
     if not path or not os.path.isfile(path):
         return jsonify(missing), 404
     try:
-        return send_file(str(path), as_attachment=True, download_name=Path(path).name)
+        # Windows đoán mimetype từ registry nên .zip phải khai rõ.
+        mimetype = "application/zip" if str(path).lower().endswith(".zip") else None
+        return send_file(str(path), mimetype=mimetype, as_attachment=True,
+                         download_name=Path(path).name)
     except OSError:  # file bị dọn giữa lúc kiểm tra và lúc mở
         return jsonify(missing), 404
 

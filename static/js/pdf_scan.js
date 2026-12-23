@@ -305,6 +305,7 @@
     try {
       const res = await PltProgress.request('/api/office/bundle', {
         body: fd,
+        headers: typeof PltArchive !== 'undefined' ? PltArchive.headers() : {},
         expectedMs: PltProgress.estimateMs(totalSize, { baseMs: 2000, msPerMB: 500 }),
         onProgress: (info) => { if (ctrl) ctrl.update(info, { upload: 'Đang đóng gói… ' + Math.round((info.fraction || 0) * 100) + '%', process: 'Đang đóng gói…' }); }
       });
@@ -312,7 +313,8 @@
         throw new Error(await errorFromResponse(res, 'Không thể đóng gói các tệp kết quả'));
       }
       const blob = await res.blob();
-      const name = PltProgress.parseFilename(res.headers.get('Content-Disposition'), BUNDLE_NAME);
+      let name = PltProgress.parseFilename(res.headers.get('Content-Disposition'), BUNDLE_NAME);
+      if (typeof PltArchive !== 'undefined') name = PltArchive.received(res, name);
       triggerDownload(blob, name);
       if (ctrl) ctrl.done(`Đã tải ${name} (${formatFileSize(blob.size)})`);
     } catch (err) {

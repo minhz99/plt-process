@@ -16,7 +16,10 @@ ENERGY_TOOLS = {
     "ktnl": "Dữ liệu năng lượng",
     "ktnl-gp": "Giải pháp TKNL",
 }
+# allowedTools trong bộ chuyển công cụ (không quyết định thứ tự hiển thị)
 TOOLS = [*ENERGY_TOOLS, "img", "pdf", "image-tools", "qr", "translate"]
+# Thứ tự trên menu: "Sửa ảnh KEW" nằm ngay sau "Xử lý KEW"
+MENU_TOOLS = ["kew", "img", "ktnl", "ktnl-gp", "pdf", "image-tools", "qr", "translate"]
 
 
 def _norm(s):
@@ -261,7 +264,7 @@ def test_tc11_html_structure(client):
     assert 'id="theme-toggle"' in html
     assert toolbar.count('role="tab"') == len(TOOLS)
     assert toolbar.count('aria-selected="true"') == 1
-    assert '> Xử lý ảnh' in toolbar and '> Sửa ảnh đo' in toolbar
+    assert '> Xử lý ảnh' in toolbar and '> Sửa ảnh KEW' in toolbar
     assert "btn-tool-energy" not in toolbar
     assert 'aria-selected="true"' in tag_of(toolbar, "btn-tool-ktnl")
     assert html.count('id="kew1-zip-input"') == 1 and "kew-subtab" not in html
@@ -353,7 +356,8 @@ def test_tool_subtabs_responsive_focus(rules):
 
 def test_energy_sidebar_tabs_control_distinct_workspaces(ktnl_html):
     toolbar = re.search(r'<div\b[^>]*id="tool-tabs"[^>]*>(.*?)</div>', ktnl_html, re.S).group(1)
-    assert re.findall(r'</i>\s*([^<]+?)\s*</button>', toolbar)[:len(ENERGY_TOOLS)] == list(ENERGY_TOOLS.values())
+    assert re.findall(r'</i>\s*([^<]+?)\s*</button>', toolbar)[:4] == [
+        "Xử lý KEW", "Sửa ảnh KEW", "Dữ liệu năng lượng", "Giải pháp TKNL"]
     assert 'id="workspace-energy"' not in ktnl_html
     assert 'data-subtab-tool="energy"' not in ktnl_html
     for tool in ENERGY_TOOLS:
@@ -443,7 +447,7 @@ def test_pdf_sidebar_eight_tools(client):
     html = client.get("/").get_data(as_text=True)
     tb = _toolbar(html)
     assert tb.count('role="tab"') == len(TOOLS) == 8
-    assert re.findall(r'id="btn-tool-([\w-]+)"', tb) == TOOLS
+    assert re.findall(r'id="btn-tool-([\w-]+)"', tb) == MENU_TOOLS
     for gone in ("btn-tool-office", "btn-tool-ktnl-sankey", "workspace-office", "workspace-ktnl-sankey"):
         assert gone not in html, gone
     m = re.search(r'<button\b[^>]*id="btn-tool-pdf"[^>]*>(.*?)</button>', tb, re.S)
@@ -541,3 +545,24 @@ def test_bundles_order_and_once():
                "word_translate", "ktnl_handler"):
         assert b.count(f"js/{js}.js") == 1, js
     assert b.index("js/tool_progress.js") < b.index("js/pdf_scan.js")
+
+
+# ---------- Đổi tên "Sửa ảnh KEW" và vị trí trên menu ----------
+def test_sua_anh_kew_ngay_sau_xu_ly_kew(client):
+    html = client.get("/").get_data(as_text=True)
+    buttons = re.findall(r'<button\b[^>]*id="btn-tool-([\w-]+)"[^>]*>(.*?)</button>', _toolbar(html), re.S)
+    labels = [_norm(re.sub(r"<[^>]+>", "", body)) for _, body in buttons]
+    at = labels.index("Xử lý KEW")
+    assert labels[at + 1] == "Sửa ảnh KEW" and buttons[at + 1][0] == "img"
+    assert labels.count("Sửa ảnh KEW") == 1
+    assert "Sửa ảnh đo" not in html
+
+
+def test_khong_con_ten_sua_anh_do():
+    files = [ROOT / "README.md", ROOT / "app.py"]
+    for folder, patterns in (("templates", ("*.html",)), ("static/js", ("*.js",)),
+                             ("modules", ("*.py",)), ("docs", ("*.md",))):
+        for pattern in patterns:
+            files += (ROOT / folder).rglob(pattern)
+    left = [str(p) for p in files if "Sửa ảnh đo" in p.read_text(encoding="utf-8")]
+    assert not left, left
