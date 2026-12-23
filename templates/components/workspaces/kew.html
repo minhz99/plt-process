@@ -44,14 +44,15 @@
     <div id="kew1-result" class="panel" hidden>
       <div id="kew1-kind" class="panel-title"></div>
       <div class="actions">
-        <button type="button" class="btn-primary" id="btn-kew1-bundle" disabled>Tải ZIP trọn bộ</button>
-        <span id="kew1-bundle-info" class="hint kew1-name"></span>
+        <button type="button" class="btn-primary" id="btn-kew1-download" disabled>Tải tất cả</button>
+        <span id="kew1-dl-status" class="hint kew1-name" role="status"></span>
       </div>
+      <div id="kew1-multi-hint" class="hint" hidden>Trình duyệt có thể hỏi quyền tải nhiều file, hãy chọn «Cho phép».</div>
       <div id="kew1-notice" class="alert-warn" hidden></div>
       <div id="kew1-stale" class="alert-warn" hidden>Các file tải về chưa gồm thay đổi trong bảng. Bấm «Cập nhật báo cáo» trước khi tải.</div>
       <table id="kew1-files" class="table-plain kew1-table">
         <thead>
-          <tr><th>Tệp</th><th>Trạng thái</th><th>Tải</th></tr>
+          <tr><th class="kew1-pick"><label class="check"><input type="checkbox" id="kew1-pick-all" autocomplete="off"> Chọn tất cả</label></th><th>Tệp</th><th>Trạng thái</th><th>Tải</th></tr>
         </thead>
         <tbody></tbody>
       </table>
@@ -110,7 +111,7 @@
         ├── INPS0002.KEW
         └── PS-SD200.BMP ...</div>
 
-        <p>ZIP trọn bộ tải từ trang này nạp lại được (thư mục <code>BAO_CAO</code> bị bỏ qua). Sau khi xử lý, tên, loại, số liệu và thứ tự thiết bị sửa ngay trong bảng thiết bị.</p>
+        <p>ZIP hồ sơ tải từ trang này nạp lại được. ZIP trọn bộ của bản cũ cũng vậy (thư mục <code>BAO_CAO</code> bị bỏ qua). Sau khi xử lý, tên, loại, số liệu và thứ tự thiết bị sửa ngay trong bảng thiết bị.</p>
 
         <div><strong>Các cột Excel</strong> (không phân biệt hoa thường):</div>
         <ul>

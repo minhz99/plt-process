@@ -36,7 +36,7 @@ needs_ocr = pytest.mark.skipif(
     not hasattr(ocr_kew._core, "scan_digits"), reason="chưa cài plt_imgcore >= 0.3.0"
 )
 MBA, VFD, K2 = "MBA T1", "Biến tần bơm nước B1", "Máy nén khí K2"
-ALL_KEYS = ["bundle", "project", "chapter4", "chapter5", "excel_mba", "table6"]
+ALL_KEYS = ["project", "chapter4", "chapter5", "excel_mba", "table6"]
 WORD_KEYS = ("chapter4", "chapter5", "table6")
 _OLD_EP = {
     "chapter4": "generate-chapter4",
@@ -117,6 +117,15 @@ def _zip(files: dict[str, bytes], prefix: str = "") -> bytes:
         for n, b in files.items():
             z.writestr(prefix + n, b)
     return buf.getvalue()
+
+
+def _old_bundle(run: "Run") -> dict[str, bytes]:
+    """ZIP trọn bộ như bản cũ xuất ra: hồ sơ KEW_<tên>/ kèm BAO_CAO/."""
+    files = _unzip(run.blobs["project"])
+    for key in ALL_KEYS[1:]:
+        if key in run.blobs:
+            files[f"BAO_CAO/{run.files[key]['filename']}"] = run.blobs[key]
+    return files
 
 
 def _rows(xlsx: bytes) -> list[dict]:
@@ -245,25 +254,25 @@ def test_tc1_raw_zip_full_result(raw_run):
     assert st["input"]["kind"] == "raw"
     assert st["input"]["devices"] == 3
     assert [f["key"] for f in st["files"]] == ALL_KEYS
-    assert [f["status"] for f in st["files"]] == ["ok"] * 6, st["files"]
+    assert [f["status"] for f in st["files"]] == ["ok"] * 5, st["files"]
     for key, f in raw_run.files.items():
         assert f["size"] == len(raw_run.blobs[key]) > 0
         assert set(f) == {"key", "label", "filename", "status", "size", "reason"}
     assert [raw_run.files[k]["filename"] for k in ALL_KEYS] == [
-        "field_tron_bo.zip", "field_processed.zip", "Chương 4 field.docx",
+        "field_processed.zip", "Chương 4 field.docx",
         "Chương 5 field.docx", "NX MBA field.xlsm", "Bảng 6.3 field.docx"]
     for k in WORD_KEYS:
         Document(io.BytesIO(raw_run.blobs[k]))
     openpyxl.load_workbook(io.BytesIO(raw_run.blobs["excel_mba"]), keep_vba=True)
 
 
-def test_tc1_bundle_layout(raw_run):
-    bundle = _unzip(raw_run.blobs["bundle"])
-    project = _unzip(raw_run.blobs["project"])
-    reports = {f"BAO_CAO/{raw_run.files[k]['filename']}": raw_run.blobs[k]
-               for k in ALL_KEYS[2:]}
-    assert bundle == {**project, **reports}
-    assert all(n.startswith("KEW_field/") for n in project)
+def test_tc1_no_bundle_anywhere(raw_run):
+    """Không còn khóa bundle, không còn file *_tron_bo.zip trong thư mục làm việc."""
+    assert "bundle" not in raw_run.files
+    task = kew_api.kew_tasks[raw_run.tid]
+    assert set(task["paths"]) == set(ALL_KEYS)
+    assert not list(Path(task["work_dir"]).rglob("*_tron_bo*"))
+    assert all(n.startswith("KEW_field/") for n in _unzip(raw_run.blobs["project"]))
 
 
 def test_tc3_overview_images(raw_run, proc_run):
@@ -286,7 +295,7 @@ def test_tc2_raw_same_as_two_step(client, raw_run):
 
 def test_tc2_processed_same_as_old_generate(client, proc_run):
     assert proc_run.kind == "arranged"
-    assert [f["status"] for f in proc_run.status["files"]] == ["ok"] * 6
+    assert [f["status"] for f in proc_run.status["files"]] == ["ok"] * 5
     old = _old_two_step(client, ks.organized_zip_bytes(), organize=False)
     _assert_same_reports(proc_run, old)
 
@@ -311,7 +320,7 @@ def test_tc4_arranged_without_excel(arr_run):
     assert "Chưa chọn loại thiết bị" in st["input"]["notice"]
     assert "«Cập nhật báo cáo»" in st["input"]["notice"]
     status = {k: f["status"] for k, f in arr_run.files.items()}
-    assert status == {"bundle": "ok", "project": "ok", "chapter4": "skipped",
+    assert status == {"project": "ok", "chapter4": "skipped",
                       "chapter5": "ok", "excel_mba": "skipped", "table6": "ok"}
     assert arr_run.files["chapter4"]["reason"] == "Không có thiết bị type 4."
     assert arr_run.files["excel_mba"]["reason"] == "Không có thiết bị type = MBA."
@@ -328,26 +337,26 @@ def test_tc7_fill_types_then_reload(client, arr_run):
     run = Run(client, _zip(files, "KEW_arr/"), name="arr_tron_bo.zip")
     try:
         assert run.kind == "arranged", run.status
-        assert [f["status"] for f in run.status["files"]] == ["ok"] * 6, run.status["files"]
+        assert [f["status"] for f in run.status["files"]] == ["ok"] * 5, run.status["files"]
     finally:
         run.close()
 
 
 # ───────────────────────── TC5 / TC6 ─────────────────────────
 @pytest.mark.parametrize("name", ["field_tron_bo.zip", "field_tron_bo (1).zip"])
-def test_tc5_reload_bundle_no_ocr(client, raw_run, monkeypatch, name):
+def test_tc5_reload_old_bundle_no_ocr(client, raw_run, monkeypatch, name):
     for fn in ("run_ocr_and_update_excel", "auto_fill_current_char",
                "run_ocr_on_prearranged", "auto_fill_current_char_prearranged",
                "process_extracted_field_dir", "process_prearranged_zip_bytes"):
         monkeypatch.setattr(ofz, fn, _boom)
     monkeypatch.setattr(ocr_kew, "read_device_ocr", _boom)
-    run = Run(client, raw_run.blobs["bundle"], name=name)
+    run = Run(client, _zip(_old_bundle(raw_run)), name=name)
     try:
         assert run.status["status"] == "completed", run.status
         assert run.kind == "arranged"
         assert run.status["input"]["devices"] == 3
         assert run.project_name == "field"
-        assert run.files["bundle"]["filename"] == "field_tron_bo.zip"
+        assert run.files["project"]["filename"] == "field_processed.zip"
         before, after = raw_run.project(), run.project()
         assert after["hien_truong.xlsx"] == before["hien_truong.xlsx"]
         assert after == before
@@ -360,7 +369,7 @@ def test_tc5_reload_bundle_no_ocr(client, raw_run, monkeypatch, name):
 
 @pytest.mark.parametrize("wrap", ["", "boc/"])
 def test_tc6_edited_values_and_image(client, raw_run, wrap):
-    files = _unzip(raw_run.blobs["bundle"])
+    files = _old_bundle(raw_run)
     xlsx = "KEW_field/hien_truong.xlsx"
     files[xlsx] = _edit_xlsx(files[xlsx], {MBA: {"p": 333.0}})
     new_png = ks.overview_png_bytes(color=(200, 20, 20), size=(160, 90))
@@ -417,7 +426,7 @@ def test_tc8_bad_raw_zip_fails_like_old(client, case):
         assert run.kind != "arranged"
         assert run.status["errors"] == [pipeline.shorten_paths(e) for e in old["errors"]]
         assert run.status["files"] == [] and run.blobs == {}
-        got = client.get(f"/api/kew/task-file/{run.tid}/bundle")
+        got = client.get(f"/api/kew/task-file/{run.tid}/project")
         assert got.status_code == 404
     finally:
         run.close()
@@ -582,7 +591,7 @@ def test_tc10_corrupt_inps(client):
         assert run.status["status"] == "completed", run.status
         assert f"{K2}/a.png" not in run.project()
         assert any(K2 in w and "a.png" in w and "ảnh mẫu" in w for w in run.status["warnings"])
-        assert [f["status"] for f in run.status["files"]] == ["ok"] * 6, run.status["files"]
+        assert [f["status"] for f in run.status["files"]] == ["ok"] * 5, run.status["files"]
     finally:
         run.close()
 
@@ -604,11 +613,9 @@ def test_tc11_one_report_fails(client, monkeypatch, exc, reason):
         assert run.status["status"] == "completed", run.status
         f = run.files["chapter5"]
         assert (f["status"], f["reason"], f["size"]) == ("failed", reason, 0)
-        for k in ("bundle", "project", "chapter4", "excel_mba", "table6"):
+        for k in ("project", "chapter4", "excel_mba", "table6"):
             assert run.files[k]["status"] == "ok", k
-        names = _unzip(run.blobs["bundle"])
-        assert not [n for n in names if "Chương 5" in n]
-        assert len([n for n in names if n.startswith("BAO_CAO/")]) == 3
+        assert set(run.blobs) == set(ALL_KEYS) - {"chapter5"}
         assert client.get(f"/api/kew/task-file/{run.tid}/chapter5").status_code == 404
     finally:
         run.close()
@@ -662,7 +669,9 @@ def test_tc13_empty_reports_and_file_field(client):
     tid = r.get_json()["task_id"]
     st = _wait(client, tid)
     assert st["status"] == "completed", st
-    assert [f["key"] for f in st["files"]] == ["bundle", "project"]
+    assert [f["key"] for f in st["files"]] == ["project"]
+    assert set(kew_api.kew_tasks[tid]["paths"]) == {"project"}
+    assert not list(Path(kew_api.kew_tasks[tid]["work_dir"]).rglob("*_tron_bo*"))
     shutil.rmtree(kew_api.kew_tasks.pop(tid)["work_dir"], ignore_errors=True)
 
 
@@ -686,10 +695,19 @@ def test_tc14_task_file_rejections(client, arr_run, proc_run):
         f"/api/kew/task-file/{proc_run.tid}/..%2fupload.zip",
         f"/api/kew/task-file/{proc_run.tid}/..",
         f"/api/kew/task-file/{arr_run.tid}/chapter4",
-        "/api/kew/task-file/khong-co/bundle",
+        "/api/kew/task-file/khong-co/project",
     ):
         assert client.get(url).status_code == 404, url
     assert client.get(f"/api/kew/download-task/{proc_run.tid}").status_code == 404
+
+
+@pytest.mark.parametrize("tid", ["done", "khong-co"])
+def test_tc3_old_bundle_key_is_json_404(client, proc_run, tid):
+    tid = proc_run.tid if tid == "done" else tid
+    r = client.get(f"/api/kew/task-file/{tid}/bundle")
+    assert r.status_code == 404 and r.is_json
+    assert r.get_json()["error"]
+    assert "Content-Disposition" not in r.headers
 
 
 def test_tc14_running_task_and_no_server_paths(client, monkeypatch):
@@ -703,7 +721,9 @@ def test_tc14_running_task_and_no_server_paths(client, monkeypatch):
     monkeypatch.setattr(pipeline, "run_pipeline", slow)
     tid = _post(client, "process", ks.organized_zip_bytes(corrupt_kew=K2)).get_json()["task_id"]
     try:
-        assert client.get(f"/api/kew/task-file/{tid}/bundle").status_code == 400
+        for key in ("project", "bundle"):
+            r = client.get(f"/api/kew/task-file/{tid}/{key}")
+            assert r.status_code == 400 and r.get_json()["error"], key
         st = client.get(f"/api/kew/task-status/{tid}").get_json()
         assert set(st) == {"status", "progress", "step", "warnings", "errors", "input", "files",
                            "revision", "update_errors"}
@@ -772,9 +792,8 @@ def test_tc15_process_with_hostile_name(client, raw):
         work = Path(kew_api.kew_tasks[run.tid]["work_dir"]).resolve()
         for p in kew_api.kew_tasks[run.tid]["paths"].values():
             assert Path(p).resolve().parent == work / "out"
-        for n in _unzip(run.blobs["bundle"]):
-            assert ".." not in n.split("/") and n.split("/")[0] in (
-                f"KEW_{run.project_name}", "BAO_CAO")
+        for n in _unzip(run.blobs["project"]):
+            assert ".." not in n.split("/") and n.split("/")[0] == f"KEW_{run.project_name}"
     finally:
         run.close()
 
@@ -810,11 +829,12 @@ def test_tc16_finished_at_set_on_completion(proc_run):
     pytest.param(ks.field_zip_bytes, marks=needs_ocr, id="raw"),
     pytest.param(ks.organized_zip_bytes, id="processed"),
 ])
-def test_tc17_progress_monotonic(tmp_path, make):
+@pytest.mark.parametrize("reports", [pipeline.REPORT_KEYS, ()], ids=["du_bao_cao", "khong_bao_cao"])
+def test_tc17_progress_monotonic(tmp_path, make, reports):
     z = tmp_path / "u.zip"
     z.write_bytes(make())
     seen, inputs = [], []
-    result = pipeline.run_pipeline(z, tmp_path / "w", "p",
+    result = pipeline.run_pipeline(z, tmp_path / "w", "p", reports=reports,
                                    progress=lambda p, s: seen.append((p, s)),
                                    on_input=inputs.append)
     values = [p for p, _ in seen]
@@ -823,7 +843,9 @@ def test_tc17_progress_monotonic(tmp_path, make):
     assert all(s for _, s in seen)
     assert inputs[-1]["devices"] == 3
     assert not z.exists()
-    assert result.files[0]["key"] == "bundle"
+    assert [f["key"] for f in result.files] == ["project", *reports]
+    assert set(result.paths) == {"project", *reports}
+    assert not list((tmp_path / "w").rglob("*_tron_bo*"))
 
 
 def test_concurrent_tasks_do_not_mix(client, proc_run):
@@ -843,8 +865,8 @@ def test_concurrent_tasks_do_not_mix(client, proc_run):
     try:
         assert not errors and len(runs) == 3, errors
         for name, run in runs.items():
-            assert [f["status"] for f in run.status["files"]] == ["ok"] * 6, run.status
-            assert run.files["bundle"]["filename"] == f"{name}_tron_bo.zip"
+            assert [f["status"] for f in run.status["files"]] == ["ok"] * 5, run.status
+            assert run.files["project"]["filename"] == f"{name}_processed.zip"
             mine, ref = run.project(), proc_run.project()
             # Excel tổng hợp mỗi lần sinh mang dấu thời gian riêng: so theo dòng
             assert _rows(mine.pop(ks.EXCEL_NAME)) == _rows(ref.pop(ks.EXCEL_NAME))
@@ -922,9 +944,10 @@ def test_v1_unlink_permission_error_keeps_other_reports(client, monkeypatch):
         assert "upload.bin" in blocked and any("Chương 5" in n for n in blocked)
         assert run.files["chapter5"]["status"] == "failed"
         assert run.files["chapter5"]["reason"] == "hỏng mẫu"
-        for k in ("bundle", "project", "chapter4", "excel_mba", "table6"):
+        for k in ("project", "chapter4", "excel_mba", "table6"):
             assert run.files[k]["status"] == "ok", k
-        assert not [n for n in _unzip(run.blobs["bundle"]) if "Chương 5" in n]
+        got = client.get(f"/api/kew/task-file/{run.tid}/chapter5")
+        assert got.status_code == 404
     finally:
         monkeypatch.undo()
         run.close()
@@ -1011,17 +1034,17 @@ def test_v3_file_lost_while_sending_is_404(client, proc_run, monkeypatch, exc):
         raise exc("mất file")
 
     monkeypatch.setattr(kew_api, "send_file", lost)
-    r = client.get(f"/api/kew/task-file/{proc_run.tid}/bundle")
+    r = client.get(f"/api/kew/task-file/{proc_run.tid}/project")
     assert r.status_code == 404
     assert "hết hạn" in r.get_json()["error"]
 
 
 def test_v3_deleted_result_file_is_404(client):
-    run = Run(client, ks.organized_zip_bytes(), reports="")
+    run = Run(client, ks.organized_zip_bytes(), reports="table6")
     try:
-        Path(kew_api.kew_tasks[run.tid]["paths"]["bundle"]).unlink()
-        assert client.get(f"/api/kew/task-file/{run.tid}/bundle").status_code == 404
-        got = client.get(f"/api/kew/task-file/{run.tid}/project")
+        Path(kew_api.kew_tasks[run.tid]["paths"]["project"]).unlink()
+        assert client.get(f"/api/kew/task-file/{run.tid}/project").status_code == 404
+        got = client.get(f"/api/kew/task-file/{run.tid}/table6")
         assert got.status_code == 200
         got.close()
     finally:

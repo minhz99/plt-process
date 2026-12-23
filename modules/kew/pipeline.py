@@ -4,7 +4,7 @@ Hai loại hồ sơ đầu vào:
 
 * ``raw``: Excel hiện trường + thư mục ``Sxxxx`` + ảnh BMP → sắp xếp và OCR.
 * ``arranged``: thư mục thiết bị đã đặt tên (kể cả bọc trong thư mục mẹ, kể cả ZIP
-  trọn bộ xuất ra từ đây). Có Excel thì giữ số liệu trong Excel và chỉ đọc ảnh cho
+  trọn bộ của bản cũ). Có Excel thì giữ số liệu trong Excel và chỉ đọc ảnh cho
   phần còn trống; không có Excel thì tạo Excel và OCR.
 
 Sau lần chạy đầu, bảng thiết bị sửa trên giao diện được dựng lại bằng :func:`rebuild`.
@@ -30,7 +30,6 @@ REPORT_DIR = "BAO_CAO"
 REPORT_KEYS = ("chapter4", "chapter5", "excel_mba", "table6")
 
 _LABELS = {
-    "bundle": "ZIP trọn bộ",
     "project": "Hồ sơ KEW đã xử lý",
     "chapter4": "Chương 4",
     "chapter5": "Chương 5",
@@ -768,7 +767,7 @@ def _produce(out_dir: Path, staging: Path, project: Path, project_name: str,
              reports: Sequence[str], progress: Callable[[float, str], None],
              image_warnings: list[str], report_warnings: list[str],
              start: float) -> tuple[list[dict], dict[str, Path]]:
-    """Ảnh tổng quan, ZIP hồ sơ, các báo cáo và ZIP trọn bộ; tiến độ từ ``start`` đến 100."""
+    """Ảnh tổng quan, ZIP hồ sơ và các báo cáo; tiến độ từ ``start`` đến 100."""
     def _at(pct: float) -> float:
         return start + (pct - 70) * (100 - start) / 30
 
@@ -797,7 +796,7 @@ def _produce(out_dir: Path, staging: Path, project: Path, project_name: str,
     files: list[dict] = []
     paths: dict[str, Path] = {}
     for i, key in enumerate(selected):
-        progress(_at(75 + 20 * i / len(selected)), f"Đang tạo {_LABELS[key]}...")
+        progress(_at(75 + 25 * i / len(selected)), f"Đang tạo {_LABELS[key]}...")
         filename = _REPORT_FILENAMES[key].format(project_name)
         out_path = out_dir / filename
         try:
@@ -814,37 +813,23 @@ def _produce(out_dir: Path, staging: Path, project: Path, project_name: str,
                 reason = f"Lỗi {type(e).__name__}: {e}"
             try:
                 out_path.unlink(missing_ok=True)
-            except OSError as unlink_error:  # file dở dang không được đưa vào ZIP trọn bộ
+            except OSError as unlink_error:  # không để lại file dở dang
                 log_exception(unlink_error)
             files.append(_file_entry(key, filename, "failed", reason=shorten_paths(reason)))
             continue
         paths[key] = out_path
         files.append(_file_entry(key, filename, "ok", out_path))
 
-    progress(_at(95), "Đóng gói ZIP trọn bộ...")
-    bundle = out_dir / f"{project_name}_tron_bo.zip"
-    with zipfile.ZipFile(bundle, "w", compression=zipfile.ZIP_DEFLATED) as zf:
-        for dirpath, _, filenames in os.walk(project):
-            for fn in filenames:
-                full = os.path.join(dirpath, fn)
-                zf.write(full, arcname=os.path.relpath(full, staging))
-        for key in selected:
-            if key in paths:
-                zf.write(paths[key], arcname=f"{REPORT_DIR}/{paths[key].name}")
-
-    head = [
-        _file_entry("bundle", bundle.name, "ok", bundle),
-        _file_entry("project", project_zip.name, "ok", project_zip),
-    ]
-    paths = {"bundle": bundle, "project": project_zip, **paths}
+    files.insert(0, _file_entry("project", project_zip.name, "ok", project_zip))
+    paths = {"project": project_zip, **paths}
     progress(100, "Hoàn tất")
-    return head + files, paths
+    return files, paths
 
 
 def run_pipeline(zip_path: Path, work_dir: Path, project_name: str,
                  reports: Sequence[str] = REPORT_KEYS, progress: ProgressFn = None,
                  on_input: Optional[Callable[[dict], None]] = None) -> PipelineResult:
-    """Xử lý một ZIP thành hồ sơ KEW, các báo cáo và ZIP trọn bộ.
+    """Xử lý một ZIP thành hồ sơ KEW và các báo cáo.
 
     Args:
         zip_path: File ZIP/RAR đã tải lên (bị xóa sau khi giải nén).
