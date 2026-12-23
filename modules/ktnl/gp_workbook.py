@@ -47,6 +47,7 @@ GUIDE = [
     "Ô không nền vàng có sẵn giá trị giả định hoặc công thức, chỉ sửa khi cần.",
     "Nhập sheet 'Thong tin chung' trước, sau đó nhập sheet của từng giải pháp.",
     "Ô vàng không dùng đến thì nhập 0.",
+    "Ô xám nhạt là chưa đủ số liệu, sẽ tự tính khi điền xong.",
     "Sheet 'Tong hop': sửa được cột Nhóm (1, 2, 3) và dấu x tiến độ thực hiện.",
     "Bấm Enable Editing, nhập xong bấm Lưu bằng Excel rồi nạp lại file vào công cụ.",
     "Không sửa, không xoá sheet ẩn của công cụ.",

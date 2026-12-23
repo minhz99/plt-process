@@ -169,8 +169,16 @@ def _write_block(sh: Sheet, blk: Block, caption: str):
     sh.caption(blk.title or caption)
     r = sh.row
     n = max(blk.ncols, len(blk.header), 1)
-    for i in range(n):
-        sh.head(r, 1 + i, blk.header[i] if i < len(blk.header) else "")
+    if blk.subheads:
+        for i, h in enumerate(blk.header[:3]):
+            sh.head(r, 1 + i, h, rs=2)
+        sh.head(r, 4, blk.header[3], cs=n - 3)
+        for i, h in enumerate(blk.subheads):
+            sh.head(r + 1, 4 + i, h)
+        r += 1
+    else:
+        for i in range(n):
+            sh.head(r, 1 + i, blk.header[i] if i < len(blk.header) else "")
     rr = r + 1
     for row in blk.rows:
         if row.is_group:
@@ -203,7 +211,7 @@ def _write_capex(sh: Sheet, blk: Block) -> tuple[str | None, float | None]:
     Returns:
         (ô tổng đầu tư, tổng đầu tư trong file gốc)
     """
-    if blk.ncols < 6:
+    if blk.subheads or blk.ncols < 6:
         _write_block(sh, blk, "Bảng chi phí đầu tư")
         return None, None
     sh.caption(blk.title or "Bảng ước tính chi phí đầu tư thực hiện giải pháp")

@@ -255,8 +255,12 @@ def current_state(lib_blocks: list[dict], ctx: Context) -> list[dict]:
         for fact in ctx.facts[:FACT_LIMIT]:
             label, sep, value = fact.rpartition(": ")
             items.append(f"{_lower_first(label)} {value}" if sep else _lower_first(fact))
-        listed = (items[0] if len(items) == 1
-                  else ", ".join(items[:-1]) + " và " + items[-1])
+        if len(items) == 1:
+            listed = items[0]
+        elif any(" lần lượt " in x for x in items):
+            listed = "; ".join(items)     # mỗi mục đã có dấu phẩy bên trong
+        else:
+            listed = ", ".join(items[:-1]) + " và " + items[-1]
         system = SYSTEM_BY_CATEGORY.get(ctx.category, OTHER_SYSTEM)
         out.append({"t": "p", "text": f"Qua quá trình khảo sát, đơn vị Kiểm toán ghi nhận "
                                       f"{system} tại {ctx.company}{where} có "
@@ -298,14 +302,39 @@ _NOT_STATE_WORDS = ("nhiệt dung riêng", "khối lượng riêng", "nhiệt tr
 FACT_LIMIT = 6
 
 
-def row_fact(row) -> str | None:
-    """'Tên: giá trị đơn vị' của một hàng bảng kỹ thuật; None nếu không phải hàng thông số."""
+_TOTAL_HEAD = re.compile(r"^(tổng|tổng cộng|cộng)\b", re.I)
+_COMPARE_HEAD = re.compile(r"^(trước|sau|hiện trạng|hiện tại|phương án|pa)(?![^\W\d_])", re.I)
+
+
+def _value_cells(row, subheads=()) -> list:
+    """Các ô số của hàng; bảng nhiều vị trí thì lấy mọi cột trừ cột TỔNG."""
+    if not subheads or any(_COMPARE_HEAD.search(h) for h in subheads):
+        # cột so sánh trước/sau, phương án: không phải vị trí, chỉ lấy cột đầu
+        cells = row.cells[3:4]
+    else:
+        cells = [c for c, h in zip(row.cells[3:], subheads) if not _TOTAL_HEAD.search(h)]
+    return [c for c in cells if is_num(c.value)]
+
+
+def row_fact(row, subheads=()) -> str | None:
+    """
+    'Tên: giá trị đơn vị' của một hàng bảng kỹ thuật; None nếu không phải hàng thông số.
+
+    Nhiều vị trí có giá trị khác nhau: 'Tên lần lượt a, b và c đơn vị'.
+    """
     if row.is_group or row.is_total or len(row.cells) < 4:
         return None
-    label, unit, cell = row.text(1), row.text(2), row.cells[3]
-    if not label or not is_num(cell.value):
+    label, unit = row.text(1), row.text(2)
+    values = [vn_num(c.value, c.decimals) for c in _value_cells(row, subheads)]
+    if not label or not values:
         return None
-    return f"{_cap(label)}: {_with_unit(vn_num(cell.value, cell.decimals), unit)}"
+    if len(set(values)) == 1:
+        return f"{_cap(label)}: {_with_unit(values[0], unit)}"
+    if norm_text(unit) == "%":
+        values = [v + "%" for v in values]
+        unit = ""
+    listed = ", ".join(values[:-1]) + " và " + values[-1]
+    return f"{_cap(label)} lần lượt {_with_unit(listed, unit)}"
 
 
 def _shows_zero(cell) -> bool:
@@ -330,9 +359,9 @@ def facts_from_tech(tech, limit: int = FACT_LIMIT) -> list[str]:
             if groups > 1 and "hiện trạng" not in r.text(1).lower():
                 break
             continue
-        fact = row_fact(r)
+        fact = row_fact(r, tech.subheads)
         label = r.text(1).lower()
-        if (fact is None or label.startswith("chọn") or _shows_zero(r.cells[3])
+        if (fact is None or label.startswith("chọn") or all(map(_shows_zero, _value_cells(r, tech.subheads)))
                 or any(w in label for w in _AFTER_WORDS + _NOT_STATE_WORDS)):
             continue
         out.append(fact)

@@ -127,13 +127,23 @@ def _block_table(blk: Block, caption: str) -> TableSpec:
                                   shade="F2F2F2")])
         else:
             rows.append(_cells_to_row(r))
-    if ncols == 4:
+    head_rows = [header]
+    if blk.subheads:
+        head_rows = [[C(h.t, rs=2) for h in header[:3]] + [C(header[3].t, cs=ncols - 3)],
+                     [C(h) for h in blk.subheads]]
+    if blk.subheads and len(blk.subheads) <= 5:
+        each = min(1.6, 5.8 / len(blk.subheads))
+        widths = [0.7, 10.5 - 0.7 - 1.0 - each * len(blk.subheads), 1.0] \
+            + [each] * len(blk.subheads)
+    elif ncols == 4:
         widths = [0.9, 6.0, 1.6, 2.0]
     elif ncols == 6:
         widths = [0.9, 4.6, 1.1, 1.2, 1.6, 1.6]
     else:
         widths = [1.0] * ncols
-    return TableSpec(caption=caption, header=[header], rows=rows, widths=widths[:ncols])
+        if blk.subheads:            # trên 5 cột giá trị: cột thông số vẫn đủ rộng
+            widths[1] = 2.5
+    return TableSpec(caption=caption, header=head_rows, rows=rows, widths=widths[:ncols])
 
 
 def _solution_list_table(data: GpData) -> TableSpec:
@@ -246,7 +256,7 @@ def _facts(s: Solution) -> list[str]:
         out.append(f"Vị trí: {s.location}")
     tech = s.block("tech")
     if tech is not None:
-        out += [x for r in tech.rows if (x := localize.row_fact(r))][:60]
+        out += [x for r in tech.rows if (x := localize.row_fact(r, tech.subheads))][:60]
     f = s.finance
     for label, value, unit in (
             ("Tổng đầu tư", s.invest, "triệu VNĐ"),
@@ -945,7 +955,10 @@ def _write_conclusion(b: DocBuilder, data: GpData, no: str,
         inv = sum(s.invest for s in items if is_num(s.invest))
         sav = sum(s.save_cost for s in items if is_num(s.save_cost))
         txt = f"Đối với {what} {nums}, {GROUP_INTRO.get(g, '')}"
-        if inv or sav:
+        if sav < 0:
+            txt += (f" Tổng mức đầu tư của nhóm khoảng {vn_num(inv, 1)} triệu VNĐ, chi phí "
+                    f"năng lượng tăng {vn_num(-sav, 1)} triệu VNĐ/năm.")
+        elif inv or sav:
             txt += (f" Tổng mức đầu tư của nhóm khoảng {vn_num(inv, 1)} triệu VNĐ, mang lại "
                     f"mức tiết kiệm {vn_num(sav, 1)} triệu VNĐ/năm"
                     + (f", thời gian hoàn vốn giản đơn bình quân "

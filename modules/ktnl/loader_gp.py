@@ -92,6 +92,8 @@ class Block:
     header: list[str] = field(default_factory=list)
     rows: list[Row] = field(default_factory=list)
     ncols: int = 4
+    subheads: list[str] = field(default_factory=list)   # nhãn các cột GIÁ TRỊ nhiều vị trí
+    cut_cols: bool = False      # còn vị trí ngoài số cột đọc được
 
 
 @dataclass
@@ -325,16 +327,59 @@ def _block_columns(ws, header_row: int) -> tuple[list[int], list[str]]:
     return cols, [_txt(ws, header_row, c) for c in cols]
 
 
+MAX_VALUE_COLS = 8
+_NOTE_WORDS = re.compile(r"^(GHI CHÚ|CÔNG THỨC|KÝ HIỆU|NGUỒN)\b", re.I)
+_HEADER_WORDS = re.compile(r"^(S?TT|THÔNG SỐ|ĐƠN VỊ|GIÁ TRỊ|SỐ LƯỢNG|ĐƠN GIÁ|THÀNH TIỀN|"
+                           r"THIẾT BỊ|HẠNG MỤC)\b", re.I)
+
+
+def _subheads(ws, wsf, header_row: int, cols: list[int]) -> list[str]:
+    """
+    Nhãn vị trí ở dòng ngay dưới tiêu đề bảng kỹ thuật ('Máy 1', 'Máy 2', 'TỔNG').
+
+    Chỉ nhận khi TT, thông số, đơn vị trống và có từ 2 ô chữ liên tiếp kể từ cột
+    GIÁ TRỊ; trả danh sách rỗng nếu không phải. Dừng ở ô trống, ở cột có tiêu đề
+    riêng và ở nhãn ghi chú. Trả thừa tối đa 1 nhãn để nơi gọi biết bảng bị cắt.
+    """
+    if cols != _match_layout(ws, header_row, LAYOUT_TECH):
+        return []
+    r = header_row + 1
+    if any(_val(ws, r, c) not in (None, "") for c in cols[:3]):
+        return []
+    out: list[str] = []
+    for c in range(cols[3], cols[3] + MAX_VALUE_COLS + 1):
+        v = _val(ws, r, c)
+        if v in (None, "") or (c > cols[3] and _val(ws, header_row, c) not in (None, "")):
+            break
+        formula = wsf.cell(r, c).value if wsf is not None else v
+        text = norm_text(v)
+        if _NOTE_WORDS.search(text):
+            break
+        if (not isinstance(v, str) or looks_numeric_text(v) or not re.search(r"[^\W\d_]", text)
+                or str(formula).startswith("=") or _HEADER_WORDS.search(text)):
+            return []
+        out.append(text)
+    return out if len(out) >= 2 else []
+
+
 def _read_block(ws, wsf, header_row: int, cols: list[int], header: list[str],
-                title: str, notes: list | None = None) -> Block:
+                title: str, notes: list | None = None, multi: bool = True) -> Block:
     """
     Đọc một bảng bắt đầu từ dòng tiêu đề cho trước.
 
     Dừng lại khi gặp hai dòng trống liên tiếp, dòng tiêu đề của bảng kế tiếp
     hoặc tiêu đề bảng mới ở cột A.
     """
-    blk = Block(kind="extra", title=title, ncols=len(cols), header=header)
+    subheads = _subheads(ws, wsf, header_row, cols) if multi else []
     r = header_row + 1
+    cut = len(subheads) > MAX_VALUE_COLS
+    subheads = subheads[:MAX_VALUE_COLS]
+    if subheads:
+        cols = cols[:3] + list(range(cols[3], cols[3] + len(subheads)))
+        header = header[:4] + [""] * (len(subheads) - 1)
+        r += 1                      # dòng nhãn vị trí không phải dòng dữ liệu
+    blk = Block(kind="extra", title=title, ncols=len(cols), header=header, subheads=subheads,
+                cut_cols=cut)
     blanks = 0
     max_row = ws.max_row          # openpyxl duyệt mọi ô mỗi lần gọi max_row
     while r <= max_row:
@@ -417,6 +462,10 @@ def _read_solution_sheet(wb, wbf, sheet_name: str, sol: Solution):
         cols, header = _block_columns(ws, hr)
         pending: list = []
         blk = _read_block(ws, wsf, hr, cols, header, title, notes=pending)
+        if blk.subheads and _classify(blk, set()) == "eco":
+            # bảng kinh tế so sánh phương án: cột sau không phải vị trí, chỉ đọc cột đầu
+            pending = []
+            blk = _read_block(ws, wsf, hr, cols, header, title, notes=pending, multi=False)
         if not blk.rows:
             continue
         kind = _classify(blk, seen_kinds)
@@ -429,7 +478,7 @@ def _read_solution_sheet(wb, wbf, sheet_name: str, sol: Solution):
         blk.kind = kind
         if kind == "capex" and not any(r_.is_total for r_ in blk.rows):
             # dòng 'Tổng đầu tư' nằm ngay dưới bảng, cột TT để trống
-            start = hr + len(blk.rows) + 1
+            start = hr + len(blk.rows) + 1 + bool(blk.subheads)
             for rr in range(start, min(start + 3, max_row + 1)):
                 if re.match(r"^tổng", _txt(ws, rr, cols[1]), re.I):
                     blk.rows.append(Row(cells=[_cell(ws, wsf, rr, c) for c in cols],
@@ -1348,6 +1397,10 @@ def _load_gp_body(path: str, found: dict) -> GpData:
             kept = _TEXT_KEPT.get()
             if kept is not None:
                 kept.update(info.kept)
+            if any(b.cut_cols for b in info.blocks):
+                data.warnings.append(
+                    f"Giải pháp {s.index}: bảng kỹ thuật có hơn {MAX_VALUE_COLS} cột vị trí, "
+                    f"báo cáo chỉ lấy {MAX_VALUE_COLS} cột đầu.")
             if info.error:
                 data.warnings.append(
                     f"Giải pháp {s.index}: lỗi đọc sheet '{s.sheet}': {info.error}")
