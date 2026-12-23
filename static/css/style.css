@@ -384,6 +384,28 @@ details.more p { margin: 10px 0 0; }
 .kew1-table { margin-top: 0; }
 .kew1-table tbody tr:last-child td { border-bottom: 0; }
 .kew1-wrap details details { margin-top: 8px; }
+.kew1-wrap, .kew1-wrap .panel { min-width: 0; }
+.kew1-grid { max-width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; margin: 8px 0; }
+.kew1-devtable { width: max-content; min-width: 100%; margin: 0; border-collapse: separate; border-spacing: 0; }
+.kew1-devtable th, .kew1-devtable td { vertical-align: top; padding: 6px; background: var(--surface); }
+.kew1-devtable th { white-space: nowrap; }
+.kew1-devtable .input { width: 84px; }
+.kew1-devtable .kew1-col-name .input { width: 240px; }
+.kew1-devtable .kew1-col-type .input { width: 190px; }
+.kew1-devtable .kew1-col-current_char .input { width: 250px; }
+.kew1-devtable .input[aria-invalid="true"] { border-color: var(--danger); }
+.kew1-devtable .kew1-pos { position: sticky; left: 0; z-index: 2; width: 124px; min-width: 124px; max-width: 124px; }
+.kew1-devtable .kew1-col-name { position: sticky; left: 124px; z-index: 2; border-right: 1px solid var(--border); }
+.kew1-devtable .kew1-dragging td { background: var(--surface2); }
+.kew1-pos-box { display: flex; align-items: center; gap: 2px; }
+.kew1-pos-box .icon-btn { width: 26px; height: 30px; min-width: 26px; padding: 0; }
+.kew1-number { min-width: 20px; text-align: center; }
+.kew1-arrows { display: flex; gap: 2px; }
+.kew1-handle { cursor: grab; touch-action: none; }
+.kew1-savebar { position: sticky; bottom: 0; z-index: 5; background: var(--surface); border-top: 1px solid var(--border); padding: 8px 0; }
+.kew1-devtable .input { scroll-margin-bottom: 72px; }
+@media (min-width: 1000px) { .kew1-devtable .kew1-col-name .input { width: 320px; } }
+.kew1-cell-error { font-size: .75rem; margin-top: 3px; max-width: 170px; white-space: normal; }
 .kew1-tree { overflow-x: auto; white-space: pre; font-family: ui-monospace, Consolas, monospace; font-size: .76rem; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin: 6px 0 12px; }
 
 /* ══ Trang dịch Word ══ */
@@ -446,6 +468,12 @@ details.more p { margin: 10px 0 0; }
   .kew1-table td { border-bottom: 0; padding: 3px 0; }
   .kew1-table td:empty { display: none; }
   .kew1-table .btn-ghost { width: 100%; }
+  .kew1-devtable .kew1-handle { display: none; }
+  .kew1-devtable .kew1-pos { width: 54px; min-width: 54px; max-width: 54px; }
+  .kew1-devtable .kew1-arrows { flex-direction: column; }
+  .kew1-devtable th, .kew1-devtable td { padding: 4px; }
+  .kew1-devtable .kew1-col-name { left: 54px; }
+  .kew1-devtable .kew1-col-name .input { width: 104px; }
   .trans-table thead { display: none; }
   .trans-table, .trans-table tbody, .trans-table tr, .trans-table td { display: block; width: 100%; }
   .trans-table tr { border-bottom: 1px solid var(--border); padding: 6px 0; }

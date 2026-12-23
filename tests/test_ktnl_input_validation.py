@@ -3,7 +3,10 @@ from __future__ import annotations
 
 import io
 import json
+import struct
 import zipfile
+import zlib
+from pathlib import Path
 
 import pytest
 from flask import Flask
@@ -328,3 +331,92 @@ def test_tc58_over_limit_rejected(client, gp_file, ep, entries, needle):
 def test_tc58_at_limit_accepted(client, gp_file, entries):
     r = _slots(client, "generate-gp", gp_file, entries)
     assert r.status_code == 200, r.data[:200]
+
+
+# ══════════════════════ RAR (gói 1: TC2, TC7) ══════════════════════
+# Mục RAR4 lưu thẳng dựng ngay trong test (không cần lệnh ``rar``).
+
+
+def _rar4_slots(entries):
+    def block(kind, flags, body):
+        head = struct.pack("<BHH", kind, flags, 7 + len(body)) + body
+        return struct.pack("<H", zlib.crc32(head) & 0xFFFF) + head
+
+    out = b"Rar!\x1a\x07\x00" + block(0x73, 0, b"\0" * 6)
+    for name, data in entries:
+        raw = name.encode("ascii")
+        body = struct.pack("<IIBIIBBHI", len(data), len(data), 3, zlib.crc32(data),
+                           0x58210000, 20, 0x30, len(raw), 0o100644) + raw
+        out += block(0x74, 0x8000, body) + data
+    return out + block(0x7B, 0x4000, b"")
+
+
+def _need_unrar():
+    pytest.importorskip("unrar.cffi.unrarlib")
+
+
+def _slots_raw(client, ep, gp_file, content, name):
+    field = "gp" if ep == "generate-all" else "file"
+    return _post(client, ep, {field: _up(gp_file, "g.xlsx"), "slots": (io.BytesIO(content), name)},
+                 {"with_excel": "0"} if ep != "draft" else {"kind": "gp"})
+
+
+def _extracted_slots(tmp_path, content):
+    from werkzeug.datastructures import FileStorage
+
+    from modules.ktnl.ktnl_api import _extract_slots
+    work = tmp_path / str(len(list(tmp_path.iterdir())))
+    work.mkdir()
+    folder = _extract_slots(FileStorage(io.BytesIO(content), filename="s.rar"), str(work))
+    return {p.name: p.read_bytes() for p in Path(folder).iterdir()}
+
+
+SLOT_ENTRIES = [("gp1_hien_trang.md", b"Noi dung A"), ("a/GP2_de_xuat.txt", b"Noi dung B"),
+                ("khac.txt", b"bo qua"), ("gp3_hien_trang.pdf", b"bo qua")]
+
+
+@pytest.mark.parametrize("name", ["s.rar", "s.zip"])
+def test_rar_tc7_slots_giong_zip(tmp_path, name):
+    _need_unrar()
+    want = _extracted_slots(tmp_path, _zip_slots(SLOT_ENTRIES).getvalue())
+    assert sorted(want) == ["gp1_hien_trang.md", "gp2_de_xuat.txt"]
+    assert _extracted_slots(tmp_path, _rar4_slots(SLOT_ENTRIES)) == want
+
+
+@pytest.mark.parametrize("ep", ["generate-gp", "generate-all", "draft"])
+def test_rar_tc2_slots_endpoint(client, gp_file, ep):
+    _need_unrar()
+    for content, name in ((_rar4_slots(SLOT_ENTRIES), "s.rar"), (_rar4_slots(SLOT_ENTRIES), "s.zip"),
+                          (_zip_slots(SLOT_ENTRIES).getvalue(), "s.rar")):
+        r = _slots_raw(client, ep, gp_file, content, name)
+        assert r.status_code == 200, r.data[:200]
+
+
+@pytest.mark.parametrize("entries,needle", [
+    (_files(401), "quá 400 file"),
+    ([("gp1_hien_trang.md", b"a" * (2 * MB + 1))], "lớn hơn 2 MB"),
+    (_text_20mb() + [("gp1_de_xuat.md", b"a")], "lớn hơn 20 MB"),
+    ([(f"gp{i}_hien_trang.md", b"a" * (2 * MB)) for i in range(12)], "quá lớn"),
+], ids=["401-file", "2mb-them-1", "20mb-them-1", "vuot-tran-giai-nen"])
+def test_rar_tc7_slots_gioi_han(client, gp_file, entries, needle):
+    _need_unrar()
+    r = _slots_raw(client, "generate-gp", gp_file, _rar4_slots(entries), "s.rar")
+    assert r.status_code == 400, r.data[:200]
+    assert needle in r.get_json()["error"]
+
+
+@pytest.mark.parametrize("entries", [_files(400), _text_20mb()], ids=["400-file", "dung-20mb"])
+def test_rar_tc7_slots_dung_nguong(client, gp_file, entries):
+    _need_unrar()
+    r = _slots_raw(client, "generate-gp", gp_file, _rar4_slots(entries), "s.rar")
+    assert r.status_code == 200, r.data[:200]
+
+
+@pytest.mark.parametrize("fixture,needle", [
+    ("chia.part1.rar", "chia nhiều phần"), ("ma_hoa_tieu_de.rar", "mật khẩu"),
+])
+def test_rar_tc7_slots_tu_choi(client, gp_file, fixture, needle):
+    _need_unrar()
+    data = (Path(__file__).parent / "data/rar" / fixture).read_bytes()
+    r = _slots_raw(client, "generate-gp", gp_file, data, "s.rar")
+    assert r.status_code == 400 and needle in r.get_json()["error"]

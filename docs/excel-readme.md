@@ -31,7 +31,7 @@ Tài liệu này mô tả riêng file Excel hiện trường đang được code
 
 ## Cột OCR/Thông Số Đo
 
-Các cột này có thể để trống. Với ZIP thô, OCR tạo và điền nếu đọc được ảnh, và **ghi đè** ô đã có dữ liệu (cả `current_char`). Muốn giữ số sửa tay, nạp lại ZIP đã xử lý: Excel được giữ nguyên.
+Các cột này có thể để trống. Với ZIP thô, OCR tạo và điền nếu đọc được ảnh, và **ghi đè** ô đã có dữ liệu (cả `current_char`). Muốn sửa số, dùng Bảng thiết bị trên trang sau khi xử lý. Với hồ sơ đã sắp xếp có Excel, số liệu trong Excel được giữ; chỉ thiết bị trống cả 9 cột mới đọc từ ảnh.
 
 | Cột | Mô tả |
 | --- | --- |

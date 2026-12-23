@@ -22,6 +22,7 @@ from urllib.parse import quote
 import openpyxl
 from flask import Blueprint, current_app, jsonify, request, send_file
 
+from modules.archive import ensure_zip
 from modules.ktnl import (ai_assist, catalog, gp_workbook, narrative, noi_vi, review,
                           word_post, xlsx_template)
 from modules.ktnl.gen_dlnl import draft_dlnl, generate_dlnl
@@ -210,8 +211,15 @@ def _extract_slots(file_storage, workdir: str) -> str | None:
         return None
     slots_dir = os.path.join(workdir, "slots")
     os.makedirs(slots_dir, exist_ok=True)
+    upload = os.path.join(workdir, "slots_upload.bin")
+    file_storage.save(upload)
+    archive_path = ensure_zip(
+        upload,
+        accept=lambda name: bool(_SLOT_NAME.fullmatch(os.path.basename(name).lower())),
+        max_total_bytes=MAX_SLOT_TOTAL + MAX_SLOT_BYTES,
+    )
     try:
-        with zipfile.ZipFile(file_storage) as z:
+        with zipfile.ZipFile(archive_path) as z:
             count = total = 0
             for member in z.namelist():
                 name = os.path.basename(member).lower()

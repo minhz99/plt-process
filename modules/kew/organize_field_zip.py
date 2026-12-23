@@ -861,8 +861,12 @@ def run_ocr_and_update_excel(
 
     # Mở workbook để ghi trực tiếp
     try:
+        # import muộn: tránh vòng
+        from modules.kew.device_table import active_worksheet, freeze_formulas
+
         wb = load_workbook(excel_path)
-        ws = wb.active
+        freeze_formulas(wb, excel_path)
+        ws = active_worksheet(wb) or wb.worksheets[0]
     except Exception as e:
         return [f"OCR: không mở được workbook để ghi ({e})."]
 
@@ -1083,8 +1087,12 @@ def auto_fill_current_char(
     warnings_out: list[str] = []
 
     try:
+        # import muộn: tránh vòng
+        from modules.kew.device_table import active_worksheet, freeze_formulas
+
         wb = load_workbook(excel_path)
-        ws = wb.active
+        freeze_formulas(wb, excel_path)
+        ws = active_worksheet(wb) or wb.worksheets[0]
     except Exception as e:
         return [f"current_char: không mở được workbook để ghi ({e})."]
 
@@ -1354,17 +1362,107 @@ class PreArrangedDevice:
     excel_row: int         # Chỉ số hàng trong Excel (1-based, bao gồm header)
 
 
+# Tên thư mục chỉ để chứa ảnh (không phải tên thiết bị)
+_IMAGE_DIR_RE = re.compile(
+    r"^(anh|ảnh|hinh|hình|hinh anh|hình ảnh|images?|img|photos?|pics?|pictures?|bmp|dcim|screens?|\d+)$"
+)
+
+
+def is_image_dir_name(name: str) -> bool:
+    return bool(_IMAGE_DIR_RE.match(unicodedata.normalize("NFC", name).strip().casefold()))
+
+
+def device_child_dirs(path: str | Path) -> list[str]:
+    """Tên thư mục con có thể là thiết bị (bỏ ``Sxxxx`` thuần và rác hệ điều hành)."""
+    try:
+        entries = sorted(os.listdir(path))
+    except OSError:
+        return []
+    return [
+        e for e in entries
+        if os.path.isdir(os.path.join(path, e))
+        and e not in _SKIP_DIR_NAMES
+        and not e.startswith("._")
+        and not _S_DIR_RE.match(e)  # Sxxxx là chế độ thông thường
+    ]
+
+
+def _direct_files(path: str | Path) -> list[str]:
+    try:
+        return [f for f in os.listdir(path) if os.path.isfile(os.path.join(path, f))]
+    except OSError:
+        return []
+
+
+def tree_bmp_indices(path: str | Path) -> list[int]:
+    found: list[int] = []
+    for dirpath, _, filenames in os.walk(path):
+        if _is_skipped_path(dirpath):
+            continue
+        for fn in filenames:
+            m = _BMP_RE.match(fn)
+            if m:
+                found.append(int(m.group(1)))
+    return found
+
+
+def tree_has_inps(path: str | Path) -> bool:
+    return any(
+        _DEVICE_MARKER_RE.match(f) for _, _, files in os.walk(path) for f in files
+    )
+
+
+def loose_bmp_warning(path: str | Path, root: str | Path) -> str | None:
+    """Cảnh báo ảnh BMP nằm trực tiếp trong thư mục bọc hoặc thư mục gốc."""
+    count = sum(1 for f in _direct_files(path) if _BMP_RE.match(f))
+    if not count:
+        return None
+    same = os.path.normpath(str(path)) == os.path.normpath(str(root))
+    where = "thư mục gốc" if same else os.path.basename(os.path.normpath(str(path)))
+    return f"«{where}»: có {count} ảnh BMP nằm ngoài thư mục thiết bị, đã bỏ qua."
+
+
+def is_container_dir(path: str | Path, depth: int = 0) -> bool:
+    """``path`` chỉ bọc các thư mục thiết bị khác, bản thân không phải thiết bị."""
+    if depth > _PREARRANGED_MAX_DEPTH:
+        return False
+    files = _direct_files(path)
+    if any(_DEVICE_MARKER_RE.match(f) for f in files):
+        return False  # thiết bị: ảnh ở thư mục con vẫn thuộc nó
+
+    has_inps = False
+    stack = [os.path.join(path, c) for c in device_child_dirs(path)]
+    while stack:
+        d = stack.pop()
+        if any(_DEVICE_MARKER_RE.match(f) for f in _direct_files(d)):
+            has_inps = True
+            if tree_bmp_indices(d):
+                return True
+        stack.extend(os.path.join(d, c) for c in device_child_dirs(d))
+    if has_inps:
+        return False
+
+    bmp_children = [
+        c for c in device_child_dirs(path) if tree_bmp_indices(os.path.join(path, c))
+    ]
+    if len(bmp_children) >= 2 or any(_S_NAMED_DIR_RE.match(c) for c in bmp_children):
+        return True
+    if len(bmp_children) != 1 or any(_BMP_RE.match(f) for f in files):
+        return False
+    only = bmp_children[0]
+    if is_container_dir(os.path.join(path, only), depth + 1):
+        return True
+    # «anh/lan1»: thư mục ảnh chia lần chụp, không phải thư mục bọc
+    own = os.path.basename(os.path.normpath(str(path)))
+    return not (is_image_dir_name(only) or is_image_dir_name(own))
+
+
 def scan_prearranged_devices(root: str) -> tuple[list[PreArrangedDevice], list[str]]:
     """Quét các thư mục thiết bị đã được đặt tên sẵn trong chế độ pre-arranged.
 
     Thiết bị là thư mục con (không phải ``Sxxxx`` thuần) có ít nhất một ảnh
-    ``PS-SDxxx.BMP`` trong cây con. Ảnh có thể nằm trực tiếp hoặc trong thư mục
-    con của thư mục thiết bị.
-
-    Thư mục bọc (VD ``KEW/``) được đi xuống (tối đa 5 cấp): thư mục không có BMP
-    trực tiếp, không có ``INPS*.KEW``, và có từ 2 thư mục con chứa BMP trở lên,
-    hoặc có thư mục con dạng ``Sxxxx-Tên`` chứa BMP, hoặc thư mục con duy nhất
-    chứa BMP cũng là thư mục bọc (VD ``Dự án/KEW/...``).
+    ``PS-SDxxx.BMP`` trong cây con. Thư mục bọc (xem :func:`is_container_dir`)
+    được đi xuống, tối đa 5 cấp.
 
     Args:
         root (str): Thư mục gốc đã giải nén.
@@ -1378,34 +1476,10 @@ def scan_prearranged_devices(root: str) -> tuple[list[PreArrangedDevice], list[s
     devices: list[PreArrangedDevice] = []
     used_names: set[str] = set()
 
-    def _child_dirs(path: str) -> list[str]:
-        try:
-            entries = sorted(os.listdir(path))
-        except OSError:
-            return []
-        return [
-            e for e in entries
-            if os.path.isdir(os.path.join(path, e))
-            and e not in _SKIP_DIR_NAMES
-            and not e.startswith("._")
-            and not _S_DIR_RE.match(e)  # Sxxxx là chế độ thông thường
-        ]
-
-    def _bmp_indices(path: str) -> list[int]:
-        found: list[int] = []
-        for dirpath, _, filenames in os.walk(path):
-            if _is_skipped_path(dirpath):
-                continue
-            for fn in filenames:
-                m = _BMP_RE.match(fn)
-                if m:
-                    found.append(int(m.group(1)))
-        return found
-
     def _add_device(name: str, path: str, indices: list[int]) -> None:
         unique = name
         n = 2
-        while unique in used_names:
+        while unique.casefold() in used_names:
             unique = f"{name}_{n}"
             n += 1
         if unique != name:
@@ -1413,7 +1487,7 @@ def scan_prearranged_devices(root: str) -> tuple[list[PreArrangedDevice], list[s
             warnings.append(
                 f"Thư mục thiết bị trùng tên «{name}» ({rel}) — đổi thành «{unique}» trong kết quả."
             )
-        used_names.add(unique)
+        used_names.add(unique.casefold())
         indices = _circular_img_order(indices)
         devices.append(PreArrangedDevice(
             folder_name=unique,
@@ -1424,35 +1498,33 @@ def scan_prearranged_devices(root: str) -> tuple[list[PreArrangedDevice], list[s
             excel_row=len(devices) + 2,  # Header ở row 1
         ))
 
-    def _is_wrapper(path: str, depth: int) -> bool:
-        """``path`` (ở cấp ``depth``) chỉ bọc các thư mục thiết bị khác."""
-        if depth > _PREARRANGED_MAX_DEPTH:
-            return False
-        try:
-            files = [f for f in os.listdir(path) if os.path.isfile(os.path.join(path, f))]
-        except OSError:
-            files = []
-        if any(_BMP_RE.match(f) or _DEVICE_MARKER_RE.match(f) for f in files):
-            return False
-        bmp_children = [
-            c for c in _child_dirs(path) if _bmp_indices(os.path.join(path, c))
-        ]
-        if len(bmp_children) >= 2 or any(_S_NAMED_DIR_RE.match(c) for c in bmp_children):
-            return True
-        return len(bmp_children) == 1 and _is_wrapper(
-            os.path.join(path, bmp_children[0]), depth + 1
-        )
-
     def _walk(dir_path: str, depth: int) -> None:
         if depth > _PREARRANGED_MAX_DEPTH:
             return
-        for entry in _child_dirs(dir_path):
+        loose = loose_bmp_warning(dir_path, root)
+        if loose:
+            warnings.append(loose)
+        entries = device_child_dirs(dir_path)
+        with_inps = {e for e in entries if tree_has_inps(os.path.join(dir_path, e))}
+        for entry in entries:
             path = os.path.join(dir_path, entry)
-            indices = _bmp_indices(path)
+            indices = tree_bmp_indices(path)
             if not indices:
-                continue  # có thể là thư mục phụ trợ
-            if _is_wrapper(path, depth + 1):
+                # có thể là thư mục phụ trợ; có INPS thì phải báo vì thiếu ảnh
+                for dirpath, _, files in os.walk(path):
+                    if any(_DEVICE_MARKER_RE.match(f) for f in files):
+                        warnings.append(
+                            f"«{os.path.basename(dirpath)}»: có file INPS nhưng không có ảnh BMP, "
+                            "đã bỏ qua."
+                        )
+                continue
+            if is_container_dir(path, depth + 1):
                 _walk(path, depth + 1)
+                continue
+            if is_image_dir_name(entry) and entry not in with_inps and with_inps:
+                warnings.append(
+                    f"«{entry}»: thư mục ảnh nằm ngoài thư mục thiết bị, đã bỏ qua."
+                )
                 continue
             _add_device(entry, path, indices)
 

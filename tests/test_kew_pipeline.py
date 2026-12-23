@@ -285,7 +285,7 @@ def test_tc2_raw_same_as_two_step(client, raw_run):
 
 
 def test_tc2_processed_same_as_old_generate(client, proc_run):
-    assert proc_run.kind == "processed"
+    assert proc_run.kind == "arranged"
     assert [f["status"] for f in proc_run.status["files"]] == ["ok"] * 6
     old = _old_two_step(client, ks.organized_zip_bytes(), organize=False)
     _assert_same_reports(proc_run, old)
@@ -308,7 +308,8 @@ def test_tc4_arranged_without_excel(arr_run):
     st = arr_run.status
     assert st["status"] == "completed", st
     assert st["input"]["kind"] == "arranged"
-    assert "type" in st["input"]["notice"] and "nạp ZIP đó" in st["input"]["notice"]
+    assert "Chưa chọn loại thiết bị" in st["input"]["notice"]
+    assert "«Cập nhật báo cáo»" in st["input"]["notice"]
     status = {k: f["status"] for k, f in arr_run.files.items()}
     assert status == {"bundle": "ok", "project": "ok", "chapter4": "skipped",
                       "chapter5": "ok", "excel_mba": "skipped", "table6": "ok"}
@@ -326,7 +327,7 @@ def test_tc7_fill_types_then_reload(client, arr_run):
                                            K2: {"type": "4", "pdm": 55}})
     run = Run(client, _zip(files, "KEW_arr/"), name="arr_tron_bo.zip")
     try:
-        assert run.kind == "processed", run.status
+        assert run.kind == "arranged", run.status
         assert [f["status"] for f in run.status["files"]] == ["ok"] * 6, run.status["files"]
     finally:
         run.close()
@@ -343,7 +344,7 @@ def test_tc5_reload_bundle_no_ocr(client, raw_run, monkeypatch, name):
     run = Run(client, raw_run.blobs["bundle"], name=name)
     try:
         assert run.status["status"] == "completed", run.status
-        assert run.kind == "processed"
+        assert run.kind == "arranged"
         assert run.status["input"]["devices"] == 3
         assert run.project_name == "field"
         assert run.files["bundle"]["filename"] == "field_tron_bo.zip"
@@ -367,7 +368,7 @@ def test_tc6_edited_values_and_image(client, raw_run, wrap):
     run = Run(client, _zip(files, wrap), name="field_tron_bo.zip")
     try:
         assert run.status["status"] == "completed", run.status
-        assert run.kind == "processed"
+        assert run.kind == "arranged"
         assert run.project()[f"{MBA}/a.png"] == new_png
         assert run.project()["hien_truong.xlsx"] == files[xlsx]
         _, tables, images = _docx_content(run.blobs["chapter5"])
@@ -413,7 +414,7 @@ def test_tc8_bad_raw_zip_fails_like_old(client, case):
     try:
         assert old["status"] == "failed", old
         assert run.status["status"] == "failed", run.status
-        assert run.kind != "processed"
+        assert run.kind != "arranged"
         assert run.status["errors"] == [pipeline.shorten_paths(e) for e in old["errors"]]
         assert run.status["files"] == [] and run.blobs == {}
         got = client.get(f"/api/kew/task-file/{run.tid}/bundle")
@@ -454,7 +455,7 @@ def test_tc9_b1_original_beats_copy(tmp_path, copy_name):
     x = _xl(("A", "S0001"))
     root = _tree(tmp_path, {"hien_truong.xlsx": x, copy_name: x, **_dev("A")})
     found = pipeline.detect_input(root)
-    assert found.kind == "processed"
+    assert found.kind == "arranged"
     assert found.excel.name == "hien_truong.xlsx"
     assert any(copy_name in w and "hien_truong.xlsx" in w for w in found.warnings)
 
@@ -480,7 +481,7 @@ def test_tc9_extra_excels_not_in_project(client):
     run = Run(client, _zip(files), reports="table6")
     try:
         assert run.status["status"] == "completed", run.status
-        assert run.kind == "processed"
+        assert run.kind == "arranged"
         project = run.project()
         assert [n for n in project if ".xls" in n] == [ks.EXCEL_NAME]
         assert project[ks.EXCEL_NAME] == main
@@ -501,14 +502,14 @@ def test_tc9_device_named_bao_cao(tmp_path):
     assert not (root / "x" / "bao_cao").exists()
     assert not (root / "__MACOSX").exists() and not (root / ".DS_Store").exists()
     found = pipeline.detect_input(root)
-    assert found.kind == "processed"
+    assert found.kind == "arranged"
     assert [d.name for d in found.device_dirs] == ["BAO_CAO"]
 
 
 def test_tc9_device_named_like_s_folder(tmp_path):
     root = _tree(tmp_path, {"h.xlsx": _xl(("S0447", "S0447")), **_dev("S0447")})
     found = pipeline.detect_input(root)
-    assert found.kind == "processed"
+    assert found.kind == "arranged"
     assert [d.name for d in found.device_dirs] == ["S0447"]
 
 
@@ -519,7 +520,8 @@ def test_tc9_s_folder_with_other_name_is_raw(tmp_path):
 
 
 def test_tc9_names_match_nothing(tmp_path):
-    root = _tree(tmp_path, {"h.xlsx": _xl(("Alpha", "S0001")), **_dev("Beta")})
+    # Có INPS mà không có ảnh: không đủ để bỏ Excel, vẫn báo lỗi
+    root = _tree(tmp_path, {"h.xlsx": _xl(("Alpha", "S0001")), "Beta/INPS0001.KEW": b"x"})
     with pytest.raises(pipeline.PipelineError) as ei:
         pipeline.detect_input(root)
     msg = ei.value.errors[0]
@@ -527,12 +529,22 @@ def test_tc9_names_match_nothing(tmp_path):
     assert "Alpha" in msg and "Beta" in msg
 
 
+def test_tc9_names_match_nothing_but_images_is_arranged(tmp_path):
+    root = _tree(tmp_path, {"h.xlsx": _xl(("Alpha", "S0001")), **_dev("Beta")})
+    found = pipeline.detect_input(root)
+    assert (found.kind, found.excel) == ("arranged", None)
+    assert not (root / "h.xlsx").exists()
+    assert any("«h.xlsx»" in w and "Không dùng file Excel" in w for w in found.warnings)
+
+
 @pytest.mark.parametrize("data", [b"not excel", None])
-def test_tc9_broken_or_incomplete_excel_is_raw(tmp_path, data):
+def test_tc9_broken_or_incomplete_excel_is_ignored(tmp_path, data):
     if data is None:
         data = ks.excel_bytes(drop=("name",))
     root = _tree(tmp_path, {"h.xlsx": data, **_dev("Beta")})
-    assert pipeline.detect_input(root).kind == "raw"
+    found = pipeline.detect_input(root)
+    assert (found.kind, found.excel) == ("arranged", None)
+    assert any("«h.xlsx»" in w for w in found.warnings)
 
 
 def test_tc9_only_xls_rejected(client):
@@ -557,7 +569,7 @@ def test_tc9_missing_rows_and_folders_warned(client):
         assert run.status["status"] == "completed", run.status
         text = "\n".join(run.status["warnings"])
         assert f"«{VFD}»: có trong Excel nhưng không có thư mục thiết bị." in text
-        assert "«Lạ»: thư mục thiết bị không có dòng tương ứng trong Excel." in text
+        assert "«Lạ»: thư mục thiết bị chưa có dòng trong Excel, đã thêm dòng vào Excel." in text
         assert "Không đưa vào hồ sơ" in text and "ghi_chu.txt" in text
     finally:
         run.close()
@@ -626,7 +638,7 @@ def tmpdir_spy(monkeypatch, tmp_path):
 
 @pytest.mark.parametrize("data,name,form,message", [
     (None, None, {}, "Cần upload file ZIP (form field zip hoặc file)."),
-    (b"abc", "x.txt", {}, "Chỉ chấp nhận file .zip."),
+    (b"abc", "x.txt", {}, "Chỉ chấp nhận file .zip hoặc .rar."),
     (b"", "x.zip", {}, "File ZIP rỗng."),
     (b"not a zip", "x.zip", {}, "File ZIP không hợp lệ hoặc bị hỏng."),
     (b"PK", "x.zip", {"reports": "chapter4,hack"}, "Danh sách báo cáo không hợp lệ."),
@@ -693,7 +705,9 @@ def test_tc14_running_task_and_no_server_paths(client, monkeypatch):
     try:
         assert client.get(f"/api/kew/task-file/{tid}/bundle").status_code == 400
         st = client.get(f"/api/kew/task-status/{tid}").get_json()
-        assert set(st) == {"status", "progress", "step", "warnings", "errors", "input", "files"}
+        assert set(st) == {"status", "progress", "step", "warnings", "errors", "input", "files",
+                           "revision", "update_errors"}
+        assert st["revision"] == 0 and st["update_errors"] == []
         assert st["input"] is None and st["files"] == []
     finally:
         gate.set()
@@ -858,14 +872,14 @@ def test_v1_leftover_record_with_inps_in_device_folder_is_processed(tmp_path):
     # Biên ngược: thư mục khớp tên đã có INPS thì record thừa không kéo về ZIP thô
     root = _tree(tmp_path, _wrong_code_files(**{"MBA T1/INPS0009.KEW": b"x"}))
     found = pipeline.detect_input(root)
-    assert found.kind == "processed"
+    assert found.kind == "arranged"
     assert [d.name for d in found.device_dirs] == ["MBA T1"]
 
 
 def test_v1_leftover_record_without_inps_is_processed(tmp_path):
     files = _wrong_code_files()
     files["S0001/ghi_chu.txt"] = files.pop("S0001/INPS0001.KEW")
-    assert pipeline.detect_input(_tree(tmp_path, files)).kind == "processed"
+    assert pipeline.detect_input(_tree(tmp_path, files)).kind == "arranged"
 
 
 @needs_ocr
@@ -891,7 +905,7 @@ def test_v1_unlink_permission_error_keeps_other_reports(client, monkeypatch):
     blocked = []
 
     def locked(self, *a, **k):
-        if self.name == "upload.zip" or (self.suffix == ".docx" and "Chương 5" in self.name):
+        if self.name == "upload.bin" or (self.suffix == ".docx" and "Chương 5" in self.name):
             blocked.append(self.name)
             raise PermissionError(13, "đang bị giữ", str(self))
         return real_unlink(self, *a, **k)
@@ -905,7 +919,7 @@ def test_v1_unlink_permission_error_keeps_other_reports(client, monkeypatch):
     run = Run(client, ks.organized_zip_bytes())
     try:
         assert run.status["status"] == "completed", run.status
-        assert "upload.zip" in blocked and any("Chương 5" in n for n in blocked)
+        assert "upload.bin" in blocked and any("Chương 5" in n for n in blocked)
         assert run.files["chapter5"]["status"] == "failed"
         assert run.files["chapter5"]["reason"] == "hỏng mẫu"
         for k in ("bundle", "project", "chapter4", "excel_mba", "table6"):
@@ -1044,7 +1058,7 @@ def test_v4_unique_folder_ignores_case():
     assert names[0] == "MBA" and names[1] == "mba_2"
 
 
-def test_v4_processed_project_case_clash_and_dropped_excels(tmp_path):
+def test_v4_excel_project_case_clash_and_dropped_excels(tmp_path):
     root = _tree(tmp_path, {
         "h.xlsx": _xl(("Bom", "S0001")),
         "k1/Bom/INPS0001.KEW": b"1", "k2/bom/INPS0002.KEW": b"2",
@@ -1052,8 +1066,8 @@ def test_v4_processed_project_case_clash_and_dropped_excels(tmp_path):
     })
     dirs = [root / "k1" / "Bom", root / "k2" / "bom"]
     dest = tmp_path / "out"
-    warnings = pipeline._build_processed_project(
-        root, pipeline.ZipInput("processed", root / "h.xlsx", dirs), dest)
+    warnings = pipeline._build_from_excel(
+        root, pipeline.ZipInput("arranged", root / "h.xlsx", dirs), dest)
     folders = sorted(p.name for p in dest.iterdir() if p.is_dir())
     assert len({f.casefold() for f in folders}) == 2, folders
     assert sorted(p.name for p in dest.rglob("*.KEW")) == ["INPS0001.KEW", "INPS0002.KEW"]

@@ -24,6 +24,8 @@ IDS = [
     "btn-kew1-run", "kew1-progress", "kew1-status", "btn-kew1-resume", "kew1-error",
     "kew1-result", "kew1-kind", "kew1-notice", "kew1-files", "kew1-warnings",
     "kew1-warnings-count", "kew1-warnings-list", "kew1-help",
+    "btn-kew1-bundle", "kew1-bundle-info", "kew1-stale", "kew1-devices", "kew1-grid",
+    "kew1-devices-note", "btn-kew1-update", "btn-kew1-undo",
 ]
 
 
@@ -245,6 +247,7 @@ function snapshot() {
     dropDisabled: byId['kew1-drop'].attrs['aria-disabled'] || 'false',
     resultHidden: byId['kew1-result'].hidden,
     fileLabel: byId['kew1-file-label'].textContent,
+    bundleInfo: byId['kew1-bundle-info'].textContent,
     name: byId['kew1-project-name'].value,
     warningsHidden: byId['kew1-warnings'].hidden,
     rows: tbody.children.map(tr => ({
@@ -298,6 +301,7 @@ DONE = {"status": 200, "body": {
     "warnings": [EVIL],
     "input": {"kind": "raw", "label": "ZIP thô", "devices": 3, "notice": ""},
     "files": [_file("bundle", "ok", filename=EVIL + ".zip"),
+              _file("chapter5", "ok", filename=EVIL + ".docx"),
               _file("chapter4", "skipped", "Không có thiết bị type 4."),
               _file("table6", "failed", EVIL)],
 }}
@@ -353,14 +357,17 @@ def test_tc20_result_rendering_and_percent():
     assert snap["percents"][1:4] == sorted(snap["percents"][1:4])
     assert max(p for p in snap["percents"][:4]) <= 15
     ok, skipped, failed = snap["rows"]
-    assert EVIL + ".zip" in ok["text"]
+    # ZIP trọn bộ chỉ hiện cạnh nút lớn, không lặp trong bảng
+    assert EVIL + ".zip" in snap["bundleInfo"]
+    assert not any("BUNDLE" in row["text"] for row in snap["rows"])
+    assert EVIL + ".docx" in ok["text"]
     assert all("img" not in row["tags"] for row in snap["rows"])
     assert "Không có: Không có thiết bị type 4." in skipped["text"]
     assert "kew1-failed" not in skipped["classes"]
     assert "kew1-failed" in failed["classes"] and "Lỗi: " + EVIL in failed["text"]
     assert "button" in ok["tags"]
     assert "button" not in skipped["tags"] and "button" not in failed["tags"]
-    assert snap["downloads"] == ["/api/kew/task-file/t1/bundle"]
+    assert snap["downloads"] == []  # không tự tải
     assert snap["warningsHidden"] is False
 
 
@@ -386,8 +393,8 @@ def test_tc20_controls_locked_while_running():
 
 @needs_node
 def test_tc20_rejections():
-    (snap,) = _js([{"do": "select", "name": "a.rar"}, {"do": "drain"}], [DONE])
-    assert ".zip" in snap["error"] and snap["runDisabled"] is True
+    (snap,) = _js([{"do": "select", "name": "a.7z"}, {"do": "drain"}], [DONE])
+    assert ".zip" in snap["error"] and ".rar" in snap["error"] and snap["runDisabled"] is True
     (snap,) = _js(RUN, [DONE], process={"status": 400, "body": {"error": "File ZIP rỗng."}})
     assert "File ZIP rỗng." in snap["error"] and snap["runDisabled"] is False
     (snap,) = _js(RUN, [DONE], process=NET)
@@ -403,14 +410,15 @@ def test_tc20_download_after_expiry():
                    {"do": "download", "row": 0}, {"do": "drain"}]
     first, second = _js(steps, [DONE])
     assert second["downloads"] == first["downloads"]
-    assert "Kết quả đã hết hạn (30 phút), hãy xử lý lại." in second["error"]
+    assert "Kết quả đã hết hạn (4 giờ không dùng), hãy xử lý lại." in second["error"]
 
 
 NAMES = [
     "du-an.zip", "DU-AN.ZIP", "du-an_tron_bo.zip", "du-an_tron_bo (1).zip",
     "du-an_processed(12).zip", "a_processed_tron_bo.zip", "a_TRON_BO.zip",
     "C:\\tmp\\x\\Nhà máy.zip", "/tmp/y/b.zip", "  c .zip", "_tron_bo.zip", "d (1).zip",
-    "e_tron_bo_cu.zip", "f", "", "g.zip.zip",
+    "e_tron_bo_cu.zip", "f", "", "g.zip.zip", "h.rar", "H_TRON_BO.RAR", "k_processed (2).rar",
+    "l.rar.zip",
 ]
 
 
@@ -426,4 +434,4 @@ def test_tc20_default_name_matches_python():
     assert r.returncode == 0, r.stderr
     names, is_zip = json.loads(r.stdout)
     assert names == [pipeline.default_project_name(n) for n in NAMES]
-    assert is_zip == [n.lower().endswith(".zip") for n in NAMES]
+    assert is_zip == [n.lower().endswith((".zip", ".rar")) for n in NAMES]
