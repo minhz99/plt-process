@@ -8497,19 +8497,19 @@
        "default": 51.07
       },
       {
-       "label": "Độ biến dạng hài điện áp",
+       "label": "Tổn thất trên cáp phía nguồn của bộ lọc (so với công suất tiêu thụ)",
        "unit": "%",
        "input": true,
-       "default": 5.78
+       "default": 0.5
       },
       {
-       "label": "Công suất hữu ích",
-       "unit": "kW",
-       "input": false,
-       "default": null
+       "label": "Tổn thất có tải trong cuộn dây máy biến áp (so với công suất tiêu thụ)",
+       "unit": "%",
+       "input": true,
+       "default": 0.2
       },
       {
-       "label": "Công suất hao phí",
+       "label": "Công suất tổn thất trên cáp và máy biến áp trước khi lọc",
        "unit": "kW",
        "input": false,
        "default": null
@@ -8532,13 +8532,13 @@
        "default": 20
       },
       {
-       "label": "Độ biến dạng hài điện áp (sau khi lọc)",
-       "unit": "%",
+       "label": "Công suất tổn hao của bộ lọc",
+       "unit": "kW",
        "input": true,
-       "default": 1
+       "default": 0
       },
       {
-       "label": "Công suất hao phí (sau khi lọc)",
+       "label": "Công suất tổn thất trên cáp và máy biến áp sau khi lọc",
        "unit": "kW",
        "input": false,
        "default": null
@@ -8625,7 +8625,7 @@
     "nang cao chat luong dien nang, giam ton that do song hai tai may bien ap 1.1, 3.1, 4.2"
    ],
    "n_params": 19,
-   "n_inputs": 8
+   "n_inputs": 9
   },
   {
    "name": "Lắp bộ lọc sóng hài tích cực tại tủ cấp điện nhóm bơm dùng biến tần",
@@ -8676,19 +8676,19 @@
        "default": 79.49
       },
       {
-       "label": "Độ biến dạng hài điện áp",
+       "label": "Tổn thất trên cáp phía nguồn của bộ lọc (so với công suất tiêu thụ)",
        "unit": "%",
        "input": true,
-       "default": 1.14
+       "default": 2
       },
       {
-       "label": "Công suất hữu ích",
-       "unit": "kW",
-       "input": false,
-       "default": null
+       "label": "Tổn thất có tải trong cuộn dây máy biến áp (so với công suất tiêu thụ)",
+       "unit": "%",
+       "input": true,
+       "default": 1
       },
       {
-       "label": "Công suất hao phí",
+       "label": "Công suất tổn thất trên cáp và máy biến áp trước khi lọc",
        "unit": "kW",
        "input": false,
        "default": null
@@ -8711,13 +8711,13 @@
        "default": 20
       },
       {
-       "label": "Độ biến dạng hài điện áp (sau khi lọc)",
-       "unit": "%",
+       "label": "Công suất tổn hao của bộ lọc",
+       "unit": "kW",
        "input": true,
-       "default": 1
+       "default": 0
       },
       {
-       "label": "Công suất hao phí (sau khi lọc)",
+       "label": "Công suất tổn thất trên cáp và máy biến áp sau khi lọc",
        "unit": "kW",
        "input": false,
        "default": null
@@ -8800,7 +8800,7 @@
     "nang cao chat luong dien nang, giam ton that do song hai tai tu cap dien bom nuoc lanh, bom nuoc giai nhiet he thong chiller"
    ],
    "n_params": 19,
-   "n_inputs": 8
+   "n_inputs": 9
   },
   {
    "name": "Lắp bộ lọc sóng hài tích cực tại tủ cấp điện phụ tải biến tần công suất lớn",
@@ -8851,19 +8851,19 @@
        "default": 31
       },
       {
-       "label": "Độ biến dạng hài điện áp",
+       "label": "Tổn thất trên cáp phía nguồn của bộ lọc (so với công suất tiêu thụ)",
        "unit": "%",
        "input": true,
-       "default": 6.57
+       "default": 2
       },
       {
-       "label": "Công suất hữu ích",
-       "unit": "kW",
-       "input": false,
-       "default": null
+       "label": "Tổn thất có tải trong cuộn dây máy biến áp (so với công suất tiêu thụ)",
+       "unit": "%",
+       "input": true,
+       "default": 1
       },
       {
-       "label": "Công suất hao phí",
+       "label": "Công suất tổn thất trên cáp và máy biến áp trước khi lọc",
        "unit": "kW",
        "input": false,
        "default": null
@@ -8886,13 +8886,13 @@
        "default": 12
       },
       {
-       "label": "Độ biến dạng hài điện áp (sau khi lọc)",
-       "unit": "%",
+       "label": "Công suất tổn hao của bộ lọc",
+       "unit": "kW",
        "input": true,
-       "default": 1.5
+       "default": 0
       },
       {
-       "label": "Công suất hao phí (sau khi lọc)",
+       "label": "Công suất tổn thất trên cáp và máy biến áp sau khi lọc",
        "unit": "kW",
        "input": false,
        "default": null
@@ -8967,7 +8967,7 @@
     "nang cao chat luong dien nang, giam ton that do song hai, tinh dien hinh tai tu cap dien cho quat lam mat clinker: fa07"
    ],
    "n_params": 19,
-   "n_inputs": 8
+   "n_inputs": 9
   },
   {
    "name": "Cải tạo làm mát và chống bụi cho phòng điện, tủ điện để duy trì hiệu suất thiết bị",

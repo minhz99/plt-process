@@ -496,13 +496,20 @@ STRUCT_V5 = {
     "khi-nen-05---bt-bdk-cho-cum-2-mnk": "69f6cde16a76e4b3d379b962b3cf6212431af3e2effaedc2b8fefe78e995d871",
 }
 
+# vòng 7: GP52-54 chỉ tính tổn thất cáp và máy biến áp (đổi params, n_inputs)
+STRUCT_V7 = {
+    "dien-01---khu-hai-1-vi-tri": "051c7063f4fc163719ae0ce1d23bd07d1c47b983cf10caf74cb6a72a8a5b07cc",
+    "dien-01---khu-hai-2-vi-tri": "ce264757174009779d85fc2ccb09fb78bf8b725452d6529cc03915aebe15f105",
+    "dien-01---khu-hai-3-vi-tri": "345472132e9f8e35d0950fd23f4d207e0e279f089e9777d9705b2540ed223cf5",
+}
+
 
 def test_tc13_struct_unchanged(raw_cat, fx):
     sols = {e["id"]: e for e in raw_cat["solutions"]}
     assert set(sols) == set(fx["catalog"]) | NEW_V3 | NEW_V5 and len(sols) == 88
     assert not set(fx["catalog"]) & (NEW_V3 | NEW_V5)
     for sid, r in fx["catalog"].items():
-        assert _sha(sols[sid], fx["struct_keys"]) == STRUCT_V5.get(sid, r["struct_sha256"]), sid
+        assert _sha(sols[sid], fx["struct_keys"]) == {**STRUCT_V5, **STRUCT_V7}.get(sid, r["struct_sha256"]), sid
     cats = {c["id"]: c for c in raw_cat["categories"]}
     for e in sols.values():
         assert e["category_name"] == cats[e["category"]]["name"]
