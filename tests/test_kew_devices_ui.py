@@ -449,7 +449,7 @@ def test_tc23_script_order():
 def test_tc24_help_text():
     html = _read(HTML)
     assert re.search(r"<summary>Hướng dẫn cấu trúc file đo và các cột Excel</summary>", html)
-    assert "Nén cả thư mục mẹ" in html and "└── Nhà máy A/" in html
+    assert "thư mục mẹ" not in html and "└── Nhà máy A/" not in html
     docs = _read(ROOT / "docs" / "huong-dan-xu-ly-kew.md")
     assert "thư mục mẹ" in docs.lower()
     for text in (html, docs, _read(ROOT / "docs" / "excel-readme.md")):

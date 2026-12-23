@@ -174,7 +174,7 @@ def test_clear_tc1_checkbox_html(html):
     assert "checked" not in tag
     assert 'onchange="toggleTimestampClear()"' in tag
     assert "Xoá thời gian" in html[ts_start:]
-    assert "Xoá thời gian (chèn Wi-Fi/Bluetooth)" in html
+    assert "Xoá thời gian (chèn USB/Bluetooth)" in html
     assert re.search(r'<button[^>]*id="ei-ts-now"[^>]*onclick="fillTimestampNow\(\)"'
                      r'|<button[^>]*onclick="fillTimestampNow\(\)"[^>]*id="ei-ts-now"', html)
 
@@ -199,7 +199,7 @@ def test_clear_tc5_submit_branch(js):
 
 
 def test_clear_label_new_text(html):
-    assert "Xoá thời gian (chèn Wi-Fi/Bluetooth)" in html
+    assert "Xoá thời gian (chèn USB/Bluetooth)" in html
 
 
 _APPLY_TS_HARNESS = """

@@ -688,7 +688,7 @@ def test_tc13_static_pick_column():
 
 def test_tc14_no_bundle_left_in_ui_and_docs():
     html = _read(HTML)
-    assert re.findall(r"[^.>]*trọn bộ[^.<]*", html) == [" File trọn bộ của bản cũ cũng vậy (thư mục "]
+    assert re.findall(r"[^.>]*trọn bộ[^.<]*", html) == []
     assert "bundle" not in html and "bundle" not in _read(JS) and "trọn bộ" not in _read(JS)
     assert '"bundle"' not in Path(pipeline.__file__).read_text(encoding="utf-8")
     docs = _read(ROOT / "docs" / "huong-dan-xu-ly-kew.md")

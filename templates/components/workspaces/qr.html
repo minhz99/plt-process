@@ -197,7 +197,6 @@
             <button type="button" class="btn-ghost btn-sm" onclick="document.getElementById('qr-logo-input').click()"><i class="bi bi-folder2-open"></i> Chọn logo</button>
             <button type="button" class="btn-danger btn-sm" id="qr-logo-remove" onclick="qrRemoveLogo()" style="display:none;"><i class="bi bi-x-lg"></i> Xoá logo</button>
           </div>
-          <p class="hint">Hỗ trợ: PNG, JPG, WEBP. Logo hiển thị ở giữa mã QR.</p>
 
           <div id="qr-logo-options" class="stack divider" style="display:none;">
             <div class="field">
@@ -213,7 +212,6 @@
             <div class="field">
               <label class="field-label" for="qr-logo-opacity">Độ mờ (opacity): <span id="qr-logo-opacity-value" class="value">100%</span></label>
               <input type="range" id="qr-logo-opacity" min="10" max="100" value="100" step="5">
-              <p class="hint">Giảm để tạo dấu chìm (watermark).</p>
             </div>
             <div class="field">
               <label class="field-label" for="qr-logo-scale">Kích thước logo: <span id="qr-logo-scale-value" class="value">25%</span></label>
@@ -238,7 +236,7 @@
           <div id="qr-batch-area" style="display:none;">
             <textarea id="qr-batch-data" class="input input--mono" rows="6" aria-label="Nội dung tạo hàng loạt"
               placeholder="Nhập mỗi dòng một nội dung QR, ví dụ:&#10;https://google.com&#10;https://facebook.com&#10;https://youtube.com"></textarea>
-            <p class="hint">Mỗi dòng = 1 mã QR. Dùng chung màu sắc, kích thước, mức sửa lỗi phía trên. Kết quả tải về trong một file nén.</p>
+            <p class="hint">Mỗi dòng là một mã QR.</p>
           </div>
         </div>
       </div>

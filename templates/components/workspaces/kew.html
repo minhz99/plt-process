@@ -4,7 +4,7 @@
     <div class="page-head">
       <div>
         <h2 class="page-title">Xử lý KEW và tạo báo cáo</h2>
-        <p class="page-desc">Nạp một file RAR/ZIP, hệ thống tự nhận loại file đo, xử lý và tạo báo cáo. Sửa thiết bị ngay trên trang rồi cập nhật báo cáo.</p>
+        <p class="page-desc">Nạp file đo, tự xử lý và tạo báo cáo.</p>
       </div>
     </div>
 
@@ -59,14 +59,13 @@
       </table>
       <div id="kew1-devices" hidden>
         <div class="panel-title">Bảng thiết bị</div>
-        <div class="hint">Sửa trực tiếp trong bảng, dán được nhiều ô từ Excel. Đổi vị trí bằng nút lên, xuống hoặc kéo tay nắm.</div>
+        <div class="hint">Dán được nhiều ô từ Excel.</div>
         <div id="kew1-grid" class="kew1-grid"></div>
         <div class="actions kew1-savebar">
           <button type="button" class="btn-primary" id="btn-kew1-update" disabled>Cập nhật báo cáo</button>
           <button type="button" class="btn-ghost" id="btn-kew1-undo" disabled>Hoàn tác thay đổi</button>
         </div>
         <div id="kew1-devices-note" class="hint kew1-name" role="status"></div>
-        <div class="hint">Trong báo cáo, MBA luôn đứng trước; thứ tự trong mỗi nhóm theo bảng này.</div>
       </div>
     </div>
 
@@ -100,19 +99,6 @@
     ├── a.png   (không bắt buộc, thiếu thì tự vẽ từ INPS)
     ├── INPS0002.KEW
     └── PS-SD200.BMP ...</div>
-
-        <div><strong>Nén cả thư mục mẹ</strong> cũng được:</div>
-        <div class="kew1-tree">KEW.rar
-└── Nhà máy A/
-    ├── file-hien-truong.xlsx   (không bắt buộc)
-    ├── MBA T1/
-    │   ├── INPS0001.KEW
-    │   └── PS-SD100.BMP ...
-    └── Máy nén khí 2/
-        ├── INPS0002.KEW
-        └── PS-SD200.BMP ...</div>
-
-        <p>File đo đã xử lý tải từ trang này nạp lại được, cả RAR lẫn ZIP. File trọn bộ của bản cũ cũng vậy (thư mục <code>BAO_CAO</code> bị bỏ qua). Sau khi xử lý, tên, loại, số liệu và thứ tự thiết bị sửa ngay trong bảng thiết bị.</p>
 
         <div><strong>Các cột Excel</strong> (không phân biệt hoa thường):</div>
         <ul>

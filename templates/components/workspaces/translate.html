@@ -85,7 +85,7 @@
       <div id="trans-warning-live" class="live-slot" role="status"><div id="trans-warning" class="alert-warn" style="display:none"></div></div>
 
       <div id="trans-pane-auto" class="stack" role="tabpanel" aria-labelledby="btn-trans-mode-auto">
-        <p class="hint">Trích văn bản, dịch theo từng lô rồi tạo file Word. Cần Internet; nội dung câu được gửi tới Google (hoặc MyMemory) để dịch.</p>
+        <p class="hint">Cần Internet; nội dung được gửi tới Google (hoặc MyMemory) để dịch.</p>
         <div class="actions">
           <button type="button" class="btn-primary" id="btn-trans-run-auto" onclick="runAutoWordTranslation()" disabled>
             <span id="trans-spinner-auto" class="spin" style="display:none"></span>
@@ -102,9 +102,9 @@
       <div id="trans-pane-manual" class="stack" role="tabpanel" aria-labelledby="btn-trans-mode-manual" style="display:none">
         <div id="trans-pre-options" class="checks">
           <label class="check"><input type="checkbox" id="trans-dedup-pre" onchange="syncDedupToggle(this)" checked>
-            <span>Gộp câu giống nhau <span class="hint">(dịch một lần, áp dụng mọi chỗ trùng)</span></span></label>
+            <span>Gộp câu giống nhau</span></label>
           <label class="check"><input type="checkbox" id="trans-allow-numeric-pre" onchange="syncNumericToggle(this)">
-            <span>Cho phép sửa số &amp; ký hiệu <span class="hint">(mặc định tắt để bảng gọn)</span></span></label>
+            <span>Cho phép sửa số &amp; ký hiệu</span></label>
         </div>
         <div class="actions">
           <button type="button" class="btn-primary" id="btn-trans-extract" onclick="extractSegmentsFromWord()" disabled><i class="bi bi-list-columns-reverse"></i> Trích xuất văn bản sang bảng</button>

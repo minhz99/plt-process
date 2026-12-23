@@ -35,7 +35,7 @@
         <h3 class="panel-title">2. Xem và sửa nội dung (không bắt buộc)</h3>
         <span id="ktnl_draft_count" class="page-status"></span>
       </div>
-      <p class="hint">Sửa và duyệt từng đoạn trước khi xuất Word. Không duyệt vẫn xuất được; mục đã duyệt không còn tô vàng.</p>
+      <p class="hint">Mục chưa duyệt được tô vàng trong Word.</p>
       <div class="actions">
         <button type="button" class="btn-ghost btn-sm" onclick="ktnlDraftLoad('dlnl')"><i class="bi bi-pencil-square"></i> Xem và sửa nội dung</button>
         <button type="button" class="btn-ghost btn-sm" onclick="ktnlAiOpen()"><i class="bi bi-gear"></i> Cài đặt AI</button>
@@ -87,7 +87,6 @@
         <h3 class="panel-title">1. Chọn giải pháp</h3>
         <span id="ktnl_cat_count" class="page-status"></span>
       </div>
-      <p class="hint">Tick giải pháp cần làm rồi tải file Excel để nhập số liệu.</p>
       <div class="grid-2">
         <div class="field">
           <label class="field-label" for="ktnl_gp_company">Tên công ty (không bắt buộc)</label>
@@ -103,9 +102,7 @@
 
       <div class="cat-cols">
         <div id="ktnl_cat_list"></div>
-        <div id="ktnl_cat_detail">
-          <span class="muted">Bấm vào tên giải pháp để xem chi tiết.</span>
-        </div>
+        <div id="ktnl_cat_detail"></div>
       </div>
 
       <div>
@@ -125,7 +122,7 @@
         <h3 class="panel-title">2. Nạp file Excel đã nhập</h3>
         <span id="ktnl_sel_summary" class="page-status"></span>
       </div>
-      <p class="hint">Nhập xong, bấm Lưu bằng Excel rồi kéo file vào đây.</p>
+      <p class="hint">Lưu file bằng Excel trước khi nạp.</p>
       <div class="dropzone" id="ktnl_gp_zone" tabindex="0" role="button"
            onclick="document.getElementById('ktnl_gp_input').click()">
         <i class="bi bi-file-earmark-arrow-up"></i>
@@ -150,7 +147,7 @@
         <h3 class="panel-title">3. Xem và sửa nội dung (không bắt buộc)</h3>
         <span id="ktnl_gp_draft_count" class="page-status"></span>
       </div>
-      <p class="hint">Sửa và duyệt từng đoạn; mục đã duyệt không còn tô vàng.</p>
+      <p class="hint">Mục chưa duyệt được tô vàng trong Word.</p>
       <div class="actions">
         <button type="button" class="btn-ghost btn-sm" onclick="ktnlDraftLoad('gp')"><i class="bi bi-pencil-square"></i> Xem và sửa nội dung</button>
         <button type="button" class="btn-ghost btn-sm" onclick="ktnlAiOpen()"><i class="bi bi-gear"></i> Cài đặt AI</button>

@@ -301,7 +301,7 @@ async function processImageServerSide(file, screenIdx, params, meterModel) {
 
 /**
  * Gửi blob (đã xử lý thông số) lên server để dán chữ số thời gian,
- * hoặc (clear = true) xoá sạch vùng giờ và chèn icon Wi-Fi/Bluetooth.
+ * hoặc (clear = true) xoá sạch vùng giờ và chèn icon USB/Bluetooth.
  * @param {Blob|File} blobOrFile
  * @param {string} timestamp  dd/mm/yyyy hh:mm:ss (bỏ qua khi clear)
  * @param {boolean} [clear=false]
@@ -350,10 +350,72 @@ function fillTimestampNow() {
 /** Bật/tắt ô thời gian, độ trễ và nút "Bây giờ" theo checkbox ei-ts-clear (giữ nguyên giá trị đã nhập). */
 function toggleTimestampClear() {
     const on = document.getElementById('ei-ts-clear')?.checked === true;
-    ['ei-ts', 'ei-ts-step-min', 'ei-ts-step-max', 'ei-ts-now'].forEach(id => {
+    ['ei-ts', 'ei-ts-step-min', 'ei-ts-step-max', 'ei-ts-now', 'ei-ts-cal', 'ei-ts-dt'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.disabled = on;
     });
+}
+
+/** Date -> yyyy-MM-ddTHH:mm:ss theo giờ máy (không dùng toISOString vì lệch múi giờ). */
+function dateToLocalValue(d) {
+    const pad = (n, len = 2) => String(n).padStart(len, '0');
+    return `${pad(d.getFullYear(), 4)}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T` +
+        `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+
+/** Giá trị input datetime-local -> {dd, mo, yyyy, hh, mi, ss} hoặc null; thiếu giây thì "00". */
+function parseLocalValue(v) {
+    const m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?$/);
+    if (!m) return null;
+    return { dd: m[3], mo: m[2], yyyy: m[1], hh: m[4], mi: m[5], ss: m[6] || '00' };
+}
+
+/** Thời gian đủ 6 phần hợp lệ đang có ở ô ei-ts ('ts') hoặc 6 ô của Word ('docx'), không thì null. */
+function readDateTimeTarget(kind) {
+    const keys = ['dd', 'mo', 'yyyy', 'hh', 'mi', 'ss'];
+    let parts;
+    if (kind === 'docx') {
+        parts = keys.map(k => document.getElementById(`ei-docx-set-${k}`)?.value);
+    } else {
+        try {
+            const ts = parseTimestampInput(document.getElementById('ei-ts')?.value);
+            parts = keys.map(k => ts[k]);
+        } catch (_) {
+            return null;
+        }
+    }
+    return parseStrictTimestampDate(...parts);
+}
+
+/** Mở lịch của trình duyệt; chỉ mở thì không ghi gì vào ô người dùng. */
+function openDateTimePicker(kind) {
+    const native = document.getElementById(kind === 'docx' ? 'ei-docx-set-dt' : 'ei-ts-dt');
+    if (!native) return;
+    native.value = dateToLocalValue(readDateTimeTarget(kind) || new Date());
+    if (typeof native.showPicker === 'function') {
+        try {
+            native.showPicker();
+            return;
+        } catch (_) {}
+    }
+    native.focus();
+    native.click();
+}
+
+/** Ghi giá trị vừa chọn trong lịch vào ô ei-ts hoặc 6 ô của Word. */
+function applyDateTimePicker(kind) {
+    const native = document.getElementById(kind === 'docx' ? 'ei-docx-set-dt' : 'ei-ts-dt');
+    const p = parseLocalValue(native?.value);
+    if (!p) return;
+    if (kind === 'docx') {
+        Object.entries(p).forEach(([k, v]) => {
+            const el = document.getElementById(`ei-docx-set-${k}`);
+            if (el) el.value = v;
+        });
+        return;
+    }
+    const el = document.getElementById('ei-ts');
+    if (el) el.value = `${p.dd}/${p.mo}/${p.yyyy} ${p.hh}:${p.mi}:${p.ss}`;
 }
 
 /**

@@ -224,7 +224,7 @@ def test_tc5_default_run(fixture_docx):
 # ---------------- TC6 ----------------
 def _expected_area():
     canvas = Image.new("RGB", (64, 20), BLANK)
-    for name, rel in (("wifi.png", (9, 3)), ("bluetooth.png", (36, 2))):
+    for name, rel in (("usb.png", (9, 3)), ("bluetooth.png", (36, 2))):
         ic = Image.open(ICONS / name).convert("RGBA")
         canvas.paste(ic.convert("RGB"), rel, ic.split()[3])
     return canvas
