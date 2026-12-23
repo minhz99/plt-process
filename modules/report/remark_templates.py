@@ -791,3 +791,42 @@ def get_volt_cause_both_templates() -> list[str]:
     return [
         "Điện áp biến động vượt cả hai phía ngưỡng cho phép: phía thấp có thể do sụt áp trên đường dây cấp nguồn, phía cao có thể do nấc phân áp máy biến áp đặt ở mức cao hoặc phụ tải nhẹ.",
     ]
+
+
+# ── 8. BẢNG 6.3 — NHẬN XÉT NGẮN TỰ ĐỘNG ────────────────────────────────────
+# Không số liệu, không cosφ, không sóng hài, không "đạt tiêu chuẩn"/"các thông số đạt"
+# (Bảng 6.3 bỏ qua THD/TDD và thiếu số liệu không tính là vi phạm → không được khẳng định mọi chỉ tiêu đạt).
+# Câu ổn định: khác cấu trúc thật sự, tối đa 2 câu chứa nguyên cụm "thiết bị vận hành ổn định".
+T6_STABLE_REMARKS: tuple[str, ...] = (
+    "Thiết bị vận hành ổn định",                              # 0 = câu cũ, giữ nguyên (chủ–vị đơn)
+    "Kết quả đo ghi nhận thiết bị làm việc ổn định",           # chủ ngữ "kết quả đo" + động từ tường thuật
+    "Trong thời gian khảo sát, thiết bị hoạt động ổn định",    # trạng ngữ thời gian đứng đầu
+    "Thiết bị được ghi nhận hoạt động ổn định",                # bị động
+    "Thiết bị làm việc ổn định trong suốt quá trình đo",       # chủ–vị + trạng ngữ cuối
+    "Quá trình đo cho thấy thiết bị vận hành ổn định",         # chủ ngữ "quá trình đo" + "cho thấy"
+    "Trạng thái làm việc của thiết bị duy trì ổn định",        # chủ ngữ danh ngữ + "duy trì"
+    "Tình trạng vận hành của thiết bị ổn định",                # chủ ngữ danh ngữ + vị ngữ tính từ
+)
+
+# Đuôi khuyến nghị khi có vi phạm: CÙNG một mức (theo dõi/kiểm tra), không chứa "vận hành"
+# (tránh lặp với nhãn "Vận hành quá tải"), không "khắc phục"/"lưu ý".
+T6_ISSUE_SUFFIXES: tuple[str, ...] = (
+    "cần tiếp tục theo dõi",
+    "cần theo dõi thêm",
+    "cần kiểm tra và theo dõi thêm",
+    "đề nghị tiếp tục theo dõi",
+    "khuyến nghị kiểm tra, theo dõi định kỳ",
+)
+
+# Chỉ gắn đuôi khi số chỉ tiêu vi phạm ≤ ngưỡng này; nhiều hơn thì chỉ liệt kê (câu đã dài).
+T6_ISSUE_SUFFIX_MAX_LABELS = 2
+
+
+def get_t6_issue_templates(issues: str) -> list[str]:
+    """Khung câu Bảng 6.3 khi có 1–2 chỉ tiêu vi phạm.
+
+    ``issues`` là chuỗi nhãn đã nối, viết hoa chữ đầu, luôn đứng đầu câu. Mọi khung đều có
+    đuôi cùng một mức khuyến nghị (theo dõi/kiểm tra); không còn khung chỉ có nhãn
+    (dạng chỉ liệt kê nhãn do ``_t6_auto_nhan_xet`` dùng khi có ≥3 chỉ tiêu).
+    """
+    return [f"{issues}; {s}" for s in T6_ISSUE_SUFFIXES]

@@ -10,6 +10,7 @@ import re
 import pytest
 
 from modules.report import gen_word as gw
+from modules.report import remark_templates as rt
 
 LOW_PF_RE = re.compile(r"(hệ số công suất|cos\s*[φphi]*)[^.]*(thấp|chưa đạt|không đạt)", re.I)
 PF_MENTION_RE = re.compile(r"hệ số công suất|hệ số cosφ|cosφ", re.I)
@@ -109,6 +110,13 @@ def test_low_pf_does_not_change_short_table_remark():
     assert gw._compose_short_remark_for_table(cos_phi=0.95, **kw) == "Đạt tiêu chuẩn, vận hành ổn định."
 
 
+def _t6_allowed(expected):
+    """Tập câu hợp lệ của Bảng 6.3 ứng với kết luận ``expected`` (câu đạt hoặc nhãn vi phạm)."""
+    if expected == "Thiết bị vận hành ổn định":
+        return rt.T6_STABLE_REMARKS
+    return rt.get_t6_issue_templates(expected)
+
+
 @pytest.mark.parametrize(
     "delta_i, cos_phi, tdd, expected",
     [
@@ -119,7 +127,7 @@ def test_low_pf_does_not_change_short_table_remark():
     ],
 )
 def test_table6_auto_remark_ignores_pf(delta_i, cos_phi, tdd, expected):
-    assert gw._t6_auto_nhan_xet(delta_i, cos_phi, tdd) == expected
+    assert gw._t6_auto_nhan_xet(delta_i, cos_phi, tdd) in _t6_allowed(expected)
 
 
 @pytest.mark.parametrize(
@@ -162,7 +170,8 @@ def test_table6_docx_has_no_low_pf_remark(tmp_path):
     rows = [[c.text.strip() for c in r.cells] for t in doc.tables for r in t.rows]
     flat = "\n".join(" | ".join(r) for r in rows)
     assert "Máy nén khí 1" in flat and "S0001" not in flat   # bỏ tiền tố Sxxxx
-    assert "Thiết bị vận hành ổn định" in flat
+    row1 = next(r for r in rows if any("Máy nén khí 1" in c for c in r))
+    assert row1[-1] in rt.T6_STABLE_REMARKS
     assert "> 100%" in flat                                   # TDD thiếu -> "> 100%"
     row = next(r for r in rows if any("Chuyền may" in c for c in r))
     assert "> 100%" in row
@@ -238,4 +247,4 @@ def test_t6_fmt_missing_is_dash(v):
     ((25, 0.5, 35), "Độ lệch pha dòng điện cao"),
 ])
 def test_table6_auto_remark_excludes_harmonics(args, expected):
-    assert gw._t6_auto_nhan_xet(*args) == expected
+    assert gw._t6_auto_nhan_xet(*args) in _t6_allowed(expected)
