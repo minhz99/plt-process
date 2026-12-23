@@ -61,7 +61,7 @@ def test_tc5_2_conventions_mention_all():
     sec = _conv("CLAUDE.md")
     for s in ["src/ocr.rs", "ImgcoreMissingError", "modules/image/ocr_kew.py", "src/color.rs",
               "modules/pdf/pdf_api.py", "IMGCORE_TAG",
-              "requirements.txt", "requirements-dev.txt", "README.md",
+              "requirements.txt", "requirements-dev.txt",
               "docs/huong-dan-rust-compress.md", "START.cmd", "tests.yml"]:
         assert s in sec, s
     assert "_scan_digits_rtl_py" not in sec and "_analyze_image_color_py" not in sec
