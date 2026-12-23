@@ -1,6 +1,7 @@
 """Nghiệm thu giao diện dùng chung: tài nguyên nội bộ, token, class, khởi động theme/tab."""
 from __future__ import annotations
 
+import colorsys
 import json
 import re
 import shutil
@@ -127,6 +128,49 @@ def test_tc4_contrast(theme):
     pairs += [("#ffffff", v["--accent"]), ("#ffffff", v["--accent-hover"])]
     bad = [(f, b, round(contrast(f, b), 2)) for f, b in pairs if contrast(f, b) < 4.5]
     assert not bad
+
+
+# ---------- Theme xanh dương: giá trị token và sắc màu ----------
+BLUE_NAMES = ("--bg", "--surface", "--surface2", "--border", "--grid", "--text", "--text-muted",
+              "--accent", "--accent-hover", "--accent-text", "--accent-soft")
+STATE_NAMES = ("--accent3", "--danger", "--state-success-text", "--state-error-text",
+               "--state-warning-text", "--ok-soft", "--err-soft", "--warn-soft")
+THEME_VALUES = {
+    "dark": (
+        ("#0e1218", "#151b23", "#1d2530", "#2a3441", "#2a3441", "#e8edf4", "#98a5b5",
+         "#2563eb", "#1f55cc", "#7db4ff", "rgba(96, 156, 255, .14)"),
+        ("#34b37a", "#ef6461", "#7ddba8", "#f7a09e", "#f0c674",
+         "rgba(52, 179, 122, .12)", "rgba(239, 100, 97, .12)", "rgba(224, 160, 58, .12)")),
+    "light": (
+        ("#f4f6f9", "#ffffff", "#edf1f6", "#d6dee8", "#d6dee8", "#131c28", "#536274",
+         "#1d5fd1", "#184fb0", "#1d5fd1", "rgba(29, 95, 209, .10)"),
+        ("#15803d", "#c62828", "#166534", "#a11f1f", "#7a4308",
+         "rgba(21, 128, 61, .08)", "rgba(198, 40, 40, .07)", "rgba(168, 90, 10, .08)")),
+}
+
+
+@pytest.mark.parametrize("theme", ["dark", "light"])
+def test_theme_token_values(theme):
+    body = re.search(r'^(?::root, )?\[data-bs-theme="%s"\] \{(.*?)\}' % theme, CSS, re.S | re.M).group(1)
+    declared = dict(re.findall(r"(--[\w-]+)\s*:\s*([^;]+?)\s*;", body))
+    blue, state = THEME_VALUES[theme]
+    assert declared == {**dict(zip(BLUE_NAMES, blue)), **dict(zip(STATE_NAMES, state))}
+
+
+def is_blue(color):
+    r, g, b = [int(color[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    return 205 <= colorsys.rgb_to_hls(r, g, b)[0] * 360 <= 230
+
+
+@pytest.mark.parametrize("theme", ["dark", "light"])
+@pytest.mark.parametrize("name", ["--accent", "--accent-text"])
+def test_accent_hue_is_blue(theme, name):
+    assert is_blue(tokens(theme)[name])
+
+
+@pytest.mark.parametrize("color", ["#11827a", "#5fd3c6", "#0f766e"])
+def test_accent_hue_rejects_old_teal(color):
+    assert not is_blue(color)
 
 
 # ---------- TC5: thanh công cụ ----------
