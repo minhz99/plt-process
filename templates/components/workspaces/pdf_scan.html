@@ -30,11 +30,12 @@
         <label class="check"><input type="checkbox" id="office-scan-gray"> Ảnh xám</label>
         <label class="check"><input type="checkbox" id="office-scan-png"> Không nén mất dữ liệu (PNG, nặng hơn)</label>
       </div>
+      <p class="hint">Đổi thông số rồi bấm scan lại, không cần chọn lại file.</p>
 
       <div class="actions divider">
-        <button type="button" class="btn-primary" id="btn-office-pdf-to-scan">
+        <button type="button" class="btn-primary" id="btn-office-pdf-to-scan" disabled>
           <span id="office-spinner-scan" class="spin" style="display:none"></span>
-          <span id="office-btn-text-scan">Chọn tệp PDF &amp; tải bản scan</span>
+          <span id="office-btn-text-scan">Bắt đầu scan</span>
         </button>
         <button type="button" class="btn-ghost" id="btn-office-download-all-scan" style="display:none"><i class="bi bi-file-earmark-zip"></i> Tải tất cả (ZIP)</button>
         <button type="button" class="btn-ghost" id="btn-office-clear-scan" style="display:none"><i class="bi bi-trash"></i> Xóa danh sách</button>
