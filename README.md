@@ -1,73 +1,93 @@
 # PLT Process
 
-Hệ thống Web (Flask) tích hợp các công cụ hỗ trợ xử lý dữ liệu đo chất lượng điện (máy Kyoritsu KEW), tự động hóa báo cáo Word/Excel và một số tiện ích văn phòng.
+Bộ công cụ chạy trên trình duyệt, phục vụ công việc kiểm toán năng lượng: từ file đo của máy Kyoritsu KEW và file Excel số liệu, tạo ra các phần báo cáo Word và Excel. Đi kèm là các tiện ích PDF, ảnh, mã QR và dịch Word.
 
-## Tính năng chính
-
-### Đo chất lượng điện & báo cáo
-- **Phân tích KEW** (`/kew`): Xử lý dữ liệu điện năng từ máy đo Kyoritsu trong một lần nạp file đo RAR/ZIP: sắp xếp file đo, phát hiện sự cố PQ, sinh báo cáo Word (chương 4, chương 5, bảng 6) và Excel MBA. Xem [docs/huong-dan-xu-ly-kew.md](docs/huong-dan-xu-ly-kew.md).
-- **Sửa ảnh KEW** (`/img`): Thay đổi thông số trực tiếp trên ảnh `.BMP` của máy đo, xử lý hàng loạt, đóng dấu thời gian, sửa đảo chiều CT.
-- **Kiểm toán năng lượng – KTNL** (`/ktnl`): Sinh các phần Word cho báo cáo kiểm toán năng lượng: Dữ liệu năng lượng (DLNL) và Giải pháp tiết kiệm năng lượng (GP-TKNL) từ file Excel. Có bước xem, sửa và duyệt nội dung trước khi xuất Word; phần nhờ AI viết lại tắt mặc định, bật bằng khoá API của dịch vụ do bạn chọn. Xem [docs/huong-dan-ktnl.md](docs/huong-dan-ktnl.md).
-
-### Tiện ích văn phòng
-- **Xử lý PDF**:
-  - Tách file in (`/pdf`): Phân loại tự động trang bìa, trang màu và trang trắng đen để tối ưu chi phí in.
-  - PDF → Scan (`/pdf-scan`): Chuyển PDF thành bản scan chỉ còn ảnh, bỏ chữ và metadata; xử lý được nhiều file.
-- **Nén ảnh** (`/compress`): Nén và thu nhỏ hàng loạt ảnh JPG/PNG/WebP/TIFF/BMP/HEIC hoặc cả file RAR/ZIP; chỉnh chất lượng, kích thước tối đa, xóa metadata, tự xoay theo EXIF.
-- **Tạo mã QR** (`/qr`): Tạo QR cho URL, văn bản, email, điện thoại, Wi-Fi, vCard, SMS; tùy chỉnh màu, gradient, logo, nhãn chữ; xuất PNG/SVG; tạo hàng loạt.
-- **Dịch tài liệu Word** (`/translate`): Dịch file `.docx`/`.docm`/`.doc` bằng cách sửa chữ ngay trong file gốc nên giữ định dạng, ảnh, trường, chú thích và macro; dịch tự động qua Google (dự phòng MyMemory) có tiến trình và báo câu chưa dịch được, hoặc chỉnh tay song ngữ, xuất/nhập CSV.
-
-## File nén tải về
-Trang web mặc định tải file nén dạng RAR, có thể chọn ZIP ngay cạnh nút tải (lựa chọn dùng chung mọi công cụ và được nhớ trên trình duyệt). Tạo RAR cần WinRAR cài trên máy chạy server; không có hoặc nén lỗi thì tự trả ZIP và báo trên trang.
-
-API vẫn trả ZIP như trước, trừ khi yêu cầu có header `X-PLT-Archive: rar`. Khi phải trả ZIP thay, phản hồi có header `X-PLT-Archive-Fallback` = `missing` (không tìm thấy WinRAR) hoặc `error` (nén lỗi).
-
-## Yêu cầu
-- Python 3.9+.
-- Windows + Microsoft Office (pywin32) cho dịch file `.doc` và cập nhật mục lục báo cáo KTNL bằng Word.
-- File RAR: cần Python 3.10+ trên máy x86_64 (gói `unrar2-cffi` cài theo `requirements.txt`); không nhận RAR chia nhiều phần hoặc có mật khẩu. Máy không đáp ứng thì dùng ZIP.
-- Tạo file RAR để tải về: `Rar.exe` của WinRAR (Linux: lệnh `rar`), tìm theo `PLT_RAR_EXE`, registry WinRAR, `Program Files\WinRAR` rồi `PATH`.
-
-## Cài đặt & Khởi chạy
-
-### Windows (khuyến nghị)
-Chạy `START.cmd`. Script tự tạo môi trường ảo `.venv` nếu chưa có, chỉ chạy `pip install` khi `requirements.txt` đổi (băm lưu ở `.venv\.req-hash`; xoá file này để buộc cài lại), rồi khởi động server bằng Waitress trên cổng `5525`.
-
-```bat
-START.cmd
-```
-
-### Chạy thủ công
-```bash
-pip install -r requirements.txt
-python app.py
-```
-
-Truy cập: `http://localhost:5525`
-
-Không cần file cấu hình. Biến môi trường tùy chọn:
-
-| Biến | Mặc định | Ý nghĩa |
+| Công cụ | Đưa vào | Nhận về |
 |---|---|---|
-| `PORT` | `5525` | Cổng server (khi chạy `python app.py`) |
-| `HOST` | `0.0.0.0` | Địa chỉ lắng nghe |
-| `FLASK_DEBUG` | tắt | Bật chế độ debug (`1`/`true`) |
-| `MAX_UPLOAD_MB` | `0` (không giới hạn) | Giới hạn dung lượng upload |
-| `PLT_RAR_EXE` | tự dò | Đường dẫn `Rar.exe` để tạo file RAR (không dùng `WinRAR.exe`) |
+| [Xử lý KEW](#xử-lý-kew) | File đo KEW 6315 (RAR/ZIP) | Chương 4, Chương 5, Bảng 6.3 (Word), Excel MBA, file đo đã xử lý |
+| [Sửa ảnh KEW](#sửa-ảnh-kew) | Ảnh màn hình `.BMP` hoặc báo cáo `.docx` | Ảnh, báo cáo đã sửa số liệu và thời gian |
+| [Dữ liệu năng lượng](#dữ-liệu-năng-lượng) | Excel số liệu năng lượng | Phần Word và Excel tính toán |
+| [Giải pháp TKNL](#giải-pháp-tknl) | Giải pháp chọn từ thư viện, số liệu khảo sát | Phần Word và Excel tính toán |
+| [Xử lý PDF](#xử-lý-pdf) | PDF | File tách để in, hoặc bản scan |
+| [Xử lý ảnh](#xử-lý-ảnh) | Ảnh, hoặc file RAR/ZIP chứa ảnh | Ảnh đã nén hoặc đổi định dạng |
+| [Tạo mã QR](#tạo-mã-qr) | Nội dung cần mã hoá | PNG, SVG |
+| [Dịch thuật Word](#dịch-thuật-word) | `.docx`, `.docm`, `.doc` | File Word đã dịch, giữ định dạng |
 
-### Lõi Rust mã hoá PNG
-Xuất PNG luôn do lõi `plt-imgcore` (Rust) mã hoá. `requirements.txt` tự cài wheel dựng sẵn từ GitHub Release `imgcore-v0.3.0` (Windows x64, Linux x86_64). Thiếu lõi thì PNG bị từ chối (ẩn khỏi danh sách định dạng, yêu cầu trả lỗi 400), OCR chữ số KEW và Tách file in PDF báo lỗi yêu cầu chạy lại `START.cmd`; JPG/WebP/AVIF vẫn chạy bằng Pillow. Các biến `PLT_COMPRESS_RUST*` đã bị xoá. Xem `docs/huong-dan-rust-compress.md`.
+## Báo cáo
 
-## Cấu trúc dự án
-- `app.py`: Flask entry point, đăng ký các blueprint dưới `/api/<module>`.
-- `modules/`: Các module xử lý:
-  - `kew/`: phân tích dữ liệu KEW, sắp xếp file đo hiện trường.
-  - `report/`: sinh báo cáo Word và Excel MBA.
-  - `ktnl/`: báo cáo kiểm toán năng lượng (DLNL, GP-TKNL).
-  - `image/`, `pdf/`: các công cụ tương ứng.
-  - `compress/`, `qr/`, `translate/`, `office/`: tiện ích văn phòng (`office/`: PDF → Scan).
-- `rust/plt_imgcore/`: lõi Rust (PyO3/maturin): mã hoá PNG, OCR chữ số KEW, nhận diện trang màu PDF.
-- `templates/`: Giao diện dashboard (`dashboard.html`) và các workspace con trong `templates/components/`.
-- `static/`: CSS/JS phía client và tài liệu mẫu (`word-template/`, `excel-template/`, `ktnl-template/`).
-- `docs/`: Hướng dẫn sử dụng chi tiết.
-- `START.cmd`: Script khởi chạy trên Windows.
+### Xử lý KEW
+
+Nạp file đo một lần, chọn báo cáo cần tạo rồi tải từng file hoặc tải tất cả.
+
+- Tự nhận file đo thô (Excel hiện trường, thư mục `Sxxxx`, ảnh gốc) hay file đã sắp xếp theo từng thiết bị.
+- Xếp ảnh và dữ liệu về đúng thiết bị, đọc số liệu từ ảnh màn hình máy đo để điền vào Excel.
+- Vẽ đồ thị dòng điện 3 pha và ước lượng đặc tính dòng điện từ dữ liệu đo.
+- Viết nhận xét chất lượng điện cho từng thiết bị: điện áp, mất cân bằng pha, cosφ, sóng hài, mức mang tải.
+- Sửa **Bảng thiết bị** ngay trên trang (tên, loại, công suất, số liệu, thứ tự; dán được từ Excel) rồi cập nhật báo cáo mà không cần nạp lại file.
+
+Chi tiết: [Hướng dẫn xử lý KEW](docs/huong-dan-xu-ly-kew.md).
+
+### Sửa ảnh KEW
+
+- Thay số liệu trên ảnh màn hình KEW 6315: điện áp, dòng điện, công suất, hệ số công suất, góc pha, sóng hài; có thể tự tính các ô để trống.
+- Đặt thời gian cho loạt ảnh, có độ trễ giữa các ảnh, hoặc xoá thời gian.
+- Sửa toàn bộ ảnh KEW nằm trong một file Word: sửa dấu âm do đấu ngược CT, cắt ngày tháng trên ảnh trend, dời, đặt cố định hoặc xoá thời gian.
+
+### Dữ liệu năng lượng
+
+Tạo phần Dữ liệu năng lượng của báo cáo kiểm toán từ file Excel; có file mẫu để tải.
+
+- Trình bày nguyên liệu, sản phẩm, giá năng lượng, tiêu thụ từng dạng năng lượng, quy đổi TOE, nước, chi phí và mức sử dụng năng lượng, kèm bảng, biểu đồ và nhận xét.
+- Dựng đường cơ sở từ sản lượng và năng lượng tiêu thụ.
+- Kiểm tra dữ liệu trước khi tạo báo cáo và cảnh báo chỗ thiếu hoặc lệch.
+
+### Giải pháp TKNL
+
+Tạo phần Giải pháp tiết kiệm năng lượng theo các bước: chọn giải pháp, tải Excel nhập số liệu, nạp lại, xuất Word.
+
+- Thư viện 88 giải pháp có bảng tính, chia 9 nhóm: khí nén, bơm, quạt và máy thổi khí, nhiệt, lạnh và điều hòa, chiếu sáng, điện, năng lượng mặt trời, giải pháp khác.
+- Giải pháp quản lý nội vi luôn có sẵn ở đầu danh sách.
+- Tính điện tiết kiệm, TOE, CO₂, vốn đầu tư, NPV, IRR, B/C và thời gian hoàn vốn.
+- Điền sẵn mô tả hiện trạng và đề xuất từ thư viện; phần chưa duyệt được tô vàng trong Word để rà soát.
+
+### Xem, sửa và duyệt nội dung
+
+Dữ liệu năng lượng và Giải pháp TKNL đều cho xem, sửa và đánh dấu đã duyệt từng đoạn trước khi xuất Word, có cảnh báo khi đoạn văn chứa số không có trong dữ liệu. File Excel tính toán đi kèm giữ nguyên công thức để kiểm tra lại.
+
+Có thể nhờ AI viết lại từng đoạn. Tính năng này tắt mặc định và cần khoá API của Google Gemini, OpenAI hoặc dịch vụ tương thích. Khi bấm nhờ AI, nội dung và số liệu của đoạn đó được gửi tới dịch vụ đã chọn.
+
+Chi tiết: [Hướng dẫn kiểm toán năng lượng](docs/huong-dan-ktnl.md).
+
+## Tiện ích
+
+### Xử lý PDF
+
+- **Tách file in**: tự nhận trang màu và trang đen trắng, tách thành tệp bìa, tệp màu và tệp không màu để giảm chi phí in. Hỗ trợ in 1 mặt, 2 mặt và chỉ định trang ngoại lệ.
+- **PDF → Scan**: chuyển PDF thành bản chỉ còn ảnh, không sao chép được chữ; chỉnh được độ phân giải, chất lượng và ảnh xám.
+
+Cả hai đều xử lý được nhiều file một lượt.
+
+### Xử lý ảnh
+
+- **Nén ảnh**: giảm dung lượng ảnh JPG, PNG, WebP, AVIF, HEIC, TIFF, BMP.
+- **Chuyển đổi ảnh**: đổi sang JPG, PNG, WebP hoặc AVIF (nếu máy chủ hỗ trợ).
+
+Cả hai đều chỉnh được chất lượng và kích thước tối đa, xoá thông tin EXIF, tự xoay đúng chiều và xử lý hàng loạt.
+
+### Tạo mã QR
+
+- Nội dung: URL, văn bản, email, điện thoại, WiFi, danh bạ, SMS.
+- Tuỳ chỉnh màu, gradient, nền trong suốt, logo, nhãn chữ và mức sửa lỗi.
+- Tạo hàng loạt từ danh sách, mỗi dòng một mã.
+
+### Dịch thuật Word
+
+- Dịch ngay trong file gốc, giữ font chữ, định dạng, bảng và hình ảnh. Hỗ trợ 13 ngôn ngữ, gồm Việt, Anh, Trung, Nhật, Hàn.
+- Dịch tự động toàn bộ, hoặc biên tập song ngữ từng câu; xuất và nhập bản dịch bằng CSV.
+- Cần Internet: nội dung được gửi tới Google (hoặc MyMemory) để dịch. Chữ trong ảnh, biểu đồ và SmartArt không được dịch.
+
+## File nén
+
+Các công cụ nhận file nén đều đọc được RAR và ZIP, trừ RAR chia nhiều phần hoặc có mật khẩu. File nén tải về mặc định là RAR, chọn được ZIP ngay cạnh nút tải. Nếu máy chủ không tạo được RAR thì tự trả ZIP và báo trên trang.
+
+Xem [Hướng dẫn cài đặt và cấu hình](docs/huong-dan-cai-dat.md).

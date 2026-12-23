@@ -23,7 +23,7 @@ Các biến `PLT_COMPRESS_RUST`, `PLT_COMPRESS_RUST_FORMATS`, `PLT_COMPRESS_RUST
 Kiểm tra: `python -c "import plt_imgcore; print(plt_imgcore.version())"` (phải là 0.3.0). `modules.compress.rust_backend.status()["import_error"]` cho biết lý do không import được.
 
 ## Phát hành
-Workflow `.github/workflows/build-imgcore-wheels.yml` dựng wheel Windows x64 + manylinux x86_64 (`--locked`) và đăng lên Release `imgcore-v0.3.0` (chạy khi push `main` đổi `rust/**` hoặc `workflow_dispatch`). Nếu Release đó đã có wheel thì job `release` bỏ qua bước đăng, không ghi đè wheel đã phát hành; muốn đăng wheel mới thì đổi version crate. Đổi version crate = đổi `IMGCORE_TAG` trong workflow và version/URL wheel trong `requirements.txt`, `requirements-dev.txt`, `README.md`, `docs/huong-dan-rust-compress.md`, `START.cmd`.
+Workflow `.github/workflows/build-imgcore-wheels.yml` dựng wheel Windows x64 + manylinux x86_64 (`--locked`) và đăng lên Release `imgcore-v0.3.0` (chạy khi push `main` đổi `rust/**` hoặc `workflow_dispatch`). Nếu Release đó đã có wheel thì job `release` bỏ qua bước đăng, không ghi đè wheel đã phát hành; muốn đăng wheel mới thì đổi version crate. Đổi version crate = đổi `IMGCORE_TAG` trong workflow và version/URL wheel trong `requirements.txt`, `requirements-dev.txt`, `docs/huong-dan-rust-compress.md`, `START.cmd`.
 
 ## Đo
 `python scripts/bench_compress.py --repeat 3` (thêm `--images DIR`, `--max-width`, `--max-height`): so Pillow thuần (chỉ nằm trong script) với Rust cho PNG.
