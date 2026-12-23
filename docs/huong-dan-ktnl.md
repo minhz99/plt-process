@@ -263,6 +263,10 @@ Yêu cầu:
   `GIÁ TRỊ` cho bảng kỹ thuật và kinh tế; `THIẾT BỊ`, `SỐ LƯỢNG`, `ĐƠN GIÁ`,
   `THÀNH TIỀN` cho bảng chi phí. Cột phụ như `CÔNG THỨC`, `KÝ HIỆU`, `GHI CHÚ`
   được bỏ qua khi đưa vào Word.
+- Bảng kỹ thuật nhiều vị trí: dòng ngay dưới tiêu đề để trống `TT`, `THÔNG SỐ`,
+  `ĐƠN VỊ` và ghi nhãn (`Máy 1`, `Máy 2`, `TỔNG`, tối đa 8 cột liền nhau) từ cột
+  `GIÁ TRỊ`; Word và Excel kèm theo hiện đủ các cột. Trong file Excel tải về, ô
+  xám nhạt là chưa đủ số liệu, sẽ tự tính khi điền xong.
 - Hàng nhãn nhóm (`Thông tin vận hành`, `Thông tin hiện trạng`…) nhận biết bằng việc
   không có số thứ tự và không có đơn vị.
 - Bảng dòng tiền chi tiết cuối sheet không được đưa vào báo cáo.

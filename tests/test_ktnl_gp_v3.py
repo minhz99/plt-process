@@ -607,4 +607,4 @@ def test_tc16_checkers_reject_bad_text(narr, ids):
 # ═════════════ TC17 ═════════════
 
 def test_tc17_health_version():
-    assert make_client().get("/api/ktnl/health").get_json()["version"] == "1.11.0"
+    assert make_client().get("/api/ktnl/health").get_json()["version"] == "1.12.0"
