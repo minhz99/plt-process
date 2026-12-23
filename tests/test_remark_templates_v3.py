@@ -158,5 +158,5 @@ def test_c11_short_and_table6():
         delta_i=4.5, p_kw=30, thd_max=3, tdd_max=8, nominal_voltage=400)
     assert s == "Chất lượng điện tương đối tốt; ghi nhận độ lệch điện áp δU vượt ngưỡng cho phép."
     assert gw._t6_auto_nhan_xet(4.5, 0.85, 8, name="Máy nén khí 1", kind="device", p_kw=30,
-                                u_min=370, u_max=395, nominal_voltage=400) == \
-        "Độ lệch điện áp δU vượt ngưỡng cho phép"
+                                u_min=370, u_max=395, nominal_voltage=400) in \
+        rt.get_t6_issue_templates("Độ lệch điện áp δU vượt ngưỡng cho phép")

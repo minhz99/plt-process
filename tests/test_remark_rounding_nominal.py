@@ -4,7 +4,8 @@ from __future__ import annotations
 import pytest
 
 from modules.report import gen_word as gw
-from tests.test_remark_consistency import BASE, SHORT_OK, STABLE, full, short, t6
+from modules.report import remark_templates as rt
+from tests.test_remark_consistency import BASE, SHORT_OK, full, short, t6
 
 # (khoá, giá trị hiển thị làm tròn về đúng ngưỡng) — hiển thị = ngưỡng => đạt
 ROUND_OK = [
@@ -25,7 +26,7 @@ ROUND_BAD = [
 @pytest.mark.parametrize("over", ROUND_OK)
 def test_rounding_boundary_not_violation(over):
     assert short(**over) == SHORT_OK
-    assert t6(**over) == STABLE
+    assert t6(**over) in rt.T6_STABLE_REMARKS
     f = full(**over)
     assert "ở mức tốt" in f
     assert "tương đối tốt" not in f and "chưa thực sự tốt" not in f and "vượt" not in f
@@ -35,9 +36,9 @@ def test_rounding_boundary_not_violation(over):
 def test_rounding_just_over_violates(over):
     assert short(**over) != SHORT_OK
     if "thd" in over or "tdd" in over:
-        assert t6(**over) == STABLE   # Bảng 6.3 không nêu sóng hài
+        assert t6(**over) in rt.T6_STABLE_REMARKS   # Bảng 6.3 không nêu sóng hài
     else:
-        assert t6(**over) != STABLE
+        assert t6(**over) not in rt.T6_STABLE_REMARKS
     f = full(**over)
     assert "mức tương đối tốt" in f or "chưa thực sự tốt" in f
 
@@ -67,18 +68,18 @@ def _t6_nom(nom, u_min, u_max):
 
 def test_t6_nominal_voltage_changes_conclusion():
     # 215-225 V: tự suy 220 V => đạt; khai báo 110 V => δU lệch rất lớn
-    assert _t6_nom(None, 215, 225) == STABLE
-    assert _t6_nom(220, 215, 225) == STABLE
+    assert _t6_nom(None, 215, 225) in rt.T6_STABLE_REMARKS
+    assert _t6_nom(220, 215, 225) in rt.T6_STABLE_REMARKS
     bad = _t6_nom(110, 215, 225)
-    assert bad != STABLE and gw._PQ_LABELS["du_dev"][1] in bad
+    assert bad not in rt.T6_STABLE_REMARKS and gw._PQ_LABELS["du_dev"][1] in bad
     # ngược lại: 105-115 V với 110 V đạt, với 220 V vi phạm
-    assert _t6_nom(110, 105, 115) == STABLE
-    assert _t6_nom(220, 105, 115) != STABLE
+    assert _t6_nom(110, 105, 115) in rt.T6_STABLE_REMARKS
+    assert _t6_nom(220, 105, 115) not in rt.T6_STABLE_REMARKS
 
 
 def test_t6_nominal_voltage_invalid_falls_back_to_inference():
     for nom in (None, 0, -5, "", "abc"):
-        assert _t6_nom(nom, 215, 225) == STABLE
+        assert _t6_nom(nom, 215, 225) in rt.T6_STABLE_REMARKS
 
 
 def _docx_text(path):
@@ -102,6 +103,6 @@ def test_generate_table6_docx_nominal_voltage_changes_remark(tmp_path):
     ok = gw.generate_table6_docx([_dev()], tmp_path / "ok.docx")
     nom110 = gw.generate_table6_docx([_dev(nominal_voltage=110)], tmp_path / "n110.docx")
     t_ok, t_110 = _docx_text(ok), _docx_text(nom110)
-    assert STABLE in t_ok
-    assert STABLE not in t_110
+    assert any(s in t_ok for s in rt.T6_STABLE_REMARKS)
+    assert not any(s in t_110 for s in rt.T6_STABLE_REMARKS)
     assert gw._PQ_LABELS["du_dev"][1] in t_110

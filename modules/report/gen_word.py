@@ -3658,7 +3658,9 @@ def _t6_auto_nhan_xet(
     Bảng 6.3 không nêu cosφ thấp và sóng hài cao (THD/TDD) -> bỏ khỏi nhận xét.
 
     Returns:
-        str: "Thiết bị vận hành ổn định" hoặc danh sách chỉ tiêu vi phạm.
+        str: một câu trong `remark_templates.T6_STABLE_REMARKS`; hoặc danh sách chỉ tiêu
+        vi phạm kèm một đuôi theo dõi trong `T6_ISSUE_SUFFIXES` khi có 1–2 chỉ tiêu;
+        chỉ danh sách chỉ tiêu khi có từ 3 chỉ tiêu trở lên.
     """
     a = _assess_power_quality(
         name=name, kind=_norm_kind(kind) if kind is not None else None,
@@ -3667,11 +3669,17 @@ def _t6_auto_nhan_xet(
         delta_u=delta_u, delta_i=delta_I, p_kw=p_kw, cos_phi=cos_phi,
         thd_max=thd, tdd_max=tdd, pdm=pdm,
     )
+    seed = name or ""
     keys = [k for k in a.violations if k not in _T6_EXCLUDED_VIOLATIONS]
     if not keys:
-        return "Thiết bị vận hành ổn định"
+        return _get_random_choice(list(remark_templates.T6_STABLE_REMARKS), seed,
+                                  suffix="t6_stable", variant="t6")
     # Chỉ phần tử đầu giữ hoa, các phần tử sau hạ chữ đầu (trừ tên viết tắt).
-    return _join_mid_sentence([_PQ_LABELS[k][1] for k in keys])
+    issues = _join_mid_sentence([_PQ_LABELS[k][1] for k in keys])
+    if len(keys) > remark_templates.T6_ISSUE_SUFFIX_MAX_LABELS:
+        return issues          # ≥3 chỉ tiêu: chỉ liệt kê, không đuôi (tất định, không xoay vòng)
+    return _get_random_choice(remark_templates.get_t6_issue_templates(issues), seed,
+                              suffix="t6_issue", variant="t6")
 
 
 def _t6_fmt(v: object, decimals: int = 2) -> str:
@@ -3769,35 +3777,36 @@ def generate_table6_docx(
     doc = DocxTemplate(str(tpl_path))
 
     danh_sach: list[dict] = []
-    for idx, thiet_bi in enumerate(devices, start=1):
-        nhan_xet = str(thiet_bi.get("nhan_xet") or "").strip()
-        if not nhan_xet:
-            nhan_xet = _t6_auto_nhan_xet(
-                thiet_bi.get("delta_I"),
-                thiet_bi.get("cos_phi"),
-                thiet_bi.get("tdd"),
-                name=_strip_s_prefix(_nfc(str(thiet_bi.get("ten") or "").strip())),
-                kind=thiet_bi.get("kind"),
-                p_kw=thiet_bi.get("P"),
-                pdm=thiet_bi.get("pdm"),
-                u_min=thiet_bi.get("u_min"),
-                u_max=thiet_bi.get("u_max"),
-                delta_u=thiet_bi.get("delta_u"),
-                thd=thiet_bi.get("thd"),
-                nominal_voltage=thiet_bi.get("nominal_voltage"),
-            )
-        else:
-            nhan_xet = _clean_low_cosphi_remark(nhan_xet)
-        danh_sach.append({
-            "tt":       idx,
-            "ten":      _strip_s_prefix(_nfc(str(thiet_bi.get("ten") or "").strip())),
-            "I":        _t6_fmt(thiet_bi.get("I"), 0),
-            "delta_I":  _t6_fmt(thiet_bi.get("delta_I"), 1),
-            "cos_phi":  _t6_fmt(thiet_bi.get("cos_phi"), 3),
-            "P":        _t6_fmt(thiet_bi.get("P"), 0),
-            "tdd":      _t6_tdd_cell(thiet_bi.get("tdd")),
-            "nhan_xet": nhan_xet,
-        })
+    with remark_variety_scope():
+        for idx, thiet_bi in enumerate(devices, start=1):
+            nhan_xet = str(thiet_bi.get("nhan_xet") or "").strip()
+            if not nhan_xet:
+                nhan_xet = _t6_auto_nhan_xet(
+                    thiet_bi.get("delta_I"),
+                    thiet_bi.get("cos_phi"),
+                    thiet_bi.get("tdd"),
+                    name=_strip_s_prefix(_nfc(str(thiet_bi.get("ten") or "").strip())),
+                    kind=thiet_bi.get("kind"),
+                    p_kw=thiet_bi.get("P"),
+                    pdm=thiet_bi.get("pdm"),
+                    u_min=thiet_bi.get("u_min"),
+                    u_max=thiet_bi.get("u_max"),
+                    delta_u=thiet_bi.get("delta_u"),
+                    thd=thiet_bi.get("thd"),
+                    nominal_voltage=thiet_bi.get("nominal_voltage"),
+                )
+            else:
+                nhan_xet = _clean_low_cosphi_remark(nhan_xet)
+            danh_sach.append({
+                "tt":       idx,
+                "ten":      _strip_s_prefix(_nfc(str(thiet_bi.get("ten") or "").strip())),
+                "I":        _t6_fmt(thiet_bi.get("I"), 0),
+                "delta_I":  _t6_fmt(thiet_bi.get("delta_I"), 1),
+                "cos_phi":  _t6_fmt(thiet_bi.get("cos_phi"), 3),
+                "P":        _t6_fmt(thiet_bi.get("P"), 0),
+                "tdd":      _t6_tdd_cell(thiet_bi.get("tdd")),
+                "nhan_xet": nhan_xet,
+            })
 
     doc.render({"ds_thiet_bi": danh_sach}, autoescape=True)
     out = Path(output_path)
