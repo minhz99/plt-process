@@ -89,3 +89,5 @@ Cả hai đều chỉnh được chất lượng và kích thước tối đa, x
 ## File nén
 
 Các công cụ nhận file nén đều đọc được RAR và ZIP, trừ RAR chia nhiều phần hoặc có mật khẩu. File nén tải về mặc định là RAR, chọn được ZIP ngay cạnh nút tải. Nếu máy chủ không tạo được RAR thì tự trả ZIP và báo trên trang.
+
+Xem [Hướng dẫn cài đặt và cấu hình](docs/huong-dan-cai-dat.md).
