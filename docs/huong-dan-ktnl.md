@@ -256,8 +256,12 @@ Yêu cầu:
 
 Module kèm một danh mục giải pháp dựng sẵn từ thư viện Excel của phòng kỹ thuật
 (thư mục `04 - GP TKNL`), lưu ở `static/ktnl-template/gp_catalog.json`:
-**88 giải pháp Excel thuộc 9 nhóm** (cộng 1 giải pháp chỉ có file mô tả), tổng cộng 1.442 thông số trong đó 628 thông số cần
+**88 giải pháp Excel thuộc 9 nhóm** (cộng 1 giải pháp chỉ có file mô tả), tổng cộng 1.442 thông số trong đó 631 thông số cần
 khảo sát nhập tay.
+
+Ba giải pháp lọc sóng hài (GP52, GP53, GP54) chỉ tính phần tổn thất I²R trên cáp và cuộn dây máy biến áp
+giảm được theo (1 + THDi sau²) / (1 + THDi trước²), trừ công suất tổn hao của bộ lọc; không tính tổn thất xoáy tăng
+theo bậc hài và không dùng THDu, nên mức tiết kiệm nhỏ và NPV có thể âm.
 
 | Nhóm | Mã | Số giải pháp |
 | --- | --- | --- |

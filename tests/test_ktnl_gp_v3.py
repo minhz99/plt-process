@@ -32,11 +32,11 @@ needs_office = pytest.mark.skipif(SOFFICE is None, reason="không có LibreOffic
 # mã băm tính từ bản trước vòng 3, đã áp đúng các sửa đổi ở mục 7b của kế hoạch.
 # Vòng 5: OLD_CAT, OLD_NARR tính lại từ bản c279f7f (bỏ dòng capex là tiêu đề bảng, không xét
 # đoạn Nguyên lý của nhiet-11/lanh-02); các sửa còn lại được hoàn nguyên bằng undo_v5.
-OLD_CALC = "30d630239c39706223099aaba2bc3fa2a7e35e7ba2ccaa99bc9ddbdceff57ed0"
-OLD_CAT = "a8e61bacfc80a04cfbbf8def1835258fa403c3fc21012fe78a8458989c230bca"
-OLD_NARR = "ed221ad14525bb286b5f44269d032700a578602b425163a5b7fe1080158db203"
+OLD_CALC = "2dab0d168f0dcaef0f6b9d6e0859e18acb7ee27645ccb0c9a119ca796d125e3d"
+OLD_CAT = "bbdd88683fce16c58c8c5013f768fd47675689b3d6a1f937fed5e9a5972b0a28"
+OLD_NARR = "8e08f245f153bdc20ad933c307cda5921ffefbc961167ccd42b6c152cb1576cf"
 OLD_ORDER = "76b4fb781d34d9401be5a41bf87fc78fa281385c2da8420a831b9297cdadf278"
-OLD_CELLS = "89820bbd927def6ec040f0d1ac4705bbe8ad3aaaec675c683cd90d5611d99658"
+OLD_CELLS = "bb0391fa6d4dcdaba6c91d1b5d5b6d61bed0824ce9c3d219f029a2c25d590a99"
 
 
 def _sha(o):
@@ -607,4 +607,4 @@ def test_tc16_checkers_reject_bad_text(narr, ids):
 # ═════════════ TC17 ═════════════
 
 def test_tc17_health_version():
-    assert make_client().get("/api/ktnl/health").get_json()["version"] == "1.9.1"
+    assert make_client().get("/api/ktnl/health").get_json()["version"] == "1.10.0"

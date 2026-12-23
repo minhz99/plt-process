@@ -27,10 +27,10 @@ HEDGED = ("nhiet-11---eplus---che-pham-sinh-hoc", "lanh-02---beone")
 needs_office = pytest.mark.skipif(SOFFICE is None, reason="không có LibreOffice")
 
 # mã băm của GP01-GP82 ở bản c279f7f (capex: đã bỏ dòng tiêu đề; mô tả: trừ đoạn Nguyên lý)
-CALC82 = "c0f7a7c40248038a0ab9b251aee931b2ab1a569b81deded92deb514e6987f860"
-CAT82 = "2fdb6707e662e73a9058968e10334076ff73f3c9ee320f9b833c6053d1b06cd2"
-NARR82 = "b6dec912ba416abff7629a4f52b684bd981232f5dabe40612e39ac165974a145"
-CELLS82 = "4830f63087acea34424a3fc80ec9dbd72be111f33c96608303ede2fa5561a50b"
+CALC82 = "a0ad804a37231e4df3c3b9357aaf668d84e9b4307257ecdb4da6b848138d84d4"
+CAT82 = "2c0990a787b3c67a8bdccc4519c0d083347661d22b1b8d656146314bf85dc8e2"
+NARR82 = "99b21f8e0aa824131bf6c842da0ee4622084f1692eac621cb886dc5c417824f1"
+CELLS82 = "4dafb8ddfe2e8a89a7801cb2be1b3179ae7cf71a251d12a312e85ae546f68bfe"
 
 # ô cũ được phép đổi: (sheet, ô) -> giá trị trước vòng 5
 GP61_B = {"B12": "Điện năng tiêu thụ trước khi thực hiện giải pháp",

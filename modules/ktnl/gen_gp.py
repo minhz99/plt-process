@@ -87,6 +87,17 @@ def _join_vn(items: list[str]) -> str:
     return ", ".join(items[:-1]) + " và " + items[-1]
 
 
+def _loses_money(s: Solution) -> bool:
+    """Có đầu tư mà không tiết kiệm được: bộ đọc không tính NPV cho trường hợp này."""
+    return is_num(s.invest) and s.invest > 0 and is_num(s.save_cost) and s.save_cost <= 0
+
+
+def _weak(data: GpData) -> list[Solution]:
+    """Giải pháp chưa đạt hiệu quả đầu tư (NPV âm hoặc không có tiết kiệm)."""
+    return [s for s in data.solutions
+            if (s.finance and is_num(s.finance.npv) and s.finance.npv < 0) or _loses_money(s)]
+
+
 # ══════════════════════ Dựng bảng ══════════════════════
 
 def _cells_to_row(row, *, bold: bool | None = None) -> list[C]:
@@ -585,8 +596,25 @@ def _write_summary_section(b: DocBuilder, data: GpData, no: str, chapter: int = 
            "được tạm tính. Khi quyết định thực hiện mỗi dự án cần tính toán chi tiết hơn, cân nhắc "
            "thêm nhiều yếu tố đặc thù vận hành để đảm bảo tính an toàn, độ tin cậy và tính liên "
            "tục trong vận hành.")
-    b.para("Tuy nhiên, theo đánh giá của chúng tôi, các giải pháp tiết kiệm năng lượng đã đề xuất "
-           "ở trên là khả thi về mặt kỹ thuật cũng như có độ hấp dẫn về hiệu quả đầu tư.")
+    weak = _weak(data)
+    if not weak:
+        b.para("Tuy nhiên, theo đánh giá của chúng tôi, các giải pháp tiết kiệm năng lượng đã đề xuất "
+               "ở trên là khả thi về mặt kỹ thuật cũng như có độ hấp dẫn về hiệu quả đầu tư.")
+    else:
+        others = any(s not in weak for s in quantified)
+        one = len(weak) == 1
+        if len(weak) < len(data.solutions):
+            lead = ("Riêng " + ("giải pháp số " if one else "các giải pháp số ")
+                    + _join_vn([s.index for s in weak]))
+        else:
+            lead = "Tuy nhiên, " + ("giải pháp này" if one else "các giải pháp này")
+        txt = ("Theo đánh giá của chúng tôi, các giải pháp tiết kiệm năng lượng đã đề xuất ở trên "
+               f"là khả thi về mặt kỹ thuật. {lead} chưa đạt hiệu quả đầu tư nếu chỉ tính "
+               "phần tiết kiệm năng lượng, Công ty nên cân nhắc khi có thêm lợi ích khác như chất "
+               "lượng điện, độ tin cậy hoặc yêu cầu thay thế thiết bị.")
+        if others:
+            txt += " Các giải pháp còn lại có độ hấp dẫn về hiệu quả đầu tư."
+        b.para(txt)
 
     b.heading("Đề xuất kế hoạch thực hiện", 2, _next_no(no, 2) + ".")
     b.para("Các cơ hội tiết kiệm năng lượng đã được phát hiện và phân tích một cách đầy đủ cơ sở "
@@ -828,6 +856,14 @@ def _finance_table(b: DocBuilder, s: Solution, remark=None):
 def _write_finance_remark(b: DocBuilder, s: Solution, remark=None):
     """Đoạn đánh giá hiệu quả đầu tư của giải pháp."""
     f = s.finance
+    if _loses_money(s):
+        effect = (f"làm chi phí năng lượng tăng {vn_num(-s.save_cost, 1)}" if s.save_cost < 0
+                  else f"tiết kiệm {vn_num(s.save_cost, 1)}")
+        (remark or b.para)(
+            f"Như vậy, với mức đầu tư {vn_num(s.invest, 1)} triệu VNĐ, giải pháp {effect} "
+            "triệu VNĐ/năm. Giải pháp chưa đạt hiệu quả đầu tư theo "
+            "các chỉ tiêu tính toán.")
+        return
     if not f or not is_num(f.npv):
         return
     pb = finance.payback_text(s.payback_months if is_num(s.payback_months)
@@ -838,7 +874,7 @@ def _write_finance_remark(b: DocBuilder, s: Solution, remark=None):
     txt = (f"Như vậy, với mức đầu tư {vn_num(s.invest, 1)} triệu VNĐ, giải pháp tiết kiệm "
            f"{vn_num(s.save_cost, 1)} triệu VNĐ/năm, thời gian hoàn vốn giản đơn {pb}")
     txt += f", NPV đạt {vn_num(f.npv, 1)} triệu VNĐ"
-    if is_num(f.irr):
+    if is_num(f.irr) and f.irr >= 0:
         txt += f", IRR {vn_num(f.irr * 100, 1)}%"
     if is_num(f.bc):
         txt += f" và tỉ số lợi ích/chi phí {vn_num(f.bc, 1)}"
@@ -881,8 +917,15 @@ def _write_conclusion(b: DocBuilder, data: GpData, no: str,
                   else ""))
 
     b.heading("Kiến nghị", 3, f"{no}.2.")
-    b.para("Các giải pháp tiết kiệm năng lượng được đề xuất trong báo cáo đều có tiềm năng mang "
-           "lại hiệu quả kinh tế và lợi ích thiết thực cho Công ty. Tuy nhiên, việc triển khai "
+    weak = _weak(data)
+    opening = ("Các giải pháp tiết kiệm năng lượng được đề xuất trong báo cáo đều có tiềm năng mang "
+               "lại hiệu quả kinh tế và lợi ích thiết thực cho Công ty.")
+    if weak and len(weak) * 2 < len(data.solutions):
+        opening = "Phần lớn c" + opening[1:]
+    elif weak:
+        opening = ("Các giải pháp tiết kiệm năng lượng được đề xuất trong báo cáo có mức hiệu quả "
+                   "kinh tế khác nhau.")
+    b.para(opening + " Tuy nhiên, việc triển khai "
            "thực tế cần được cân nhắc trên cơ sở nhiều yếu tố, bao gồm định hướng phát triển và "
            "chiến lược kinh doanh của Ban lãnh đạo, khả năng bố trí nguồn vốn đầu tư cũng như mức "
            "độ ảnh hưởng đến hoạt động sản xuất trong quá trình thực hiện. Do đó, Nhà máy cần xem "
@@ -906,7 +949,7 @@ def _write_conclusion(b: DocBuilder, data: GpData, no: str,
             txt += (f" Tổng mức đầu tư của nhóm khoảng {vn_num(inv, 1)} triệu VNĐ, mang lại "
                     f"mức tiết kiệm {vn_num(sav, 1)} triệu VNĐ/năm"
                     + (f", thời gian hoàn vốn giản đơn bình quân "
-                       f"{finance.payback_text(inv / sav * 12)}" if inv and sav else "") + ".")
+                       f"{finance.payback_text(inv / sav * 12)}" if inv > 0 and sav > 0 else "") + ".")
         b.para(txt)
     if ungrouped:
         b.placeholder("Giải pháp chưa phân nhóm, cần xếp vào nhóm I, II hoặc III: "
