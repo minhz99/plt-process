@@ -206,4 +206,4 @@ def test_tc16_table63_unchanged():
     assert gw._t6_tdd_cell(None) == "> 100%"
     r = gw._t6_auto_nhan_xet(4, 0.95, 13, name=MBA["name"], kind="mba", p_kw=800, pdm=1600,
                              u_min=390, u_max=405, delta_u=1, thd=15)
-    assert r == "Thiết bị vận hành ổn định"
+    assert r in rt.T6_STABLE_REMARKS

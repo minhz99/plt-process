@@ -536,15 +536,16 @@ class TestRemarkGeneration(unittest.TestCase):
 
     def test_table6_and_short_remark_no_low_cosphi(self):
         from modules.report.gen_word import _t6_auto_nhan_xet, _compose_short_remark_for_table, _clean_low_cosphi_remark
+        from modules.report.remark_templates import T6_STABLE_REMARKS, get_t6_issue_templates
 
         # 1. Bảng 6.3: cos_phi thấp nhưng các chỉ số khác bình thường -> Thiết bị vận hành ổn định
         nx1 = _t6_auto_nhan_xet(delta_I=2.0, cos_phi=0.65, tdd=5.0)
-        self.assertEqual(nx1, "Thiết bị vận hành ổn định")
+        self.assertIn(nx1, T6_STABLE_REMARKS)
         self.assertNotIn("cos", nx1.lower())
 
         # 2. Bảng 6.3: cos_phi thấp và delta_I cao -> Chỉ nhận xét delta_I cao
         nx2 = _t6_auto_nhan_xet(delta_I=15.0, cos_phi=0.55, tdd=5.0)
-        self.assertEqual(nx2, "Độ lệch pha dòng điện cao")
+        self.assertIn(nx2, get_t6_issue_templates("Độ lệch pha dòng điện cao"))
         self.assertNotIn("cos", nx2.lower())
 
         # 3. _compose_short_remark_for_table: cos_phi thấp -> không có "hệ số cosφ thấp"

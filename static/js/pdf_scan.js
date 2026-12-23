@@ -4,11 +4,14 @@
  */
 (function () {
   const BUNDLE_NAME = 'pdf_scan_batch.zip';
-  const RUN_LABEL = 'Chọn tệp PDF & tải bản scan';
-  const BUSY_LABEL = 'Đang chuyển đổi...';
+  const RUN_LABEL = 'Bắt đầu scan';
+  const BUSY_LABEL = 'Đang scan...';
+  const QUALITY_MESSAGE = 'Chất lượng JPEG phải là số nguyên từ 1 đến 95.';
+  const SETTING_IDS = ['office-scan-dpi', 'office-scan-quality', 'office-scan-gray', 'office-scan-png'];
   const INVALID_MESSAGE = 'Vui lòng chọn tệp PDF (.pdf).';
 
   let items = [];
+  let queue = []; // các tệp của lượt đang chạy
   let running = false;
   let totalProgress = null;
   let seq = 0;
@@ -68,14 +71,18 @@
     return name.replace(/\.[^/.]+$/, '');
   }
 
-  function snapshotOptions() {
+  // Trả null nếu chất lượng JPEG không hợp lệ.
+  function readOptions() {
     const dpiEl = byId('office-scan-dpi');
     const qualityEl = byId('office-scan-quality');
     const grayEl = byId('office-scan-gray');
     const pngEl = byId('office-scan-png');
+    const raw = qualityEl ? String(qualityEl.value).trim() : '80';
+    const quality = Number(raw);
+    if (!/^\d+$/.test(raw) || quality < 1 || quality > 95) return null;
     return {
-      dpi: dpiEl ? dpiEl.value : '150',
-      quality: qualityEl ? qualityEl.value : '80',
+      dpi: (dpiEl && dpiEl.value) || '150',
+      quality: String(quality),
       gray: !!(grayEl && grayEl.checked),
       png: !!(pngEl && pngEl.checked)
     };
@@ -89,15 +96,13 @@
 
     files.forEach(f => {
       if (!/\.pdf$/i.test(f.name)) { invalid++; return; }
-      const dup = items.some(it => (it.status === 'pending' || it.status === 'running')
-          && it.file.name === f.name && it.file.size === f.size)
+      const dup = items.some(it => it.file.name === f.name && it.file.size === f.size)
         || added.some(it => it.file.name === f.name && it.file.size === f.size);
       if (dup) return;
       seq++;
       added.push({
-        id: seq, file: f, status: 'pending', percent: 0, text: 'Chờ xử lý',
-        resultBlob: null, resultName: '', error: '', opts: snapshotOptions(),
-        batchSize: 1, ctrl: null
+        id: seq, file: f, status: 'pending', percent: 0, text: 'Chờ scan',
+        resultBlob: null, resultName: '', error: '', ctrl: null
       });
     });
 
@@ -105,10 +110,28 @@
     else hideError();
     if (added.length === 0) return;
 
-    added.forEach(it => { it.batchSize = added.length; });
     items = items.concat(added);
+    if (!running) clearTotal();
     render();
-    run();
+  }
+
+  function resetItem(item) {
+    item.status = 'pending';
+    item.percent = 0;
+    item.text = 'Chờ scan';
+    item.resultBlob = null;
+    item.resultName = '';
+    item.error = '';
+  }
+
+  // Đổi thông số thì kết quả cũ không còn đúng: đưa các dòng về chờ scan.
+  function onSettingsChanged() {
+    if (running) return;
+    hideError();
+    const stale = items.filter(i => i.status === 'done' || i.status === 'error');
+    stale.forEach(resetItem);
+    if (stale.length) clearTotal();
+    render();
   }
 
   function applyRowState(item) {
@@ -135,6 +158,13 @@
     if (status && !running) {
       status.innerText = items.length === 0 ? 'Chưa chọn tệp' : `Đã chọn ${items.length} tệp`;
     }
+
+    const btnRun = byId('btn-office-pdf-to-scan');
+    if (btnRun) btnRun.disabled = running || !items.some(i => i.status === 'pending' || i.status === 'error');
+    SETTING_IDS.forEach(id => {
+      const el = byId(id);
+      if (el) el.disabled = running;
+    });
 
     if (!container) return;
     container.innerHTML = '';
@@ -177,15 +207,15 @@
 
   function updateTotal() {
     const ctrl = totalCtrl();
-    if (!ctrl || items.length === 0) return;
+    if (!ctrl || queue.length === 0) return;
     let sum = 0, finished = 0, failed = 0;
-    items.forEach(it => {
+    queue.forEach(it => {
       if (it.status === 'done') { sum += 100; finished++; }
       else if (it.status === 'error') { sum += 100; finished++; failed++; }
       else sum += it.percent || 0;
     });
     ctrl.show();
-    ctrl.set(sum / items.length, `Đã xong ${finished}/${items.length} tệp (lỗi ${failed})`);
+    ctrl.set(sum / queue.length, `Đã xong ${finished}/${queue.length} tệp (lỗi ${failed})`);
   }
 
   function progressCallback(item) {
@@ -214,13 +244,13 @@
     return msg;
   }
 
-  async function convert(item) {
+  async function convert(item, opts) {
     const formData = new FormData();
     formData.append('files', item.file);
-    formData.append('dpi', item.opts.dpi || '150');
-    formData.append('quality', item.opts.quality || '80');
-    formData.append('gray', item.opts.gray ? 'true' : 'false');
-    formData.append('png', item.opts.png ? 'true' : 'false');
+    formData.append('dpi', opts.dpi);
+    formData.append('quality', opts.quality);
+    formData.append('gray', opts.gray ? 'true' : 'false');
+    formData.append('png', opts.png ? 'true' : 'false');
     const res = await PltProgress.request('/api/office/pdf-to-scan', {
       body: formData,
       expectedMs: PltProgress.estimateMs(item.file.size, { baseMs: 6000, msPerMB: 4000 }),
@@ -235,11 +265,21 @@
 
   async function run() {
     if (running) return;
-    if (!items.some(i => i.status === 'pending')) return;
+    const todo = items.filter(i => i.status === 'pending' || i.status === 'error');
+    if (todo.length === 0) return;
+    const opts = readOptions();
+    if (!opts) {
+      showError(QUALITY_MESSAGE);
+      return;
+    }
+    hideError();
     const spinner = byId('office-spinner-scan');
     const btnText = byId('office-btn-text-scan');
     const status = byId('office-status-scan');
 
+    queue = todo;
+    queue.forEach(resetItem);
+    const single = queue.length === 1;
     running = true;
     if (spinner) spinner.style.display = 'inline-block';
     if (btnText) btnText.innerText = BUSY_LABEL;
@@ -248,7 +288,7 @@
     let okCount = 0, errCount = 0;
     try {
       for (;;) {
-        const item = items.find(i => i.status === 'pending');
+        const item = queue.find(i => i.status === 'pending');
         if (!item) break;
         item.status = 'running';
         item.percent = 0;
@@ -257,7 +297,7 @@
         render();
         updateTotal();
         try {
-          await convert(item);
+          await convert(item, opts);
           item.status = 'done';
           item.percent = 100;
           okCount++;
@@ -268,12 +308,13 @@
         }
         render();
         updateTotal();
-        if (item.status === 'done' && item.batchSize === 1) {
+        if (item.status === 'done' && single) {
           triggerDownload(item.resultBlob, item.resultName);
         }
       }
     } finally {
       running = false;
+      queue = [];
       if (spinner) spinner.style.display = 'none';
       if (btnText) btnText.innerText = RUN_LABEL;
       render();
@@ -330,6 +371,10 @@
     items = [];
     render();
     hideError();
+    clearTotal();
+  }
+
+  function clearTotal() {
     if (totalProgress && totalProgress.host) totalProgress.host.innerHTML = '';
     totalProgress = null;
   }
@@ -337,8 +382,10 @@
   function removeItem(item) {
     if (item.status === 'running') return;
     items = items.filter(i => i !== item);
+    queue = queue.filter(i => i !== item);
     render();
-    updateTotal();
+    if (running) updateTotal();
+    else clearTotal();
   }
 
   function initPdfToScanListeners() {
@@ -346,7 +393,9 @@
     const btn = byId('btn-office-pdf-to-scan');
     if (!input || !btn) return;
 
-    btn.addEventListener('click', () => input.click());
+    btn.addEventListener('click', run);
+    SETTING_IDS.forEach(id => byId(id)?.addEventListener('change', onSettingsChanged));
+    byId('office-scan-quality')?.addEventListener('input', onSettingsChanged);
     input.addEventListener('change', (e) => {
       addFiles(e.target.files);
       input.value = '';
@@ -363,6 +412,7 @@
     }
     byId('btn-office-download-all-scan')?.addEventListener('click', downloadAll);
     byId('btn-office-clear-scan')?.addEventListener('click', clearList);
+    render();
   }
 
   document.addEventListener('DOMContentLoaded', initPdfToScanListeners);

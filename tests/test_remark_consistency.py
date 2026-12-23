@@ -48,7 +48,7 @@ def t6(kind="device", name="Máy nén khí 1", **o):
 def test_baseline_all_good():
     assert "ở mức tốt" in full()
     assert short() == SHORT_OK
-    assert t6() == STABLE
+    assert t6() in rt.T6_STABLE_REMARKS
 
 
 CASES = [
@@ -67,7 +67,7 @@ def test_single_violation(key, over, word):
     short_label, t6_label = gw._PQ_LABELS[key]
     assert short_label in short_txt
     if key in ("thd", "tdd"):
-        assert t6_txt == STABLE   # Bảng 6.3 không nêu sóng hài
+        assert t6_txt in rt.T6_STABLE_REMARKS   # Bảng 6.3 không nêu sóng hài
     else:
         assert t6_label in t6_txt
     for other, (sl, tl) in gw._PQ_LABELS.items():
@@ -87,7 +87,7 @@ def test_single_violation(key, over, word):
 def test_overload_units_device_kw_not_kva():
     o = dict(p=30, cos_phi=0.5, pdm=37)
     assert gw._PQ_LABELS["overload"][0] not in short(**o)
-    assert t6(**o) == STABLE
+    assert t6(**o) in rt.T6_STABLE_REMARKS
 
 
 def test_overload_mba_uses_kva():
@@ -95,7 +95,7 @@ def test_overload_mba_uses_kva():
     assert gw._PQ_LABELS["overload"][0] in short(**o)
     assert gw._PQ_LABELS["overload"][1] in t6(**o)
     o2 = {**o, "cos_phi": 0.9}
-    assert short(**o2) == SHORT_OK and t6(**o2) == STABLE
+    assert short(**o2) == SHORT_OK and t6(**o2) in rt.T6_STABLE_REMARKS
 
 
 def test_overload_mba_missing_cosphi_uses_p():
@@ -126,10 +126,10 @@ def test_mba_no_harmonics_in_full():
 def test_mba_short_t6_keep_harmonics_per_coordinator():
     # Kế hoạch (5): MBA không nêu sóng hài ở nhận xét ngắn, giống Word và Bảng 6.3
     assert short(**MBA, thd=15, tdd=3) == SHORT_OK
-    assert t6(**MBA, thd=3, tdd=13) == STABLE   # Bảng 6.3 không nêu sóng hài
-    assert t6(**MBA, thd=15, tdd=3) == STABLE
+    assert t6(**MBA, thd=3, tdd=13) in rt.T6_STABLE_REMARKS   # Bảng 6.3 không nêu sóng hài
+    assert t6(**MBA, thd=15, tdd=3) in rt.T6_STABLE_REMARKS
     assert short(**MBA, thd=8, tdd=12) == SHORT_OK
-    assert t6(**MBA, thd=8, tdd=12) == STABLE
+    assert t6(**MBA, thd=8, tdd=12) in rt.T6_STABLE_REMARKS
 
 
 def test_mba_delta_i_all_three():
@@ -147,7 +147,7 @@ def test_mba_delta_i_all_three():
 ])
 def test_boundary_not_violation(over):
     assert short(**over) == SHORT_OK
-    assert t6(**over) == STABLE
+    assert t6(**over) in rt.T6_STABLE_REMARKS
     assert "ở mức tốt" in full(**over)
     assert "5,00% < 5,0%" not in full(**over)
 
@@ -164,17 +164,17 @@ def test_boundary_le_wording():
 def test_just_above_threshold_violates(over):
     assert short(**over) != SHORT_OK
     if "thd" in over or "tdd" in over:
-        assert t6(**over) == STABLE   # Bảng 6.3 không nêu sóng hài
+        assert t6(**over) in rt.T6_STABLE_REMARKS   # Bảng 6.3 không nêu sóng hài
     else:
-        assert t6(**over) != STABLE
+        assert t6(**over) not in rt.T6_STABLE_REMARKS
 
 
 # ---------- TC6 thiếu số liệu ----------
 def test_missing_data_no_violation():
-    assert gw._t6_auto_nhan_xet(5, 0.95, None) == STABLE
+    assert gw._t6_auto_nhan_xet(5, 0.95, None) in rt.T6_STABLE_REMARKS
     f = full(tdd=None)
     assert "TDDmax" not in f and "100%" not in f
-    assert short(tdd=None) == SHORT_OK and t6(tdd=None) == STABLE
+    assert short(tdd=None) == SHORT_OK and t6(tdd=None) in rt.T6_STABLE_REMARKS
 
 
 def test_vfd_missing_tdd_no_harmonic_cause():
@@ -203,16 +203,16 @@ def test_quality_not_really_good():
 # ---------- TC8 ----------
 def test_tdd_threshold_consistent():
     nop = dict(p=None, pdm=None)
-    assert gw._t6_auto_nhan_xet(4, 0.9, 14) == STABLE
-    assert gw._t6_auto_nhan_xet(4, 0.9, 21) == STABLE   # Bảng 6.3 không nêu sóng hài
-    assert t6(**nop, name="Thiết bị X", kind=None, tdd=14) == STABLE
-    assert t6(p=60, pdm=None, name="Thiết bị X", kind=None, tdd=14) == STABLE
+    assert gw._t6_auto_nhan_xet(4, 0.9, 14) in rt.T6_STABLE_REMARKS
+    assert gw._t6_auto_nhan_xet(4, 0.9, 21) in rt.T6_STABLE_REMARKS   # Bảng 6.3 không nêu sóng hài
+    assert t6(**nop, name="Thiết bị X", kind=None, tdd=14) in rt.T6_STABLE_REMARKS
+    assert t6(p=60, pdm=None, name="Thiết bị X", kind=None, tdd=14) in rt.T6_STABLE_REMARKS
     # đầy đủ / ngắn / Bảng 6.3 cùng kết luận
     for tdd, p in ((14, 60), (14, 30), (21, 30), (12, 60), (20, 30)):
         o = dict(p=p, pdm=None, tdd=tdd, name="Thiết bị X")
         viol = gw._assess_power_quality(name="Thiết bị X", kind="device", p_kw=p, tdd_max=tdd).bad("tdd")
         assert (short(**o) != SHORT_OK) == viol
-        assert t6(**o, kind="device") == STABLE   # Bảng 6.3 không nêu sóng hài
+        assert t6(**o, kind="device") in rt.T6_STABLE_REMARKS   # Bảng 6.3 không nêu sóng hài
         assert ("TDDmax" in full(**o) and f"{tdd:.2f}".replace(".", ",") + "% >" in full(**o)) == viol
 
 
@@ -304,7 +304,7 @@ def test_nan_inputs_no_error():
     nan = float("nan")
     o = dict(delta_i=nan, p=nan, cos_phi=nan, thd=nan, tdd=nan, u_min=nan, u_max=nan, delta_u=nan, pdm=nan)
     assert short(**o) == SHORT_OK
-    assert t6(**o) == STABLE
+    assert t6(**o) in rt.T6_STABLE_REMARKS
 
 
 def test_negative_ct_same_as_positive():

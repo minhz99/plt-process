@@ -284,7 +284,7 @@ Nhận xét tự động (Bảng 6.3 không nêu cosφ thấp và không nêu s�
 - Nhận xét nhập tay (cột nhận xét) được lọc bỏ các cụm nói cosφ thấp và sóng hài cao; nếu sau khi lọc rỗng thì ghi "Thiết bị vận hành ổn định".
 - Thiếu số liệu thì không nêu; không nhận xét cosφ (cosφ chỉ dùng để quy đổi S của MBA).
 - Nếu Excel có `type`, `pdm`, `u_min`, `u_max`, `delta_u`, `thd`, `nominal_voltage` thì được dùng cho nhận xét (không hiển thị thêm cột).
-- Nếu không có vi phạm: "Thiết bị vận hành ổn định".
+- Nếu không có vi phạm: chọn một câu đồng nghĩa trong `T6_STABLE_REMARKS` (`modules/report/remark_templates.py`). Khi có 1–2 chỉ tiêu vi phạm: liệt kê chỉ tiêu rồi thêm một đuôi khuyến nghị cùng mức theo dõi/kiểm tra (ví dụ "; cần tiếp tục theo dõi"), lấy từ `T6_ISSUE_SUFFIXES`. Khi có từ 3 chỉ tiêu trở lên: chỉ liệt kê chỉ tiêu. Các thiết bị liền nhau trong một bảng không trùng câu; cùng dữ liệu thì luôn ra cùng kết quả.
 
 Template sử dụng: `static/word-template/table6.docx`.
 
