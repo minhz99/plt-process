@@ -15,6 +15,12 @@ const KTNL_STALE_LABEL = 'Bản gốc đã thay đổi - bản bạn sửa trư�
 const KTNL_LIB_LABEL = 'Bản bạn sửa ở báo cáo trước';
 const KTNL_MAX_TEXT = 20000;                   // khớp review.MAX_TEXT phía máy chủ
 let ktnlAiHost = '';                          // máy chủ AI nhận nội dung, rỗng là tắt
+const KTNL_AI_URLS = {
+  gemini: 'https://generativelanguage.googleapis.com/v1beta/openai',
+  openai: 'https://api.openai.com/v1'
+};
+let ktnlAiSaved = null;                       // phản hồi cài đặt AI gần nhất (không có khoá)
+let ktnlAiSession = 0;                        // tăng khi mở và đóng hộp cài đặt
 
 /** Thoát ký tự HTML cho chữ lấy từ file người dùng. */
 function ktnlEsc(s) {
@@ -785,9 +791,9 @@ function ktnlSectionPayload(sec, text, instruction) {
 }
 
 /** Gọi API nhận JSON; ném lỗi kèm thông báo của máy chủ. */
-async function ktnlPostJson(url, payload) {
+async function ktnlPostJson(url, payload, method = 'POST') {
   const res = await fetch(url, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+    method: method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
   });
   const data = await res.json();
   if (!res.ok) throw new Error(data.error || 'Lỗi ' + res.status);
@@ -842,6 +848,9 @@ function ktnlDraftBlock(kind, sec) {
   ask.type = 'text';
   ask.maxLength = 2000;
   ask.placeholder = 'Yêu cầu thêm cho AI';
+  st.asks = st.asks || {};                              // chỉ giữ trong bộ nhớ
+  ask.value = st.asks[sec.id] || '';
+  ask.addEventListener('input', () => { st.asks[sec.id] = ask.value; });
   const status = ktnlEl('div', '', muted);
   const candidateHost = ktnlEl('div');
 
@@ -913,7 +922,8 @@ function ktnlDraftBlock(kind, sec) {
           target.candidate = { label: 'Bản AI đề xuất', text: d.text, warnings: d.warnings };
           ktnlDraftSave(kind);
           status.textContent = '';
-          if (cur === st) showCandidate(); else ktnlDraftRender(kind);
+          // khối này có thể đã bị vẽ lại (đổi cài đặt AI) trong lúc chờ
+          if (cur === st && block.isConnected !== false) showCandidate(); else ktnlDraftRender(kind);
         } catch (err) {
           status.textContent = 'Lỗi: ' + err.message;
         } finally {
@@ -949,4 +959,147 @@ function ktnlDraftRender(kind) {
     body.append(ktnlDraftBlock(kind, sec));
   });
   ktnlDraftCount(kind);
+}
+
+/* ══════════════════ Cài đặt AI ══════════════════ */
+
+/** Phần tử của hộp cài đặt AI. */
+function ktnlAiEl(name) {
+  return document.getElementById('ktnl_ai_' + name);
+}
+
+/** Dòng trạng thái của hộp cài đặt AI. */
+function ktnlAiSay(msg, isError) {
+  ktnlSay(msg, isError, 'dlnl', 'ai_msg');
+}
+
+/** Gợi ý của ô khoá: chỉ giữ được khoá cũ khi địa chỉ là địa chỉ đã lưu trong app. */
+function ktnlAiHint() {
+  const d = ktnlAiSaved;
+  const keep = !!d && d.source === 'app'
+    && ktnlAiEl('url').value.trim().replace(/\/+$/, '') === d.url;
+  ktnlAiEl('key').placeholder = keep ? 'Để trống là giữ khoá cũ' : 'Nhập khoá API';
+}
+
+/** Người dùng sửa địa chỉ: danh sách mô hình cũ không còn đúng. */
+function ktnlAiUrlInput() {
+  ktnlAiEl('models').replaceChildren();
+  ktnlAiHint();
+}
+
+/** Điền hộp cài đặt theo phản hồi của máy chủ. */
+function ktnlAiFill(d) {
+  ktnlAiSaved = d;
+  const known = Object.keys(KTNL_AI_URLS).find(k => KTNL_AI_URLS[k] === d.url);
+  const service = known || (d.source ? 'other' : 'gemini');
+  ktnlAiEl('service').value = service;
+  ktnlAiEl('url').value = d.source ? d.url : KTNL_AI_URLS.gemini;
+  ktnlAiEl('url').readOnly = service !== 'other';
+  ktnlAiEl('model').value = d.model;
+  ktnlAiEl('key').value = '';
+  ktnlAiEl('models').replaceChildren();
+  ktnlAiEl('delete').disabled = d.source !== 'app';
+  ktnlAiHint();
+}
+
+/** Mở hộp cài đặt và đọc cài đặt đang dùng; máy khác bị từ chối thì các ô vẫn khoá. */
+async function ktnlAiOpen() {
+  const session = ++ktnlAiSession;
+  ktnlAiEl('fields').disabled = true;
+  ktnlAiEl('key').value = '';
+  ktnlAiSay('Đang đọc cài đặt…');
+  ktnlAiEl('dialog').showModal();
+  try {
+    const res = await fetch('/api/ktnl/ai/settings');
+    const d = await res.json();
+    if (session !== ktnlAiSession) return;
+    if (!res.ok) { ktnlAiSay(d.error || 'Lỗi ' + res.status, true); return; }
+    ktnlAiFill(d);
+    ktnlAiEl('fields').disabled = false;
+    ktnlAiSay(d.source === 'env'
+      ? 'Đang dùng cài đặt từ biến môi trường. Muốn lưu trong app thì nhập khoá API.' : '');
+  } catch (err) {
+    if (session === ktnlAiSession) ktnlAiSay('Lỗi kết nối: ' + err.message, true);
+  }
+}
+
+/** Đổi dịch vụ: không mang mô hình và khoá của dịch vụ này sang dịch vụ kia. */
+function ktnlAiService() {
+  const address = KTNL_AI_URLS[ktnlAiEl('service').value];
+  ktnlAiEl('url').value = address || '';
+  ktnlAiEl('url').readOnly = !!address;
+  ktnlAiEl('model').value = '';
+  ktnlAiEl('models').replaceChildren();
+  ktnlAiEl('key').value = '';
+  ktnlAiHint();
+}
+
+/** Khoá các ô trong lúc chờ máy chủ; work nhận hàm cho biết hộp còn đúng phiên. */
+async function ktnlAiRun(message, work) {
+  const session = ktnlAiSession;
+  const current = () => session === ktnlAiSession;
+  ktnlAiEl('fields').disabled = true;
+  ktnlAiSay(message);
+  try {
+    await work(current);
+  } catch (err) {
+    if (current()) ktnlAiSay('Lỗi: ' + err.message, true);
+  } finally {
+    if (current()) ktnlAiEl('fields').disabled = false;
+  }
+}
+
+/** Lấy danh sách mô hình của dịch vụ đang nhập. */
+function ktnlAiModels() {
+  const payload = { url: ktnlAiEl('url').value, key: ktnlAiEl('key').value };
+  return ktnlAiRun('Đang lấy danh sách mô hình…', async current => {
+    const d = await ktnlPostJson('/api/ktnl/ai/models', payload);
+    if (!current()) return;
+    ktnlAiEl('models').replaceChildren(...d.models.map(name => {
+      const option = ktnlEl('option');
+      option.value = name;
+      return option;
+    }));
+    ktnlAiSay('Có ' + d.models.length + ' mô hình, hãy chọn ở ô Mô hình.');
+  });
+}
+
+/** Lưu cài đặt đang nhập. */
+function ktnlAiSave() {
+  const payload = {
+    url: ktnlAiEl('url').value, key: ktnlAiEl('key').value, model: ktnlAiEl('model').value
+  };
+  return ktnlAiRun('Đang lưu…', async current => {
+    const d = await ktnlPostJson('/api/ktnl/ai/settings', payload);
+    ktnlAiApply(d.host);
+    if (!current()) return;
+    ktnlAiFill(d);
+    ktnlAiSay('Đã lưu. Khi nhờ AI, nội dung được gửi tới ' + d.host + '.');
+  });
+}
+
+/** Xoá khoá đã lưu trong app. */
+function ktnlAiDelete() {
+  return ktnlAiRun('Đang xoá…', async current => {
+    const d = await ktnlPostJson('/api/ktnl/ai/settings', {}, 'DELETE');
+    ktnlAiApply(d.host);
+    if (!current()) return;
+    ktnlAiFill(d);
+    ktnlAiSay(d.source === 'env'
+      ? 'Đã xoá khoá đã lưu. Đang dùng lại cài đặt từ biến môi trường.'
+      : 'Đã xoá khoá đã lưu. Chức năng nhờ AI đang tắt.');
+  });
+}
+
+/** Hộp đã đóng (nút Đóng hoặc phím Esc): bỏ khoá đang nhập. */
+function ktnlAiClosed() {
+  ktnlAiSession++;
+  ktnlAiEl('key').value = '';
+}
+
+/** Máy chủ AI đổi thì vẽ lại các nháp đang mở để nút AI đúng với cài đặt. */
+function ktnlAiApply(host) {
+  if ((host || '') === ktnlAiHost) return;
+  ktnlAiHost = host || '';
+  ['dlnl', 'gp'].forEach(k => { if (ktnlDraft[k]) ktnlDraftRender(k); });
 }

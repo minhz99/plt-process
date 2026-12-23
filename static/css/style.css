@@ -283,6 +283,9 @@ details.more summary { cursor: pointer; font-weight: 600; color: var(--text); }
 details.more ul { margin: 10px 0 0; padding-left: 20px; }
 details.more p { margin: 10px 0 0; }
 
+.dialog { margin: auto; width: min(560px, calc(100vw - 28px)); max-height: calc(100vh - 28px); overflow: auto; padding: 20px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); }
+.dialog::backdrop { background: var(--bg); opacity: .7; }
+
 /* ══ Tab con ══ */
 .tool-subtabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--border); }
 .tool-subtabs .btn { background: transparent; border: 0; border-bottom: 2px solid transparent; border-radius: 0; color: var(--text-muted); font-size: .875rem; padding: 8px 12px; margin-bottom: -1px; }
