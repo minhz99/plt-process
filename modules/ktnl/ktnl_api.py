@@ -8,7 +8,9 @@ Hai tính năng chính:
 """
 from __future__ import annotations
 
+import functools
 import io
+import ipaddress
 import json
 import os
 import re
@@ -17,7 +19,7 @@ import tempfile
 import zipfile
 import zlib
 from datetime import datetime
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 import openpyxl
 from flask import Blueprint, current_app, jsonify, request, send_file
@@ -283,6 +285,118 @@ def _with_edit_warnings(response, warnings: list[str]):
 def _with_excel() -> bool:
     """Người dùng có muốn kèm file Excel tính toán hay không (mặc định có)."""
     return _as_bool(request.form.get("with_excel"), True)
+
+
+_LOCAL_HOSTS = ("localhost", "127.0.0.1", "::1")
+_LOCAL_ONLY_MSG = ("Chỉ cài đặt AI được trên máy đang chạy app. "
+                   "Hãy mở http://localhost:5525 trên máy đó.")
+_JSON_ONLY_MSG = ("Yêu cầu phải gửi dạng application/json. "
+                  "Hãy mở http://localhost:5525 trên máy chạy app để cài đặt.")
+
+
+def _from_this_machine() -> bool:
+    """Yêu cầu đến từ chính máy chạy app, mở bằng địa chỉ cục bộ, cùng nguồn gốc."""
+    try:
+        ip = ipaddress.ip_address(request.remote_addr or "")
+        if not (getattr(ip, "ipv4_mapped", None) or ip).is_loopback:
+            return False
+        host = request.headers.get("Host", "")
+        if urlsplit("//" + host).hostname not in _LOCAL_HOSTS:      # chống DNS rebinding
+            return False
+        origin = request.headers.get("Origin")
+        if origin is None:
+            return True
+        parts = urlsplit(origin)
+        return parts.scheme in ("http", "https") and parts.netloc.lower() == host.lower()
+    except ValueError:
+        return False
+
+
+def _local_only(view):
+    """Chỉ cho máy chạy app gọi; mọi phản hồi không được lưu đệm."""
+    @functools.wraps(view)
+    def wrapper(*args, **kwargs):
+        if not _from_this_machine():
+            result = jsonify({"error": _LOCAL_ONLY_MSG}), 403
+        elif request.method not in ("GET", "HEAD") and request.mimetype != "application/json":
+            result = jsonify({"error": _JSON_ONLY_MSG}), 403
+        else:
+            result = view(*args, **kwargs)
+        response = current_app.make_response(result)
+        response.headers["Cache-Control"] = "no-store"
+        return response
+    return wrapper
+
+
+def _ai_form() -> dict:
+    """Ba trường url, key, model của yêu cầu cài đặt AI; thiếu hoặc null coi là rỗng."""
+    try:
+        payload = request.get_json(silent=True)
+    except RecursionError:          # JSON lồng quá sâu: silent=True không bắt lỗi này
+        payload = None
+    if not isinstance(payload, dict):
+        raise ValueError("Dữ liệu gửi lên phải là một đối tượng JSON.")
+    out = {}
+    for name in ("url", "key", "model"):
+        value = payload.get(name)
+        value = "" if value is None else value
+        if not isinstance(value, str):
+            raise ValueError(f"Trường '{name}' phải là chuỗi.")
+        out[name] = value
+    return out
+
+
+_WRITE_FAILED_MSG = "Không ghi được file cài đặt AI trên máy này."
+
+
+@ktnl_bp.route('/ai/settings', methods=['GET'])
+@_local_only
+def ai_settings():
+    """Cài đặt AI đang dùng (không gồm khoá)."""
+    return jsonify(ai_assist.settings())
+
+
+@ktnl_bp.route('/ai/settings', methods=['POST'])
+@_local_only
+def ai_settings_save():
+    """Lưu cài đặt AI (JSON {url, key, model}); khoá rỗng là giữ khoá cũ."""
+    try:
+        ai_assist.save_settings(**_ai_form())
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    except OSError as exc:
+        current_app.logger.warning("KTNL: lỗi ghi cài đặt AI: %s", type(exc).__name__)
+        return jsonify({"error": _WRITE_FAILED_MSG}), 500
+    return jsonify(ai_assist.settings())
+
+
+@ktnl_bp.route('/ai/settings', methods=['DELETE'])
+@_local_only
+def ai_settings_delete():
+    """Xoá cài đặt AI đã lưu trong app."""
+    try:
+        ai_assist.delete_settings()
+    except OSError as exc:
+        current_app.logger.warning("KTNL: lỗi xoá cài đặt AI: %s", type(exc).__name__)
+        return jsonify({"error": _WRITE_FAILED_MSG}), 500
+    return jsonify(ai_assist.settings())
+
+
+@ktnl_bp.route('/ai/models', methods=['POST'])
+@_local_only
+def ai_models():
+    """Danh sách mô hình của dịch vụ (JSON {url, key})."""
+    try:
+        form = _ai_form()
+        models = ai_assist.list_models(form["url"], form["key"])
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    except ai_assist.AiError as exc:
+        return jsonify({"error": str(exc)}), 502
+    except Exception as exc:                      # noqa: BLE001
+        current_app.logger.warning("KTNL: lỗi lấy danh sách mô hình: %s", type(exc).__name__)
+        return jsonify({"error": "Không lấy được danh sách mô hình."}), 502
+    return jsonify({"models": models})
 
 
 @ktnl_bp.route('/health', methods=['GET'])

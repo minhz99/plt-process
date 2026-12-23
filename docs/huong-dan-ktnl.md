@@ -67,6 +67,10 @@ Phụ thuộc thêm so với các module khác: `matplotlib` (đã thêm vào `r
 | `/api/ktnl/draft` | POST | Cùng form với `generate-*` và `kind`=`dlnl`/`gp`: trả `{kind, company, warnings, sections}` (mỗi mục có `id, group, title, text, facts, source, sig`) |
 | `/api/ktnl/check-numbers` | POST | JSON `{text, original, facts}`: trả các số không có trong dữ liệu |
 | `/api/ktnl/ai/rewrite` | POST | JSON `{title, text, original, facts, instruction}`: AI viết lại (503 nếu chưa bật, 502 nếu dịch vụ lỗi) |
+| `/api/ktnl/ai/settings` | GET | Chỉ từ máy chạy app. Cài đặt AI đang dùng `{url, model, has_key, source, host}`, không trả khoá |
+| `/api/ktnl/ai/settings` | POST | Chỉ từ máy chạy app. JSON `{url, key, model}`: lưu cài đặt; `key` rỗng là giữ khoá cũ nếu địa chỉ gốc không đổi |
+| `/api/ktnl/ai/settings` | DELETE | Chỉ từ máy chạy app. Xoá cài đặt đã lưu (gửi `Content-Type: application/json`) |
+| `/api/ktnl/ai/models` | POST | Chỉ từ máy chạy app. JSON `{url, key}`: trả `{models}` của dịch vụ |
 | `/api/ktnl/template/<kind>` | GET | Tải file Excel mẫu: `kind` = `dlnl` (`Mau DLNL.xlsx`) hoặc `gp` (`Mau GP TKNL.xlsx`); giá trị khác trả 404 kèm `error` |
 
 Tham số form chính:
@@ -123,13 +127,26 @@ Cú pháp văn bản (dùng cả cho file trong ZIP nội dung):
 
 ### Bật nhờ AI viết lại
 
-Mặc định tắt. Nút **Nhờ AI viết lại** chỉ hiện khi máy chủ có đủ ba biến môi trường, dùng dịch vụ
-nào hỗ trợ giao thức Chat Completions cũng được. Ví dụ:
+Mặc định tắt. Nút **Nhờ AI viết lại** chỉ hiện khi đã cấu hình dịch vụ (trong app hoặc bằng biến
+môi trường), dùng dịch vụ nào hỗ trợ giao thức Chat Completions cũng được. Ví dụ:
 
-| Dịch vụ | `PLT_KTNL_AI_URL` |
+| Dịch vụ | Địa chỉ |
 | --- | --- |
 | Google Gemini | `https://generativelanguage.googleapis.com/v1beta/openai` |
 | OpenAI | `https://api.openai.com/v1` |
+
+**Cách 1: nhập trong app.** Trên chính máy chạy app, mở `http://localhost:5525` (mở bằng địa chỉ
+IP của máy thì bị từ chối), bấm **Cài đặt AI**, chọn dịch vụ, nhập khoá, chọn mô hình (nút **Lấy
+danh sách mô hình**) rồi **Lưu**. Có hiệu lực ngay, không phải khởi động lại.
+
+- File lưu: Windows `%LOCALAPPDATA%\plt-process\ktnl_ai.json`, máy khác
+  `~/.config/plt-process/ktnl_ai.json`. Khoá lưu dạng chữ thường, không mã hoá.
+- Cài đặt trong app được ưu tiên hơn biến môi trường; **Xoá khoá đã lưu** thì quay về biến môi trường.
+- Máy khác trong mạng không xem hay đổi được cài đặt, nhưng vẫn dùng được nút **Nhờ AI viết lại**.
+  Trang đang mở ở máy khác vẫn ghi tên dịch vụ cũ cho tới khi tải lại, trong khi nội dung đã đi tới
+  dịch vụ mới.
+
+**Cách 2: biến môi trường** (đủ cả ba):
 
 ```
 setx PLT_KTNL_AI_URL <địa chỉ ở bảng trên>

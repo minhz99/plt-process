@@ -20,6 +20,13 @@ def _no_word(monkeypatch):
     monkeypatch.setattr(word_post, "word_available", lambda: False)
 
 
+@pytest.fixture(autouse=True)
+def _ai_settings_in_tmp(monkeypatch, tmp_path):
+    """Test không được đọc hay ghi cài đặt AI (khoá API) thật của người dùng."""
+    from modules.ktnl import ai_assist
+    monkeypatch.setattr(ai_assist, "SETTINGS_PATH", str(tmp_path / "ktnl_ai.json"))
+
+
 @pytest.fixture(scope="session")
 def sample_devices() -> list[dict]:
     """Bộ dữ liệu mẫu (thông số như cột Excel hiện trường) dùng chung cho các test."""
