@@ -10,7 +10,7 @@ Một cửa sổ duy nhất (`templates/components/workspaces/kew.html`, `static
 
 1. Chọn hoặc kéo thả một file ZIP hoặc RAR.
 2. Kiểm tra **Tên dự án** (mặc định lấy từ tên ZIP) và các báo cáo cần tạo: Chương 4, Chương 5, Excel MBA, Bảng 6.3.
-3. Bấm **Xử lý và tạo báo cáo**. Xong, bấm **Tải ZIP trọn bộ** hoặc tải riêng từng file. Cảnh báo nằm trong khung gập trên trang.
+3. Bấm **Xử lý và tạo báo cáo**. Xong, bấm **Tải tất cả** để tải lần lượt từng file, hoặc bỏ tích file không cần rồi bấm **Tải N file đã chọn**; mỗi dòng cũng có nút **Tải** riêng. Tải từ 2 file, trình duyệt có thể hỏi quyền tải nhiều file, hãy chọn cho phép. Cảnh báo nằm trong khung gập trên trang.
 4. Sửa **Bảng thiết bị** ngay trên trang (tên, loại, Pđm, số liệu, đặc tính dòng điện, thứ tự; dán được nhiều ô từ Excel), rồi bấm **Cập nhật báo cáo**. Ảnh không bị đọc lại. Trong báo cáo, MBA luôn đứng trước.
 
 Kết quả và bảng được giữ trên máy chủ đến khi không dùng 4 giờ. Tải lại trang trong cùng thẻ trình duyệt vẫn thấy kết quả.
@@ -21,12 +21,12 @@ Kết quả và bảng được giữ trên máy chủ đến khi không dùng 4
 - `GET /api/kew/task-status/<task_id>`: `status`, `progress`, `step`, `warnings`, `errors`; task của `/process` có thêm `input` (loại ZIP, số thiết bị) và `files` (từng file với `status` = `ok`/`skipped`/`failed`).
 - `GET /api/kew/devices/<task_id>`: bảng thiết bị (`revision`, `devices`, `type_groups`, `current_chars`).
 - `POST /api/kew/rebuild/<task_id>` (JSON): `{"revision", "devices": [...theo thứ tự mới], "reports"}`; ghi bảng vào Excel và dựng lại báo cáo. `400` kèm `errors` theo ô, `409` khi đang chạy hoặc bảng đã cũ.
-- `GET /api/kew/task-file/<task_id>/<key>`: tải một file (`bundle`, `project`, hoặc khóa báo cáo).
+- `GET /api/kew/task-file/<task_id>/<key>`: tải một file (`project` hoặc khóa báo cáo).
 
 API cũ vẫn giữ cho script bên ngoài:
 
 - `POST /api/kew/organize-field-zip` (kèm `GET /api/kew/download-task/<task_id>`): chỉ sắp xếp hồ sơ, trả `<tên>_processed.zip`.
-- `POST /api/kew/generate-chapter4`, `generate-chapter5`, `generate-excel-mba`, `generate-table6`: tạo từng báo cáo từ `<tên>_processed.zip`. Không nạp ZIP trọn bộ vào các API này vì chúng có thể chọn nhầm file Excel trong `BAO_CAO/`.
+- `POST /api/kew/generate-chapter4`, `generate-chapter5`, `generate-excel-mba`, `generate-table6`: tạo từng báo cáo từ `<tên>_processed.zip`. Không nạp ZIP trọn bộ của bản cũ vào các API này vì chúng có thể chọn nhầm file Excel trong `BAO_CAO/`.
 - `POST /api/kew/generate-word-report`: endpoint tổng hợp cũ.
 
 ### Module xử lý
@@ -165,25 +165,26 @@ HoSo.zip
 
 Excel `.xls` cũ chưa được hỗ trợ: lưu lại thành `.xlsx`.
 
-### 3.1c. ZIP trọn bộ (đầu ra)
+### 3.1c. File đầu ra
+
+Mỗi file tải riêng, không gói chung:
 
 ```text
-<tên>_tron_bo.zip
-├── KEW_<tên>/
-│   ├── file-hien-truong.xlsx
-│   ├── MBA T1/
-│   │   ├── INPS0001.KEW
-│   │   ├── a.png
-│   │   └── PS-SD641.BMP ...
-│   └── ...
-└── BAO_CAO/
-    ├── Chương 4 <tên>.docx
-    ├── Chương 5 <tên>.docx
-    ├── NX MBA <tên>.xlsm
-    └── Bảng 6.3 <tên>.docx
+<tên>_processed.zip
+└── KEW_<tên>/
+    ├── file-hien-truong.xlsx
+    ├── MBA T1/
+    │   ├── INPS0001.KEW
+    │   ├── a.png
+    │   └── PS-SD641.BMP ...
+    └── ...
+Chương 4 <tên>.docx
+Chương 5 <tên>.docx
+NX MBA <tên>.xlsm
+Bảng 6.3 <tên>.docx
 ```
 
-- ZIP trọn bộ nạp lại được; thư mục `BAO_CAO/` cũ bị bỏ qua.
+- ZIP hồ sơ nạp lại được. ZIP trọn bộ của bản cũ cũng nạp lại được, thư mục `BAO_CAO/` bị bỏ qua.
 - Thiết bị chưa có `a.png` thì được vẽ từ `INPSxxxx.KEW` và lưu vào hồ sơ; `a.png` có sẵn giữ nguyên. Muốn dùng ảnh riêng thì đặt `a.png` vào thư mục thiết bị trước khi nén.
 - Một báo cáo lỗi không làm mất hồ sơ và các báo cáo khác; lý do hiện ở đúng dòng.
 

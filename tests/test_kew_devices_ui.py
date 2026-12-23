@@ -50,7 +50,7 @@ def _done(revision=0, **extra):
     body = {"status": "completed", "progress": 100, "step": "Hoàn tất", "errors": [], "warnings": [],
             "revision": revision, "update_errors": [],
             "input": {"kind": "arranged", "label": "Hồ sơ", "devices": 3, "notice": ""},
-            "files": [{"key": "bundle", "label": "ZIP trọn bộ", "filename": "a_tron_bo.zip",
+            "files": [{"key": "project", "label": "Hồ sơ KEW đã xử lý", "filename": "a_processed.zip",
                        "status": "ok", "size": 10, "reason": ""},
                       {"key": "table6", "label": "Bảng 6.3", "filename": "b.docx",
                        "status": "ok", "size": 10, "reason": ""}]}
@@ -92,7 +92,7 @@ class El {
     return ev;
   }
   click() {
-    if (this.tagName === 'a') { downloads.push(this.href); return; }
+    if (this.tagName === 'a') { downloads.push(this.attrs.download); return; }
     if (!this.disabled) this.fire('click');
   }
   focus() { active = this; }
@@ -106,7 +106,7 @@ byId['kew1-files'].appendChild(new El('tbody'));
 for (const k of ['chapter4', 'chapter5', 'excel_mba', 'table6']) {
   const c = new El('input'); c.value = k; c.checked = true; byId['kew1-reports'].appendChild(c);
 }
-for (const id of ['btn-kew1-run', 'btn-kew1-update', 'btn-kew1-undo', 'btn-kew1-bundle']) byId[id].disabled = true;
+for (const id of ['btn-kew1-run', 'btn-kew1-update', 'btn-kew1-undo', 'btn-kew1-download']) byId[id].disabled = true;
 for (const id of ['btn-kew1-resume', 'kew1-error', 'kew1-result', 'kew1-devices', 'kew1-stale']) byId[id].hidden = true;
 
 const doc = new El('#doc');
@@ -125,6 +125,7 @@ function respond(r) {
   return Promise.resolve({ ok: r.status >= 200 && r.status < 300, status: r.status,
                            json: () => Promise.resolve(r.body || {}) });
 }
+let release = null;
 function next(kind) {
   const list = replies[kind];
   idx[kind] = idx[kind] || 0;
@@ -134,16 +135,22 @@ function fetchFake(url, opts) {
   const method = (opts && opts.method) || 'GET';
   const body = opts && typeof opts.body === 'string' ? JSON.parse(opts.body) : null;
   requests.push({ url, method, body });
+  if (url.startsWith('/api/kew/task-file/')) {
+    return Promise.resolve({ ok: true, status: 200, blob: () => Promise.resolve({}) });
+  }
   const kind = url.startsWith('/api/kew/process') ? 'process'
     : url.startsWith('/api/kew/devices') ? 'devices'
     : url.startsWith('/api/kew/rebuild') ? 'rebuild' : 'status';
-  return respond(next(kind));
+  const reply = next(kind);
+  if (reply.hold) return new Promise(done => { release = () => done(respond({ status: 200, body: reply.body })); });
+  return respond(reply);
 }
 class FormData { constructor() { this.data = {}; } append(k, v, n) { this.data[k] = n || v; } }
 const ctx = {
   document, console, Promise, JSON, Math, Number, String, Array, Object, Error, TypeError,
   RegExp, isFinite, encodeURIComponent, FormData, fetch: fetchFake,
   setTimeout: (f) => timers.push(f),
+  URL: { createObjectURL: () => 'blob:x', revokeObjectURL: () => {} },
   sessionStorage: {
     getItem: k => (k in storage ? storage[k] : null),
     setItem: (k, v) => { storage[k] = String(v); },
@@ -186,7 +193,15 @@ const state = () => ({
 const unload = () => (winListeners.beforeunload || []).map(f => {
   const e = { prevented: false, preventDefault() { this.prevented = true; } }; f(e); return e.prevented;
 }).some(Boolean);
-const api = { $, rows, ctl, cellError, up, down, names, edit, paste, select, state, unload, drain,
+const trs = () => $('kew1-files').querySelector('tbody').children;
+const boxes = () => trs().map(r => r.querySelector('input')).filter(Boolean);
+const rowButtons = () => trs().map(r => r.querySelector('button')).filter(Boolean);
+const toggle = i => { const b = boxes()[i]; if (!b.disabled) { b.checked = !b.checked; b.fire('change'); } };
+const picks = () => ({ ticked: boxes().map(b => b.checked), main: $('btn-kew1-download').textContent });
+const locks = () => [$('btn-kew1-download'), $('kew1-pick-all'), ...boxes(), ...rowButtons()].map(e => e.disabled);
+const flushAll = async () => { for (let j = 0; j < 10; j++) await flush(); };
+const unhold = () => release();
+const api = { boxes, rowButtons, toggle, picks, locks, flushAll, unhold, $, rows, ctl, cellError, up, down, names, edit, paste, select, state, unload, drain,
               downloads, requests, storage, doc, ctx, active: () => active };
 const run = new (Object.getPrototypeOf(async function () {}).constructor)(...Object.keys(api), input.scenario);
 run(...Object.values(api)).then(out => process.stdout.write(JSON.stringify(out === undefined ? null : out)))
@@ -333,10 +348,10 @@ def test_tc23_submit_keeps_untouched_values_and_reloads():
     out = _js(LOADED + """
       edit(0, 'p', '50,5'); down(0).click();
       $('btn-kew1-update').click();
-      const locked = [ctl(0, 'name').disabled, $('btn-kew1-update').disabled, $('btn-kew1-bundle').disabled];
+      const locked = [ctl(0, 'name').disabled, $('btn-kew1-update').disabled, $('btn-kew1-download').disabled];
       await drain();
       return [locked, requests.find(q => q.method === 'POST'), names(), state(), downloads,
-              ctl(0, 'name').disabled, $('btn-kew1-bundle').disabled];""",
+              ctl(0, 'name').disabled, $('btn-kew1-download').disabled];""",
         status=[_done(0), _done(1)], devices=[{"status": 200, "body": PAYLOAD},
                                               {"status": 200, "body": second}])
     locked, post, listed, st, downloads, disabled, bundle = out
@@ -457,13 +472,104 @@ def test_b2_wide_name_column():
 
 
 @needs_node
-def test_b2_name_cell_has_full_title_and_b4_bundle_not_in_table():
+def test_b2_name_cell_has_full_title():
     out = _js(LOADED + """
       const long = 'Máy nén khí trục vít số 2 phân xưởng ép nhựa';
       edit(0, 'name', long);
       return [ctl(1, 'name').title, ctl(0, 'name').title, long,
-              $('kew1-files').querySelector('tbody').textContent, $('kew1-bundle-info').textContent];""")
-    title, edited, long, table, info = out
+              $('kew1-files').querySelector('tbody').textContent];""")
+    title, edited, long, table = out
     assert title == "MBA T1" and edited == long
-    assert "ZIP trọn bộ" not in table and "Bảng 6.3" in table
-    assert "a_tron_bo.zip" in info
+    assert "ZIP trọn bộ" not in table and "Bảng 6.3" in table and "a_processed.zip" in table
+
+
+# ───────────────────────── ô tích qua cập nhật (TC10-TC12) ─────────────────────────
+def _files(chapter5="ok"):
+    return [{"key": k, "label": k, "filename": f"{k}.docx", "status": s, "size": 10,
+             "reason": "" if s == "ok" else "hỏng"}
+            for k, s in (("project", "ok"), ("chapter5", chapter5), ("table6", "ok"))]
+
+
+@needs_node
+def test_tc10_selection_kept_across_updates_and_failed_file_comes_back():
+    out = _js(LOADED + """
+      toggle(1); const before = picks();
+      edit(0, 'p', '50'); $('btn-kew1-update').click(); await drain(); const gone = picks();
+      edit(0, 'p', '51'); $('btn-kew1-update').click(); await drain();
+      return [before, gone, picks(), storage];""",
+        status=[_done(0, files=_files()), _done(1, files=_files("failed")),
+                _done(2, files=_files())])
+    before, gone, back, storage = out
+    assert before == {"ticked": [True, False, True], "main": "Tải 2 file đã chọn"}
+    assert gone == {"ticked": [True, True], "main": "Tải tất cả (2)"}
+    assert back == before
+    assert storage == {"kew1.task": "t1"}  # không lưu lựa chọn; tải lại trang là tích hết
+
+
+@needs_node
+def test_tc10_file_present_first_time_after_update_is_ticked():
+    out = _js(LOADED + """
+      toggle(0); edit(0, 'p', '50'); $('btn-kew1-update').click(); await drain();
+      return picks();""",
+        status=[_done(0, files=_files("skipped")), _done(1, files=_files())])
+    assert out == {"ticked": [False, True, True], "main": "Tải 2 file đã chọn"}
+
+
+@needs_node
+@pytest.mark.parametrize("replies", [
+    {"status": [_done(0, files=_files()), _done(0, files=_files(), update_errors=["Đĩa đầy."])]},
+    {"rebuild": [{"net": True}], "status": [_done(0, files=_files())]},
+    {"rebuild": [{"status": 404}], "status": [_done(0, files=_files())]},
+], ids=["update_errors", "mat_mang", "404"])
+def test_tc10_selection_kept_when_update_fails(replies):
+    out = _js(LOADED + """
+      toggle(1); edit(0, 'p', '50'); $('btn-kew1-update').click(); await drain();
+      return [picks(), locks()];""", **replies)
+    picked, locked = out
+    assert picked == {"ticked": [True, False, True], "main": "Tải 2 file đã chọn"}
+    assert not any(locked)
+
+
+@needs_node
+def test_tc11_download_controls_locked_while_updating():
+    out = _js(LOADED + """
+      edit(0, 'p', '50'); $('btn-kew1-update').click();
+      const locked = locks();
+      $('btn-kew1-download').click(); rowButtons()[0].click(); toggle(0);
+      await drain();
+      return [locked, locks(), requests.filter(q => q.url.includes('task-file')).length,
+              picks().ticked];""",
+        status=[_done(0, files=_files()), _done(1, files=_files())])
+    during, after, fetched, ticked = out
+    assert during and all(during) and not any(after)
+    assert fetched == 0 and ticked == [True] * 3
+
+
+@needs_node
+def test_tc11_downloading_blocks_update_and_run_even_if_table_loads_late():
+    """Bảng thiết bị nạp xong giữa lúc đang tải thì vẫn phải khóa."""
+    out = _js(LOADED + """
+      $('btn-kew1-download').click(); unhold(); await flushAll();
+      const during = [ctl(0, 'name').disabled, $('btn-kew1-update').disabled,
+                      $('btn-kew1-run').disabled, $('btn-kew1-download').disabled];
+      select('b.zip'); $('btn-kew1-run').click(); $('btn-kew1-update').click();
+      await drain();
+      return [during, requests.filter(q => q.method === 'POST').length, ctl(0, 'name').disabled,
+              downloads];""",
+        devices=[{"hold": True, "body": PAYLOAD}], status=[_done(0, files=_files())])
+    during, posts, disabled, downloads = out
+    assert during == [True, True, True, True]
+    assert posts == 0 and disabled is False
+    assert downloads == ["project.docx", "chapter5.docx", "table6.docx"]
+
+
+@needs_node
+def test_tc12_stale_note_with_edit_undo_and_update_does_not_block_download():
+    out = _js(LOADED + """
+      const s0 = $('kew1-stale').hidden;
+      edit(0, 'p', '50'); const s1 = [$('kew1-stale').hidden, $('btn-kew1-download').disabled];
+      $('btn-kew1-undo').click(); const s2 = $('kew1-stale').hidden;
+      edit(0, 'p', '50'); $('btn-kew1-update').click(); await drain();
+      return [s0, s1, s2, $('kew1-stale').hidden];""",
+        status=[_done(0), _done(1)])
+    assert out == [True, [False, False], True, True]

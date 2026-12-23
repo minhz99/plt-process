@@ -9,6 +9,8 @@
     var GONE_MSG = 'Tiến trình không còn trên máy chủ, hãy nạp lại ZIP.';
     var DISCARD_MSG = 'Bảng có thay đổi chưa cập nhật. Bấm lần nữa để bỏ thay đổi và xử lý hồ sơ mới.';
     var STORE_KEY = 'kew1.task';
+    var DOWNLOAD_GAP_MS = 400;     // nghỉ giữa hai file khi tải nhiều file
+    var REVOKE_MS = 60000;
 
     /* Tên dự án mặc định; phải khớp default_project_name trong modules/kew/pipeline.py */
     function defaultProjectName(fileName) {
@@ -67,7 +69,11 @@
         var updating = false;   // đang dựng lại báo cáo từ bảng
         var restoring = false;  // đang khôi phục task sau khi tải lại trang
         var discardArmed = false;
-        var bundleOk = false;
+        var picks = [];         // file tải được đang hiện: {key, filename, label, box, button}
+        var unpicked = Object.create(null);  // khóa file người dùng đã bỏ tích
+        var pickAll = $('kew1-pick-all');
+        var downloadBtn = $('btn-kew1-download');
+        var downloadStatus = $('kew1-dl-status');
 
         function store(id) {
             try {
@@ -96,14 +102,24 @@
             $('kew1-stale').hidden = !changed;
         }
 
-        function lockDownloads() {
-            var bundle = $('btn-kew1-bundle');
-            if (bundle) bundle.disabled = busy || !bundleOk;
-            var body = $('kew1-files');
-            if (!body) return;
-            body = body.querySelector('tbody');
-            if (!body || !body.querySelectorAll) return;
-            Array.prototype.forEach.call(body.querySelectorAll('button'), function (b) { b.disabled = busy; });
+        function picked() {
+            return picks.filter(function (p) { return p.box.checked; });
+        }
+
+        function syncPicks() {
+            var n = picked().length;
+            var total = picks.length;
+            downloadBtn.textContent = !n ? 'Chưa chọn file' :
+                (n === total ? 'Tải tất cả (' + total + ')' : 'Tải ' + n + ' file đã chọn');
+            downloadBtn.disabled = busy || !n;
+            pickAll.checked = n > 0 && n === total;
+            pickAll.indeterminate = n > 0 && n < total;
+            pickAll.disabled = busy || !total;
+            picks.forEach(function (p) {
+                p.box.disabled = busy;
+                p.button.disabled = busy;
+            });
+            $('kew1-multi-hint').hidden = n < 2;
         }
 
         function checkboxes() {
@@ -123,7 +139,7 @@
             drop.setAttribute('aria-disabled', on ? 'true' : 'false');
             checkboxes().forEach(function (c) { c.disabled = on; });
             if (table) table.setBusy(on);
-            lockDownloads();
+            syncPicks();
             syncButtons();
         }
 
@@ -176,7 +192,10 @@
             showWarnings([]);
             resumeBtn.hidden = true;
             $('kew1-result').hidden = true;
-            bundleOk = false;
+            picks = [];
+            unpicked = Object.create(null);
+            downloadStatus.textContent = '';
+            syncPicks();
             updating = false;
             restoring = false;
             discardArmed = false;
@@ -188,7 +207,6 @@
                 $('kew1-stale').hidden = true;
             }
             $('kew1-files').querySelector('tbody').textContent = '';
-            $('kew1-bundle-info').textContent = '';
             $('kew1-progress').textContent = '';
             statusEl.textContent = '';
             bar = null;
@@ -221,30 +239,60 @@
             showErrors([message]);
         }
 
-        function fileUrl(id, key) {
-            return '/api/kew/task-file/' + encodeURIComponent(id) + '/' + encodeURIComponent(key);
-        }
-
-        function triggerDownload(id, key) {
+        function saveBlob(blob, filename) {
+            var url = URL.createObjectURL(blob);
             var a = document.createElement('a');
-            a.href = fileUrl(id, key);
-            a.setAttribute('download', '');
+            a.href = url;
+            a.setAttribute('download', filename);
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
+            setTimeout(function () { URL.revokeObjectURL(url); }, REVOKE_MS);
         }
 
-        function download(id, key) {
-            fetch('/api/kew/task-status/' + encodeURIComponent(id)).then(function (r) {
-                if (r.status === 404) showErrors([EXPIRED_MSG]);
-                else if (!r.ok) showErrors(['Máy chủ đang lỗi, hãy thử tải lại sau.']);
-                else {
-                    hideError();
-                    triggerDownload(id, key);
-                }
-            }).catch(function () {
-                showErrors(['Không kết nối được máy chủ, hãy thử tải lại.']);
-            });
+        function downloadError(status) {
+            if (status === 404 || status === 410) return EXPIRED_MSG;
+            if (status === 400) return 'Máy chủ đang cập nhật báo cáo, hãy thử tải lại sau.';
+            return 'Máy chủ đang lỗi, hãy thử tải lại sau.';
+        }
+
+        /* Tải lần lượt từng file qua blob: máy chủ trả lỗi thì trang không bị điều hướng */
+        function downloadFiles(items, button) {
+            if (busy || !taskId || !items.length) return;
+            var base = '/api/kew/task-file/' + encodeURIComponent(taskId) + '/';
+            var list = items.slice();
+            var total = list.length;
+            hideError();
+            setBusy(true);
+
+            function finish(message, error) {
+                downloadStatus.textContent = message;
+                if (error) showErrors([error]);
+                setBusy(false);
+                /* Khóa nút làm mất focus bàn phím: trả về nút vừa bấm */
+                if (document.activeElement === document.body) button.focus();
+            }
+
+            function next(i) {
+                var f = list[i];
+                var stopped = 'Dừng ở file ' + (i + 1) + '/' + total + '.';
+                downloadStatus.textContent = 'Đang tải ' + (i + 1) + '/' + total + ': ' + f.filename;
+                fetch(base + encodeURIComponent(f.key), { cache: 'no-store' }).then(function (r) {
+                    if (!r.ok) {
+                        finish(stopped, downloadError(r.status));
+                        return null;
+                    }
+                    return r.blob().then(function (blob) {
+                        saveBlob(blob, f.filename);
+                        if (i + 1 < total) setTimeout(function () { next(i + 1); }, DOWNLOAD_GAP_MS);
+                        else finish('Đã gửi ' + total + ' file, xem trong mục tải xuống của trình duyệt.');
+                    });
+                }).catch(function () {
+                    finish(stopped, 'Không kết nối được máy chủ, hãy thử tải lại.');
+                });
+            }
+
+            next(0);
         }
 
         function cell(row, text, className) {
@@ -261,7 +309,7 @@
             return 'Lỗi: ' + f.reason;
         }
 
-        function renderResult(data, id) {
+        function renderResult(data) {
             var info = data.input || {};
             $('kew1-kind').textContent = (info.label || '') +
                 (info.devices ? ' · ' + info.devices + ' thiết bị' : '');
@@ -270,14 +318,10 @@
             notice.hidden = !info.notice;
             var body = $('kew1-files').querySelector('tbody');
             body.textContent = '';
-            var bundle = (data.files || []).filter(function (f) { return f.key === 'bundle'; })[0];
-            bundleOk = !!bundle && bundle.status === 'ok';
-            /* ZIP trọn bộ đã có nút lớn, không lặp lại trong bảng */
-            $('kew1-bundle-info').textContent = !bundle ? '' :
-                (bundleOk ? bundle.filename + ' · ' + formatSize(bundle.size) : statusText(bundle));
+            picks = [];
             (data.files || []).forEach(function (f) {
-                if (f.key === 'bundle') return;
                 var row = document.createElement('tr');
+                var pickCell = cell(row, '', 'kew1-pick');
                 var first = cell(row, '', 'kew1-name');
                 var label = document.createElement('strong');
                 label.textContent = f.label;
@@ -294,13 +338,26 @@
                     btn.className = 'btn-ghost btn-sm';
                     btn.textContent = 'Tải';
                     btn.setAttribute('aria-label', 'Tải ' + f.label);
-                    btn.addEventListener('click', function () { download(id, f.key); });
+                    var box = document.createElement('input');
+                    box.type = 'checkbox';
+                    box.autocomplete = 'off';
+                    box.checked = !unpicked[f.key];
+                    box.setAttribute('aria-label', 'Chọn ' + f.label);
+                    box.addEventListener('change', function () {
+                        if (box.checked) delete unpicked[f.key];
+                        else unpicked[f.key] = true;
+                        syncPicks();
+                    });
+                    var item = { key: f.key, filename: f.filename, label: f.label, box: box, button: btn };
+                    btn.addEventListener('click', function () { downloadFiles([item], btn); });
+                    picks.push(item);
+                    pickCell.appendChild(box);
                     last.appendChild(btn);
                 }
                 body.appendChild(row);
             });
             $('kew1-result').hidden = false;
-            lockDownloads();
+            syncPicks();
         }
 
         function loadDevices(id, seq) {
@@ -320,6 +377,7 @@
                     $('kew1-devices').hidden = false;
                     tableReady = true;
                     table.load(data);
+                    if (busy) table.setBusy(true);  // load() tự mở khóa bảng
                 });
             }).catch(function () {
                 if (seq === runSeq) showErrors(['Không tải được bảng thiết bị, hãy tải lại trang.']);
@@ -371,7 +429,7 @@
                 setProgress(overallPercent('done'), 'Hoàn tất.');
                 if (bar) bar.done('');
             }
-            renderResult(data, taskId);
+            renderResult(data);
             loadDevices(taskId, seq);
         }
 
@@ -456,6 +514,7 @@
             hideError();
             updating = true;
             resumeBtn.hidden = true;
+            downloadStatus.textContent = '';
             setBusy(true);
             resetProgress();
             setProgress(0, 'Đang gửi bảng thiết bị…');
@@ -515,11 +574,16 @@
                 });
             }
         }
-        if ($('btn-kew1-bundle')) {
-            $('btn-kew1-bundle').addEventListener('click', function () {
-                if (!busy && taskId) download(taskId, 'bundle');
+        downloadBtn.addEventListener('click', function () { downloadFiles(picked(), downloadBtn); });
+        pickAll.addEventListener('change', function () {
+            var on = pickAll.checked;
+            picks.forEach(function (p) {
+                p.box.checked = on;
+                if (on) delete unpicked[p.key];
+                else unpicked[p.key] = true;
             });
-        }
+            syncPicks();
+        });
 
         drop.addEventListener('click', function () { if (!busy) input.click(); });
         // Enter/Space và viền khi kéo thả do handler .dropzone chung trong tool_switcher lo

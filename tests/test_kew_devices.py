@@ -409,7 +409,7 @@ def test_tc15_reports_follow_table(edited):
     run, _, after = edited
     st, blobs = after["status"], after["blobs"]
     assert st["revision"] == 1
-    assert [f["status"] for f in st["files"]] == ["ok"] * 6, st["files"]
+    assert [f["status"] for f in st["files"]] == ["ok"] * 5, st["files"]
     ch4 = json.dumps(_docx_content(blobs["chapter4"]), ensure_ascii=False)
     ch5 = json.dumps(_docx_content(blobs["chapter5"]), ensure_ascii=False)
     assert VFD in ch4 and NEW_K2 not in ch4 and K2 not in ch4
@@ -423,19 +423,20 @@ def test_tc15_reports_follow_table(edited):
     assert NEW_MBA in mba_cells and MBA not in mba_cells
 
 
-def test_tc15_bundle_and_excel_follow_table(edited):
+def test_tc15_project_and_excel_follow_table(edited):
     run, _, after = edited
-    bundle = _unzip(after["blobs"]["bundle"])
+    archive = _unzip(after["blobs"]["project"])
     root = f"KEW_{run.project_name}/"
-    folders = {n[len(root):].split("/")[0] for n in bundle
+    folders = {n[len(root):].split("/")[0] for n in archive
                if n.startswith(root) and n.count("/") > 1}
     assert folders == {NEW_K2, NEW_MBA, VFD}
-    rows = _rows(bundle[root + ks.EXCEL_NAME])
+    rows = _rows(archive[root + ks.EXCEL_NAME])
     assert [(r["stt"], r["name"]) for r in rows] == [(1, NEW_K2), (2, NEW_MBA), (3, VFD)]
     assert rows[1]["p"] == 333.5 and rows[2]["pdm"] == 90 and rows[2]["type"] == "4vfd"
-    assert f"{root}{NEW_K2}/INPS0003.KEW" in bundle
-    assert bundle[f"{root}{NEW_K2}/INPS0003.KEW"] == run.project()[f"{K2}/INPS0003.KEW"]
-    assert len([n for n in bundle if n.startswith("BAO_CAO/")]) == 4
+    assert f"{root}{NEW_K2}/INPS0003.KEW" in archive
+    assert archive[f"{root}{NEW_K2}/INPS0003.KEW"] == run.project()[f"{K2}/INPS0003.KEW"]
+    assert "bundle" not in after["blobs"]
+    assert not list(_work(run).rglob("*_tron_bo*"))  # cả sau khi cập nhật
 
 
 def test_tc15_devices_keep_ids_and_old_version_removed(edited, client):
@@ -626,7 +627,7 @@ def _reject(client, guarded, devices, **extra):
     assert r.status_code == 400, r.get_json()
     st = client.get(f"/api/kew/task-status/{run.tid}").get_json()
     assert st["status"] == "completed" and st["revision"] == 0
-    assert client.get(f"/api/kew/task-file/{run.tid}/bundle").data == run.blobs["bundle"]
+    assert client.get(f"/api/kew/task-file/{run.tid}/project").data == run.blobs["project"]
     assert not (_work(run) / "v1").exists()
     return r.get_json()
 
@@ -809,7 +810,7 @@ def test_tc19_concurrent_and_stale(client, small, monkeypatch):
         for t in threads:
             t.join(30)
         assert sorted(codes, key=str) == [(200, None), (409, "busy")], codes
-        assert client.get(f"/api/kew/task-file/{small.tid}/bundle").status_code == 400
+        assert client.get(f"/api/kew/task-file/{small.tid}/project").status_code == 400
         assert client.get(f"/api/kew/devices/{small.tid}").status_code == 409
     finally:
         gate.set()
@@ -854,7 +855,7 @@ def test_tc20_ttl_from_last_access(monkeypatch, tmp_path):
 def test_tc20_new_task_ttl_and_access_extends(client, small):
     task = kew_api.kew_tasks[small.tid]
     assert task["ttl"] == 4 * 3600
-    for url in ("task-status/{}", "devices/{}", "task-file/{}/bundle"):
+    for url in ("task-status/{}", "devices/{}", "task-file/{}/project"):
         task["last_access"] = 0
         client.get("/api/kew/" + url.format(small.tid)).close()
         assert task["last_access"] > time.time() - 60, url
@@ -901,7 +902,7 @@ def test_tc22_process_rar(client, monkeypatch, name):
     try:
         assert run.status["status"] == "completed", run.status
         assert run.kind == "arranged" and run.project_name == "du-an"
-        assert run.files["bundle"]["filename"] == "du-an_tron_bo.zip"
+        assert run.files["project"]["filename"] == "du-an_processed.zip"
         source = {n.split("/", 1)[1]: b for n, b in files.items()}
         got = run.project()
         assert set(got) - set(source) == {f"{K2}/a.png"}  # chỉ thêm ảnh còn thiếu
