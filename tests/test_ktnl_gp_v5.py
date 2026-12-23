@@ -19,6 +19,7 @@ from docx import Document
 
 from modules.ktnl import catalog, finance, gen_gp, gp_workbook, loader_gp
 from tests.test_ktnl_gp_calc import INFO, SOFFICE, TPL, _detail_row, _json, _key
+from tests.test_ktnl_gp_v9 import undo_v9
 from tests.test_ktnl_gp_workbook import fill
 
 NEW_V5 = [f"GP{i}" for i in range(83, 89)]
@@ -71,6 +72,7 @@ def _sha(o):
 def undo_v5(calc, cat, narr, book):
     """Hoàn nguyên đúng các sửa đổi mục B trên bản sao (dùng cả cho mã băm vòng 3)."""
     calc, cat, narr = copy.deepcopy((calc, cat, narr))
+    undo_v9(calc, narr)
     sheets = {c["sheet"]: (sid, c) for sid, c in calc["solutions"].items()}
     entries = {e["id"]: e for e in cat["solutions"]}
     gp07, gp61 = sheets["GP07"], sheets["GP61"]
@@ -103,6 +105,7 @@ def undo_v5(calc, cat, narr, book):
     for (sheet, coord), note in NOTES_V6.items():
         assert copy_book[sheet][coord].value == note, (sheet, coord)
         copy_book[sheet][coord] = None
+    undo_v9(book=copy_book)
     return calc, cat, narr, copy_book
 
 

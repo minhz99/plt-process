@@ -130,7 +130,7 @@ def test_each_remark_has_at_most_one_number(tmp_path):
 
 def test_version_co2_and_template_loads_clean(tmp_path):
     res = make_client().get("/api/ktnl/health")
-    assert res.get_json()["version"] == "1.12.0"
+    assert res.get_json()["version"] == "1.13.0"
     assert xlsx_template.CO2_ELEC == 0.6187
     assert load_dlnl(xlsx_template.write_dlnl_template(str(tmp_path / "d.xlsx"))).warnings == []
     assert load_gp(xlsx_template.write_gp_template(str(tmp_path / "g.xlsx"))).warnings == []

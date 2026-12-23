@@ -591,9 +591,13 @@ def _write_summary_section(b: DocBuilder, data: GpData, no: str, chapter: int = 
                "mức tiết kiệm năng lượng, chi phí đầu tư, thời gian hoàn vốn và lượng phát thải "
                "khí nhà kính dự kiến cắt giảm tương ứng.")
         b.table(_summary_table(data))
-        b.para(f"Tổng hợp lại, các giải pháp mang lại tiềm năng tiết kiệm "
-               f"{vn_num(t['save_elec_kwh'], 1)} kWh điện/năm, tương đương "
-               f"{vn_num(t['save_toe'], 1)} TOE/năm, giảm phát thải {vn_num(t['save_co2'], 1)} "
+        elec = t["save_elec_kwh"]
+        # nhóm giải pháp đổi nhiên liệu sang điện: điện tăng thêm, không ghi tiết kiệm âm
+        energy = (f"{vn_num(elec, 1)} kWh điện/năm, tương đương {vn_num(t['save_toe'], 1)} TOE/năm"
+                  if (elec or 0) >= 0 else
+                  f"{vn_num(t['save_toe'], 1)} TOE/năm (đã trừ phần điện tăng thêm "
+                  f"{vn_num(-elec, 1)} kWh/năm)")
+        b.para(f"Tổng hợp lại, các giải pháp mang lại tiềm năng tiết kiệm {energy}, giảm phát thải {vn_num(t['save_co2'], 1)} "
                f"tCO₂e/năm và tiết kiệm {vn_num(t['save_cost'], 1)} triệu VNĐ/năm với tổng mức "
                f"đầu tư dự kiến {vn_num(t['invest'], 1)} triệu VNĐ."
                + (f" Còn {pending} giải pháp chưa có số liệu tính toán nên chưa được tính vào "
