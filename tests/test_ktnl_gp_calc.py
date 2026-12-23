@@ -189,6 +189,9 @@ def test_tc1_economic_labels_unchanged(book):
 def test_tc1_keys_only_harmonic_changed(specs):
     keys = {s: c["keys"] for s, c in specs.items()
             if s in OLD_SHEETS and s not in ("GP52", "GP53")}
+    # vòng 9: GP36 thêm khoá điện (bơm nước ngưng) — bỏ đúng khoá đó rồi so mã băm cũ
+    keys["GP36"] = dict(keys["GP36"])
+    assert keys["GP36"].pop("elec") == "-D23"
     blob = json.dumps(keys, ensure_ascii=False, sort_keys=True).encode("utf-8")
     assert hashlib.sha256(blob).hexdigest() == KEYS_SHA
     assert harmonic_key_errors(specs) == []
@@ -442,7 +445,7 @@ def test_tc4_no_formula_errors(val):
 def test_tc5_saving_below_baseline(val, specs):
     checked = 0
     for sheet, spec in specs.items():
-        if "elec" not in spec["keys"] or sheet in ("GP38", "GP40", "GP47", "GP58", *MIXED):
+        if "elec" not in spec["keys"] or sheet in ("GP36", "GP38", "GP40", "GP47", "GP58", *MIXED):
             continue
         saving = _key(val, specs, sheet, "elec")
         assert saving > 0, sheet
@@ -455,7 +458,7 @@ def test_tc5_saving_below_baseline(val, specs):
 
 def test_tc5_electric_factors(val, specs):
     for sheet, spec in specs.items():
-        if "elec" not in spec["keys"] or sheet in ("GP38", "GP40", "GP47", "GP58", *MIXED):
+        if "elec" not in spec["keys"] or sheet in ("GP36", "GP38", "GP40", "GP47", "GP58", *MIXED):
             continue
         kwh = _key(val, specs, sheet, "elec")
         assert _key(val, specs, sheet, "toe") == pytest.approx(kwh * TOE_E, rel=1e-6), sheet

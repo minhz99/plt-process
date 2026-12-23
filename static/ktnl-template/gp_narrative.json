@@ -1746,7 +1746,7 @@
     },
     {
      "t": "p",
-     "text": "Điện năng giảm nhờ động cơ làm việc ở hiệu suất cao hơn và giảm tổn thất điều tiết qua van. Hiệu quả rõ nhất ở các giếng chênh lệch lớn giữa công suất lắp đặt và công suất yêu cầu."
+     "text": "Điện năng giảm nhờ động cơ làm việc ở hiệu suất cao hơn. Hiệu quả rõ nhất ở các giếng chênh lệch lớn giữa công suất lắp đặt và công suất yêu cầu. Mức tiết kiệm nêu trong giải pháp chỉ gồm phần tăng hiệu suất động cơ; phần giảm tổn thất điều tiết qua van chưa tính, cần đo lưu lượng và cột áp để xác định."
     },
     {
      "t": "h",
@@ -1771,7 +1771,8 @@
      "items": [
       "Tính đến sự biến động mực nước theo mùa để chọn công suất động cơ không quá sát nhu cầu.",
       "Kiểm tra khả năng chịu tải của bơm giếng khi thay đổi tốc độ hoặc động cơ.",
-      "Cập nhật thông số bảo vệ trong tủ điều khiển sau khi thay động cơ."
+      "Cập nhật thông số bảo vệ trong tủ điều khiển sau khi thay động cơ.",
+      "Động cơ đã tính ở giải pháp này thì không tính lại ở giải pháp thay động cơ non tải."
      ]
     },
     {
@@ -5233,7 +5234,8 @@
      "items": [
       "Không chọn công suất quá sát tải đỉnh làm động cơ quá tải khi khởi động hoặc khi tải tăng.",
       "Tính đến mô men khởi động yêu cầu của tải.",
-      "Xem xét phương án điều khiển bằng biến tần khi tải biến động mạnh."
+      "Xem xét phương án điều khiển bằng biến tần khi tải biến động mạnh.",
+      "Động cơ bơm giếng đã tính ở giải pháp thay động cơ bơm giếng thì không tính lại ở giải pháp này."
      ]
     },
     {
