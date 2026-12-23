@@ -251,7 +251,7 @@ def test_scan_tc1_template_initial_button():
     tag = re.search(r'<button[^>]*id="btn-office-pdf-to-scan"[^>]*>', html).group(0)
     assert re.search(r"\sdisabled\b", tag)
     assert re.search(r'id="office-btn-text-scan">Bắt đầu scan<', html)
-    assert "Đổi thông số rồi bấm scan lại, không cần chọn lại file." in html
+    assert "Đổi thông số rồi bấm scan lại, không cần chọn lại file." not in html
 
 
 @needs_node

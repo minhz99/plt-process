@@ -29,7 +29,7 @@ TIME_BLANK_RGB = (182, 218, 255)
 # Không đụng pin (x≈233–253) và viền trắng y=20.
 TIME_AREA_BOX = (256, 0, 319, 19)          # x0, y0, x1, y1
 TIME_ICONS = (                               # (tên file trong static/time-icons, góc trên trái)
-    ('wifi.png', (265, 3)),
+    ('usb.png', (265, 3)),
     ('bluetooth.png', (292, 2)),
 )
 
@@ -332,7 +332,7 @@ def apply_timestamp():
         file       – ảnh BMP gốc
         timestamp  – chuỗi có dạng 'dd/mm/yyyy hh:mm:ss'
                      (có thể truyền riêng từng phần qua dd, mo, yyyy, hh, mi, ss)
-        clear      – '1'/'true'/'on'/'yes': xoá sạch vùng giờ và chèn icon Wi-Fi/Bluetooth (bỏ qua timestamp)
+        clear      – '1'/'true'/'on'/'yes': xoá sạch vùng giờ và chèn icon USB/Bluetooth (bỏ qua timestamp)
     """
     if 'file' not in request.files:
         return jsonify({'error': 'No file uploaded'}), 400

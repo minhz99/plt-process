@@ -500,7 +500,7 @@ def test_clear_tc8_still_rejected(client, fields):
     assert _post_ts(client, fields).status_code == 400
 
 
-# ── Xoá thời gian + icon Wi-Fi/Bluetooth ──────────────────────────────────────
+# ── Xoá thời gian + icon USB/Bluetooth ──────────────────────────────────────
 ICONS = STATIC / "time-icons"
 ICON_BLUE = (36, 72, 170)
 
@@ -513,7 +513,7 @@ def _count_color(img, box, color):
 
 def _expected_area():
     canvas = Image.new("RGB", (64, 20), BLANK)
-    for name, rel in (("wifi.png", (9, 3)), ("bluetooth.png", (36, 2))):
+    for name, rel in (("usb.png", (9, 3)), ("bluetooth.png", (36, 2))):
         ic = Image.open(ICONS / name).convert("RGBA")
         canvas.paste(ic.convert("RGB"), rel, ic.split()[3])
     return canvas
@@ -526,7 +526,7 @@ def _clear_via_http(client, fields):
 
 
 def test_clear_new_tc1_icon_files():
-    for name, size in (("wifi.png", (18, 15)), ("bluetooth.png", (12, 16))):
+    for name, size in (("usb.png", (18, 15)), ("bluetooth.png", (12, 16))):
         ic = Image.open(ICONS / name)
         assert ic.mode == "RGBA" and ic.size == size
         px = ic.load()
@@ -624,7 +624,7 @@ def test_clear_new_tc11_missing_icons_dir(client, monkeypatch, tmp_path):
 
 
 def test_clear_new_tc12_missing_icon_file(tmp_path):
-    shutil.copy(ICONS / "wifi.png", tmp_path / "wifi.png")
+    shutil.copy(ICONS / "usb.png", tmp_path / "usb.png")
     img = _load(0)
     before = img.copy()
     with pytest.raises(FileNotFoundError):

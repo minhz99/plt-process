@@ -29,7 +29,7 @@
       <input type="file" id="ei-bulk-input" multiple accept=".bmp" style="display:none;"
              onchange="handleBulkFiles(this.files)">
       <div id="ei-preview-container" class="ei-thumbs"></div>
-      <p id="ei-slots-info" class="hint divider">Kéo thả các ảnh vào đúng vị trí bên dưới để sắp xếp chức năng:</p>
+      <p id="ei-slots-info" class="hint divider">Kéo ảnh vào đúng ô bên dưới:</p>
       <div class="ei-slots">
           <div class="ei-slot" data-idx="0" ondragover="event.preventDefault()" ondrop="handleDropToSlot(event, 0)">
             <span>1. Tổng hợp</span>
@@ -85,6 +85,10 @@
       </div>
       <div class="ei-ts-row">
         <label class="inline-field">Thời gian <input type="text" class="input input--sm input--mid" id="ei-ts" placeholder="dd/mm/yyyy hh:mm:ss" autocomplete="off"></label>
+        <span class="dt-pick">
+          <button type="button" class="icon-btn" id="ei-ts-cal" title="Chọn ngày giờ" aria-label="Chọn ngày giờ" onclick="openDateTimePicker('ts')"><i class="bi bi-calendar3" aria-hidden="true"></i></button>
+          <input type="datetime-local" step="1" class="dt-native" id="ei-ts-dt" tabindex="-1" aria-hidden="true" oninput="applyDateTimePicker('ts')" onchange="applyDateTimePicker('ts')">
+        </span>
         <button type="button" class="btn-ghost btn-sm" id="ei-ts-now" onclick="fillTimestampNow()">Bây giờ</button>
         <span>Trễ giữa ảnh</span>
         <input type="number" class="input input--sm input--num" id="ei-ts-step-min" aria-label="Trễ tối thiểu (giây)" min="0" step="1" value="0">
@@ -92,13 +96,12 @@
         <input type="number" class="input input--sm input--num" id="ei-ts-step-max" aria-label="Trễ tối đa (giây)" min="0" step="1" value="0">
         <span>giây</span>
         <label class="check">
-          <input type="checkbox" id="ei-ts-clear" autocomplete="off" onchange="toggleTimestampClear()"> Xoá thời gian (chèn Wi-Fi/Bluetooth)
+          <input type="checkbox" id="ei-ts-clear" autocomplete="off" onchange="toggleTimestampClear()"> Xoá thời gian (chèn USB/Bluetooth)
         </label>
       </div>
     </div>
 
     <div class="panel">
-      <p class="hint">Nếu có nhập thời gian ở trên, thời gian sẽ tự động được áp dụng sau khi xử lý thông số.</p>
       <div class="actions">
         <button type="button" class="btn-primary" id="btn-edit-img-submit" onclick="submitEditImages()">
           <span id="ei-spinner" class="spin" style="display:none;"></span>
@@ -124,7 +127,7 @@
         <label class="field-label" for="ei-docx-time">Thời gian trên ảnh</label>
         <select id="ei-docx-time" class="input input--sm" onchange="toggleDocxTimeMode()">
           <option value="keep" selected>Giữ nguyên giờ</option>
-          <option value="clear">Xoá giờ (chèn Wi-Fi/Bluetooth)</option>
+          <option value="clear">Xoá giờ (chèn USB/Bluetooth)</option>
           <option value="shift">Dời mốc thời gian</option>
           <option value="set">Đặt cố định thời gian</option>
         </select>
@@ -134,8 +137,12 @@
         <p class="hint">Số âm = lùi lại</p>
       </div>
       <div id="ei-docx-set-box" style="display:none;">
-        <div class="inline"><label class="inline-field">Ngày <input type="text" inputmode="numeric" class="input input--sm input--num" id="ei-docx-set-dd" placeholder="giữ"></label><label class="inline-field">Tháng <input type="text" inputmode="numeric" class="input input--sm input--num" id="ei-docx-set-mo" placeholder="giữ"></label><label class="inline-field">Năm <input type="text" inputmode="numeric" class="input input--sm input--num" id="ei-docx-set-yyyy" placeholder="giữ"></label><label class="inline-field">Giờ <input type="text" inputmode="numeric" class="input input--sm input--num" id="ei-docx-set-hh" placeholder="giữ"></label><label class="inline-field">Phút <input type="text" inputmode="numeric" class="input input--sm input--num" id="ei-docx-set-mi" placeholder="giữ"></label><label class="inline-field">Giây <input type="text" inputmode="numeric" class="input input--sm input--num" id="ei-docx-set-ss" placeholder="giữ"></label></div>
-        <p class="hint">Để trống = giữ nguyên giá trị trên ảnh</p>
+        <div class="inline"><label class="inline-field">Ngày <input type="text" inputmode="numeric" class="input input--sm input--num" id="ei-docx-set-dd" placeholder="giữ"></label><label class="inline-field">Tháng <input type="text" inputmode="numeric" class="input input--sm input--num" id="ei-docx-set-mo" placeholder="giữ"></label><label class="inline-field">Năm <input type="text" inputmode="numeric" class="input input--sm input--num" id="ei-docx-set-yyyy" placeholder="giữ"></label><label class="inline-field">Giờ <input type="text" inputmode="numeric" class="input input--sm input--num" id="ei-docx-set-hh" placeholder="giữ"></label><label class="inline-field">Phút <input type="text" inputmode="numeric" class="input input--sm input--num" id="ei-docx-set-mi" placeholder="giữ"></label><label class="inline-field">Giây <input type="text" inputmode="numeric" class="input input--sm input--num" id="ei-docx-set-ss" placeholder="giữ"></label>
+          <span class="dt-pick">
+            <button type="button" class="icon-btn" id="ei-docx-set-cal" title="Chọn ngày giờ" aria-label="Chọn ngày giờ" onclick="openDateTimePicker('docx')"><i class="bi bi-calendar3" aria-hidden="true"></i></button>
+            <input type="datetime-local" step="1" min="2000-01-01T00:00:00" max="2099-12-31T23:59:59" class="dt-native" id="ei-docx-set-dt" tabindex="-1" aria-hidden="true" oninput="applyDateTimePicker('docx')" onchange="applyDateTimePicker('docx')">
+          </span>
+        </div>
       </div>
       <div class="actions">
         <button type="button" class="btn-ghost" id="ei-docx-btn" onclick="fixDocxImages()">Sửa toàn bộ ảnh trong Word</button>
