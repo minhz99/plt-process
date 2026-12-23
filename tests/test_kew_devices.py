@@ -864,8 +864,19 @@ def test_tc20_new_task_ttl_and_access_extends(client, small):
 
 
 # ───────────────────────── TC22 ─────────────────────────
+def _rar4_name(name: str) -> bytes:
+    """Trường tên khi có cờ LHD_UNICODE: tên ASCII dự phòng, \\0, tên đã mã hóa.
+
+    Phần mã hóa: HighByte = 0, rồi mỗi 4 đơn vị UTF-16 có một byte cờ 0xAA
+    (kiểu 2 = đủ hai byte thấp, cao) đứng trước.
+    """
+    wide = name.encode("utf-16-le")
+    encoded = b"".join(b"\xaa" + wide[i:i + 8] for i in range(0, len(wide), 8))
+    return name.encode("ascii", "replace") + b"\0\0" + encoded
+
+
 def _rar(files: dict[str, bytes]) -> bytes:
-    """RAR4 không nén (UTF-8)."""
+    """RAR4 không nén, tên Unicode đúng định dạng WinRAR (chạy được cả trên Windows)."""
     def block(kind: int, flags: int, body: bytes, data: bytes = b"") -> bytes:
         head = struct.pack("<BHH", kind, flags, 7 + len(body)) + body
         return struct.pack("<H", zlib.crc32(head) & 0xFFFF) + head + data
@@ -873,7 +884,7 @@ def _rar(files: dict[str, bytes]) -> bytes:
     out = bytearray(b"Rar!\x1a\x07\x00")
     out += block(0x73, 0, b"\0" * 6)
     for name, data in files.items():
-        raw = name.replace("/", "\\").encode("utf-8")
+        raw = _rar4_name(name.replace("/", "\\"))
         body = struct.pack("<IIBIIBBHI", len(data), len(data), 2, zlib.crc32(data),
                            0x58210000, 29, 0x30, len(raw), 0x20) + raw
         out += block(0x74, 0x8000 | 0x0200, body, data)
