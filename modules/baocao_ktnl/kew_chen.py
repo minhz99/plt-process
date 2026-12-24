@@ -14,14 +14,15 @@ import unicodedata
 from docx import Document
 from docx.oxml.ns import qn
 from docx.shared import Pt
-from docx.table import Table
+from docx.table import Table, _Cell
 from docx.text.run import Run
 from docxcompose.composer import Composer
 from docxcompose.image import ImageWrapper
 
-from modules.baocao_ktnl.ho_so import HoSoError, duong_dan_trong, ghi_json
+from modules.baocao_ktnl.ho_so import HoSoError, _chuan, duong_dan_trong, ghi_json
 from modules.ktnl.docx_kit import (CONTENT_WIDTH_DXA, S_FIGURE_CAPTION, S_TABLE_CAPTION,
                                    DocBuilder, _cell_margins)
+from modules.ktnl.vnnum import is_num, vn_num
 
 KHOA = ("chapter4", "chapter5", "table6")
 _TIEN_TO = {"chapter4": "chương 4 ", "chapter5": "chương 5 ", "table6": "bảng 6.3 "}
@@ -395,4 +396,96 @@ def chen(b, duong_dan: str, khoa: str, tieu_de_mac_dinh: str) -> bool:
         _viet_chu_thich(b, el, kind)
     b._after_table = False
     b._closed_landscape = None
+    if khoa == "chapter5":
+        _dien_ton_that(b.ng, [Table(el, b.doc._body) for el in added if el.tag == qn("w:tbl")])
     return True
+
+
+def _o_hang(tr) -> list[tuple[int, object]]:
+    """(cột lưới, ô w:tc) của một hàng."""
+    col = 0
+    out = []
+    for tc in tr.findall(qn("w:tc")):
+        span = tc.find(f"{qn('w:tcPr')}/{qn('w:gridSpan')}")
+        out.append((col, tc))
+        col += int(span.get(qn("w:val"))) if span is not None else 1
+    return out
+
+
+def _ghi_o(cell, value: float) -> None:
+    p = cell.paragraphs[0]
+    for r in p.runs:
+        r.text = ""
+    run = p.runs[0] if p.runs else p.add_run()
+    run.text = vn_num(value, 2)
+    run.font.size = Pt(9)
+
+
+def _ton_that(ng, row: dict) -> tuple[float | None, float | None]:
+    """(TTKT, TTCT) kW của một máy biến áp; thiếu số thì None."""
+    p0, pk, tai = row.get("p0_kw"), row.get("pk_kw"), row.get("tai_pct")
+    beta = tai / 100 if is_num(tai) else None
+    if beta is None and is_num(row.get("s_kva")) and row["s_kva"] > 0:
+        same = [t for t in ng.ho_so.get("thiet_bi") or []
+                if isinstance(t, dict) and _chuan(t.get("ten")) == _chuan(row.get("ten"))]
+        if len(same) == 1:
+            p, pf = same[0].get("p_do_kw"), same[0].get("cosphi")
+            if is_num(p) and is_num(pf) and 0 < pf <= 1:
+                beta = p / (pf * row["s_kva"])
+    return (p0 if is_num(p0) else None,
+            pk * beta ** 2 if is_num(pk) and beta is not None else None)
+
+
+def _dien_ton_that(ng, tables) -> None:
+    """Điền ô TTKT, TTCT còn trống của bảng tổn thất KEW theo máy biến áp trong hồ sơ."""
+    may = [m for m in ng.ho_so.get("may_bien_ap") or [] if isinstance(m, dict)]
+    for table in tables:
+        trs = table._tbl.findall(qn("w:tr"))
+        cot: dict = {}
+        head = None
+        for n, tr in enumerate(trs[:4]):
+            chu = {col: " ".join(unicodedata.normalize("NFC", _chu(tc)).split()).casefold()
+                   for col, tc in _o_hang(tr)}
+            found = {key: (col, text) for col, text in chu.items() for key in ("ttkt", "ttct")
+                     if re.match(rf"{key}(?!\w)", text)}
+            if len(found) == 2:
+                head, cot = n, found
+                cot["ten"] = next(((c, t) for c, t in chu.items()
+                                   if t in ("mba", "máy biến áp", "tên mba", "tên thiết bị")),
+                                  (1, ""))
+                cot["tong"] = next(((c, t) for c, t in chu.items() if t.startswith(("∑tt", "tổng tt"))),
+                                   None)
+                break
+        if head is None:
+            continue
+        hang = []
+        for tr in trs[head + 1:]:
+            o = dict(_o_hang(tr))
+            ten = o.get(cot["ten"][0])
+            if ten is not None and _chuan(_chu(ten)):
+                hang.append((_chuan(_chu(ten)), o))
+        # cột ghi đơn vị khác kW thì không điền
+        dung = {}
+        for key in ("ttkt", "ttct", "tong"):
+            if cot.get(key):
+                unit = re.search(r"\(([^)]*)\)", cot[key][1])
+                if not unit or unit.group(1).strip() == "kw":
+                    dung[key] = cot[key][0]
+        for ten, o in hang:
+            found = [m for m in may if _chuan(m.get("ten")) == ten]
+            goc = _chu(o[cot["ten"][0]]).strip()
+            if len(found) != 1 or sum(t == ten for t, _o in hang) != 1:
+                ng.them_thieu("may_bien_ap", f"thông số máy biến áp khớp tên '{goc}' để tính tổn "
+                                             "thất", "5.1.1")
+                continue
+            values = dict(zip(("ttkt", "ttct"), _ton_that(ng, found[0])))
+            if None not in values.values():
+                values["tong"] = values["ttkt"] + values["ttct"]
+            if None in (values["ttkt"], values["ttct"]):
+                ng.them_thieu("may_bien_ap", f"P0, Pk, hệ số tải của máy biến áp '{goc}'", "5.1.1")
+            for key, col in dung.items():
+                value = values.get(key)
+                if value is None or col not in o:
+                    continue
+                if _chu(o[col]).strip() in ("", "-", "—"):
+                    _ghi_o(_Cell(o[col], table), value)

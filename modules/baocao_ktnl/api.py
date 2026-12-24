@@ -8,7 +8,7 @@ import logging
 from flask import Blueprint, current_app, jsonify, request, send_file
 from werkzeug.exceptions import ClientDisconnected, HTTPException, RequestEntityTooLarge
 
-from modules.baocao_ktnl import bieu_mau, chay_nen, ho_so, kho, sua, viec
+from modules.baocao_ktnl import bieu_mau, chay_nen, dinh_muc, ho_so, kho, sua, viec
 
 baocao_ktnl_bp = Blueprint("baocao_ktnl", __name__)
 MAX_JSON = 8 * 1024 * 1024
@@ -230,6 +230,11 @@ def xem_ho_so(ma):
 def sua_ho_so(ma):
     folder = kho.thu_muc(ma)
     return jsonify(sua.sua_ho_so(folder, _than().get("sua")))
+
+
+@baocao_ktnl_bp.route("/du-an/<ma>/dinh-muc")
+def xem_dinh_muc(ma):
+    return jsonify(dinh_muc.xem(kho.thu_muc(ma)))
 
 
 @baocao_ktnl_bp.route("/du-an/<ma>/can-xem", methods=["GET"])

@@ -47,6 +47,8 @@ DANH_MUC: list[dict] = [
     _d("ch5.khi-nen", 5, "Khí nén", "@Hệ thống khí nén"),
     _d("ch5.nuoc", 5, "Nước", "5.4", "tep.dlnl"),
     _d("ch5.muc-su-dung", 5, "Mức sử dụng năng lượng", "5.5", "tep.dlnl"),
+    _d("ch5.dinh-muc", 5, "So sánh định mức tiêu hao năng lượng", "@So sánh với định mức",
+       "dinh_muc"),
     _d("ch6.thiet-ke", 6, "So sánh vận hành với thiết kế", "6.3", "thiet_bi.p_do_kw"),
     _d("ch6.phan-nhom", 6, "Phân nhóm giải pháp", "6.3", "tep.gp"),
     _d("ch6.tai-chinh", 6, "Ràng buộc tài chính", "6.1", "thong_tin_chung.ty_gia_usd"),

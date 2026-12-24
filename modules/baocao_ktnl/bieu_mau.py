@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import re
 
-from modules.baocao_ktnl import ho_so, mau_cau
+from modules.baocao_ktnl import dinh_muc, ho_so, mau_cau
 
 TEN_NGANH = {"nha_may": "Nhà máy", "benh_vien": "Bệnh viện", "toa_nha": "Toà nhà"}
 _DAI = ("gioi_thieu", "lich_su", "nhan_xet", "mo_ta", "ghi_chu")
@@ -42,10 +42,17 @@ NHAN_BANG = {
         "he_so_su_dung": "Hệ số sử dụng (0-1)", "bien_tan": "Biến tần", "tai_pct": "Mức tải (%)",
         "cosphi": "Cos phi", "thdi_pct": "THDi (%)", "thdu_pct": "THDu (%)",
         "nguon": "Nguồn cấp", "khu_vuc": "Khu vực", "ghi_chu": "Ghi chú",
-        "cong_doan": "Công đoạn", "tinh_can_bang": "Tính vào cân bằng", "tdd_pct": "TDD (%)"}),
+        "cong_doan": "Công đoạn", "tinh_can_bang": "Tính vào cân bằng", "tdd_pct": "TDD (%)",
+        "ap_suat": "Áp suất làm việc", "nang_suat": "Năng suất", "tinh_trang": "Tình trạng"}),
     "nhien_lieu": ("Nhiên liệu", {
         "loai": "Loại nhiên liệu", "luong_nam": "Lượng mỗi năm", "don_vi": "Đơn vị",
         "don_gia": "Đơn giá"}),
+    "dinh_muc": ("Định mức năng lượng", {
+        "ma": "Mục định mức", "ten": "Tên sản phẩm, công đoạn",
+        "quy_mo": "Quy mô (theo đơn vị của định mức)",
+        "san_luong_qd": "Sản lượng quy đổi theo đơn vị định mức", "dien_kwh": "Điện (kWh)",
+        "nhiet_mj": "Nhiệt (MJ)", "sec_thuc_te": "SEC thực tế nhập tay",
+        "dinh_muc_nhap": "Định mức nhập tay", "ghi_chu": "Ghi chú"}),
     "van_hanh": ("Chế độ vận hành", {
         "khu_vuc": "Khu vực", "gio_ngay": "Giờ mỗi ngày", "ngay_nam": "Ngày mỗi năm",
         "ghi_chu": "Ghi chú"}),
@@ -81,6 +88,7 @@ _NHOM = (
                               ("bang", "dung_cu_do"))),
     ("cong_doan", "Công đoạn", (("bang", "cong_doan"),)),
     ("nhien_lieu", "Nhiên liệu", (("bang", "nhien_lieu"),)),
+    ("dinh_muc", "Định mức năng lượng", (("bang", "dinh_muc"),)),
     ("do_roi", "Đo rọi", (("bang", "chieu_sang_do"),)),
     ("thiet_bi_do", "Thiết bị đo", (("bang", "thiet_bi_do"),)),
     ("qlnl", "Quản lý năng lượng", (("doi_tuong", "qlnl"),)),
@@ -117,6 +125,7 @@ def danh_muc() -> dict:
                  for ma, ten, phan in _NHOM],
         "he_thong": [[k, v] for k, v in ho_so.HE_THONG.items()],
         "muc_qlnl": [[i, str(i)] for i in range(5)],
+        "dinh_muc": dinh_muc.lua_chon(),
         "cho_hinh": [{"id": c.id, "tieu_de": c.tieu_de, "vi_tri": c.vi_tri,
                       "bat_buoc": c.bat_buoc} for c in mau_cau.CHO_HINH.values()],
     }

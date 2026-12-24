@@ -29,7 +29,8 @@ _NHAN_TB = (("so_luong", "số lượng", ""), ("p_dinh_muc_kw", "công suất �
             ("p_do_kw", "công suất đo", " kW"), ("cosphi", "cosφ", ""),
             ("tdd_pct", "TDD", "%"), ("tai_pct", "mức tải", "%"), ("gio_ngay", "vận hành", " giờ/ngày"),
             ("ngay_nam", "vận hành", " ngày/năm"), ("bien_tan", "biến tần", ""), ("khu_vuc", "khu vực", ""),
-            ("ghi_chu", "ghi chú", ""))
+            ("ap_suat", "áp suất làm việc", ""), ("nang_suat", "năng suất", ""),
+            ("tinh_trang", "tình trạng", ""), ("ghi_chu", "ghi chú", ""))
 
 
 def khong_dau(text) -> str:

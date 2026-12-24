@@ -134,6 +134,17 @@
       "ghi_chu": "Hiệu lực chung từ 22/9/2025; khoản 8 và khoản 14 Điều 2 có hiệu lực từ 06/8/2025"
     },
     {
+      "id": "qcvn-26-2025",
+      "so_hieu": "QCVN 26:2025/BCT",
+      "ten": "Quy chuẩn kỹ thuật quốc gia ban hành kèm theo Thông tư số 51/2025/TT-BCT",
+      "tu": "2026-06-01",
+      "den": null,
+      "dung_cho": [
+        "can_cu",
+        "chat_luong_dien"
+      ]
+    },
+    {
       "id": "qcvn-22-2016",
       "so_hieu": "QCVN 22:2016/BYT",
       "ten": "Quy chuẩn kỹ thuật quốc gia về chiếu sáng - mức cho phép chiếu sáng nơi làm việc",

@@ -1,0 +1,1140 @@
+{
+ "thong_tu": {
+  "tt-28-2024": {
+   "so_hieu": "28/2024/TT-BCT",
+   "ten": "Thông tư định mức tiêu hao năng lượng ngành bia, đồ uống không cồn",
+   "hieu_luc_tu": "2025-04-01",
+   "thay_the": "19/2016/TT-BCT",
+   "he_so": [],
+   "ghi_chu": "Chưa có phụ lục hệ số đã kiểm."
+  },
+  "tt-29-2024": {
+   "so_hieu": "29/2024/TT-BCT",
+   "ten": "Thông tư định mức tiêu hao năng lượng ngành nhựa",
+   "hieu_luc_tu": "2025-04-01",
+   "thay_the": "38/2016/TT-BCT",
+   "he_so": [],
+   "ghi_chu": "Chưa có phụ lục hệ số đã kiểm."
+  },
+  "tt-24-2017": {
+   "so_hieu": "24/2017/TT-BCT",
+   "ten": "Thông tư định mức tiêu hao năng lượng ngành giấy",
+   "hieu_luc_tu": null,
+   "thay_the": null,
+   "he_so": [],
+   "ghi_chu": "Chưa có phụ lục hệ số đã kiểm."
+  },
+  "tt-20-2016": {
+   "so_hieu": "20/2016/TT-BCT",
+   "ten": "Thông tư định mức tiêu hao năng lượng ngành thép",
+   "hieu_luc_tu": null,
+   "thay_the": null,
+   "he_so": [
+    {
+     "nhien_lieu": "Điện",
+     "ten_khop": [
+      "điện",
+      "điện năng",
+      "điện lưới"
+     ],
+     "don_vi": "kWh",
+     "mj": 3.6
+    },
+    {
+     "nhien_lieu": "Than cám loại 1, 2",
+     "ten_khop": [
+      "than cám loại 1, 2",
+      "than cám 1,2",
+      "than cám loại 1",
+      "than cám loại 2"
+     ],
+     "don_vi": "tấn",
+     "mj": 29309
+    },
+    {
+     "nhien_lieu": "Than cám loại 3, 4",
+     "ten_khop": [
+      "than cám loại 3, 4",
+      "than cám 3,4",
+      "than cám loại 3",
+      "than cám loại 4"
+     ],
+     "don_vi": "tấn",
+     "mj": 25122
+    },
+    {
+     "nhien_lieu": "Than cám loại 5, 6",
+     "ten_khop": [
+      "than cám loại 5, 6",
+      "than cám 5,6",
+      "than cám loại 5",
+      "than cám loại 6"
+     ],
+     "don_vi": "tấn",
+     "mj": 20935
+    },
+    {
+     "nhien_lieu": "Dầu DO",
+     "ten_khop": [
+      "do",
+      "dầu do",
+      "dầu diesel"
+     ],
+     "don_vi": "tấn",
+     "mj": 42707.4
+    },
+    {
+     "nhien_lieu": "Dầu DO",
+     "ten_khop": [
+      "do",
+      "dầu do",
+      "dầu diesel"
+     ],
+     "don_vi": "1000 lít",
+     "mj": 36845.6
+    },
+    {
+     "nhien_lieu": "Dầu FO",
+     "ten_khop": [
+      "fo",
+      "dầu fo"
+     ],
+     "don_vi": "tấn",
+     "mj": 41451.3
+    },
+    {
+     "nhien_lieu": "Dầu FO",
+     "ten_khop": [
+      "fo",
+      "dầu fo"
+     ],
+     "don_vi": "1000 lít",
+     "mj": 39357.8
+    },
+    {
+     "nhien_lieu": "LPG",
+     "ten_khop": [
+      "lpg",
+      "khí lpg",
+      "khí hóa lỏng",
+      "gas lpg"
+     ],
+     "don_vi": "tấn",
+     "mj": 45638.3
+    },
+    {
+     "nhien_lieu": "Than cốc",
+     "ten_khop": [
+      "than cốc"
+     ],
+     "don_vi": "kg",
+     "mj": 31.402
+    },
+    {
+     "nhien_lieu": "Khí tự nhiên",
+     "ten_khop": [
+      "khí tự nhiên"
+     ],
+     "don_vi": "Nm3",
+     "mj": 37.683
+    }
+   ],
+   "ghi_chu": ""
+  },
+  "tt-52-2018": {
+   "so_hieu": "52/2018/TT-BCT",
+   "ten": "Thông tư định mức tiêu hao năng lượng ngành chế biến thủy sản",
+   "hieu_luc_tu": null,
+   "thay_the": null,
+   "he_so": [],
+   "ghi_chu": "Chưa có phụ lục hệ số đã kiểm."
+  },
+  "tt-39-2019": {
+   "so_hieu": "39/2019/TT-BCT",
+   "ten": "Thông tư định mức tiêu hao năng lượng ngành mía đường",
+   "hieu_luc_tu": null,
+   "thay_the": null,
+   "he_so": [
+    {
+     "nhien_lieu": "Điện",
+     "ten_khop": [
+      "điện",
+      "điện năng",
+      "điện lưới"
+     ],
+     "don_vi": "kWh",
+     "mj": 3.6
+    },
+    {
+     "nhien_lieu": "Than cám loại 1, 2",
+     "ten_khop": [
+      "than cám loại 1, 2",
+      "than cám 1,2",
+      "than cám loại 1",
+      "than cám loại 2"
+     ],
+     "don_vi": "tấn",
+     "mj": 29309
+    },
+    {
+     "nhien_lieu": "Than cám loại 3, 4",
+     "ten_khop": [
+      "than cám loại 3, 4",
+      "than cám 3,4",
+      "than cám loại 3",
+      "than cám loại 4"
+     ],
+     "don_vi": "tấn",
+     "mj": 25122
+    },
+    {
+     "nhien_lieu": "Than cám loại 5, 6",
+     "ten_khop": [
+      "than cám loại 5, 6",
+      "than cám 5,6",
+      "than cám loại 5",
+      "than cám loại 6"
+     ],
+     "don_vi": "tấn",
+     "mj": 20935
+    },
+    {
+     "nhien_lieu": "Dầu DO",
+     "ten_khop": [
+      "do",
+      "dầu do",
+      "dầu diesel"
+     ],
+     "don_vi": "tấn",
+     "mj": 42707.4
+    },
+    {
+     "nhien_lieu": "Dầu DO",
+     "ten_khop": [
+      "do",
+      "dầu do",
+      "dầu diesel"
+     ],
+     "don_vi": "1000 lít",
+     "mj": 36845.6
+    },
+    {
+     "nhien_lieu": "Dầu FO",
+     "ten_khop": [
+      "fo",
+      "dầu fo"
+     ],
+     "don_vi": "tấn",
+     "mj": 41451.3
+    },
+    {
+     "nhien_lieu": "Dầu FO",
+     "ten_khop": [
+      "fo",
+      "dầu fo"
+     ],
+     "don_vi": "1000 lít",
+     "mj": 39357.8
+    },
+    {
+     "nhien_lieu": "LPG",
+     "ten_khop": [
+      "lpg",
+      "khí lpg",
+      "khí hóa lỏng",
+      "gas lpg"
+     ],
+     "don_vi": "tấn",
+     "mj": 45638.3
+    },
+    {
+     "nhien_lieu": "Bã mía",
+     "ten_khop": [
+      "bã mía"
+     ],
+     "don_vi": "tấn",
+     "mj": 7464
+    },
+    {
+     "nhien_lieu": "Mùn cưa",
+     "ten_khop": [
+      "mùn cưa"
+     ],
+     "don_vi": "tấn",
+     "mj": 15223
+    },
+    {
+     "nhien_lieu": "Trấu",
+     "ten_khop": [
+      "trấu",
+      "vỏ trấu"
+     ],
+     "don_vi": "tấn",
+     "mj": 15906.8
+    }
+   ],
+   "ghi_chu": ""
+  },
+  "tt-02-2014": {
+   "so_hieu": "02/2014/TT-BCT",
+   "ten": "Thông tư định mức tiêu hao năng lượng ngành hóa chất",
+   "hieu_luc_tu": null,
+   "thay_the": null,
+   "he_so": [],
+   "ghi_chu": "Chưa có phụ lục hệ số đã kiểm."
+  }
+ },
+ "muc": [
+  {
+   "id": "bia",
+   "nganh": "Bia, đồ uống",
+   "san_pham": "Bia",
+   "thong_tu": "tt-28-2024",
+   "don_vi": "MJ/1000 lít",
+   "pham_vi": "toan_co_so",
+   "can_quy_doi": false,
+   "quy_mo": {
+    "dai_luong": "Công suất, sản lượng",
+    "don_vi": "triệu lít/năm"
+   },
+   "khoang": [
+    {
+     "tu": 200,
+     "den": null,
+     "gom_tu": false,
+     "gom_den": false,
+     "giai_doan": [
+      {
+       "tu_nam": 2025,
+       "den_nam": null,
+       "gia_tri": 822
+      }
+     ]
+    },
+    {
+     "tu": 100,
+     "den": 200,
+     "gom_tu": false,
+     "gom_den": true,
+     "giai_doan": [
+      {
+       "tu_nam": 2025,
+       "den_nam": null,
+       "gia_tri": 1299
+      }
+     ]
+    },
+    {
+     "tu": 50,
+     "den": 100,
+     "gom_tu": false,
+     "gom_den": true,
+     "giai_doan": [
+      {
+       "tu_nam": 2025,
+       "den_nam": null,
+       "gia_tri": 1486
+      }
+     ]
+    },
+    {
+     "tu": 25,
+     "den": 50,
+     "gom_tu": false,
+     "gom_den": true,
+     "giai_doan": [
+      {
+       "tu_nam": 2025,
+       "den_nam": null,
+       "gia_tri": 1711
+      }
+     ]
+    },
+    {
+     "tu": 5,
+     "den": 25,
+     "gom_tu": false,
+     "gom_den": true,
+     "giai_doan": [
+      {
+       "tu_nam": 2025,
+       "den_nam": null,
+       "gia_tri": 2543
+      }
+     ]
+    }
+   ],
+   "trang_thai": "con_han",
+   "ghi_chu": "",
+   "nguon": "28/2024/TT-BCT"
+  },
+  {
+   "id": "do-uong-co-ga",
+   "nganh": "Bia, đồ uống",
+   "san_pham": "Đồ uống không cồn có ga (hoặc cả có ga và không ga)",
+   "thong_tu": "tt-28-2024",
+   "don_vi": "MJ/1000 lít",
+   "pham_vi": "toan_co_so",
+   "can_quy_doi": false,
+   "quy_mo": {
+    "dai_luong": "Công suất, sản lượng",
+    "don_vi": "triệu lít/năm"
+   },
+   "khoang": [
+    {
+     "tu": 20,
+     "den": null,
+     "gom_tu": false,
+     "gom_den": false,
+     "giai_doan": [
+      {
+       "tu_nam": 2025,
+       "den_nam": null,
+       "gia_tri": 550
+      }
+     ]
+    }
+   ],
+   "trang_thai": "con_han",
+   "ghi_chu": "",
+   "nguon": "28/2024/TT-BCT"
+  },
+  {
+   "id": "do-uong-khong-ga",
+   "nganh": "Bia, đồ uống",
+   "san_pham": "Đồ uống không cồn không ga",
+   "thong_tu": "tt-28-2024",
+   "don_vi": "MJ/1000 lít",
+   "pham_vi": "toan_co_so",
+   "can_quy_doi": false,
+   "quy_mo": {
+    "dai_luong": "Công suất, sản lượng",
+    "don_vi": "triệu lít/năm"
+   },
+   "khoang": [
+    {
+     "tu": 10,
+     "den": null,
+     "gom_tu": false,
+     "gom_den": false,
+     "giai_doan": [
+      {
+       "tu_nam": 2025,
+       "den_nam": null,
+       "gia_tri": 1068
+      }
+     ]
+    }
+   ],
+   "trang_thai": "con_han",
+   "ghi_chu": "",
+   "nguon": "28/2024/TT-BCT"
+  },
+  {
+   "id": "nhua",
+   "nganh": "Nhựa",
+   "san_pham": "Sản phẩm nhựa",
+   "thong_tu": "tt-29-2024",
+   "don_vi": "kWh/kg",
+   "pham_vi": "toan_co_so",
+   "can_quy_doi": false,
+   "quy_mo": {
+    "dai_luong": "Điện tiêu thụ",
+    "don_vi": "triệu kWh/năm"
+   },
+   "khoang": [
+    {
+     "tu": 3,
+     "den": null,
+     "gom_tu": true,
+     "gom_den": false,
+     "giai_doan": [
+      {
+       "tu_nam": 2025,
+       "den_nam": null,
+       "gia_tri": null
+      }
+     ]
+    }
+   ],
+   "trang_thai": "chua_xac_nhan",
+   "ghi_chu": "Chưa xác nhận được định mức nào cho loại sản phẩm nào; người dùng tự nhập định mức.",
+   "nguon": "29/2024/TT-BCT"
+  },
+  {
+   "id": "giay-bao-bi",
+   "nganh": "Giấy",
+   "san_pham": "Giấy bao bì",
+   "thong_tu": "tt-24-2017",
+   "don_vi": "MJ/tấn",
+   "pham_vi": "toan_co_so",
+   "can_quy_doi": false,
+   "quy_mo": {
+    "dai_luong": "Sản lượng",
+    "don_vi": "tấn/năm"
+   },
+   "khoang": [
+    {
+     "tu": 50000,
+     "den": null,
+     "gom_tu": false,
+     "gom_den": false,
+     "giai_doan": [
+      {
+       "tu_nam": 2021,
+       "den_nam": 2025,
+       "gia_tri": 6713
+      }
+     ]
+    },
+    {
+     "tu": 10000,
+     "den": 50000,
+     "gom_tu": true,
+     "gom_den": true,
+     "giai_doan": [
+      {
+       "tu_nam": 2021,
+       "den_nam": 2025,
+       "gia_tri": 6744
+      }
+     ]
+    },
+    {
+     "tu": null,
+     "den": 10000,
+     "gom_tu": false,
+     "gom_den": false,
+     "giai_doan": [
+      {
+       "tu_nam": 2021,
+       "den_nam": 2025,
+       "gia_tri": 5482
+      }
+     ]
+    }
+   ],
+   "trang_thai": "con_han",
+   "ghi_chu": "",
+   "nguon": "24/2017/TT-BCT"
+  },
+  {
+   "id": "giay-tissue",
+   "nganh": "Giấy",
+   "san_pham": "Giấy tissue",
+   "thong_tu": "tt-24-2017",
+   "don_vi": "MJ/tấn",
+   "pham_vi": "toan_co_so",
+   "can_quy_doi": false,
+   "quy_mo": {
+    "dai_luong": "Sản lượng",
+    "don_vi": "tấn/năm"
+   },
+   "khoang": [
+    {
+     "tu": 10000,
+     "den": 50000,
+     "gom_tu": true,
+     "gom_den": true,
+     "giai_doan": [
+      {
+       "tu_nam": 2021,
+       "den_nam": 2025,
+       "gia_tri": 14572
+      }
+     ]
+    },
+    {
+     "tu": null,
+     "den": 10000,
+     "gom_tu": false,
+     "gom_den": false,
+     "giai_doan": [
+      {
+       "tu_nam": 2021,
+       "den_nam": 2025,
+       "gia_tri": 13169
+      }
+     ]
+    }
+   ],
+   "trang_thai": "con_han",
+   "ghi_chu": "",
+   "nguon": "24/2017/TT-BCT"
+  },
+  {
+   "id": "giay-in-viet",
+   "nganh": "Giấy",
+   "san_pham": "Giấy in, viết, photo",
+   "thong_tu": "tt-24-2017",
+   "don_vi": "MJ/tấn",
+   "pham_vi": "toan_co_so",
+   "can_quy_doi": false,
+   "quy_mo": {
+    "dai_luong": "Sản lượng",
+    "don_vi": "tấn/năm"
+   },
+   "khoang": [
+    {
+     "tu": 50000,
+     "den": null,
+     "gom_tu": false,
+     "gom_den": false,
+     "giai_doan": [
+      {
+       "tu_nam": 2021,
+       "den_nam": 2025,
+       "gia_tri": 13639
+      }
+     ]
+    },
+    {
+     "tu": 10000,
+     "den": 50000,
+     "gom_tu": true,
+     "gom_den": true,
+     "giai_doan": [
+      {
+       "tu_nam": 2021,
+       "den_nam": 2025,
+       "gia_tri": 9455
+      }
+     ]
+    }
+   ],
+   "trang_thai": "con_han",
+   "ghi_chu": "",
+   "nguon": "24/2017/TT-BCT"
+  },
+  {
+   "id": "thep-thieu-ket",
+   "nganh": "Thép",
+   "san_pham": "Thiêu kết",
+   "thong_tu": "tt-20-2016",
+   "don_vi": "MJ/tấn",
+   "pham_vi": "cong_doan",
+   "can_quy_doi": false,
+   "quy_mo": null,
+   "khoang": [
+    {
+     "tu": null,
+     "den": null,
+     "gom_tu": false,
+     "gom_den": false,
+     "giai_doan": [
+      {
+       "tu_nam": 2021,
+       "den_nam": 2025,
+       "gia_tri": 1960
+      }
+     ]
+    }
+   ],
+   "trang_thai": "con_han",
+   "ghi_chu": "",
+   "nguon": "20/2016/TT-BCT"
+  },
+  {
+   "id": "thep-lo-cao",
+   "nganh": "Thép",
+   "san_pham": "Gang lò cao",
+   "thong_tu": "tt-20-2016",
+   "don_vi": "MJ/tấn",
+   "pham_vi": "cong_doan",
+   "can_quy_doi": false,
+   "quy_mo": null,
+   "khoang": [
+    {
+     "tu": null,
+     "den": null,
+     "gom_tu": false,
+     "gom_den": false,
+     "giai_doan": [
+      {
+       "tu_nam": 2021,
+       "den_nam": 2025,
+       "gia_tri": 12400
+      }
+     ]
+    }
+   ],
+   "trang_thai": "con_han",
+   "ghi_chu": "",
+   "nguon": "20/2016/TT-BCT"
+  },
+  {
+   "id": "thep-lo-chuyen",
+   "nganh": "Thép",
+   "san_pham": "Thép lò chuyển",
+   "thong_tu": "tt-20-2016",
+   "don_vi": "MJ/tấn",
+   "pham_vi": "cong_doan",
+   "can_quy_doi": false,
+   "quy_mo": null,
+   "khoang": [
+    {
+     "tu": null,
+     "den": null,
+     "gom_tu": false,
+     "gom_den": false,
+     "giai_doan": [
+      {
+       "tu_nam": 2021,
+       "den_nam": 2025,
+       "gia_tri": 100
+      }
+     ]
+    }
+   ],
+   "trang_thai": "con_han",
+   "ghi_chu": "",
+   "nguon": "20/2016/TT-BCT"
+  },
+  {
+   "id": "thep-ho-quang",
+   "nganh": "Thép",
+   "san_pham": "Thép lò hồ quang",
+   "thong_tu": "tt-20-2016",
+   "don_vi": "MJ/tấn",
+   "pham_vi": "cong_doan",
+   "can_quy_doi": false,
+   "quy_mo": null,
+   "khoang": [
+    {
+     "tu": null,
+     "den": null,
+     "gom_tu": false,
+     "gom_den": false,
+     "giai_doan": [
+      {
+       "tu_nam": 2021,
+       "den_nam": 2025,
+       "gia_tri": 2500
+      }
+     ]
+    }
+   ],
+   "trang_thai": "con_han",
+   "ghi_chu": "",
+   "nguon": "20/2016/TT-BCT"
+  },
+  {
+   "id": "thep-cam-ung",
+   "nganh": "Thép",
+   "san_pham": "Thép lò cảm ứng",
+   "thong_tu": "tt-20-2016",
+   "don_vi": "MJ/tấn",
+   "pham_vi": "cong_doan",
+   "can_quy_doi": false,
+   "quy_mo": null,
+   "khoang": [
+    {
+     "tu": null,
+     "den": null,
+     "gom_tu": false,
+     "gom_den": false,
+     "giai_doan": [
+      {
+       "tu_nam": 2021,
+       "den_nam": 2025,
+       "gia_tri": 2500
+      }
+     ]
+    }
+   ],
+   "trang_thai": "con_han",
+   "ghi_chu": "",
+   "nguon": "20/2016/TT-BCT"
+  },
+  {
+   "id": "thep-can-nong",
+   "nganh": "Thép",
+   "san_pham": "Cán nóng thép dài",
+   "thong_tu": "tt-20-2016",
+   "don_vi": "MJ/tấn",
+   "pham_vi": "cong_doan",
+   "can_quy_doi": false,
+   "quy_mo": null,
+   "khoang": [
+    {
+     "tu": null,
+     "den": null,
+     "gom_tu": false,
+     "gom_den": false,
+     "giai_doan": [
+      {
+       "tu_nam": 2021,
+       "den_nam": 2025,
+       "gia_tri": 1600
+      }
+     ]
+    }
+   ],
+   "trang_thai": "con_han",
+   "ghi_chu": "",
+   "nguon": "20/2016/TT-BCT"
+  },
+  {
+   "id": "thep-can-nguoi",
+   "nganh": "Thép",
+   "san_pham": "Cán nguội tấm lá",
+   "thong_tu": "tt-20-2016",
+   "don_vi": "MJ/tấn",
+   "pham_vi": "cong_doan",
+   "can_quy_doi": false,
+   "quy_mo": null,
+   "khoang": [
+    {
+     "tu": null,
+     "den": null,
+     "gom_tu": false,
+     "gom_den": false,
+     "giai_doan": [
+      {
+       "tu_nam": 2021,
+       "den_nam": 2025,
+       "gia_tri": 1500
+      }
+     ]
+    }
+   ],
+   "trang_thai": "con_han",
+   "ghi_chu": "",
+   "nguon": "20/2016/TT-BCT"
+  },
+  {
+   "id": "ts-ca-da-tron",
+   "nganh": "Chế biến thủy sản",
+   "san_pham": "Cá da trơn",
+   "thong_tu": "tt-52-2018",
+   "don_vi": "kWh/tấn sản phẩm quy đổi",
+   "pham_vi": "cong_doan",
+   "can_quy_doi": true,
+   "quy_mo": null,
+   "khoang": [
+    {
+     "tu": null,
+     "den": null,
+     "gom_tu": false,
+     "gom_den": false,
+     "giai_doan": [
+      {
+       "tu_nam": null,
+       "den_nam": 2025,
+       "gia_tri": 1050
+      },
+      {
+       "tu_nam": 2026,
+       "den_nam": 2030,
+       "gia_tri": 900
+      }
+     ]
+    }
+   ],
+   "trang_thai": "con_han",
+   "ghi_chu": "Sản lượng phải quy đổi theo hệ số sản phẩm (cá phi lê IQF mạ băng đến 15%: 1,00; đến 25%: 1,30; đến 35%: 1,50; còn các loại khác xem thông tư). Điện là điện chế biến.",
+   "nguon": "52/2018/TT-BCT"
+  },
+  {
+   "id": "ts-tom",
+   "nganh": "Chế biến thủy sản",
+   "san_pham": "Tôm",
+   "thong_tu": "tt-52-2018",
+   "don_vi": "kWh/tấn sản phẩm quy đổi",
+   "pham_vi": "cong_doan",
+   "can_quy_doi": true,
+   "quy_mo": null,
+   "khoang": [
+    {
+     "tu": null,
+     "den": null,
+     "gom_tu": false,
+     "gom_den": false,
+     "giai_doan": [
+      {
+       "tu_nam": null,
+       "den_nam": 2025,
+       "gia_tri": 2050
+      },
+      {
+       "tu_nam": 2026,
+       "den_nam": 2030,
+       "gia_tri": 1625
+      }
+     ]
+    }
+   ],
+   "trang_thai": "con_han",
+   "ghi_chu": "Sản lượng phải quy đổi theo hệ số sản phẩm (cá phi lê IQF mạ băng đến 15%: 1,00; đến 25%: 1,30; đến 35%: 1,50; còn các loại khác xem thông tư). Điện là điện chế biến.",
+   "nguon": "52/2018/TT-BCT"
+  },
+  {
+   "id": "mia-duong",
+   "nganh": "Mía đường",
+   "san_pham": "Đường mía",
+   "thong_tu": "tt-39-2019",
+   "don_vi": "MJ/tấn sản phẩm tương đương",
+   "pham_vi": "toan_co_so",
+   "can_quy_doi": true,
+   "quy_mo": {
+    "dai_luong": "Công suất ép",
+    "don_vi": "tấn mía/ngày"
+   },
+   "khoang": [
+    {
+     "tu": 1000,
+     "den": 3000,
+     "gom_tu": true,
+     "gom_den": true,
+     "giai_doan": [
+      {
+       "tu_nam": null,
+       "den_nam": 2025,
+       "gia_tri": 30000
+      },
+      {
+       "tu_nam": 2026,
+       "den_nam": 2030,
+       "gia_tri": 25000
+      }
+     ]
+    },
+    {
+     "tu": 3000,
+     "den": 6000,
+     "gom_tu": false,
+     "gom_den": true,
+     "giai_doan": [
+      {
+       "tu_nam": null,
+       "den_nam": 2025,
+       "gia_tri": 23000
+      },
+      {
+       "tu_nam": 2026,
+       "den_nam": 2030,
+       "gia_tri": 18000
+      }
+     ]
+    },
+    {
+     "tu": 6000,
+     "den": null,
+     "gom_tu": false,
+     "gom_den": false,
+     "giai_doan": [
+      {
+       "tu_nam": null,
+       "den_nam": 2025,
+       "gia_tri": 19000
+      },
+      {
+       "tu_nam": 2026,
+       "den_nam": 2030,
+       "gia_tri": 17000
+      }
+     ]
+    }
+   ],
+   "trang_thai": "con_han",
+   "ghi_chu": "Sản phẩm tương đương phải quy đổi; điện bán chia 0,35. Nguồn ghi các khoảng công suất chồng biên (3.000 và 6.000).",
+   "nguon": "39/2019/TT-BCT"
+  },
+  {
+   "id": "cao-su",
+   "nganh": "Hóa chất",
+   "san_pham": "Cao su",
+   "thong_tu": "tt-02-2014",
+   "don_vi": "kOE/tấn",
+   "pham_vi": "toan_co_so",
+   "can_quy_doi": false,
+   "quy_mo": {
+    "dai_luong": "Sản lượng",
+    "don_vi": "tấn/năm"
+   },
+   "khoang": [
+    {
+     "tu": null,
+     "den": 5000,
+     "gom_tu": false,
+     "gom_den": false,
+     "giai_doan": [
+      {
+       "tu_nam": null,
+       "den_nam": null,
+       "gia_tri": 44
+      }
+     ]
+    },
+    {
+     "tu": 5000,
+     "den": 10000,
+     "gom_tu": true,
+     "gom_den": false,
+     "giai_doan": [
+      {
+       "tu_nam": null,
+       "den_nam": null,
+       "gia_tri": 36
+      }
+     ]
+    },
+    {
+     "tu": 10000,
+     "den": null,
+     "gom_tu": true,
+     "gom_den": false,
+     "giai_doan": [
+      {
+       "tu_nam": null,
+       "den_nam": null,
+       "gia_tri": 28
+      }
+     ]
+    }
+   ],
+   "trang_thai": "tham_khao",
+   "ghi_chu": "Nguồn thứ cấp, cần soát với văn bản gốc (Điều 26).",
+   "nguon": "02/2014/TT-BCT (nguồn thứ cấp, cần soát)"
+  },
+  {
+   "id": "npk",
+   "nganh": "Hóa chất",
+   "san_pham": "Phân bón NPK",
+   "thong_tu": "tt-02-2014",
+   "don_vi": "kOE/tấn",
+   "pham_vi": "toan_co_so",
+   "can_quy_doi": false,
+   "quy_mo": {
+    "dai_luong": "Sản lượng",
+    "don_vi": "tấn/năm"
+   },
+   "khoang": [
+    {
+     "tu": null,
+     "den": 4000,
+     "gom_tu": false,
+     "gom_den": false,
+     "giai_doan": [
+      {
+       "tu_nam": null,
+       "den_nam": null,
+       "gia_tri": 14.8
+      }
+     ]
+    },
+    {
+     "tu": 4000,
+     "den": 9000,
+     "gom_tu": true,
+     "gom_den": false,
+     "giai_doan": [
+      {
+       "tu_nam": null,
+       "den_nam": null,
+       "gia_tri": 16.8
+      }
+     ]
+    },
+    {
+     "tu": 9000,
+     "den": null,
+     "gom_tu": true,
+     "gom_den": false,
+     "giai_doan": [
+      {
+       "tu_nam": null,
+       "den_nam": null,
+       "gia_tri": 19.7
+      }
+     ]
+    }
+   ],
+   "trang_thai": "tham_khao",
+   "ghi_chu": "Nguồn thứ cấp, cần soát với văn bản gốc (Điều 26).",
+   "nguon": "02/2014/TT-BCT (nguồn thứ cấp, cần soát)"
+  },
+  {
+   "id": "son-nuoc",
+   "nganh": "Hóa chất",
+   "san_pham": "Sơn nước",
+   "thong_tu": "tt-02-2014",
+   "don_vi": "kOE/tấn",
+   "pham_vi": "toan_co_so",
+   "can_quy_doi": false,
+   "quy_mo": null,
+   "khoang": [
+    {
+     "tu": null,
+     "den": null,
+     "gom_tu": false,
+     "gom_den": false,
+     "giai_doan": [
+      {
+       "tu_nam": null,
+       "den_nam": null,
+       "gia_tri": 12.1
+      }
+     ]
+    }
+   ],
+   "trang_thai": "tham_khao",
+   "ghi_chu": "Nguồn thứ cấp, cần soát với văn bản gốc (Điều 26).",
+   "nguon": "02/2014/TT-BCT (nguồn thứ cấp, cần soát)"
+  },
+  {
+   "id": "son-dung-moi",
+   "nganh": "Hóa chất",
+   "san_pham": "Sơn dung môi",
+   "thong_tu": "tt-02-2014",
+   "don_vi": "kOE/tấn",
+   "pham_vi": "toan_co_so",
+   "can_quy_doi": false,
+   "quy_mo": null,
+   "khoang": [
+    {
+     "tu": null,
+     "den": null,
+     "gom_tu": false,
+     "gom_den": false,
+     "giai_doan": [
+      {
+       "tu_nam": null,
+       "den_nam": null,
+       "gia_tri": 17.7
+      }
+     ]
+    }
+   ],
+   "trang_thai": "tham_khao",
+   "ghi_chu": "Nguồn thứ cấp, cần soát với văn bản gốc (Điều 26).",
+   "nguon": "02/2014/TT-BCT (nguồn thứ cấp, cần soát)"
+  }
+ ],
+ "nganh_chua_co": [
+  {
+   "id": "chua-det-may",
+   "ten": "Dệt may"
+  },
+  {
+   "id": "chua-thuc-an-chan-nuoi",
+   "ten": "Thức ăn chăn nuôi, thức ăn thủy sản"
+  },
+  {
+   "id": "chua-xi-mang",
+   "ten": "Xi măng"
+  },
+  {
+   "id": "chua-benh-vien",
+   "ten": "Bệnh viện"
+  },
+  {
+   "id": "chua-toa-nha",
+   "ten": "Toà nhà"
+  },
+  {
+   "id": "chua-khac",
+   "ten": "Ngành khác"
+  }
+ ]
+}

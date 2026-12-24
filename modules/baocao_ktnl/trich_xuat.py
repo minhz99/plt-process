@@ -32,12 +32,13 @@ NHOM: dict[str, tuple[tuple[str, ...], tuple[str, ...], str]] = {
         "Phân biệt cơ sở được kiểm toán với đơn vị tư vấn. nganh chọn nha_may, benh_vien hoặc "
         "toa_nha. gioi_thieu và lich_su viết lại ngắn gọn từ đúng đoạn đã trích."),
     "van-hanh": (
-        ("van_hanh", "cong_doan", "dung_cu_do", "nhien_lieu"),
-        ("gio", "ca", "ngay/nam", "quy trinh", "cong doan", "day chuyen", "dong ho", "cong to",
+        ("van_hanh", "cong_doan", "dung_cu_do", "nhien_lieu", "dinh_muc"),
+        ("dinh muc", "suat tieu hao", "gio", "ca", "ngay/nam", "quy trinh", "cong doan", "day chuyen", "dong ho", "cong to",
          "dau", "than", "gas", "lpg", "nhien lieu", "van hanh", "san xuat"),
         "Mỗi khu vực một mục van_hanh. Công đoạn theo đúng thứ tự trong quy trình; nang_luong, "
         "dau_vao, dau_ra là danh sách; tiem_nang chỉ ghi khi tài liệu nêu. nhien_lieu ghi lượng "
-        "cả năm, không ghi số của một tháng."),
+        "cả năm, không ghi số của một tháng. dinh_muc chỉ gợi ý ngành, sản phẩm (ten) để người "
+        "dùng chọn định mức; không ghi số."),
     "thiet-bi": (
         ("thiet_bi",),
         ("cong suat", "kw", "hp", "may", "bom", "quat", "dong co", "den", "dieu hoa", "chiller",
@@ -87,6 +88,8 @@ _DOI_TUONG = ("goc", "thong_tin_chung", "don_vi_tu_van", "qlnl")
 
 def _truong(khoa: str) -> dict:
     """{trường: kiểu} AI được điền của một khoá."""
+    if khoa == "dinh_muc":
+        return {"ten": "s", "ghi_chu": "s"}     # người chọn định mức và nhập số
     if khoa == "goc":
         return _GOC
     if khoa == "qlnl":
@@ -480,8 +483,9 @@ def ap(thu_muc: str, h: dict, goi, ket_qua: dict) -> tuple[dict, object]:
             result.bo_truong += bo_truong
         elif bo_truong or khoa in ho_so._DANH_SACH:
             result.bo += 1
-        if nhom == "trang-anh" or khoa == "qlnl":
+        if nhom == "trang-anh" or khoa in ("qlnl", "dinh_muc"):
             why = ("ảnh trang quét, không kiểm được trích dẫn bằng code" if nhom == "trang-anh"
+                   else "định mức phải do người chọn, đây chỉ là gợi ý" if khoa == "dinh_muc"
                    else "mức quản lý năng lượng là đánh giá, cần người quyết định")
             result.can_xem += [_muc("can_xem", f"{khoa}.{name}", v, why, s, q)
                                for name, (v, s, q) in ok.items()]
@@ -797,6 +801,9 @@ def don_nguon(thu_muc: str) -> list[dict]:
 # ── bảng KEW, không dùng AI ──
 
 SUY_RA = "suy ra: mỗi phép đo một thiết bị"
+NGUON_KEW = ("KEW", "KEW INPS")
+# công suất đọc từ ảnh, Excel lệch quá mức này so với trung bình INPS thì dùng INPS
+NGUONG_INPS = 0.20
 _TONG = ("tủ điện", "tủ tổng", "tủ phân phối", "tủ msb", "tủ lv", "tủ hạ thế", "trạm biến áp",
          "trạm điện", "tổng cấp", "mba")
 _HE_THEO_LOAI = {"lighting": "chieu_sang", "compressor": "khi_nen", "vsd": "khi_nen",
@@ -820,12 +827,24 @@ def _muc_excel(paths: list, canh_bao: list) -> list[dict]:
     return out
 
 
-def _excel_trong_thu_muc(folder: str, tmp: str) -> list[str]:
-    out = [p for p in sorted(glob.glob(os.path.join(glob.escape(folder), "*.xls[xm]")))
-           if not os.path.basename(p).startswith("~$")
-           and not os.path.basename(p).startswith("NX MBA")]
-    for n, archive in enumerate(sorted(glob.glob(os.path.join(glob.escape(folder),
-                                                              "*_processed.zip")))):
+def _file_lan_nay(ng) -> list[str]:
+    """File trong ra/kew của lần chạy tep.kew hiện tại; rỗng khi không xử lý được."""
+    from modules.baocao_ktnl import kew_chen
+
+    if not kew_chen.lay_ket_qua(ng):        # ra/kew có thể còn gói của file đo cũ
+        return []
+    folder = os.path.join(ng.thu_muc, "ra", "kew")
+    with open(os.path.join(folder, ".nguon.json"), encoding="utf-8") as f:
+        files = json.load(f)["files"]
+    return [os.path.join(folder, os.path.basename(n)) for n in files]
+
+
+def _excel_trong_thu_muc(files: list[str], tmp: str) -> list[str]:
+    """File Excel kết quả trong `files`, kể cả Excel nằm trong gói *_processed.zip."""
+    out = [p for p in sorted(files)
+           if p.endswith((".xlsx", ".xlsm"))
+           and not os.path.basename(p).startswith(("~$", "NX MBA", "."))]
+    for n, archive in enumerate(sorted(p for p in files if p.endswith("_processed.zip"))):
         try:
             with zipfile.ZipFile(archive) as z:
                 for i, info in enumerate(z.infolist()):
@@ -883,27 +902,84 @@ def _kew_entries(thu_muc: str, h: dict, tmp: str, canh_bao: list) -> list[dict]:
     if tep.get("kew_ket_qua"):
         folder = ho_so.duong_dan_trong(thu_muc, tep["kew_ket_qua"])
         if os.path.isdir(folder):
-            out = _muc_excel(_excel_trong_thu_muc(folder, tmp), canh_bao)
+            files = glob.glob(os.path.join(glob.escape(folder), "*"))
+            out = _muc_excel(_excel_trong_thu_muc(files, tmp), canh_bao)
             docs = sorted(glob.glob(os.path.join(glob.escape(folder), "*.docx")))
     if not out and tep.get("kew"):
-        from modules.baocao_ktnl import kew_chen, phap_ly
+        from modules.baocao_ktnl import phap_ly
         from modules.baocao_ktnl.dung import NguCanh
 
         ng = NguCanh(thu_muc=thu_muc, ho_so=h, nganh=h.get("nganh"),
                      ngay=phap_ly.ngay_ap_dung(h), tmp=tmp)
         with_kq = {**h, "tep": {**tep, "kew_ket_qua": None}}
         ng.ho_so = with_kq
-        paths = kew_chen.lay_ket_qua(ng)
+        files = _file_lan_nay(ng)
         canh_bao += ng.canh_bao
-        folder = os.path.join(thu_muc, "ra", "kew")
-        if os.path.isdir(folder):
-            out = _muc_excel(_excel_trong_thu_muc(folder, tmp), canh_bao)
-        if paths.get("table6"):
-            docs.append(paths["table6"])
+        out = _muc_excel(_excel_trong_thu_muc(files, tmp), canh_bao)
+        docs += [f for f in files if f.endswith(".docx")]
     if not out:
         out = _muc_docx([d for d in docs if unicodedata.normalize(
             "NFC", os.path.basename(d)).lower().startswith(("bảng 6.3", "table6"))])
     return out
+
+
+def _inps_kw(thu_muc: str, h: dict, tmp: str, canh_bao: list) -> dict[str, float]:
+    """Tên thiết bị (chuẩn hoá) -> công suất trung bình kW đọc từ file INPS của gói đã xử lý."""
+    from modules.baocao_ktnl import phap_ly
+    from modules.baocao_ktnl.dung import NguCanh
+
+    tep = h.get("tep") or {}
+    try:
+        if tep.get("kew_ket_qua"):
+            folder = ho_so.duong_dan_trong(thu_muc, tep["kew_ket_qua"])
+            goi = glob.glob(os.path.join(glob.escape(folder), "*_processed.zip"))
+        elif tep.get("kew"):
+            ng = NguCanh(thu_muc=thu_muc, ho_so=h, nganh=h.get("nganh"),
+                         ngay=phap_ly.ngay_ap_dung(h), tmp=tmp)
+            files = _file_lan_nay(ng)                   # đã xử lý thì lấy từ bộ nhớ đệm
+            canh_bao += [w for w in ng.canh_bao if w not in canh_bao]
+            goi = [p for p in files if p.endswith("_processed.zip")]
+        else:
+            return {}
+    except Exception as exc:                # noqa: BLE001 - không có INPS thì giữ số cũ
+        canh_bao.append(f"Không đối chiếu được số đo INPS: {type(exc).__name__}.")
+        return {}
+    out: dict[str, float] = {}
+    trung: set = set()
+    da_thay: set = set()
+    for n, archive in enumerate(sorted(goi)):
+        _inps_trong_zip(archive, os.path.join(tmp, f"inps{n}"), out, trung, da_thay)
+    return {k: v for k, v in out.items() if k not in trung}
+
+
+def _inps_trong_zip(archive: str, dest: str, out: dict, trung: set,
+                    da_thay: set | None = None) -> None:
+    from pathlib import Path
+
+    from modules.kew.analyse_kew import find_file
+    from modules.report.gen_excel_mba import collect_report_devices
+    from modules.report.gen_word import _parse_inps, _pick_total, safe_extract_zip
+
+    try:
+        safe_extract_zip(archive, dest)
+        devices = collect_report_devices(Path(dest))
+    except Exception:                       # noqa: BLE001
+        return
+    da_thay = set() if da_thay is None else da_thay
+    for device in devices:
+        khoa = ho_so._chuan(device["name"])
+        if khoa in da_thay:                 # trùng tên (cùng gói hay khác gói): không biết máy nào
+            trung.add(khoa)
+        da_thay.add(khoa)
+        try:
+            path = find_file(str(device["folder"]), "INPS")
+            if not path:
+                continue
+            kw = _pick_total(_parse_inps(path), "P", "[W]")["avg"] * 1e-3
+        except Exception:                   # noqa: BLE001 - INPS hỏng thì bỏ qua thiết bị này
+            continue
+        if is_num(kw) and 0 < kw < 1e9:
+            out[khoa] = round(float(kw), 4)
 
 
 def _so_kew(value, pf: bool = False) -> float | None:
@@ -928,7 +1004,8 @@ def _he_thong(entry: dict) -> str | None:
     return None
 
 
-def _ghi_kew(h: dict, entry: dict, result, dot: dict | None = None) -> None:
+def _ghi_kew(h: dict, entry: dict, result, dot: dict | None = None,
+             inps: dict | None = None) -> None:
     """`dot` nhớ giá trị các Excel trước trong cùng lần lấy, theo tên thiết bị."""
     ten = norm_text(entry.get("name"))
     if not ten:
@@ -942,6 +1019,12 @@ def _ghi_kew(h: dict, entry: dict, result, dot: dict | None = None) -> None:
         n = _so_kew(params.get(src), pf=dest == "cosphi")
         if n is not None:
             values[dest] = round(n, 4)
+    khoa = ho_so._chuan(ten)
+    tu_inps = None          # số ảnh/Excel bị thay bằng số INPS
+    do = (inps or {}).get(khoa)
+    if do and "p_do_kw" in values and abs(do - values["p_do_kw"]) / do > NGUONG_INPS + 1e-9:
+        tu_inps = {"anh": values["p_do_kw"], "inps": do}
+        values["p_do_kw"] = do
     same = [i for i, r in enumerate(h["thiet_bi"])
             if isinstance(r, dict) and ho_so._chuan(r.get("ten")) == ho_so._chuan(ten)]
     if len(same) > 1 and len({ho_so._chuan(h["thiet_bi"][i].get("khu_vuc")) for i in same}) > 1:
@@ -949,7 +1032,6 @@ def _ghi_kew(h: dict, entry: dict, result, dot: dict | None = None) -> None:
                                    "nhiều thiết bị trùng tên khác khu vực, chưa gắn số đo KEW",
                                    "KEW"))
         return
-    khoa = ho_so._chuan(ten)
     da_nap = h.setdefault("da_nap", {}).setdefault("kew", {})
     truoc = da_nap.get(khoa)
     if not same and truoc is not None:
@@ -989,18 +1071,22 @@ def _ghi_kew(h: dict, entry: dict, result, dot: dict | None = None) -> None:
         if _trong(old) and name in truoc:
             continue                    # người đã xoá trống ô đã nạp
         if not _trong(old) and old != value and viec.la_may(h, path) \
-                and h["vet"][path].get("nguon") == "KEW":
+                and h["vet"][path].get("nguon") in NGUON_KEW:
             old = row[name] = None
         if _trong(old):
             row[name] = value
-            viec.ghi_vet(h, path, "cong_cu", "KEW")
+            viec.ghi_vet(h, path, "cong_cu",
+                         "KEW INPS" if name == "p_do_kw" and tu_inps else "KEW")
             result.ghi.append(path)
         elif old != value and name in values and name != "ten":
             result.can_xem.append(_muc("xung_dot", path, value, "số đo KEW khác giá trị đang có",
                                        "KEW", cu=old))
     # hàng đã được gắn số đo KEW (kể cả hàng người nhập sẵn) thì tính là một thiết bị
     vet = h.get("vet") or {}
-    gan_kew = any((vet.get(f"thiet_bi[{i}].{name}") or {}).get("nguon") == "KEW"
+    if tu_inps and row.get("p_do_kw") == tu_inps["inps"] \
+            and (vet.get(f"thiet_bi[{i}].p_do_kw") or {}).get("nguon") == "KEW INPS":
+        h["da_nap"].setdefault("kew_inps", {})[khoa] = tu_inps
+    gan_kew = any((vet.get(f"thiet_bi[{i}].{name}") or {}).get("nguon") in NGUON_KEW
                   for name in ("ten", *values))
     if gan_kew and _trong(row.get("so_luong")) and "so_luong" not in truoc:
         row["so_luong"] = 1
@@ -1009,7 +1095,7 @@ def _ghi_kew(h: dict, entry: dict, result, dot: dict | None = None) -> None:
     vet = h.get("vet") or {}
     da_nap[khoa] = sorted(truoc | {
         name for name in ("ten", "so_luong", "he_thong", "tinh_can_bang", *values)
-        if (vet.get(f"thiet_bi[{i}].{name}") or {}).get("nguon") in ("KEW", SUY_RA)})
+        if (vet.get(f"thiet_bi[{i}].{name}") or {}).get("nguon") in (*NGUON_KEW, SUY_RA)})
 
 
 def lay_kew(thu_muc) -> object:
@@ -1021,6 +1107,7 @@ def lay_kew(thu_muc) -> object:
         try:
             with contextlib.redirect_stdout(sys.stderr):
                 entries = _kew_entries(thu_muc, h, tmp, result.canh_bao)
+                inps = _inps_kw(thu_muc, h, tmp, result.canh_bao) if entries else {}
         except Exception as exc:            # noqa: BLE001
             result.canh_bao.append(f"Không lấy được bảng KEW: {exc}")
             return result
@@ -1030,9 +1117,10 @@ def lay_kew(thu_muc) -> object:
         h = ho_so.doc(thu_muc)
         viec.cap_nhat_vet(h)
         nap = copy.deepcopy(h.get("da_nap"))
+        (h.get("da_nap") or {}).pop("kew_inps", None)    # chỉ giữ những gì còn đúng ở lần này
         dot: dict = {}
         for entry in entries:
-            _ghi_kew(h, entry, result, dot)
+            _ghi_kew(h, entry, result, dot, inps)
         if result.ghi or h.get("da_nap") != nap:
             ho_so.ghi(thu_muc, h)
         viec.dat_can_xem(thu_muc, "kew", result.can_xem)

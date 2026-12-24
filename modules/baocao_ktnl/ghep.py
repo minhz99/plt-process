@@ -13,8 +13,8 @@ import tempfile
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 
-from modules.baocao_ktnl import (can_bang, chuong, danh_so, doi_chieu, ho_so, kew_chen, mau_cau,
-                                 phap_ly, viec)
+from modules.baocao_ktnl import (can_bang, chuong, danh_so, dinh_muc, doi_chieu, ho_so, kew_chen,
+                                 mau_cau, muc_su_dung, phap_ly, viec)
 from modules.baocao_ktnl.dung import BaoCaoBuilder, DuyetChung, NguCanh, Thieu
 from modules.ktnl import catalog, review, word_post
 from modules.ktnl.vnnum import is_num, norm_text, vn_num
@@ -138,6 +138,9 @@ def _khoa_nhap(folder: str) -> str:
             os.path.abspath(__file__))), "*.py"))):
         with open(name, "rb") as f:
             parts.append(hashlib.sha256(f.read()).hexdigest())
+    for name in (dinh_muc._PATH, phap_ly._PATH):
+        with open(name, "rb") as f:
+            parts.append(hashlib.sha256(f.read()).hexdigest())
     text = json.dumps(parts, ensure_ascii=False, sort_keys=True, default=str)
     return hashlib.sha256(text.encode("utf-8", "replace")).hexdigest()
 
@@ -169,6 +172,8 @@ def _xuat(folder, out, tmp, cap_nhat_word, tien_trinh, chi_nhap=False) -> KetQua
     _nap_dlnl(ng)
     _nap_gp(ng)
     _ten_va_nam(ng)
+    _tinh_dinh_muc(ng)
+    _canh_bao_inps(ng)
     ng.canh_bao.extend(phap_ly.canh_bao_he_so(ng.ngay, ng.dlnl, ng.gp))
 
     step(25, "Lấy kết quả KEW")
@@ -274,7 +279,30 @@ def _nap_dlnl(ng) -> None:
         ng.canh_bao.append(f"Không đọc được file Excel DLNL: {exc}; phần này để giữ chỗ.")
         return
     _chuan_dien(data)
-    ng.dlnl = data
+    ng.dlnl, canh_bao = muc_su_dung.bo_sung(data)
+    ng.canh_bao.extend(canh_bao)
+
+
+def _tinh_dinh_muc(ng) -> None:
+    nam, ky = dinh_muc.nam_so_lieu(ng.ho_so, ng.dlnl)
+    ng.dinh_muc = dinh_muc.tinh(ng.ho_so.get("dinh_muc") or [], nam, ng.dlnl, ky)
+    ng.canh_bao.extend(f"dinh_muc[{d.i}]: mã định mức '{d.ma}' không có trong danh mục."
+                       for d in ng.dinh_muc
+                       if d.ma and dinh_muc.tra(d.ma, None, None)["tinh_trang"] == "la")
+
+
+def _canh_bao_inps(ng) -> None:
+    """Nhắc mỗi lần xuất khi hồ sơ còn dùng số INPS thay số đọc từ ảnh, Excel."""
+    so = (ng.ho_so.get("da_nap") or {}).get("kew_inps") or {}
+    for row in ng.ho_so.get("thiet_bi") or []:
+        if not isinstance(row, dict):
+            continue
+        rec = so.get(ho_so._chuan(row.get("ten")))
+        if rec and is_num(row.get("p_do_kw")) and abs(row["p_do_kw"] - rec["inps"]) < 1e-6:
+            ng.canh_bao.append(
+                f"{row.get('ten')}: công suất đọc từ ảnh/Excel {vn_num(rec['anh'], 1)} kW, trung "
+                f"bình INPS {vn_num(rec['inps'], 1)} kW; hồ sơ dùng INPS, hãy sửa ở bảng thiết bị "
+                "KEW")
 
 
 def _ten(name) -> str:
