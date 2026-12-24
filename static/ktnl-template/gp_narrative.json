@@ -7017,6 +7017,309 @@
    "source": "",
    "catalog_id": "nlmt-05---nuoc-nong-mat-troi-thay-dien",
    "full_report": false
+  },
+  "lanh-10---ha-ap-suat-ngung-theo-thoi-tiet": {
+   "title": "Điều khiển hạ áp suất ngưng tụ của hệ thống lạnh công nghiệp theo thời tiết",
+   "hien_trang": [
+    {
+     "t": "p",
+     "text": "Hệ thống lạnh công nghiệp đang giữ áp suất ngưng tụ ở một giá trị cố định quanh năm. Quạt và bơm của giàn ngưng đóng cắt để giữ áp suất này kể cả khi trời mát."
+    },
+    {
+     "t": "p",
+     "text": "Vào ban đêm và mùa mát, giàn ngưng có khả năng giải nhiệt tốt hơn nhiều nhưng chưa được tận dụng. Máy nén vẫn phải nén môi chất lên áp suất cao hơn mức cần thiết."
+    }
+   ],
+   "de_xuat": [
+    {
+     "t": "p",
+     "text": "Từ hiện trạng nêu trên, đơn vị Kiểm toán đề xuất Công ty thực hiện giải pháp: “Điều khiển hạ áp suất ngưng tụ của hệ thống lạnh công nghiệp theo thời tiết”."
+    },
+    {
+     "t": "h",
+     "text": "Nguyên lý kỹ thuật"
+    },
+    {
+     "t": "p",
+     "text": "Bộ điều khiển đo nhiệt độ ngoài trời, độ ẩm (với giàn bay hơi) và tải lạnh để tính áp suất ngưng tụ phù hợp, sau đó thay đổi tốc độ quạt giàn ngưng để bám theo giá trị này. Khi trời mát, áp suất ngưng tụ được hạ xuống; khi trời nóng, áp suất tăng trở lại."
+    },
+    {
+     "t": "h",
+     "text": "Cơ sở tiết kiệm năng lượng"
+    },
+    {
+     "t": "p",
+     "text": "Độ chênh giữa nhiệt độ ngưng tụ và nhiệt độ bay hơi càng nhỏ thì máy nén tiêu thụ càng ít điện cho cùng năng suất lạnh. Quạt và bơm giàn ngưng phải chạy nhiều hơn, nên tính toán có trừ phần điện này."
+    },
+    {
+     "t": "p",
+     "text": "Mức tiết kiệm phụ thuộc vào công suất giàn ngưng, khí hậu và áp suất tối thiểu mà hệ thống cho phép."
+    },
+    {
+     "t": "h",
+     "text": "Nội dung thực hiện"
+    },
+    {
+     "t": "b",
+     "items": [
+      "Ghi áp suất ngưng tụ, công suất máy nén, công suất quạt và nhiệt độ ngoài trời theo giờ trong mùa nóng và mùa mát.",
+      "Xác định áp suất ngưng tụ tối thiểu theo yêu cầu của van tiết lưu, xả băng bằng hơi nóng và tách dầu.",
+      "Lắp cảm biến, biến tần cho quạt giàn ngưng và lập trình điều khiển.",
+      "Hạ giá trị cài đặt từng bước nhỏ, theo dõi ổn định mức dịch và nhiệt độ phòng lạnh.",
+      "Vệ sinh giàn ngưng và xả khí không ngưng trước khi hiệu chỉnh."
+     ]
+    },
+    {
+     "t": "h",
+     "text": "Lưu ý khi triển khai và vận hành"
+    },
+    {
+     "t": "b",
+     "items": [
+      "Không hạ áp suất dưới giới hạn của nhà sản xuất máy nén và bộ tách dầu.",
+      "Áp suất thấp có thể làm thiếu dịch qua van tiết lưu hoặc xả băng kém; cần kiểm tra trước khi áp dụng.",
+      "Khí không ngưng làm áp suất tăng giả, phải xả định kỳ.",
+      "Việc can thiệp vào hệ thống môi chất, nhất là amoniac, phải do người có chuyên môn thực hiện và tuân thủ quy định an toàn.",
+      "Không cộng trùng: nếu chọn nhiều giải pháp cho cùng máy nén lạnh, tính lần lượt theo công suất còn lại sau giải pháp trước."
+     ]
+    },
+    {
+     "t": "ph",
+     "text": "Bổ sung phương án cụ thể: áp suất ngưng tụ hiện tại và tối thiểu, loại giàn ngưng, đồ thị nhiệt độ ngoài trời"
+    }
+   ],
+   "flags": [],
+   "stats": {},
+   "source": "",
+   "catalog_id": "lanh-10---ha-ap-suat-ngung-theo-thoi-tiet",
+   "full_report": false
+  },
+  "lanh-11---bien-tan-may-nen-lanh-truc-vit": {
+   "title": "Lắp biến tần cho máy nén lạnh trục vít thay điều chỉnh bằng van trượt",
+   "hien_trang": [
+    {
+     "t": "p",
+     "text": "Máy nén lạnh trục vít đang chạy tốc độ cố định và điều chỉnh năng suất bằng van trượt. Tải lạnh thay đổi theo lượng hàng, giờ sản xuất và thời tiết nên máy thường làm việc ở chế độ non tải."
+    },
+    {
+     "t": "p",
+     "text": "Khi van trượt mở, năng suất lạnh giảm nhiều nhưng công suất điện giảm ít hơn. Hiệu suất của máy vì vậy thấp trong phần lớn thời gian vận hành."
+    }
+   ],
+   "de_xuat": [
+    {
+     "t": "p",
+     "text": "Từ hiện trạng nêu trên, đơn vị Kiểm toán đề xuất Công ty thực hiện giải pháp: “Lắp biến tần cho máy nén lạnh trục vít thay điều chỉnh bằng van trượt”."
+    },
+    {
+     "t": "h",
+     "text": "Nguyên lý kỹ thuật"
+    },
+    {
+     "t": "p",
+     "text": "Biến tần thay đổi tốc độ quay của máy nén theo áp suất hút, van trượt được giữ ở vị trí đầy tải trong dải tốc độ cho phép. Van trượt chỉ tham gia khi tải thấp hơn tốc độ tối thiểu."
+    },
+    {
+     "t": "h",
+     "text": "Cơ sở tiết kiệm năng lượng"
+    },
+    {
+     "t": "p",
+     "text": "Khi giảm tốc độ, năng suất lạnh và công suất điện giảm gần như cùng tỷ lệ, nên máy giữ được hiệu suất tốt ở chế độ non tải. Tính toán có kể đến tổn hao của biến tần và phần giảm hiệu suất khi chạy chậm."
+    },
+    {
+     "t": "p",
+     "text": "Máy luôn chạy gần đầy tải thì lắp biến tần không tiết kiệm, thậm chí tốn thêm điện do tổn hao của biến tần."
+    },
+    {
+     "t": "h",
+     "text": "Nội dung thực hiện"
+    },
+    {
+     "t": "b",
+     "items": [
+      "Ghi công suất điện, vị trí van trượt, áp suất hút và áp suất ngưng theo giờ trong ít nhất một tuần.",
+      "Trong trạm nhiều máy, chọn một máy chạy bù tải để lắp biến tần, các máy còn lại chạy đầy tải.",
+      "Kiểm tra động cơ, bơm dầu và dải tốc độ cho phép với nhà sản xuất máy nén.",
+      "Lắp biến tần, bộ lọc sóng hài và lập trình phối hợp giữa tốc độ và van trượt.",
+      "Đo lại công suất ở cùng mức tải lạnh để xác nhận hiệu quả."
+     ]
+    },
+    {
+     "t": "h",
+     "text": "Lưu ý khi triển khai và vận hành"
+    },
+    {
+     "t": "b",
+     "items": [
+      "Giữ tốc độ tối thiểu để bảo đảm bôi trơn, tách dầu và làm mát động cơ.",
+      "Dò và bỏ qua các dải tốc độ gây rung.",
+      "Theo dõi sóng hài tại tủ điện sau khi lắp.",
+      "Không cộng trùng: nếu chọn nhiều giải pháp cho cùng máy nén lạnh, tính lần lượt theo công suất còn lại sau giải pháp trước."
+     ]
+    },
+    {
+     "t": "ph",
+     "text": "Bổ sung phương án cụ thể: danh sách máy nén, biểu đồ tải, vị trí van trượt và dải tốc độ cho phép"
+    }
+   ],
+   "flags": [],
+   "stats": {},
+   "source": "",
+   "catalog_id": "lanh-11---bien-tan-may-nen-lanh-truc-vit",
+   "full_report": false
+  },
+  "lanh-12---thu-hoi-nhiet-may-nen-lanh": {
+   "title": "Thu hồi nhiệt thải máy nén lạnh để gia nhiệt nước nóng",
+   "hien_trang": [
+    {
+     "t": "p",
+     "text": "Hệ thống lạnh công nghiệp thải nhiệt lấy từ phòng lạnh cùng nhiệt sinh ra khi nén ra môi trường qua giàn ngưng và bộ giải nhiệt dầu. Một phần nhiệt này có nhiệt độ đủ cao để đun nước."
+    },
+    {
+     "t": "p",
+     "text": "Cùng lúc đó, Công ty vẫn đốt dầu để đun nước nóng cho vệ sinh thiết bị, nhà xưởng và sinh hoạt. Hai nhu cầu này hiện chưa được kết hợp."
+    }
+   ],
+   "de_xuat": [
+    {
+     "t": "p",
+     "text": "Từ hiện trạng nêu trên, đơn vị Kiểm toán đề xuất Công ty thực hiện giải pháp: “Thu hồi nhiệt thải máy nén lạnh để gia nhiệt nước nóng”."
+    },
+    {
+     "t": "h",
+     "text": "Nguyên lý kỹ thuật"
+    },
+    {
+     "t": "p",
+     "text": "Bộ trao đổi nhiệt được lắp trên đường hơi nén trước giàn ngưng hoặc trên mạch giải nhiệt dầu của máy nén trục vít. Nước đi qua bộ trao đổi nhiệt, được gia nhiệt và trữ trong bồn bảo ôn."
+    },
+    {
+     "t": "h",
+     "text": "Cơ sở tiết kiệm năng lượng"
+    },
+    {
+     "t": "p",
+     "text": "Nhiệt thu hồi thay thế phần dầu đang đốt để đun cùng lượng nước. Chỉ phần nhiệt của hơi quá nhiệt và của dầu có nhiệt độ cao; phần nhiệt ngưng tụ còn lại có nhiệt độ thấp, chỉ dùng để làm ấm sơ bộ."
+    },
+    {
+     "t": "p",
+     "text": "Không nên tăng áp suất ngưng tụ để lấy nước nóng hơn, vì điện máy nén tăng thêm có thể lớn hơn lợi ích thu được."
+    },
+    {
+     "t": "h",
+     "text": "Nội dung thực hiện"
+    },
+    {
+     "t": "b",
+     "items": [
+      "Đo nhiệt độ hơi đầu đẩy, nhiệt độ dầu, công suất máy nén và nhu cầu nước nóng theo giờ.",
+      "Chọn bộ trao đổi nhiệt, bơm và dung tích bồn theo nhu cầu nước nóng thực tế.",
+      "Lắp đặt và giữ nguyên khả năng giải nhiệt của hệ thống khi không dùng nước nóng.",
+      "Bảo ôn đường ống, lắp đồng hồ nhiệt và lưu lượng.",
+      "Theo dõi lượng dầu đốt giảm được so với trước."
+     ]
+    },
+    {
+     "t": "h",
+     "text": "Lưu ý khi triển khai và vận hành"
+    },
+    {
+     "t": "b",
+     "items": [
+      "Dùng bộ trao đổi nhiệt có hai lớp ngăn khi nước tiếp xúc với thực phẩm hoặc người dùng, nhất là với môi chất amoniac; không dùng đồng hoặc hợp kim đồng cho phần tiếp xúc amoniac.",
+      "Kiểm tra tổn thất áp suất trên đường hơi nén sau khi lắp.",
+      "Giữ nhiệt độ dầu trong giới hạn của nhà sản xuất máy nén.",
+      "Trữ nước ở nhiệt độ đủ cao hoặc gia nhiệt bổ sung để hạn chế vi khuẩn Legionella.",
+      "Không cộng trùng: nếu chọn nhiều giải pháp cho cùng máy nén lạnh, tính lần lượt theo công suất còn lại sau giải pháp trước."
+     ]
+    },
+    {
+     "t": "ph",
+     "text": "Bổ sung phương án cụ thể: danh sách máy nén được thu hồi nhiệt, nhiệt độ đầu đẩy, nhu cầu nước nóng theo giờ"
+    }
+   ],
+   "flags": [],
+   "stats": {},
+   "source": "",
+   "catalog_id": "lanh-12---thu-hoi-nhiet-may-nen-lanh",
+   "full_report": false
+  },
+  "lanh-13---xa-bang-theo-nhu-cau": {
+   "title": "Điều khiển xả băng dàn lạnh theo nhu cầu thay cho hẹn giờ cố định",
+   "hien_trang": [
+    {
+     "t": "p",
+     "text": "Các dàn lạnh trong kho và phòng cấp đông đang xả băng theo lịch hẹn giờ cố định. Lịch này không thay đổi theo lượng hàng, độ ẩm và số lần mở cửa."
+    },
+    {
+     "t": "p",
+     "text": "Khi xả băng quá thường xuyên, nhiệt đưa vào phòng lạnh trở thành tải mà máy nén phải lấy ra. Khi xả quá thưa, lớp băng dày cản trở truyền nhiệt và cản gió qua dàn."
+    }
+   ],
+   "de_xuat": [
+    {
+     "t": "p",
+     "text": "Từ hiện trạng nêu trên, đơn vị Kiểm toán đề xuất Công ty thực hiện giải pháp: “Điều khiển xả băng dàn lạnh theo nhu cầu thay cho hẹn giờ cố định”."
+    },
+    {
+     "t": "h",
+     "text": "Nguyên lý kỹ thuật"
+    },
+    {
+     "t": "p",
+     "text": "Bộ điều khiển nhận biết mức đóng băng qua cảm biến băng, chênh áp gió qua dàn hoặc thời gian cấp dịch tích lũy, rồi chỉ xả băng khi cần. Chu trình kết thúc theo nhiệt độ dàn thay vì theo thời gian đặt sẵn."
+    },
+    {
+     "t": "h",
+     "text": "Cơ sở tiết kiệm năng lượng"
+    },
+    {
+     "t": "p",
+     "text": "Bớt số lần và rút ngắn thời gian xả băng làm giảm nhiệt đưa vào phòng lạnh, do đó giảm điện của máy nén. Dàn lạnh sạch băng còn giữ được nhiệt độ bay hơi cao hơn."
+    },
+    {
+     "t": "p",
+     "text": "Mức tiết kiệm thường nhỏ so với tổng điện của hệ thống lạnh, nhưng chi phí thực hiện thấp."
+    },
+    {
+     "t": "h",
+     "text": "Nội dung thực hiện"
+    },
+    {
+     "t": "b",
+     "items": [
+      "Ghi số lần, thời gian xả băng và tình trạng băng trên từng dàn lạnh.",
+      "Kiểm tra gioăng cửa, rèm cửa và nguồn ẩm xâm nhập trước khi điều chỉnh.",
+      "Lắp cảm biến và lập trình xả băng theo nhu cầu, kết thúc theo nhiệt độ dàn.",
+      "Điều chỉnh từng dàn, theo dõi lớp băng và nhiệt độ sản phẩm trong nhiều ngày.",
+      "So sánh điện năng trước và sau ở cùng lượng hàng và thời tiết."
+     ]
+    },
+    {
+     "t": "h",
+     "text": "Lưu ý khi triển khai và vận hành"
+    },
+    {
+     "t": "b",
+     "items": [
+      "Luôn đặt khoảng thời gian tối đa giữa hai lần xả băng để phòng cảm biến hỏng.",
+      "Bảo đảm nước xả băng thoát hết, đường ống thoát không bị đóng băng.",
+      "Không xả băng nhiều dàn cùng lúc khi dùng hơi nóng.",
+      "Nhiệt độ sản phẩm phải luôn nằm trong giới hạn an toàn thực phẩm.",
+      "Không cộng trùng: nếu chọn nhiều giải pháp cho cùng máy nén lạnh, tính lần lượt theo công suất còn lại sau giải pháp trước."
+     ]
+    },
+    {
+     "t": "ph",
+     "text": "Bổ sung phương án cụ thể: danh sách dàn lạnh, lịch xả băng hiện tại và phương pháp xả băng"
+    }
+   ],
+   "flags": [],
+   "stats": {},
+   "source": "",
+   "catalog_id": "lanh-13---xa-bang-theo-nhu-cau",
+   "full_report": false
   }
  },
  "by_catalog": {
@@ -7111,6 +7414,10 @@
   "quat-07---bien-tan-quat-thap-giai-nhiet": "quat-07---bien-tan-quat-thap-giai-nhiet",
   "nlmt-04---den-duong-nang-luong-mat-troi": "nlmt-04---den-duong-nang-luong-mat-troi",
   "quat-08---bien-tan-do-may-thoi-khi": "quat-08---bien-tan-do-may-thoi-khi",
-  "nlmt-05---nuoc-nong-mat-troi-thay-dien": "nlmt-05---nuoc-nong-mat-troi-thay-dien"
+  "nlmt-05---nuoc-nong-mat-troi-thay-dien": "nlmt-05---nuoc-nong-mat-troi-thay-dien",
+  "lanh-10---ha-ap-suat-ngung-theo-thoi-tiet": "lanh-10---ha-ap-suat-ngung-theo-thoi-tiet",
+  "lanh-11---bien-tan-may-nen-lanh-truc-vit": "lanh-11---bien-tan-may-nen-lanh-truc-vit",
+  "lanh-12---thu-hoi-nhiet-may-nen-lanh": "lanh-12---thu-hoi-nhiet-may-nen-lanh",
+  "lanh-13---xa-bang-theo-nhu-cau": "lanh-13---xa-bang-theo-nhu-cau"
  }
 }

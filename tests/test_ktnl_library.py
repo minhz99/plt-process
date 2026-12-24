@@ -81,6 +81,10 @@ ORDER = [
     'lanh-07---tich-lanh',
     'lanh-08---nang-nhiet-do-nuoc-lanh-chiller',
     'lanh-09---thay-chiller-hieu-suat-cao',
+    'lanh-10---ha-ap-suat-ngung-theo-thoi-tiet',
+    'lanh-11---bien-tan-may-nen-lanh-truc-vit',
+    'lanh-12---thu-hoi-nhiet-may-nen-lanh',
+    'lanh-13---xa-bang-theo-nhu-cau',
     'chieu-sang-02---thay-huynh-quang-t8-sang-led-t8--truc-tiep',
     'md-01---thay-huynh-quang-t8-sang-led-t8--su-dung-mo-phong',
     'chieu-sang-03---tang-cuong-cs-tu-nhien',
@@ -199,6 +203,10 @@ NAMES = {
     'nhiet-14---nhien-lieu-sinh-khoi-thay-than': 'Chuyển nhiên liệu lò hơi từ than sang sinh khối',
     'lanh-08---nang-nhiet-do-nuoc-lanh-chiller': 'Điều chỉnh nâng nhiệt độ nước lạnh Chiller theo phụ tải',
     'lanh-09---thay-chiller-hieu-suat-cao': 'Thay Chiller cũ bằng Chiller hiệu suất cao',
+    'lanh-10---ha-ap-suat-ngung-theo-thoi-tiet': 'Điều khiển hạ áp suất ngưng tụ của hệ thống lạnh công nghiệp theo thời tiết',
+    'lanh-11---bien-tan-may-nen-lanh-truc-vit': 'Lắp biến tần cho máy nén lạnh trục vít thay điều chỉnh bằng van trượt',
+    'lanh-12---thu-hoi-nhiet-may-nen-lanh': 'Thu hồi nhiệt thải máy nén lạnh để gia nhiệt nước nóng',
+    'lanh-13---xa-bang-theo-nhu-cau': 'Điều khiển xả băng dàn lạnh theo nhu cầu thay cho hẹn giờ cố định',
     'dien-06---mba-ton-hao-thap-loi-amorphous': 'Thay máy biến áp cũ bằng máy biến áp tổn hao thấp',
     'chieu-sang-04---led-nha-xuong-ket-hop-cam-bien': 'Thay đèn cao áp nhà xưởng bằng đèn LED kết hợp cảm biến',
     'dien-07---ems-iso-50001': 'Xây dựng hệ thống quản lý năng lượng kết hợp giám sát điện năng trực tuyến',
@@ -245,6 +253,14 @@ NEW_V11 = {
     'nlmt-04---den-duong-nang-luong-mat-troi',
     'quat-08---bien-tan-do-may-thoi-khi',
     'nlmt-05---nuoc-nong-mat-troi-thay-dien',
+}
+
+# 4 giải pháp vòng 11b (GP93-GP96): kiểm riêng ở test_ktnl_gp_v12.py
+NEW_V12 = {
+    'lanh-10---ha-ap-suat-ngung-theo-thoi-tiet',
+    'lanh-11---bien-tan-may-nen-lanh-truc-vit',
+    'lanh-12---thu-hoi-nhiet-may-nen-lanh',
+    'lanh-13---xa-bang-theo-nhu-cau',
 }
 
 ID_KN10 = "khi-nen-10---duong-dan-khi-nong-ra-ngoai-mt"
@@ -301,9 +317,9 @@ def _texts(blocks):
 # ---------------- TC1 ----------------
 def test_tc1_order_and_count(sols, raw_cat):
     ids = [e["id"] for e in sols]
-    assert len(ids) == 93
+    assert len(ids) == 97
     assert ids == raw_cat["order"] == ORDER
-    assert len(ORDER) == len(set(ORDER)) == 93
+    assert len(ORDER) == len(set(ORDER)) == 97
 
 
 def test_tc1_search_empty_keeps_order():
@@ -314,7 +330,7 @@ def test_tc1_categories_same_as_fixture(raw_cat, fx):
     added = {"khi-nen": 3, "quat": 1, "nhiet": 3, "lanh": 2, "chieu-sang": 1, "dien": 3,
              "nlmt": 1, "khac": 1}
     by_id = {e["id"]: e for e in raw_cat["solutions"]}
-    for sid in NEW_V5 | NEW_V11:
+    for sid in NEW_V5 | NEW_V11 | NEW_V12:
         cat_id = by_id[sid]["category"]
         added[cat_id] = added.get(cat_id, 0) + 1
     assert raw_cat["categories"] == [dict(c, count=c["count"] + added.get(c["id"], 0))
@@ -374,7 +390,7 @@ def test_tc6_no_site_terms_or_banned(narr):
                 if rx.search(t):
                     bad.append((key, "re", rx.pattern))
     assert not bad, bad[:10]
-    assert len(narr["items"]) == 93
+    assert len(narr["items"]) == 97
 
 
 def test_tc7_no_table_no_flags(narr):
@@ -431,8 +447,8 @@ def test_tc11_every_entry_has_narrative(sols, narr):
         k = narrative.key_for(e["id"])
         assert k is not None, e["id"]
         assert narrative.get(k) is not None, e["id"]
-    assert len(narr["by_catalog"]) == 92
-    assert len(narr["items"]) == 93
+    assert len(narr["by_catalog"]) == 96
+    assert len(narr["items"]) == 97
     assert ID_KN10 in narr["items"] and ID_LANH in narr["items"]
     assert narr["by_catalog"][ID_KN10] == ID_KN10
     assert narr["by_catalog"][ID_LANH] == ID_LANH
@@ -522,8 +538,8 @@ STRUCT_V7 = {
 
 def test_tc13_struct_unchanged(raw_cat, fx):
     sols = {e["id"]: e for e in raw_cat["solutions"]}
-    assert set(sols) == set(fx["catalog"]) | NEW_V3 | NEW_V5 | NEW_V11 and len(sols) == 92
-    assert not set(fx["catalog"]) & (NEW_V3 | NEW_V5 | NEW_V11)
+    assert set(sols) == set(fx["catalog"]) | NEW_V3 | NEW_V5 | NEW_V11 | NEW_V12 and len(sols) == 96
+    assert not set(fx["catalog"]) & (NEW_V3 | NEW_V5 | NEW_V11 | NEW_V12)
     for sid, r in fx["catalog"].items():
         assert _sha(sols[sid], fx["struct_keys"]) == {**STRUCT_V5, **STRUCT_V7}.get(sid, r["struct_sha256"]), sid
     cats = {c["id"]: c for c in raw_cat["categories"]}
@@ -553,7 +569,7 @@ def test_tc14_category_counts():
     cats = catalog.categories()
     assert [c["id"] for c in cats] == ["khi-nen", "bom", "quat", "nhiet", "lanh",
                                        "chieu-sang", "dien", "nlmt", "khac"]
-    assert [c["count"] for c in cats] == [15, 12, 8, 17, 10, 5, 9, 5, 12]
+    assert [c["count"] for c in cats] == [15, 12, 8, 17, 14, 5, 9, 5, 12]
 
 
 # ---------------- TC15 ----------------

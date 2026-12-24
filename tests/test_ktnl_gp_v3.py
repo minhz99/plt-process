@@ -23,6 +23,7 @@ from tests.test_ktnl_gp_calc import (INFO, SOFFICE, TPL, _detail_row, _json, _ke
                                      declared_errors, unused_inputs)
 from tests.test_ktnl_gp_layouts import make_client
 from tests.test_ktnl_gp_v11 import NEW_V11
+from tests.test_ktnl_gp_v12 import NEW_V12
 from tests.test_ktnl_gp_v5 import NEW_V5, undo_v5
 from tests.test_ktnl_gp_workbook import fill
 
@@ -78,27 +79,27 @@ def ids(calc):
 # ═════════════ TC1..TC3 ═════════════
 
 def test_tc1_counts(book, calc, cat, narr, ids):
-    assert [n for n in book.sheetnames if n != INFO] == OLD + NEW + NEW_V5 + NEW_V11
-    assert sorted(ids) == OLD + NEW + NEW_V5 + NEW_V11 and len(calc["solutions"]) == 92
-    assert len(cat["solutions"]) == 92
-    assert len(narr["by_catalog"]) == 92 and len(narr["items"]) == 93
-    assert len(cat["order"]) == len(set(cat["order"])) == 93
+    assert [n for n in book.sheetnames if n != INFO] == OLD + NEW + NEW_V5 + NEW_V11 + NEW_V12
+    assert sorted(ids) == OLD + NEW + NEW_V5 + NEW_V11 + NEW_V12 and len(calc["solutions"]) == 96
+    assert len(cat["solutions"]) == 96
+    assert len(narr["by_catalog"]) == 96 and len(narr["items"]) == 97
+    assert len(cat["order"]) == len(set(cat["order"])) == 97
     assert all(narr["by_catalog"][ids[s]] == ids[s] == narr["items"][ids[s]]["catalog_id"]
                for s in NEW)
 
 
 def test_tc1_old_relative_order(cat, ids):
-    new = {ids[s] for s in NEW + NEW_V11}
+    new = {ids[s] for s in NEW + NEW_V11 + NEW_V12}
     assert _sha([i for i in cat["order"] if i not in new]) == OLD_ORDER
 
 
 def test_tc2_category_counts():
-    assert [c["count"] for c in catalog.categories()] == [15, 12, 8, 17, 10, 5, 9, 5, 12]
-    assert len(catalog.load_catalog()["solutions"]) == 93
+    assert [c["count"] for c in catalog.categories()] == [15, 12, 8, 17, 14, 5, 9, 5, 12]
+    assert len(catalog.load_catalog()["solutions"]) == 97
 
 
 def test_tc3_old_content_unchanged(book, calc, cat, narr, ids):
-    new = {ids[s] for s in NEW + NEW_V5 + NEW_V11}
+    new = {ids[s] for s in NEW + NEW_V5 + NEW_V11 + NEW_V12}
     calc, cat, narr, book = undo_v5(calc, cat, narr, book)
     old_calc = dict(calc, solutions={k: v for k, v in calc["solutions"].items() if k not in new})
     assert _sha(old_calc) == OLD_CALC
@@ -107,7 +108,7 @@ def test_tc3_old_content_unchanged(book, calc, cat, narr, ids):
     assert _sha([{k: v for k, v in narr["items"].items() if k not in new},
                  {k: v for k, v in narr["by_catalog"].items() if k not in new}]) == OLD_NARR
     cells = [[ws.title, [[c.coordinate, c.value] for r in ws.iter_rows() for c in r
-                         if c.value is not None]] for ws in book if ws.title not in NEW + NEW_V5 + NEW_V11]
+                         if c.value is not None]] for ws in book if ws.title not in NEW + NEW_V5 + NEW_V11 + NEW_V12]
     assert _sha(cells) == OLD_CELLS
 
 
@@ -454,7 +455,7 @@ def test_tc8_example_profitable_and_expensive_case(runs, sheet):
 @needs_office
 def test_tc12_workbook_with_all_89(tmp_path):
     all_ids = [e["id"] for e in catalog.load_catalog()["solutions"]]
-    assert len(all_ids) == 93
+    assert len(all_ids) == 97
     path = gp_workbook.build_workbook(all_ids, str(tmp_path / "all.xlsx"))
     fill(path, tmp_path / "filled.xlsx")
     subprocess.run([SOFFICE, f"-env:UserInstallation={(tmp_path / 'p').as_uri()}", "--headless",
@@ -608,4 +609,4 @@ def test_tc16_checkers_reject_bad_text(narr, ids):
 # ═════════════ TC17 ═════════════
 
 def test_tc17_health_version():
-    assert make_client().get("/api/ktnl/health").get_json()["version"] == "1.16.0"
+    assert make_client().get("/api/ktnl/health").get_json()["version"] == "1.17.0"

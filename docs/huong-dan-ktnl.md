@@ -279,7 +279,7 @@ Yêu cầu:
 
 Module kèm một danh mục giải pháp dựng sẵn từ thư viện Excel của phòng kỹ thuật
 (thư mục `04 - GP TKNL`), lưu ở `static/ktnl-template/gp_catalog.json`:
-**92 giải pháp Excel thuộc 9 nhóm** (cộng 1 giải pháp chỉ có file mô tả), tổng cộng 1.488 thông số trong đó 657 thông số cần
+**96 giải pháp Excel thuộc 9 nhóm** (cộng 1 giải pháp chỉ có file mô tả), tổng cộng 1.536 thông số trong đó 677 thông số cần
 khảo sát nhập tay.
 
 Ba giải pháp lọc sóng hài (GP52, GP53, GP54) chỉ tính phần tổn thất I²R trên cáp và cuộn dây máy biến áp
@@ -292,13 +292,13 @@ theo bậc hài và không dùng THDu, nên mức tiết kiệm nhỏ và NPV c�
 | Hệ thống bơm | `bom` | 12 |
 | Quạt và máy thổi khí | `quat` | 8 |
 | Hệ thống nhiệt | `nhiet` | 17 |
-| Hệ thống lạnh và điều hòa | `lanh` | 10 |
+| Hệ thống lạnh và điều hòa | `lanh` | 14 |
 | Hệ thống chiếu sáng | `chieu-sang` | 5 |
 | Hệ thống điện | `dien` | 9 |
 | Năng lượng mặt trời | `nlmt` | 5 |
 | Giải pháp khác | `khac` | 11 |
 
-Hai mươi lăm giải pháp bổ sung (bảng tính dùng chung một khuôn):
+Hai mươi chín giải pháp bổ sung (bảng tính dùng chung một khuôn):
 
 | Sheet | Nhóm | Giải pháp |
 | --- | --- | --- |
@@ -327,6 +327,10 @@ Hai mươi lăm giải pháp bổ sung (bảng tính dùng chung một khuôn):
 | GP90 | Năng lượng mặt trời | Thay đèn chiếu sáng ngoài trời bằng đèn năng lượng mặt trời |
 | GP91 | Quạt và máy thổi khí | Lắp biến tần điều khiển máy thổi khí xử lý nước thải theo oxy hòa tan |
 | GP92 | Năng lượng mặt trời | Lắp hệ thống đun nước nóng bằng năng lượng mặt trời thay thế bình đun điện |
+| GP93 | Hệ thống lạnh và điều hòa | Điều khiển hạ áp suất ngưng tụ của hệ thống lạnh công nghiệp theo thời tiết |
+| GP94 | Hệ thống lạnh và điều hòa | Lắp biến tần cho máy nén lạnh trục vít thay điều chỉnh bằng van trượt |
+| GP95 | Hệ thống lạnh và điều hòa | Thu hồi nhiệt thải máy nén lạnh để gia nhiệt nước nóng |
+| GP96 | Hệ thống lạnh và điều hòa | Điều khiển xả băng dàn lạnh theo nhu cầu thay cho hẹn giờ cố định |
 
 Nhóm này không có file mẫu gốc trong thư viện Excel (`file` để trống), nên chạy lại
 `tools/build_catalog.py` sẽ làm mất chúng.
@@ -550,6 +554,8 @@ nơi gọi (kể cả luồng viết báo cáo bằng AI) chỉ điền ô nhậ
     thì không gợi ý và không hỏi.
   - `luon_hoi`: câu hỏi vẫn đưa ra (mức `can_xac_nhan`, điểm 0) khi hồ sơ có thiết bị mà không có
     dấu hiệu nào; câu khảo sát đã nhắc tới thì không hỏi.
+  - `dung_he_thong`: `true` thì chỉ nhận thiết bị ghi đúng `he_thong` (ví dụ "Máy nén số 1" mã `lanh`),
+    thiết bị chưa rõ hệ thống thì bỏ qua. Khoá này không chặn câu khảo sát, phải thêm `ngu_canh`.
   - `loc_o`: `{ô: "từ" | "!từ" | "^từ"}`, ô chỉ lấy thiết bị có (không có, mở đầu bằng) từ đó.
   - `dung_so_may`: `{"tu_khoa": [...], "so_may": n}`, các từ khoá này chỉ nhận khi có đúng n máy đạt điều kiện.
 - Điều kiện số máy đếm theo cụm cùng hệ thống và cùng kiểu (bơm giải nhiệt, bơm nước lạnh, máy nén
@@ -557,8 +563,7 @@ nơi gọi (kể cả luồng viết báo cáo bằng AI) chỉ điền ô nhậ
 - `so_luong` là số máy chạy đồng thời; máy dự phòng nên ghi dòng riêng có chữ "dự phòng".
 - Câu khảo sát nên nêu đúng tên máy: có nhiều kiểu bơm mà câu chỉ ghi "bơm" thì gợi ý ở mức
   `can_xac_nhan` và để trống ô công suất.
-- Chưa dùng `thong_tin_chung`, `nhien_lieu`. Thư viện chưa có giải pháp
-  riêng cho máy nén lạnh công nghiệp (`lanh`).
+- Chưa dùng `thong_tin_chung`, `nhien_lieu`.
 
 ## 4. Quy ước tính toán
 

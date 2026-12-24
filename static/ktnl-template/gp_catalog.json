@@ -24,7 +24,7 @@
   {
    "id": "lanh",
    "name": "Hệ thống lạnh và điều hòa",
-   "count": 10
+   "count": 14
   },
   {
    "id": "chieu-sang",
@@ -110,6 +110,10 @@
   "lanh-07---tich-lanh",
   "lanh-08---nang-nhiet-do-nuoc-lanh-chiller",
   "lanh-09---thay-chiller-hieu-suat-cao",
+  "lanh-10---ha-ap-suat-ngung-theo-thoi-tiet",
+  "lanh-11---bien-tan-may-nen-lanh-truc-vit",
+  "lanh-12---thu-hoi-nhiet-may-nen-lanh",
+  "lanh-13---xa-bang-theo-nhu-cau",
   "chieu-sang-02---thay-huynh-quang-t8-sang-led-t8--truc-tiep",
   "md-01---thay-huynh-quang-t8-sang-led-t8--su-dung-mo-phong",
   "chieu-sang-03---tang-cuong-cs-tu-nhien",
@@ -13813,6 +13817,474 @@
    ],
    "n_params": 15,
    "n_inputs": 9
+  },
+  {
+   "name": "Điều khiển hạ áp suất ngưng tụ của hệ thống lạnh công nghiệp theo thời tiết",
+   "sheet": "GP93",
+   "groups": [
+    {
+     "label": "Thông tin vận hành",
+     "params": [
+      {
+       "label": "Số giờ vận hành trung bình trong ngày",
+       "unit": "giờ",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Số ngày hoạt động trung bình trong năm",
+       "unit": "ngày",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Tổng số giờ hoạt động trong năm",
+       "unit": "giờ/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Tỉ lệ thời gian hạ được áp suất ngưng tụ",
+       "unit": "%",
+       "input": true,
+       "default": 60
+      }
+     ]
+    },
+    {
+     "label": "Thông tin hiện trạng",
+     "params": [
+      {
+       "label": "Tổng công suất điện trung bình của các máy nén lạnh khi chạy",
+       "unit": "kW",
+       "input": true,
+       "default": 150
+      }
+     ]
+    },
+    {
+     "label": "Thông tin giải pháp",
+     "params": [
+      {
+       "label": "Mức hạ nhiệt độ ngưng tụ trung bình trong thời gian áp dụng",
+       "unit": "oC",
+       "input": true,
+       "default": 4
+      },
+      {
+       "label": "Mức giảm điện máy nén cho mỗi oC hạ thêm",
+       "unit": "%",
+       "input": true,
+       "default": 2.5
+      },
+      {
+       "label": "Điện quạt, bơm giàn ngưng tăng thêm",
+       "unit": "kWh/năm",
+       "input": true,
+       "default": 8000
+      }
+     ]
+    },
+    {
+     "label": "Tính toán TKNL",
+     "params": [
+      {
+       "label": "Điện năng tiết kiệm được sau khi thực hiện giải pháp",
+       "unit": "kWh/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Năng lượng tiết kiệm quy đổi",
+       "unit": "TOE/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Giảm phát thải khí CO2",
+       "unit": "tấn/năm",
+       "input": false,
+       "default": null
+      }
+     ]
+    }
+   ],
+   "capex": [
+    {
+     "item": "Cảm biến áp suất, nhiệt độ, biến tần quạt giàn ngưng và lập trình điều khiển",
+     "unit": "hệ thống"
+    }
+   ],
+   "lifetime": 10,
+   "discount": 10,
+   "id": "lanh-10---ha-ap-suat-ngung-theo-thoi-tiet",
+   "category": "lanh",
+   "category_name": "Hệ thống lạnh và điều hòa",
+   "file": "",
+   "aliases": [
+    "floating head pressure",
+    "ap suat ngung tha noi"
+   ],
+   "n_params": 11,
+   "n_inputs": 5
+  },
+  {
+   "name": "Lắp biến tần cho máy nén lạnh trục vít thay điều chỉnh bằng van trượt",
+   "sheet": "GP94",
+   "groups": [
+    {
+     "label": "Thông tin vận hành",
+     "params": [
+      {
+       "label": "Số giờ vận hành trung bình trong ngày",
+       "unit": "giờ",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Số ngày hoạt động trung bình trong năm",
+       "unit": "ngày",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Tổng số giờ hoạt động trong năm",
+       "unit": "giờ/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Tỉ lệ thời gian thiết bị hoạt động theo điều kiện đặt ra",
+       "unit": "%",
+       "input": true,
+       "default": 85
+      }
+     ]
+    },
+    {
+     "label": "Thông tin hiện trạng",
+     "params": [
+      {
+       "label": "Công suất điện của máy nén khi đầy tải",
+       "unit": "kW",
+       "input": true,
+       "default": 200
+      },
+      {
+       "label": "Năng suất lạnh trung bình so với đầy tải",
+       "unit": "%",
+       "input": true,
+       "default": 60
+      },
+      {
+       "label": "Công suất điện ở mức tải đó khi điều chỉnh bằng van trượt, so với đầy tải",
+       "unit": "%",
+       "input": true,
+       "default": 73
+      }
+     ]
+    },
+    {
+     "label": "Thông tin giải pháp",
+     "params": [
+      {
+       "label": "Hệ số kể đến tổn hao biến tần và giảm hiệu suất khi chạy chậm",
+       "unit": "%",
+       "input": true,
+       "default": 92
+      }
+     ]
+    },
+    {
+     "label": "Tính toán TKNL",
+     "params": [
+      {
+       "label": "Công suất điện sau khi lắp biến tần, so với đầy tải",
+       "unit": "%",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Điện năng tiết kiệm được sau khi thực hiện giải pháp",
+       "unit": "kWh/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Năng lượng tiết kiệm quy đổi",
+       "unit": "TOE/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Giảm phát thải khí CO2",
+       "unit": "tấn/năm",
+       "input": false,
+       "default": null
+      }
+     ]
+    }
+   ],
+   "capex": [
+    {
+     "item": "Biến tần, tủ điện và bộ lọc sóng hài",
+     "unit": "bộ"
+    },
+    {
+     "item": "Kiểm tra động cơ, lập trình điều khiển, lắp đặt và chạy thử",
+     "unit": "hệ thống"
+    }
+   ],
+   "lifetime": 10,
+   "discount": 10,
+   "id": "lanh-11---bien-tan-may-nen-lanh-truc-vit",
+   "category": "lanh",
+   "category_name": "Hệ thống lạnh và điều hòa",
+   "file": "",
+   "aliases": [
+    "bien tan may nen lanh",
+    "vsd may nen truc vit lanh"
+   ],
+   "n_params": 12,
+   "n_inputs": 5
+  },
+  {
+   "name": "Thu hồi nhiệt thải máy nén lạnh để gia nhiệt nước nóng",
+   "sheet": "GP95",
+   "groups": [
+    {
+     "label": "Thông tin vận hành",
+     "params": [
+      {
+       "label": "Số giờ vận hành trung bình trong ngày",
+       "unit": "giờ",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Số ngày hoạt động trung bình trong năm",
+       "unit": "ngày",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Tổng số giờ hoạt động trong năm",
+       "unit": "giờ/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Tỉ lệ thời gian máy nén lạnh hoạt động",
+       "unit": "%",
+       "input": true,
+       "default": 85
+      }
+     ]
+    },
+    {
+     "label": "Thông tin hiện trạng",
+     "params": [
+      {
+       "label": "Tổng công suất điện trung bình của các máy nén lạnh khi chạy",
+       "unit": "kW",
+       "input": true,
+       "default": 150
+      },
+      {
+       "label": "Hệ số lạnh COP của hệ thống máy nén",
+       "unit": "-",
+       "input": true,
+       "default": 3
+      },
+      {
+       "label": "Hiệu suất lò đun nước đốt dầu DO",
+       "unit": "%",
+       "input": true,
+       "default": 85
+      }
+     ]
+    },
+    {
+     "label": "Thông tin giải pháp",
+     "params": [
+      {
+       "label": "Tỉ lệ nhiệt thải thu hồi được ở nhiệt độ cao",
+       "unit": "%",
+       "input": true,
+       "default": 12
+      },
+      {
+       "label": "Tỉ lệ nhiệt thu hồi được dùng hết",
+       "unit": "%",
+       "input": true,
+       "default": 80
+      },
+      {
+       "label": "Công suất bơm tuần hoàn nước nóng",
+       "unit": "kW",
+       "input": true,
+       "default": 1.5
+      }
+     ]
+    },
+    {
+     "label": "Tính toán TKNL",
+     "params": [
+      {
+       "label": "Nhiệt lượng hữu ích thu hồi được",
+       "unit": "kWh/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Khối lượng dầu DO tiết kiệm",
+       "unit": "kg/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Thể tích dầu DO tiết kiệm",
+       "unit": "lít/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Điện năng tiết kiệm (số âm là điện tăng thêm)",
+       "unit": "kWh/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Năng lượng tiết kiệm quy đổi",
+       "unit": "TOE/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Giảm phát thải khí CO2",
+       "unit": "tấn/năm",
+       "input": false,
+       "default": null
+      }
+     ]
+    }
+   ],
+   "capex": [
+    {
+     "item": "Bộ trao đổi nhiệt, bơm, bồn chứa, đường ống và lắp đặt",
+     "unit": "hệ thống"
+    }
+   ],
+   "lifetime": 10,
+   "discount": 10,
+   "id": "lanh-12---thu-hoi-nhiet-may-nen-lanh",
+   "category": "lanh",
+   "category_name": "Hệ thống lạnh và điều hòa",
+   "file": "",
+   "aliases": [
+    "desuperheater",
+    "thu hoi nhiet giai nhiet dau may nen lanh"
+   ],
+   "n_params": 16,
+   "n_inputs": 7
+  },
+  {
+   "name": "Điều khiển xả băng dàn lạnh theo nhu cầu thay cho hẹn giờ cố định",
+   "sheet": "GP96",
+   "groups": [
+    {
+     "label": "Thông tin vận hành",
+     "params": [
+      {
+       "label": "Số giờ vận hành trung bình trong ngày",
+       "unit": "giờ",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Số ngày hoạt động trung bình trong năm",
+       "unit": "ngày",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Tổng số giờ hoạt động trong năm",
+       "unit": "giờ/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Tỉ lệ thời gian máy nén lạnh hoạt động",
+       "unit": "%",
+       "input": true,
+       "default": 85
+      }
+     ]
+    },
+    {
+     "label": "Thông tin hiện trạng",
+     "params": [
+      {
+       "label": "Tổng công suất điện trung bình của các máy nén lạnh khi chạy",
+       "unit": "kW",
+       "input": true,
+       "default": 150
+      }
+     ]
+    },
+    {
+     "label": "Thông tin giải pháp",
+     "params": [
+      {
+       "label": "Tỉ lệ giảm điện máy nén lạnh nhờ tối ưu xả băng",
+       "unit": "%",
+       "input": true,
+       "default": 2.5
+      }
+     ]
+    },
+    {
+     "label": "Tính toán TKNL",
+     "params": [
+      {
+       "label": "Điện năng tiết kiệm được sau khi thực hiện giải pháp",
+       "unit": "kWh/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Năng lượng tiết kiệm quy đổi",
+       "unit": "TOE/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Giảm phát thải khí CO2",
+       "unit": "tấn/năm",
+       "input": false,
+       "default": null
+      }
+     ]
+    }
+   ],
+   "capex": [
+    {
+     "item": "Cảm biến băng hoặc chênh áp, lập trình điều khiển và hiệu chỉnh",
+     "unit": "hệ thống"
+    }
+   ],
+   "lifetime": 8,
+   "discount": 10,
+   "id": "lanh-13---xa-bang-theo-nhu-cau",
+   "category": "lanh",
+   "category_name": "Hệ thống lạnh và điều hòa",
+   "file": "",
+   "aliases": [
+    "demand defrost",
+    "xa bang theo nhu cau"
+   ],
+   "n_params": 9,
+   "n_inputs": 3
   }
  ]
 }
