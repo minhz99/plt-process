@@ -25,8 +25,8 @@ import openpyxl
 from flask import Blueprint, current_app, jsonify, request, send_file
 
 from modules.archive import ensure_zip
-from modules.ktnl import (ai_assist, catalog, gp_engine, gp_workbook, narrative, noi_vi,
-                          review, word_post, xlsx_template)
+from modules.ktnl import (ai_assist, catalog, gp_engine, gp_suggest, gp_workbook, narrative,
+                          noi_vi, review, word_post, xlsx_template)
 from modules.ktnl.gen_dlnl import draft_dlnl, generate_dlnl
 from modules.ktnl.gen_gp import draft_gp, generate_gp
 from modules.ktnl.loader_dlnl import load_dlnl
@@ -35,7 +35,7 @@ from modules.ktnl.vnnum import is_num, norm_text
 
 ktnl_bp = Blueprint('ktnl_bp', __name__)
 
-KTNL_VERSION = "1.14.0"
+KTNL_VERSION = "1.15.0"
 ALLOWED_EXT = {".xlsx", ".xlsm", ".xls"}
 BASE_DOCX = os.path.join("static", "ktnl-template", "base.docx")
 CATALOG_PATH = catalog.CATALOG_PATH
@@ -520,6 +520,24 @@ def gp_compute_api():
     return send_file(io.BytesIO(data), as_attachment=True,
                      download_name=f"GP TKNL - {name}.xlsx",
                      mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+
+
+@ktnl_bp.route('/gp-suggest', methods=['POST'])
+def gp_suggest_api():
+    """Gợi ý giải pháp TKNL từ hồ sơ khảo sát: {"ho_so": {...}, "toi_da": số hoặc bỏ trống}."""
+    try:
+        payload = request.get_json(silent=True)
+    except RecursionError:          # JSON lồng quá sâu: silent=True không bắt lỗi này
+        payload = None
+    if not isinstance(payload, dict):
+        return jsonify({"error": "Dữ liệu gửi lên phải là một đối tượng JSON."}), 400
+    try:
+        return jsonify(gp_suggest.suggest(payload.get("ho_so"), payload.get("toi_da"),
+                                          catalog_path=CATALOG_PATH))
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    except Exception as exc:                      # noqa: BLE001
+        return jsonify({"error": f"Lỗi khi gợi ý giải pháp: {exc}"}), 500
 
 
 @ktnl_bp.route('/catalog', methods=['GET'])
