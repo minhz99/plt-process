@@ -743,7 +743,10 @@ tháng, cơ cấu khung giờ và chi phí, mức sử dụng năng lượng và
 đoạn tối đa một con số (ưu tiên %), nguyên nhân chỉ nêu ở mức khả năng ("có thể do").
 
 Biểu giá điện EVN mới ban hành thì thêm một dòng vào `evn_tariff.json`
-(`from`, `decision`, `voltage`, `bt`, `td`, `cd`, `year`).
+(`from`, `decision`, `voltage`, `bt`, `td`, `cd`, `year`). Báo cáo KTNL của bệnh viện, tòa nhà
+dùng khóa `nhom` trong cùng file: thêm dòng vào đúng nhóm (`benh_vien`, `hcsn`: một giá `gia`;
+`kinh_doanh`: `bt`, `td`, `cd`), kèm `tu_kv`, `den_kv` (đọc là `tu_kv <= kV < den_kv`, `null`
+là không giới hạn).
 
 **Phần giải pháp**
 

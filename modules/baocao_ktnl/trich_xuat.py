@@ -95,7 +95,8 @@ def _truong(khoa: str) -> dict:
     if khoa == "qlnl":
         return {k: "m4" for k in ho_so.KHIA_CANH_QLNL}
     if khoa in ho_so._DOI_TUONG:
-        return ho_so._DOI_TUONG[khoa]
+        # nhóm giá điện do người chọn, không giao AI
+        return {k: v for k, v in ho_so._DOI_TUONG[khoa].items() if v != "ngd"}
     if khoa in ho_so._DS_CHU:
         return {"noi_dung": "s"}
     fields = dict(ho_so._DANH_SACH[khoa])

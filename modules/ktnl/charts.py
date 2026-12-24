@@ -65,12 +65,30 @@ def no_draw():
         _NO_DRAW.reset(token)
 
 
+# bộ lọc chữ cho nhãn, tiêu đề biểu đồ (báo cáo KTNL đổi từ ngữ theo ngành)
+_TEXT_FILTER: ContextVar = ContextVar("ktnl_text_filter", default=None)
+_LABEL_ARGS = ("xlabel", "ylabel", "title", "bar_label", "line_label")
+
+
+@contextmanager
+def text_filter(fn):
+    """Trong khối này nhãn và tiêu đề biểu đồ đi qua `fn` trước khi vẽ."""
+    token = _TEXT_FILTER.set(fn)
+    try:
+        yield
+    finally:
+        _TEXT_FILTER.reset(token)
+
+
 def _drawable(fn):
     """Bỏ qua việc vẽ khi đang ở trong no_draw()."""
     @wraps(fn)
     def wrapper(*args, **kwargs):
         if _NO_DRAW.get():
             return ""
+        loc = _TEXT_FILTER.get()
+        if loc is not None:
+            kwargs.update({k: loc(kwargs[k]) for k in _LABEL_ARGS if kwargs.get(k)})
         return fn(*args, **kwargs)
     return wrapper
 

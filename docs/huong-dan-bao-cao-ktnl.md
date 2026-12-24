@@ -198,6 +198,17 @@ Nhập ở bước Hồ sơ, nhóm "Định mức năng lượng": mỗi dòng m
 - Bảng tổn thất máy biến áp của KEW được điền TTKT, TTCT khi tên máy khớp bảng "Máy biến áp" của hồ sơ.
 - Thiết bị có thêm các ô tuỳ chọn áp suất làm việc, năng suất, tình trạng.
 
+## Bệnh viện và tòa nhà
+
+- **Từ ngữ:** phần sinh sẵn đổi chữ kiểu nhà máy theo ngành ("sản lượng" thành "số lượt khám
+  chữa bệnh" hoặc "quy mô hoạt động"; đơn vị thật lấy theo Excel). Chữ người dùng nhập, tên
+  riêng và chữ từ Excel được giữ nguyên. Đoạn AI đã viết từ trước có thể bị báo cần chạy lại `viet`.
+- **Nhóm giá điện** (mục 5.3): bệnh viện theo nhóm bệnh viện, trường học; tòa nhà theo nhóm kinh
+  doanh. Ghi đè bằng `thong_tin_chung.nhom_gia_dien`: `san_xuat`, `benh_vien`, `hcsn`,
+  `kinh_doanh`. Biết điện áp vào của máy biến áp thì chỉ in dòng đúng cấp. Khách sạn từ QĐ
+  1279/QĐ-BCT có giá riêng, chưa có trong `evn_tariff.json`, phải tự kiểm tra.
+- **Mức sử dụng quá nhỏ:** TOE trên một đơn vị trung bình dưới 0,01 thì in TOE/nghìn đơn vị.
+
 ## Cảnh báo
 - Văn bản pháp lý chưa đối chiếu ngày hiệu lực: soát với văn bản gốc trước khi phát hành.
 - Khớp cân bằng dưới 80%: soát công suất, giờ vận hành, bổ sung thiết bị.

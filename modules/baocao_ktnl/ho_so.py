@@ -31,6 +31,7 @@ HE_THONG: dict[str, str] = {
     "quan_ly": "quản lý năng lượng",
     "khac": "thiết bị khác",
 }
+NHOM_GIA_DIEN = ("san_xuat", "benh_vien", "hcsn", "kinh_doanh")
 GOC_XOAY = (0, 90, 180, 270)     # độ, theo chiều kim đồng hồ
 KHIA_CANH_QLNL = ("chinh_sach", "to_chuc", "dong_luc", "do_luong", "truyen_thong", "dau_tu")
 
@@ -41,13 +42,13 @@ class HoSoError(ValueError):
 
 # ── lược đồ ──
 # s: chữ; n: số không âm; x: chữ hoặc số; b: đúng/sai; date: YYYY-MM-DD;
-# h24, d366, r01, m4: số có giới hạn; ht: mã hệ thống; dm: mã định mức (chữ); ds: chữ hoặc danh sách chữ; p: đường dẫn
+# h24, d366, r01, m4: số có giới hạn; ngd: mã nhóm giá điện; ht: mã hệ thống; dm: mã định mức (chữ); ds: chữ hoặc danh sách chữ; p: đường dẫn
 _TT_CHUNG = {
     "ten": "s", "ten_ngan": "s", "dia_chi": "s", "nguoi_dai_dien": "s", "chuc_vu": "s",
     "dien_thoai": "x", "email": "s", "ma_so_thue": "x", "nam_hoat_dong": "x",
     "dien_tich_m2": "n", "so_lao_dong": "n", "ngay_bao_cao": "date",
     "ngay_khao_sat_tu": "date", "ngay_khao_sat_den": "date", "nam_co_so": "x",
-    "ty_gia_usd": "n", "gioi_thieu": "s", "lich_su": "s",
+    "ty_gia_usd": "n", "gioi_thieu": "s", "lich_su": "s", "nhom_gia_dien": "ngd",
 }
 _TU_VAN = {"ten": "s", "dia_chi": "s", "dien_thoai": "x", "email": "s",
            "nguoi_dai_dien": "s", "chuc_vu": "s"}
@@ -282,6 +283,9 @@ def _loi_gia_tri(v, kind: str) -> str | None:
         return "phải là ngày dạng YYYY-MM-DD"
     if kind == "ht":
         return None if isinstance(v, str) and v in HE_THONG else f"hệ thống lạ, chọn một trong: {', '.join(HE_THONG)}"
+    if kind == "ngd":
+        return None if v == "" or v in NHOM_GIA_DIEN \
+            else f"nhóm giá lạ, chọn một trong: {', '.join(NHOM_GIA_DIEN)}"
     if kind == "xoay":
         return None if _so(v) and v in GOC_XOAY else "phải là 0, 90, 180 hoặc 270"
     if not _so(v):

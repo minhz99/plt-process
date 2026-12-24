@@ -6,6 +6,9 @@ import re
 from modules.baocao_ktnl import dinh_muc, ho_so, mau_cau
 
 TEN_NGANH = {"nha_may": "Nhà máy", "benh_vien": "Bệnh viện", "toa_nha": "Toà nhà"}
+TEN_NHOM_GIA = {"san_xuat": "Sản xuất", "benh_vien": "Bệnh viện, trường học",
+                "hcsn": "Hành chính sự nghiệp, chiếu sáng công cộng",
+                "kinh_doanh": "Kinh doanh"}
 _DAI = ("gioi_thieu", "lich_su", "nhan_xet", "mo_ta", "ghi_chu")
 
 NHAN_DOI_TUONG = {
@@ -17,7 +20,7 @@ NHAN_DOI_TUONG = {
         "ngay_bao_cao": "Ngày lập báo cáo", "ngay_khao_sat_tu": "Khảo sát từ ngày",
         "ngay_khao_sat_den": "Khảo sát đến ngày", "nam_co_so": "Năm cơ sở",
         "ty_gia_usd": "Tỷ giá USD (đồng)", "gioi_thieu": "Giới thiệu cơ sở",
-        "lich_su": "Lịch sử hình thành"},
+        "lich_su": "Lịch sử hình thành", "nhom_gia_dien": "Nhóm giá điện"},
     "don_vi_tu_van": {
         "ten": "Tên đơn vị tư vấn", "dia_chi": "Địa chỉ", "dien_thoai": "Điện thoại",
         "email": "Email", "nguoi_dai_dien": "Người đại diện", "chuc_vu": "Chức vụ"},
@@ -111,8 +114,13 @@ def _phan(loai: str, khoa: str | None) -> dict:
         return {"loai": loai, "khoa": khoa, "nhan": NHAN_DONG_CHU[khoa]}
     if loai == "doi_tuong":
         nhan = NHAN_DOI_TUONG[khoa]
-        return {"loai": loai, "khoa": khoa, "truong": [
-            _truong(k, nhan.get(k, k), kind) for k, kind in ho_so._DOI_TUONG[khoa].items()]}
+        truong = [_truong(k, nhan.get(k, k), kind)
+                  for k, kind in ho_so._DOI_TUONG[khoa].items()]
+        for t in truong:
+            if t["kieu"] == "ngd":
+                t.update(kieu="chon",
+                         chon=[[m, TEN_NHOM_GIA[m]] for m in ho_so.NHOM_GIA_DIEN])
+        return {"loai": loai, "khoa": khoa, "truong": truong}
     ten, nhan = NHAN_BANG[khoa]
     return {"loai": loai, "khoa": khoa, "nhan": ten, "truong": [
         _truong(k, nhan.get(k, k), kind) for k, kind in ho_so._DANH_SACH[khoa].items()]}

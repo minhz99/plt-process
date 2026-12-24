@@ -13,21 +13,31 @@ import tempfile
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 
-from modules.baocao_ktnl import (can_bang, chuong, danh_so, dinh_muc, doi_chieu, ho_so, kew_chen,
+from modules.baocao_ktnl import (bieu_gia, can_bang, chuong, danh_so, dinh_muc, doi_chieu, ho_so, kew_chen,
                                  mau_cau, muc_su_dung, phap_ly, viec)
 from modules.baocao_ktnl.dung import BaoCaoBuilder, DuyetChung, NguCanh, Thieu
-from modules.ktnl import catalog, review, word_post
+from modules.ktnl import catalog, charts, remarks, review, word_post
 from modules.ktnl.vnnum import is_num, norm_text, vn_num
 
 _GOC = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-_LOC_DUOC = re.compile(r"ông ty|hà máy|oanh nghiệp|sản xuất", re.I)
+_LOC_DUOC = re.compile("|".join(["ông ty", "hà máy", "oanh nghiệp", "sản xuất",
+                                 *(r"\s+".join(map(re.escape, t.split()))
+                                   for t in mau_cau.TU_KHOA)]), re.I)
 # đúng một từ chung thì vẫn lọc; giữ lại sẽ chặn luật lọc của câu sinh sẵn
 _TU_CHUNG = {"công ty", "nhà máy", "doanh nghiệp", "sản xuất", "sản xuất kinh doanh",
              "hoạt động sản xuất", "hoạt động sản xuất kinh doanh", "kế hoạch sản xuất",
              "quá trình sản xuất", "dây chuyền sản xuất", "tình hình sản xuất"}
+# cụm chung thêm sau: chỉ giữ khi cả chuỗi đúng bằng nó (LocTu.o_nguyen)
+_TU_CHUNG_MOI = {t for t in mau_cau.TU_KHOA if t not in _TU_CHUNG}
 # câu loader ghi khi dựng lại số liệu tháng từ sheet ba giá và bảng mức sử dụng
 _DUNG_LAI = re.compile(r"(.*số liệu tháng của )(.*?)( được lấy từ sheet điện ba giá.*)", re.S)
 _TOE_TINH = "TOE (tính từ hệ số quy đổi)"
+_HOAN_VON = re.compile(r"Giải pháp (\d+): Thời gian hoàn vốn giản đơn trong Excel là ([\d.]+) "
+                       r"tháng, tính lại được ([\d.]+) tháng\.")
+_DOI_NAM = re.compile(r"Đã đổi thời gian hoàn vốn từ năm sang tháng ở giải pháp ([\d, ]+)\.")
+_TOAN_CO_SO = re.compile(r"(?i)toàn (công ty|nhà máy)")
+# Excel làm tròn 0,1 năm nên lệch tới 0,05 năm; cộng 0,01 vì câu cảnh báo in hai số lẻ
+SAI_SO_NAM = 0.6 + 0.01
 
 
 @dataclass
@@ -138,7 +148,7 @@ def _khoa_nhap(folder: str) -> str:
             os.path.abspath(__file__))), "*.py"))):
         with open(name, "rb") as f:
             parts.append(hashlib.sha256(f.read()).hexdigest())
-    for name in (dinh_muc._PATH, phap_ly._PATH):
+    for name in (dinh_muc._PATH, phap_ly._PATH, bieu_gia._PATH):
         with open(name, "rb") as f:
             parts.append(hashlib.sha256(f.read()).hexdigest())
     text = json.dumps(parts, ensure_ascii=False, sort_keys=True, default=str)
@@ -191,14 +201,17 @@ def _xuat(folder, out, tmp, cap_nhat_word, tien_trinh, chi_nhap=False) -> KetQua
     for k, edit in edits.items():
         if viec.la_may(data, f"van_ban.{k}"):
             edit["sig"] = data["vet"][f"van_ban.{k}"].get("sig", "")
-    rv = DuyetChung(edits)
-    b = BaoCaoBuilder(ng, rv, mau_cau.LocTu(ng.nganh, _ten_rieng(ng), _chu_giu(ng)))
-    chuong.phan_dau(b, ng)
-    for n, func in enumerate((chuong.chuong_1, chuong.chuong_2, chuong.chuong_3, chuong.chuong_4,
-                              chuong.chuong_5, chuong.chuong_6, chuong.chuong_7), 1):
-        step(55 + n * 4, f"Chương {n}")
-        func(b, ng)
-    chuong.phu_luc(b, ng)
+    loc = mau_cau.LocTu(ng.nganh, _ten_rieng(ng), _chu_giu(ng), _o_nguyen(ng))
+    rv = DuyetChung(edits, loc)
+    b = BaoCaoBuilder(ng, rv, loc)
+    with charts.text_filter(loc if ng.nganh in mau_cau.NGANH_DOI_TU else None):
+        chuong.phan_dau(b, ng)
+        for n, func in enumerate((chuong.chuong_1, chuong.chuong_2, chuong.chuong_3,
+                                  chuong.chuong_4, chuong.chuong_5, chuong.chuong_6,
+                                  chuong.chuong_7), 1):
+            step(55 + n * 4, f"Chương {n}")
+            func(b, ng)
+        chuong.phu_luc(b, ng)
     b.end_landscape()
     rv.ket_thuc()
     ng.canh_bao.extend(rv.warnings)
@@ -279,7 +292,12 @@ def _nap_dlnl(ng) -> None:
         ng.canh_bao.append(f"Không đọc được file Excel DLNL: {exc}; phần này để giữ chỗ.")
         return
     _chuan_dien(data)
-    ng.dlnl, canh_bao = muc_su_dung.bo_sung(data)
+    # Excel không ghi đơn vị: khối dựng thêm lấy đơn vị theo ngành
+    goc = data.product_unit
+    data, canh_bao = muc_su_dung.bo_sung(dataclasses.replace(
+        data, product_unit=muc_su_dung.don_vi_san_luong(data, ng.nganh)))
+    data = dataclasses.replace(data, product_unit=goc)
+    ng.dlnl = muc_su_dung.doi_nghin(data, ng.nganh)
     ng.canh_bao.extend(canh_bao)
 
 
@@ -393,6 +411,27 @@ def _nap_gp(ng) -> None:
         ng.gp, ng.gp_matches = gen_gp._prepare_gp(path, None, catalog.CATALOG_PATH, True)
     except Exception as exc:                # noqa: BLE001
         ng.canh_bao.append(f"Không đọc được file Excel GP: {exc}; phần này để giữ chỗ.")
+        return
+    ng.gp.warnings = _loc_hoan_von(ng.gp.warnings)
+
+
+def _loc_hoan_von(warnings: list[str]) -> list[str]:
+    """Bỏ cảnh báo hoàn vốn lệch do Excel làm tròn theo năm, gộp phần còn lại một dòng."""
+    theo_nam = {n.strip() for w in warnings if (m := _DOI_NAM.fullmatch(w))
+                for n in m.group(1).split(",")}
+    out, lech = [], []
+    for w in warnings:
+        m = _HOAN_VON.fullmatch(w)
+        if m is None:
+            out.append(w)
+            continue
+        no, a, b = m.group(1), float(m.group(2)), float(m.group(3))
+        if not (no in theo_nam and abs(a - b) <= SAI_SO_NAM):
+            lech.append(f"giải pháp {no} (Excel {vn_num(a, 2)}, tính lại {vn_num(b, 2)})")
+    if lech:
+        out.append("Thời gian hoàn vốn giản đơn (tháng) trong Excel khác số tính lại: "
+                   f"{'; '.join(lech)}.")
+    return out
 
 
 def _ten_va_nam(ng) -> None:
@@ -463,6 +502,42 @@ def _ten_rieng(ng) -> list[str]:
     return [str(n) for n in names if n]
 
 
+def _chu_nguoi_dung(ng):
+    """Mọi chuỗi người dùng nhập trong hồ sơ."""
+    stack = [{k: v for k, v in ng.ho_so.items() if k not in ("vet", "da_nap")}]
+    while stack:
+        value = stack.pop()
+        if isinstance(value, dict):
+            stack.extend(value.values())
+        elif isinstance(value, list):
+            stack.extend(value)
+        elif isinstance(value, str):
+            yield value
+
+
+def _o_nguyen(ng) -> list[str]:
+    """Ô người dùng nhập đúng một cụm chung: giữ cả ô, không chặn luật của câu khác."""
+    return [v for v in _chu_nguoi_dung(ng) if norm_text(v).casefold() in _TU_CHUNG_MOI]
+
+
+def _chu_excel(ng) -> list[str]:
+    """Tên giải pháp, chữ trong bảng giải pháp và tên dòng số liệu lấy từ Excel."""
+    out: list = []
+    gp, dlnl = getattr(ng, "gp", None), getattr(ng, "dlnl", None)
+    for s in getattr(gp, "solutions", None) or []:
+        if getattr(s, "noi_vi_auto", False) or getattr(s, "library_only", False):
+            continue
+        # "Toàn Công ty" là chữ điền sẵn của mẫu Excel, vẫn đổi theo ngành
+        out += [s.name, "" if _TOAN_CO_SO.fullmatch(norm_text(s.location)) else s.location]
+        for block in s.blocks:
+            out += [block.title, *block.header, *block.subheads]
+            out += [c.value for row in block.rows for c in row.cells]
+    for key in ("products", "materials", "fuels", "costs", "prices"):
+        out += [x.name for x in getattr(dlnl, key, None) or []]
+    # câu nhận xét viết thường chữ đầu của tên khi đứng giữa câu
+    return [t for v in out if isinstance(v, str) for t in {v, remarks.lc(v)}]
+
+
 def _chu_giu(ng) -> list[str]:
     """Chữ người dùng tự viết (hồ sơ, bản chữ thay thế) không qua lọc từ."""
     out: list[str] = []
@@ -479,11 +554,13 @@ def _chu_giu(ng) -> list[str]:
             lines = [line.strip() for line in value.splitlines()]
             for text in {value, norm_text(value), *lines,
                          *(line[2:] for line in lines if line.startswith("- "))}:
-                if _LOC_DUOC.search(text) and norm_text(text).casefold() not in _TU_CHUNG:
+                chung = norm_text(text).casefold()
+                if _LOC_DUOC.search(text) and chung not in _TU_CHUNG | _TU_CHUNG_MOI:
                     out.append(text)
 
     walk({k: v for k, v in ng.ho_so.items() if k not in ("vet", "da_nap")})
     for text in (ng.ho_so.get("van_ban") or {}).values():
         for block in review.text_to_blocks(text or "")[0]:
             walk([block.get("text"), block.get("items")])
+    walk(_chu_excel(ng))
     return out
