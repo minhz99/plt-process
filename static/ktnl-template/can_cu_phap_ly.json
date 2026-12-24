@@ -1,0 +1,176 @@
+{
+  "van_ban": [
+    {
+      "id": "luat-50-2010",
+      "so_hieu": "50/2010/QH12",
+      "ten": "Luật Sử dụng năng lượng tiết kiệm và hiệu quả",
+      "tu": "2011-01-01",
+      "den": null,
+      "dung_cho": [
+        "can_cu"
+      ],
+      "ghi_chu": "tu: chưa đối chiếu ngày hiệu lực trong văn bản gốc"
+    },
+    {
+      "id": "luat-77-2025",
+      "so_hieu": "77/2025/QH15",
+      "ten": "Luật sửa đổi, bổ sung một số điều của Luật Sử dụng năng lượng tiết kiệm và hiệu quả",
+      "tu": "2026-01-01",
+      "den": null,
+      "dung_cho": [
+        "can_cu"
+      ],
+      "ghi_chu": "tu: chưa đối chiếu ngày hiệu lực trong văn bản gốc"
+    },
+    {
+      "id": "nd-21-2011",
+      "so_hieu": "21/2011/NĐ-CP",
+      "ten": "Nghị định của Chính phủ quy định chi tiết và biện pháp thi hành Luật Sử dụng năng lượng tiết kiệm và hiệu quả",
+      "tu": "2011-03-29",
+      "den": "2026-01-20",
+      "dung_cho": [
+        "can_cu"
+      ],
+      "ghi_chu": "tu: chưa đối chiếu ngày hiệu lực trong văn bản gốc"
+    },
+    {
+      "id": "nd-30-2026",
+      "so_hieu": "30/2026/NĐ-CP",
+      "ten": "Nghị định của Chính phủ quy định chi tiết một số điều và biện pháp tổ chức, hướng dẫn thi hành Luật Sử dụng năng lượng tiết kiệm và hiệu quả",
+      "tu": "2026-01-21",
+      "den": null,
+      "dung_cho": [
+        "can_cu"
+      ],
+      "ghi_chu": "tu: chưa đối chiếu ngày hiệu lực trong văn bản gốc"
+    },
+    {
+      "id": "qd-280-2019",
+      "so_hieu": "280/QĐ-TTg",
+      "ten": "Quyết định của Thủ tướng Chính phủ phê duyệt Chương trình quốc gia về sử dụng năng lượng tiết kiệm và hiệu quả giai đoạn 2019 - 2030",
+      "tu": "2019-03-13",
+      "den": null,
+      "dung_cho": [
+        "can_cu"
+      ]
+    },
+    {
+      "id": "tt-25-2020",
+      "so_hieu": "25/2020/TT-BCT",
+      "ten": "Thông tư của Bộ Công Thương quy định về lập kế hoạch, báo cáo sử dụng năng lượng tiết kiệm và hiệu quả, thực hiện kiểm toán năng lượng",
+      "tu": "2020-09-29",
+      "den": "2026-11-19",
+      "dung_cho": [
+        "can_cu"
+      ],
+      "ghi_chu": "tu: chưa đối chiếu ngày hiệu lực trong văn bản gốc"
+    },
+    {
+      "id": "tt-64-2026",
+      "so_hieu": "64/2026/TT-BCT",
+      "ten": "Thông tư của Bộ Công Thương về kiểm toán năng lượng",
+      "tu": "2026-11-20",
+      "den": null,
+      "dung_cho": [
+        "can_cu"
+      ]
+    },
+    {
+      "id": "tt-70-2026",
+      "so_hieu": "70/2026/TT-BCT",
+      "ten": "Thông tư của Bộ Công Thương quy định định mức kinh tế - kỹ thuật kiểm toán năng lượng",
+      "tu": "2026-12-16",
+      "den": null,
+      "dung_cho": [
+        "can_cu",
+        "dinh_muc"
+      ]
+    },
+    {
+      "id": "tt-39-2015",
+      "so_hieu": "39/2015/TT-BCT",
+      "ten": "Thông tư của Bộ Công Thương quy định hệ thống điện phân phối",
+      "tu": "2015-11-18",
+      "den": "2025-01-31",
+      "dung_cho": [
+        "can_cu",
+        "chat_luong_dien"
+      ],
+      "ghi_chu": "tu: chưa đối chiếu ngày hiệu lực trong văn bản gốc"
+    },
+    {
+      "id": "tt-30-2019",
+      "so_hieu": "30/2019/TT-BCT",
+      "ten": "Thông tư của Bộ Công Thương sửa đổi, bổ sung quy định hệ thống điện truyền tải và hệ thống điện phân phối",
+      "tu": "2019-11-18",
+      "den": "2025-01-31",
+      "dung_cho": [
+        "can_cu",
+        "chat_luong_dien"
+      ],
+      "ghi_chu": "tu: chưa đối chiếu ngày hiệu lực trong văn bản gốc"
+    },
+    {
+      "id": "tt-05-2025",
+      "so_hieu": "05/2025/TT-BCT",
+      "ten": "Thông tư của Bộ Công Thương quy định hệ thống truyền tải điện, phân phối điện và đo đếm điện năng",
+      "tu": "2025-02-01",
+      "den": null,
+      "dung_cho": [
+        "can_cu",
+        "chat_luong_dien"
+      ]
+    },
+    {
+      "id": "tt-46-2025",
+      "so_hieu": "46/2025/TT-BCT",
+      "ten": "Thông tư của Bộ Công Thương sửa đổi, bổ sung một số điều của các Thông tư số 04/2025/TT-BCT, 05/2025/TT-BCT và 06/2025/TT-BCT",
+      "tu": "2025-09-22",
+      "den": null,
+      "dung_cho": [
+        "can_cu",
+        "chat_luong_dien"
+      ],
+      "ghi_chu": "Hiệu lực chung từ 22/9/2025; khoản 8 và khoản 14 Điều 2 có hiệu lực từ 06/8/2025"
+    },
+    {
+      "id": "qcvn-22-2016",
+      "so_hieu": "QCVN 22:2016/BYT",
+      "ten": "Quy chuẩn kỹ thuật quốc gia về chiếu sáng - mức cho phép chiếu sáng nơi làm việc",
+      "tu": "2016-06-30",
+      "den": null,
+      "dung_cho": [
+        "can_cu",
+        "chieu_sang"
+      ],
+      "ghi_chu": "tu: chưa đối chiếu ngày hiệu lực trong văn bản gốc"
+    },
+    {
+      "id": "cv-3505-2011",
+      "so_hieu": "3505/BCT-KHCN",
+      "ten": "Công văn của Bộ Công Thương quy định hệ số chuyển đổi các dạng năng lượng sang TOE",
+      "tu": "2011-04-19",
+      "den": null,
+      "dung_cho": [
+        "can_cu",
+        "toe"
+      ]
+    }
+  ],
+  "he_so_luoi": [
+    {
+      "gia_tri": 0.6592,
+      "tu": null,
+      "den": "2026-09-29",
+      "so_hieu": "1726/BĐKH-PTCBT",
+      "ngay": "2024-12-03"
+    },
+    {
+      "gia_tri": 0.6187,
+      "tu": "2026-09-30",
+      "den": null,
+      "so_hieu": "11232/BNNMT-BĐKH",
+      "ngay": "2026-09-30"
+    }
+  ]
+}
