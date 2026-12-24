@@ -1,6 +1,34 @@
 # Hồ sơ dự án và báo cáo KTNL đủ 7 chương
 
-## Luồng dùng
+## Làm trên trang web (cách thường dùng)
+Mở phần mềm (`START.cmd`), chọn **Báo cáo KTNL** ở menu bên trái, làm lần lượt 4 bước. Đi lại giữa các bước lúc nào cũng được.
+
+1. **Dữ liệu.** Tạo dự án (tên, loại cơ sở). Kéo thả tài liệu, ảnh, file đo vào ô lớn (hoặc "Chọn file", "Chọn thư mục").
+   Xem mục "File đang dùng", chọn lại nếu máy nhận chưa đúng. Bấm "Đọc dữ liệu bằng AI"; chưa cài khoá AI thì bấm
+   "Cài đặt AI" hoặc "Đọc không dùng AI".
+2. **Hồ sơ.** Kiểm tra từng ô, điền chỗ còn trống. Gõ xong là máy tự lưu. Số thập phân dùng dấu phẩy.
+   Ô có biểu tượng nhỏ bên cạnh là do máy điền, bấm vào để xem lấy từ đâu. Mục "Cần xem": bấm "Nhận" hoặc "Bỏ".
+   Mục "Còn thiếu": bấm vào một dòng để tới đúng ô. "Lấy từ dự án khác" chép đơn vị tư vấn, kiểm toán viên,
+   thiết bị đo vào chỗ đang trống.
+3. **Giải pháp.** Đánh dấu giải pháp muốn đưa vào báo cáo (quản lý nội vi luôn có), nhập số, bấm "Tính", rồi
+   "Đưa vào báo cáo". Đã nạp file Excel giải pháp của bạn thì máy hỏi trước khi thay; file của bạn không bị sửa.
+   "Thông tin chung" được điền sẵn từ Excel năng lượng và hồ sơ (có ghi nguồn); sửa được, đã sửa thì giữ.
+4. **Nội dung và xuất.** Sửa lời văn nếu muốn. Đặt ảnh: đánh dấu nhiều ảnh, chọn chỗ đặt, bấm "Đặt ảnh đã đánh dấu".
+   Bấm "Tạo báo cáo", chờ xong rồi "Tải Word".
+
+### Dữ liệu nằm ở đâu
+- Windows: `%LOCALAPPDATA%\plt-process\bao-cao-ktnl\<mã dự án>`. Linux, macOS: `~/.local/share/plt-process/bao-cao-ktnl`.
+  Đổi chỗ bằng biến môi trường `PLT_BAOCAO_KTNL_DIR`.
+- Chép sang máy khác: chép cả thư mục dự án (đặt đúng chỗ trên) sang máy kia. Nút "Tải cả dự án" cho một file nén
+  để lưu hoặc gửi đi; muốn mở trên máy khác thì giải nén vào một thư mục tên 12 ký tự (chữ a-f và số) dưới chỗ trên.
+- Xoá dự án chỉ chuyển vào thư mục `da-xoa`. Muốn lấy lại dung lượng thì tự xoá thư mục đó.
+
+### Dữ liệu gửi tới AI
+Chỉ khi bấm "Đọc dữ liệu bằng AI" hoặc "Nhờ AI viết", nội dung tài liệu và ảnh của dự án mới được gửi tới dịch vụ AI
+ghi ngay trên trang. Phần mềm không có đăng nhập: người cùng mạng mở được trang thì xem được dự án và chạy được AI
+bằng khoá đã cài.
+
+## Luồng dùng bằng dòng lệnh
 ```
 python -m modules.baocao_ktnl tao <thư mục>          # tạo ho-so.json, nguon/, anh/, ra/
 python -m modules.baocao_ktnl kiem <thư mục>         # kiểm kiểu, khoá, file
@@ -161,4 +189,3 @@ nhau thì có cảnh báo.
 - Không có Microsoft Word thì mục lục chưa có số trang; mở bằng Word và cập nhật trường (Ctrl+A, F9).
 - Nhận xét KEW chèn nguyên văn. Bảng KEW khổ ngang được thu về khổ dọc, chữ trong bảng 9 pt.
 - Phần DLNL của bệnh viện, tòa nhà còn thuật ngữ "sản xuất", "sản lượng sản phẩm".
-- Chưa có giao diện web.

@@ -117,6 +117,7 @@ html[data-tool] .workspace { display: none !important; }
 html[data-tool="kew"] #workspace-kew,
 html[data-tool="ktnl"] #workspace-ktnl,
 html[data-tool="ktnl-gp"] #workspace-ktnl-gp,
+html[data-tool="bao-cao-ktnl"] #workspace-bao-cao-ktnl,
 html[data-tool="img"] #workspace-img,
 html[data-tool="pdf"] #workspace-pdf,
 html[data-tool="image-tools"] #workspace-image-tools,

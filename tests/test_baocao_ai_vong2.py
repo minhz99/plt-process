@@ -507,7 +507,7 @@ def test_v2_9_chi_dan_goi_viet(tmp_path):
 
 LANH = ["Máy nén Hệ -45°C", "Máy nén Hệ 2℃", "Máy nén lạnh", "Máy nén trục vít lạnh",
         "Máy nén NH3", "Máy nén amoniac", "Máy nén kho lạnh", "Máy nén glycol",
-        "Bơm dịch Hệ -45°C"]
+        "Bơm dịch Hệ -45°C", "Bơm dịch hệ lạnh"]
 KHONG_LANH = ["Máy lạnh", "Máy lạnh trung tâm", "Máy nén khí", "Máy nén khí trục vít",
               "Máy sấy lạnh của máy nén khí", "Máy nén", "Bơm nước lạnh", "Quạt Hệ -45°C",
               "Bơm dịch"]

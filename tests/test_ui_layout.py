@@ -15,11 +15,12 @@ ENERGY_TOOLS = {
     "kew": "Xử lý KEW",
     "ktnl": "Dữ liệu năng lượng",
     "ktnl-gp": "Giải pháp TKNL",
+    "bao-cao-ktnl": "Báo cáo KTNL",
 }
 # allowedTools trong bộ chuyển công cụ (không quyết định thứ tự hiển thị)
 TOOLS = [*ENERGY_TOOLS, "img", "pdf", "image-tools", "qr", "translate"]
 # Thứ tự trên menu: "Sửa ảnh KEW" nằm ngay sau "Xử lý KEW"
-MENU_TOOLS = ["kew", "img", "ktnl", "ktnl-gp", "pdf", "image-tools", "qr", "translate"]
+MENU_TOOLS = ["kew", "img", "ktnl", "ktnl-gp", "bao-cao-ktnl", "pdf", "image-tools", "qr", "translate"]
 
 
 def _norm(s):
@@ -356,8 +357,8 @@ def test_tool_subtabs_responsive_focus(rules):
 
 def test_energy_sidebar_tabs_control_distinct_workspaces(ktnl_html):
     toolbar = re.search(r'<div\b[^>]*id="tool-tabs"[^>]*>(.*?)</div>', ktnl_html, re.S).group(1)
-    assert re.findall(r'</i>\s*([^<]+?)\s*</button>', toolbar)[:4] == [
-        "Xử lý KEW", "Sửa ảnh KEW", "Dữ liệu năng lượng", "Giải pháp TKNL"]
+    assert re.findall(r'</i>\s*([^<]+?)\s*</button>', toolbar)[:5] == [
+        "Xử lý KEW", "Sửa ảnh KEW", "Dữ liệu năng lượng", "Giải pháp TKNL", "Báo cáo KTNL"]
     assert 'id="workspace-energy"' not in ktnl_html
     assert 'data-subtab-tool="energy"' not in ktnl_html
     for tool in ENERGY_TOOLS:
@@ -443,10 +444,10 @@ def _toolbar(html):
     return re.search(r'<div\b[^>]*id="tool-tabs"[^>]*>(.*?)</div>', html, re.S).group(1)
 
 
-def test_pdf_sidebar_eight_tools(client):
+def test_pdf_sidebar_nine_tools(client):
     html = client.get("/").get_data(as_text=True)
     tb = _toolbar(html)
-    assert tb.count('role="tab"') == len(TOOLS) == 8
+    assert tb.count('role="tab"') == len(TOOLS) == 9
     assert re.findall(r'id="btn-tool-([\w-]+)"', tb) == MENU_TOOLS
     for gone in ("btn-tool-office", "btn-tool-ktnl-sankey", "workspace-office", "workspace-ktnl-sankey"):
         assert gone not in html, gone

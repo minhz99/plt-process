@@ -1,8 +1,8 @@
 <script>
 
 /* ── GLOBAL TOOL SWITCHING ── */
-const allowedTools = ['kew', 'ktnl', 'ktnl-gp', 'img', 'pdf', 'image-tools', 'qr', 'translate'];
-const toolPaths = { 'ktnl-gp': '/ktnl/gp' };
+const allowedTools = ['kew', 'ktnl', 'ktnl-gp', 'bao-cao-ktnl', 'img', 'pdf', 'image-tools', 'qr', 'translate'];
+const toolPaths = { 'ktnl-gp': '/ktnl/gp', 'bao-cao-ktnl': '/ktnl/bao-cao' };
 
 function toolUrl(toolId) {
     const workspace = document.getElementById('workspace-' + toolId);

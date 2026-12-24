@@ -1,0 +1,121 @@
+<div id="workspace-bao-cao-ktnl" class="workspace ktnl-workspace" role="tabpanel" aria-labelledby="btn-tool-bao-cao-ktnl" tabindex="0">
+  <div class="page">
+    <div class="page-head">
+      <div>
+        <h2 class="page-title">Báo cáo KTNL</h2>
+        <p class="page-desc">Bỏ tài liệu vào, kiểm tra lại, chọn giải pháp, rồi tải file Word. Làm lần lượt 4 bước.</p>
+      </div>
+      <div class="inline">
+        <label class="inline-field">Dự án
+          <select class="input input--sm input--mid" id="bc-du-an" autocomplete="off"></select>
+        </label>
+        <button type="button" class="btn-ghost btn-sm" id="bc-du-an-moi"><i class="bi bi-plus-lg"></i> Dự án mới</button>
+      </div>
+    </div>
+
+    <details class="more" id="bc-quan-ly" hidden>
+      <summary>Đổi tên, tải cả dự án, xoá dự án</summary>
+      <div class="actions">
+        <label class="inline-field">Tên mới <input type="text" class="input input--sm input--mid" id="bc-ten-moi" maxlength="200"></label>
+        <button type="button" class="btn-ghost btn-sm" id="bc-doi-ten">Đổi tên</button>
+      </div>
+      <p>Tải cả dự án (tài liệu, ảnh, hồ sơ, báo cáo) để lưu lại hoặc gửi cho đồng nghiệp.</p>
+      <div class="actions">
+        <button type="button" class="btn-ghost btn-sm" id="bc-tai-goi"><i class="bi bi-download"></i> Tải cả dự án</button>
+        {% include 'components/archive_format.html' %}
+        <button type="button" class="btn-danger btn-sm push" id="bc-xoa-du-an"><i class="bi bi-trash"></i> Xoá dự án</button>
+      </div>
+    </details>
+
+    <div class="tool-subtabs" role="tablist" aria-label="Các bước làm báo cáo" data-subtab-tool="bao-cao-ktnl" onkeydown="handleToolSubtabKeydown(event)">
+      {% for so, ten in [(1, '1. Dữ liệu'), (2, '2. Hồ sơ'), (3, '3. Giải pháp'), (4, '4. Nội dung và xuất')] %}
+      <button type="button" class="btn" role="tab" id="bc-tab-{{ so }}" aria-controls="bc-buoc-{{ so }}" aria-selected="{{ 'true' if so == 1 else 'false' }}" tabindex="{{ 0 if so == 1 else -1 }}"
+        onclick="switchToolSubtab(this)">{{ ten }}</button>
+      {% endfor %}
+    </div>
+
+    <div id="bc-viec" class="panel" style="display:none;">
+      <div id="bc-viec-thanh"></div>
+      <div class="actions">
+        <span id="bc-viec-chu" class="hint" role="status"></span>
+        <button type="button" class="btn-ghost btn-sm push" id="bc-viec-dung"><i class="bi bi-stop-circle"></i> Dừng</button>
+      </div>
+    </div>
+    <div id="bc-bao" role="status"></div>
+
+    <div id="bc-buoc-1" class="stack" role="tabpanel" aria-labelledby="bc-tab-1">
+      <div class="panel" id="bc-tao">
+        <h3 class="panel-title">Tạo dự án</h3>
+        <p class="hint">Mỗi cơ sở được kiểm toán là một dự án. Đặt tên và chọn loại cơ sở.</p>
+        <div class="grid-2">
+          <div class="field">
+            <label class="field-label" for="bc-tao-ten">Tên dự án</label>
+            <input type="text" class="input" id="bc-tao-ten" maxlength="200" placeholder="Ví dụ: Công ty ABC 2026">
+          </div>
+          <div class="field">
+            <label class="field-label" for="bc-tao-nganh">Loại cơ sở</label>
+            <select class="input" id="bc-tao-nganh"></select>
+          </div>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn-primary" id="bc-tao-nut">Tạo dự án</button>
+          <button type="button" class="btn-ghost" id="bc-tao-thoi" hidden>Thôi</button>
+        </div>
+      </div>
+
+      <div class="stack" id="bc-du-lieu" hidden>
+        <div class="panel">
+          <h3 class="panel-title">Bỏ tài liệu vào đây</h3>
+          <div class="dropzone" id="bc-vung" tabindex="0" role="button">
+            <i class="bi bi-folder-plus"></i>
+            <div class="dropzone-title">Kéo thả file hoặc cả thư mục, hoặc bấm để chọn file</div>
+            <div class="dropzone-sub">Excel dữ liệu năng lượng, Excel giải pháp, file đo KEW, Word, PDF, ảnh khảo sát, ZIP, RAR</div>
+          </div>
+          <input type="file" id="bc-chon-file" multiple style="display:none;">
+          <input type="file" id="bc-chon-thu-muc" webkitdirectory multiple style="display:none;">
+          <div class="actions">
+            <button type="button" class="btn-ghost btn-sm" id="bc-nut-file"><i class="bi bi-file-earmark-plus"></i> Chọn file</button>
+            <button type="button" class="btn-ghost btn-sm" id="bc-nut-thu-muc"><i class="bi bi-folder2-open"></i> Chọn thư mục</button>
+          </div>
+          <div id="bc-tai-tong" class="note" role="status"></div>
+          <div id="bc-tai-len" class="file-list"></div>
+        </div>
+
+        <div class="panel">
+          <h3 class="panel-title">File đang dùng</h3>
+          <p class="hint">Máy tự nhận file. Nếu chọn chưa đúng thì đổi ở đây.</p>
+          <div id="bc-vai-tro" class="grid-2"></div>
+        </div>
+
+        <div class="panel">
+          <h3 class="panel-title">Đọc dữ liệu</h3>
+          <p class="hint">Máy đọc tài liệu, bảng đo và ảnh rồi điền vào hồ sơ. Sau đó bạn kiểm tra lại ở bước 2.</p>
+          <div id="bc-ai"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h3 class="panel-title">Danh sách file</h3>
+            <span id="bc-dem-file" class="page-status"></span>
+          </div>
+          <div id="bc-file"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="bc-buoc-2" class="stack" role="tabpanel" aria-labelledby="bc-tab-2" hidden>
+      <p class="hint" data-bc-chua-co>Hãy tạo hoặc chọn dự án ở bước 1 trước.</p>
+      <div id="bc-ho-so" class="stack"></div>
+    </div>
+
+    <div id="bc-buoc-3" class="stack" role="tabpanel" aria-labelledby="bc-tab-3" hidden>
+      <p class="hint" data-bc-chua-co>Hãy tạo hoặc chọn dự án ở bước 1 trước.</p>
+      <div id="bc-giai-phap" class="stack"></div>
+    </div>
+
+    <div id="bc-buoc-4" class="stack" role="tabpanel" aria-labelledby="bc-tab-4" hidden>
+      <p class="hint" data-bc-chua-co>Hãy tạo hoặc chọn dự án ở bước 1 trước.</p>
+      <div id="bc-noi-dung" class="stack"></div>
+    </div>
+  </div>
+</div>

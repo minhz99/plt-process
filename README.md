@@ -8,6 +8,7 @@ Bộ công cụ chạy trên trình duyệt, phục vụ công việc kiểm to�
 | [Sửa ảnh KEW](#sửa-ảnh-kew) | Ảnh màn hình `.BMP` hoặc báo cáo `.docx` | Ảnh, báo cáo đã sửa số liệu và thời gian |
 | [Dữ liệu năng lượng](#dữ-liệu-năng-lượng) | Excel số liệu năng lượng | Phần Word và Excel tính toán |
 | [Giải pháp TKNL](#giải-pháp-tknl) | Giải pháp chọn từ thư viện, số liệu khảo sát | Phần Word và Excel tính toán |
+| [Báo cáo KTNL](#báo-cáo-ktnl) | Tài liệu, ảnh, file đo của một cơ sở | Báo cáo kiểm toán năng lượng 7 chương (Word) |
 | [Xử lý PDF](#xử-lý-pdf) | PDF | File tách để in, hoặc bản scan |
 | [Xử lý ảnh](#xử-lý-ảnh) | Ảnh, hoặc file RAR/ZIP chứa ảnh | Ảnh đã nén hoặc đổi định dạng |
 | [Tạo mã QR](#tạo-mã-qr) | Nội dung cần mã hoá | PNG, SVG |
@@ -49,6 +50,12 @@ Tạo phần Giải pháp tiết kiệm năng lượng theo các bước: chọn
 - Giải pháp quản lý nội vi luôn có sẵn ở đầu danh sách.
 - Tính điện tiết kiệm, TOE, CO₂, vốn đầu tư, NPV, IRR, B/C và thời gian hoàn vốn.
 - Điền sẵn mô tả hiện trạng và đề xuất từ thư viện; phần chưa duyệt được tô vàng trong Word để rà soát.
+
+### Báo cáo KTNL
+
+Làm trọn một báo cáo kiểm toán trên trang web, 4 bước: bỏ tài liệu vào, kiểm tra hồ sơ, chọn giải pháp, tải Word. Có đối chiếu nội dung theo Thông tư 64/2026.
+
+Chi tiết: [Hướng dẫn báo cáo KTNL](docs/huong-dan-bao-cao-ktnl.md).
 
 ### Xem, sửa và duyệt nội dung
 

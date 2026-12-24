@@ -10,8 +10,8 @@
     (function () {
       var h = document.documentElement, get = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
       h.setAttribute('data-bs-theme', get('plt_theme') === 'light' ? 'light' : 'dark');
-      var tools = ['kew','ktnl','ktnl-gp','img','pdf','image-tools','qr','translate'];
-      var alias = {'ktnl/gp':'ktnl-gp','pdf-scan':'pdf','office':'pdf','compress':'image-tools','convert':'image-tools','word-translate':'translate'};
+      var tools = ['kew','ktnl','ktnl-gp','bao-cao-ktnl','img','pdf','image-tools','qr','translate'];
+      var alias = {'ktnl/gp':'ktnl-gp','ktnl/bao-cao':'bao-cao-ktnl','pdf-scan':'pdf','office':'pdf','compress':'image-tools','convert':'image-tools','word-translate':'translate'};
       var pick = function (p) { return Object.prototype.hasOwnProperty.call(alias, p) ? alias[p] : (tools.indexOf(p) >= 0 ? p : ''); };
       h.setAttribute('data-tool', pick(location.pathname.replace(/^\/|\/$/g, '')) || pick(get('plt_active_tool')) || 'ktnl');
     })();
@@ -29,6 +29,7 @@
 
     <main class="app-main">
       {% include 'components/workspaces/ktnl_tools.html' %}
+      {% include 'components/workspaces/baocao_ktnl.html' %}
       {% include 'components/workspaces/image.html' %}
       {% include 'components/workspaces/pdf.html' %}
       {% include 'components/workspaces/image_tools.html' %}
