@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import copy
 import glob
+import hashlib
+import json
 import os
 import re
 import shutil
@@ -15,8 +17,9 @@ from docx.shared import Pt
 from docx.table import Table
 from docx.text.run import Run
 from docxcompose.composer import Composer
+from docxcompose.image import ImageWrapper
 
-from modules.baocao_ktnl.ho_so import HoSoError, duong_dan_trong
+from modules.baocao_ktnl.ho_so import HoSoError, duong_dan_trong, ghi_json
 from modules.ktnl.docx_kit import (CONTENT_WIDTH_DXA, S_FIGURE_CAPTION, S_TABLE_CAPTION,
                                    DocBuilder, _cell_margins)
 
@@ -82,26 +85,55 @@ def _chay_pipeline(ng, source: str) -> dict[str, str]:
     if not os.path.isfile(source):
         ng.canh_bao.append("Không tìm thấy file đo KEW khai báo trong tep.kew.")
         return {}
+    tt = ng.ho_so.get("thong_tin_chung") or {}
+    name = pipeline.safe_project_name(tt.get("ten_ngan") or tt.get("ten"), os.path.basename(source))
+    digest = hashlib.sha256()
+    with open(source, "rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            digest.update(block)
+    key_run = {"bam": digest.hexdigest(), "ten": name}
+    dest = duong_dan_trong(ng.thu_muc, "ra/kew")
+    cached = _da_xu_ly(dest, key_run)
+    if cached is not None:
+        ng.canh_bao.extend(cached[1])
+        return cached[0]
     work = tempfile.mkdtemp(prefix="kew_", dir=ng.tmp)
     clone = os.path.join(work, os.path.basename(source))
     shutil.copyfile(source, clone)          # pipeline xoá file đầu vào
-    tt = ng.ho_so.get("thong_tin_chung") or {}
-    name = pipeline.safe_project_name(tt.get("ten_ngan") or tt.get("ten"), os.path.basename(source))
     run_dir = os.path.join(work, "run")
     os.makedirs(run_dir, exist_ok=True)
     result = pipeline.run_pipeline(clone, run_dir, name)
-    ng.canh_bao.extend(f"KEW: {w}" for w in result.warnings)
-    dest = duong_dan_trong(ng.thu_muc, "ra/kew")
+    warnings = [f"KEW: {w}" for w in result.warnings]
+    ng.canh_bao.extend(warnings)
     os.makedirs(dest, exist_ok=True)
     out = {}
+    files = []
     for key, path in result.paths.items():
         if not os.path.isfile(path):
             continue
         target = os.path.join(dest, os.path.basename(path))
         shutil.copyfile(path, target)
+        files.append(os.path.basename(target))
         if key in KHOA:
             out[key] = target
+    ghi_json(os.path.join(dest, ".nguon.json"), {
+        **key_run, "files": files, "canh_bao": warnings,
+        "ket_qua": {k: os.path.basename(v) for k, v in out.items()}})
     return out
+
+
+def _da_xu_ly(dest: str, key_run: dict) -> tuple[dict, list] | None:
+    """Kết quả lần chạy trước của đúng file đo và tên dự án này; None nếu phải chạy lại."""
+    try:
+        with open(os.path.join(dest, ".nguon.json"), encoding="utf-8") as f:
+            data = json.load(f)
+        if any(data[k] != v for k, v in key_run.items()) or not all(
+                os.path.isfile(os.path.join(dest, os.path.basename(n))) for n in data["files"]):
+            return None
+        return ({k: os.path.join(dest, os.path.basename(n)) for k, n in data["ket_qua"].items()},
+                list(data["canh_bao"]))
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return None
 
 
 class _Chen(Composer):
@@ -315,6 +347,10 @@ def chen(b, duong_dan: str, khoa: str, tieu_de_mac_dinh: str) -> bool:
     index = composer.append_index()
     before = len(b.doc.element.body)
     composer.insert(index, src)
+    # ImageWrapper của docxcompose thiếu kích thước: ảnh trùng byte chèn sau đó sẽ lỗi
+    for part in b.doc.part.package.image_parts:
+        if isinstance(part._image, ImageWrapper):
+            part._image = None
     body = b.doc.element.body
     added = list(body)[index:index + len(body) - before]
     if not added:

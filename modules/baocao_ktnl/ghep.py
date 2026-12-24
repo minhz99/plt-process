@@ -2,6 +2,10 @@
 from __future__ import annotations
 
 import dataclasses
+import datetime
+import glob
+import hashlib
+import json
 import os
 import re
 import shutil
@@ -9,7 +13,8 @@ import tempfile
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 
-from modules.baocao_ktnl import can_bang, chuong, danh_so, doi_chieu, ho_so, kew_chen, mau_cau, phap_ly
+from modules.baocao_ktnl import (can_bang, chuong, danh_so, doi_chieu, ho_so, kew_chen, mau_cau,
+                                 phap_ly, viec)
 from modules.baocao_ktnl.dung import BaoCaoBuilder, DuyetChung, NguCanh, Thieu
 from modules.ktnl import catalog, review, word_post
 from modules.ktnl.vnnum import is_num, norm_text, vn_num
@@ -31,6 +36,7 @@ class KetQua:
     canh_bao: list[str] = field(default_factory=list)
     thieu: list[Thieu] = field(default_factory=list)
     doi_chieu: list[dict] = field(default_factory=list)
+    muc: list[dict] = field(default_factory=list)   # mục văn bản của bản nháp
 
 
 @contextmanager
@@ -63,7 +69,62 @@ def xuat_bao_cao(thu_muc_du_an, out_path=None, *, cap_nhat_word: bool = True,
             shutil.rmtree(tmp, ignore_errors=True)
 
 
-def _xuat(folder, out, tmp, cap_nhat_word, tien_trinh) -> KetQua:
+def lap_nhap(thu_muc_du_an) -> KetQua:
+    """
+    Bản nháp (mục văn bản, phần thiếu) mà không lưu Word; lưu lại ở viec/nhap.json.
+
+    Raises:
+        ho_so.HoSoError: Hồ sơ không hợp lệ.
+    """
+    folder = os.path.abspath(os.fspath(thu_muc_du_an))
+    path = os.path.join(folder, "viec", "nhap.json")
+    with _tai_goc():
+        key = _khoa_nhap(folder)
+        saved = viec.doc_file(path, {})
+        if saved.get("khoa") == key:
+            return KetQua("", saved["canh_bao"], [Thieu(**t) for t in saved["thieu"]], [],
+                          saved["muc"])
+        tmp = tempfile.mkdtemp(prefix="baocao_")
+        try:
+            kq = _xuat(folder, None, tmp, False, None, chi_nhap=True)
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+        viec.ghi_file(path, {"khoa": key, "muc": kq.muc, "canh_bao": kq.canh_bao,
+                             "thieu": [dataclasses.asdict(t) for t in kq.thieu]})
+    return kq
+
+
+def _khoa_nhap(folder: str) -> str:
+    """Băm mọi thứ làm bản nháp đổi: hồ sơ (trừ chữ viết, vết), Excel, KEW, mã nguồn."""
+    data = ho_so.doc(folder)
+    parts: list = [{k: v for k, v in data.items() if k not in ("van_ban", "vet")}]
+    # mục đã có chữ thì không còn báo thiếu: tính tên mục, không tính nội dung chữ
+    parts.append(sorted(k for k, v in (data.get("van_ban") or {}).items() if str(v or "").strip()))
+    tep = data.get("tep") or {}
+    for key in ("dlnl", "gp", "kew", "kew_ket_qua"):
+        if not tep.get(key):
+            continue
+        full = ho_so.duong_dan_trong(folder, tep[key])
+        if key in ("dlnl", "gp"):
+            if os.path.isfile(full):
+                with open(full, "rb") as f:
+                    parts.append(hashlib.sha256(f.read()).hexdigest())
+            continue
+        names = sorted(glob.glob(os.path.join(glob.escape(full), "*"))) if os.path.isdir(full) \
+            else [full]
+        parts.append([(os.path.basename(n), os.path.getsize(n), os.stat(n).st_mtime_ns)
+                      for n in names if os.path.isfile(n)])
+    if not (data.get("thong_tin_chung") or {}).get("ngay_bao_cao"):
+        parts.append(datetime.date.today().isoformat())
+    for name in sorted(glob.glob(os.path.join(glob.escape(os.path.dirname(
+            os.path.abspath(__file__))), "*.py"))):
+        with open(name, "rb") as f:
+            parts.append(hashlib.sha256(f.read()).hexdigest())
+    text = json.dumps(parts, ensure_ascii=False, sort_keys=True, default=str)
+    return hashlib.sha256(text.encode("utf-8", "replace")).hexdigest()
+
+
+def _xuat(folder, out, tmp, cap_nhat_word, tien_trinh, chi_nhap=False) -> KetQua:
     def step(pct, text):
         if tien_trinh:
             tien_trinh(pct, text)
@@ -104,6 +165,9 @@ def _xuat(folder, out, tmp, cap_nhat_word, tien_trinh) -> KetQua:
 
     step(55, "Dựng báo cáo")
     edits = {k: {"text": v} for k, v in (data.get("van_ban") or {}).items() if v and v.strip()}
+    for k, edit in edits.items():
+        if viec.la_may(data, f"van_ban.{k}"):
+            edit["sig"] = data["vet"][f"van_ban.{k}"].get("sig", "")
     rv = DuyetChung(edits)
     b = BaoCaoBuilder(ng, rv, mau_cau.LocTu(ng.nganh, _ten_rieng(ng), _chu_giu(ng)))
     chuong.phan_dau(b, ng)
@@ -117,6 +181,11 @@ def _xuat(folder, out, tmp, cap_nhat_word, tien_trinh) -> KetQua:
     ng.canh_bao.extend(rv.warnings)
     if ng.gp is not None:
         ng.canh_bao.extend(ng.gp.warnings)
+    muc = [{"id": s.id, "tieu_de": s.title, "nhom": s.group, "chu": s.text, "facts": s.facts,
+            "sig": s.sig, "giu_cho": not s.text or "[Cần bổ sung" in s.text}
+           for s in rv.sections]
+    if chi_nhap:
+        return KetQua("", list(dict.fromkeys(ng.canh_bao)), ng.thieu, [], muc)
 
     step(88, "Đánh số và mục lục")
     ten = (data.get("thong_tin_chung") or {}).get("ten")
@@ -140,9 +209,9 @@ def _xuat(folder, out, tmp, cap_nhat_word, tien_trinh) -> KetQua:
     checklist = doi_chieu.doi_chieu(ng, out)
     ng.canh_bao.extend(doi_chieu.kiem_so(ng, out))
     ng.canh_bao = list(dict.fromkeys(ng.canh_bao))
-    doi_chieu.ghi_md(folder, checklist, ng.canh_bao)
+    doi_chieu.ghi_md(folder, checklist, ng.canh_bao, ng.thieu)
     step(100, "Xong")
-    return KetQua(out, ng.canh_bao, ng.thieu, checklist)
+    return KetQua(out, ng.canh_bao, ng.thieu, checklist, muc)
 
 
 def _luu(b, out: str) -> None:
@@ -167,6 +236,11 @@ def _file_excel(ng, key: str, nhan: str) -> str | None:
     if not os.path.isfile(path):
         ng.canh_bao.append(f"Không tìm thấy file {nhan} '{rel}'; phần này để giữ chỗ.")
         return None
+    if not path.lower().endswith((".xlsx", ".xlsm")):
+        # Excel bị đổi đuôi (nhận theo nội dung): openpyxl chỉ mở theo đuôi .xlsx
+        copy = os.path.join(ng.tmp, f"{key}.xlsx")
+        shutil.copyfile(path, copy)
+        return copy
     return path
 
 
@@ -362,7 +436,7 @@ def _chu_giu(ng) -> list[str]:
                 if _LOC_DUOC.search(text) and norm_text(text).casefold() not in _TU_CHUNG:
                     out.append(text)
 
-    walk(ng.ho_so)
+    walk({k: v for k, v in ng.ho_so.items() if k != "vet"})
     for text in (ng.ho_so.get("van_ban") or {}).values():
         for block in review.text_to_blocks(text or "")[0]:
             walk([block.get("text"), block.get("items")])

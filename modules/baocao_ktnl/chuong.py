@@ -7,8 +7,8 @@ import os
 
 from docx.shared import Pt
 
-from modules.baocao_ktnl import bang3, hinh, kew_chen, mau_cau, phap_ly
-from modules.baocao_ktnl.can_bang import phan_tram_khop
+from modules.baocao_ktnl import bang3, du_kien, hinh, kew_chen, mau_cau, phap_ly
+from modules.baocao_ktnl.can_bang import cau_thieu, phan_tram_khop
 from modules.baocao_ktnl.ho_so import HE_THONG, KHIA_CANH_QLNL
 from modules.ktnl import calc, gen_dlnl, gen_gp
 from modules.ktnl.docx_kit import C, TableSpec, _borderless, num_cell, text_cell
@@ -200,7 +200,7 @@ def chuong_1(b, ng):
         b.muc("ch1.hien-trang", vi_tri="1.1", nam_co_so=s.get("nam_co_so"),
               tong_toe=vn_num(s["tong_toe"], 1) if is_num(s.get("tong_toe")) else None,
               dien_kwh=vn_num(s["dien_kwh"], 0) if is_num(s.get("dien_kwh")) else None,
-              khoa={"tong_toe": "tep.dlnl", "dien_kwh": "tep.dlnl"})
+              khoa={"tong_toe": "tep.dlnl", "dien_kwh": "tep.dlnl"}, facts=du_kien.tieu_thu(ng))
         _bang_tieu_thu(b, ng)
 
     if ng.gp is not None:
@@ -331,7 +331,7 @@ def chuong_3(b, ng):
     b.heading("Các giải pháp tiết kiệm năng lượng đã thực hiện", 2, "3.4.")
     done = [d for d in _ds(ng, "giai_phap_da_lam") if chu(d.get("ten")) or chu(d.get("mo_ta"))]
     if done:
-        b.muc("ch3.da-lam", vi_tri="3.4")
+        b.muc("ch3.da-lam", vi_tri="3.4", facts=du_kien.da_lam(ng))
         b.bullets([": ".join(x for x in (chu(d.get("ten")), chu(d.get("mo_ta"))) if x)
                    for d in done])
     else:
@@ -395,6 +395,7 @@ def _muc_qlnl(b, ng):
     else:
         b.giu_cho("mức đánh giá quản lý năng lượng của đủ 6 khía cạnh", "qlnl", "3.3")
     b.muc("ch3.qlnl-nhan-xet", vi_tri="3.3", qlnl_nhan_xet=q.get("nhan_xet"),
+          facts=du_kien.gop(du_kien.qlnl(ng), du_kien.khao_sat(ng)),
           khoa={"qlnl_nhan_xet": "qlnl.nhan_xet"})
 
 
@@ -413,6 +414,7 @@ def chuong_4(b, ng):
               ["Công đoạn", "Mô tả", "Năng lượng", "Đầu vào", "Đầu ra"],
               [[_o(c.get(k)) for k in ("ten", "mo_ta", "nang_luong", "dau_vao", "dau_ra")]
                for c in steps], [2.5, 4, 2.2, 2.4, 2.4])
+        b.muc("ch4.mo-ta-quy-trinh", vi_tri="4.1", facts=du_kien.cong_doan(ng))
     else:
         b.giu_cho("các công đoạn của quy trình", "cong_doan", "4.1")
     b.hinh_cho("quy_trinh")
@@ -420,7 +422,7 @@ def chuong_4(b, ng):
     b.heading("Dụng cụ đo hiện có", 2, "4.2.")
     tools = _ds(ng, "dung_cu_do")
     if tools:
-        b.muc("ch4.dung-cu", vi_tri="4.2")
+        b.muc("ch4.dung-cu", vi_tri="4.2", facts=du_kien.dung_cu(ng))
         _bang(b, "Dụng cụ đo hiện có theo hệ thống", ["Hệ thống", "Dụng cụ, đồng hồ đo"],
               [[_o(_hoa(HE_THONG.get(t.get("he_thong"), t.get("he_thong")))), _o(t.get("mo_ta"))]
                for t in tools], [4, 10])
@@ -435,6 +437,7 @@ def chuong_4(b, ng):
             b.giu_cho("kết quả đo thiết bị chính (KEW)", "tep.kew.chapter4", "4.3")
     else:
         b.giu_cho("kết quả đo thiết bị chính (KEW)", "tep.kew.chapter4", "4.3")
+    b.muc("ch4.nhan-xet-chung", vi_tri="4.3", facts=du_kien.do_kew(ng))
     b.hinh_cho("thiet_bi_chinh")
 
     _muc_can_bang(b, ng)
@@ -442,7 +445,8 @@ def chuong_4(b, ng):
     b.heading("Tiềm năng tiết kiệm theo quá trình", 2, "4.5.")
     rows = [[_o(c.get("ten")), _o(c.get("tiem_nang"))] for c in steps if chu(c.get("tiem_nang"))]
     if rows:
-        b.muc("ch4.tiem-nang", vi_tri="4.5")
+        b.muc("ch4.tiem-nang", vi_tri="4.5", facts=du_kien.gop(
+            du_kien.cong_doan(ng), du_kien.van_hanh(ng), du_kien.giai_phap(ng)))
         _bang(b, "Tiềm năng tiết kiệm năng lượng theo quá trình", ["Công đoạn", "Tiềm năng"],
               rows, [4, 10])
     else:
@@ -453,8 +457,11 @@ def _muc_can_bang(b, ng):
     b.heading("Cân bằng năng lượng và sơ đồ năng lượng", 2, "4.4.")
     kq = ng.can_bang
     if not kq.chi_tiet:
-        b.giu_cho("danh mục thiết bị đủ công suất và chế độ vận hành để lập cân bằng",
-                  "thiet_bi", "4.4")
+        nhan = "danh mục thiết bị đủ công suất và chế độ vận hành để lập cân bằng"
+        if kq.thieu:                    # chỉ in một ô vàng ngắn ở cuối mục
+            ng.them_thieu("thiet_bi", nhan, "4.4")
+        else:
+            b.giu_cho(nhan, "thiet_bi", "4.4")
     else:
         dlnl = kq.tong_dlnl
         b.muc("ch4.can-bang", vi_tri="4.4", uoc_tinh_kwh=vn_num(kq.tong_uoc_tinh, 0),
@@ -483,14 +490,15 @@ def _muc_can_bang(b, ng):
                   else [("Điện năng ước tính", kq.tong_uoc_tinh)])
         b.figure([hinh.so_do_nang_luong(ng.tmp, source, [(n, v) for n, v in names if v > 0])],
                  "Sơ đồ năng lượng điện")
+        b.muc("ch4.can-bang.nhan-xet", vi_tri="4.4", facts=du_kien.can_bang(ng))
     if kq.nguon_phat:
         b.para("Nguồn phát điện không tính vào điện tiêu thụ trong cân bằng: "
                f"{', '.join(kq.nguon_phat)}.")
     for t in kq.thieu:
         ng.them_thieu(t.khoa, t.nhan, t.vi_tri)
     if kq.thieu:
-        b.rich_para([("Thiết bị chưa tính được trong cân bằng: "
-                      + "; ".join(t.nhan for t in kq.thieu) + ".", "h")], style="Đoạn văn")
+        truong = [x for t in kq.thieu for x in t.nhan.rpartition(": thiếu ")[2].split(", ")]
+        b.rich_para([(cau_thieu(truong, len(kq.thieu)), "h")], style="Đoạn văn")
 
 
 # ══════════════════════ Chương 5 ══════════════════════
@@ -502,7 +510,10 @@ def chuong_5(b, ng):
     lux = _ds(ng, "chieu_sang_do")
     k = 1
     _muc_dien(b, ng, [t for t in devices if t.get("he_thong") == "dien"])
-    order = ("chieu_sang", "khi_nen", "lo_hoi", "dieu_hoa", "chiller", "bom", "quat",
+    b.muc("ch5.ht.dien.nhan-xet", vi_tri="5.1.1", facts=du_kien.gop(
+        du_kien.he_thong(ng, "dien"), du_kien.nguon_dien(ng), du_kien.do_kew(ng)))
+    order = ("chieu_sang", "khi_nen", "lo_hoi", "dieu_hoa", "chiller", "lanh", "bom",
+             "quat",
              "nuoc_thai", "dong_co", "nang_luong_tai_tao", "khac")
     for code in order:
         items = [t for t in devices if (t.get("he_thong") or "khac") == code]
@@ -514,7 +525,8 @@ def chuong_5(b, ng):
         name = HE_THONG[code]
         b.heading(f"Hệ thống {name}" if code != "khac" else "Thiết bị khác", 3, f"5.1.{k}.")
         if items:
-            b.muc(f"ch5.ht.{code}", vi_tri=f"5.1.{k}", ten_he_thong=name)
+            b.muc(f"ch5.ht.{code}", vi_tri=f"5.1.{k}", ten_he_thong=name,
+                  facts=du_kien.he_thong(ng, code))
             _bang_thiet_bi(b, items, f"Thiết bị hệ thống {name}" if code != "khac"
                            else "Thiết bị khác")
         if code == "chieu_sang" and lux:
@@ -530,6 +542,7 @@ def chuong_5(b, ng):
                                           "Đánh giá"], body, [6, 2.5, 2.5, 2.5])
         if code in mau_cau.CHO_HINH:
             b.hinh_cho(code)
+        b.muc(f"ch5.ht.{code}.nhan-xet", vi_tri=f"5.1.{k}", facts=du_kien.he_thong(ng, code))
 
     _muc_52(b, ng)
     _muc_dlnl(b, ng)
@@ -537,7 +550,8 @@ def chuong_5(b, ng):
 
 def _muc_dien(b, ng, items):
     b.heading("Hệ thống điện", 3, "5.1.1.")
-    b.muc("ch5.dien", vi_tri="5.1.1")
+    b.muc("ch5.dien", vi_tri="5.1.1", facts=du_kien.gop(
+        du_kien.nguon_dien(ng), du_kien.khao_sat(ng, "dien")))
     b.hinh_cho("so_do_dien")
     b.hinh_cho("tram_bien_ap")
     mba = _ds(ng, "may_bien_ap")
@@ -568,7 +582,8 @@ def _muc_dien(b, ng, items):
                 _o(g.get("ghi_chu"))] for g in gens], [5, 2.5, 1.8, 5])
     b.hinh_cho("may_phat")
     if items:
-        b.muc("ch5.ht.dien", vi_tri="5.1.1", ten_he_thong="điện")
+        b.muc("ch5.ht.dien", vi_tri="5.1.1", ten_he_thong="điện",
+              facts=du_kien.he_thong(ng, "dien"))
         _bang_thiet_bi(b, items, "Thiết bị hệ thống điện")
     if ng.kew.get("chapter5"):
         docs = ", ".join(f"Thông tư số {v['so_hieu']}"
@@ -605,7 +620,8 @@ def _muc_52(b, ng):
               if chu(c.get("tiem_nang"))]
     notes = [n for n in _ds(ng, "khao_sat") if norm_text(n)]
     if items:
-        b.muc("ch5.tiem-nang", vi_tri="5.2")
+        b.muc("ch5.tiem-nang", vi_tri="5.2", facts=du_kien.gop(
+            du_kien.giai_phap(ng), du_kien.da_lam(ng), du_kien.khao_sat(ng)))
         b.bullets(items)
     else:
         b.giu_cho("tiềm năng tiết kiệm theo hệ thống", "tep.gp", "5.2")
@@ -689,14 +705,17 @@ def chuong_6(b, ng):
 
     b.heading("Hạn chế và chiến lược năng lượng", 2, "6.4.")
     b.heading("Hạn chế", 3, "6.4.1.")
-    b.muc("ch6.han-che", vi_tri="6.4.1")
+    b.muc("ch6.han-che", vi_tri="6.4.1", facts=du_kien.gop(
+        du_kien.khao_sat(ng), du_kien.giai_phap(ng)))
     b.heading("Chiến lược sử dụng nhiên liệu hiện hành", 3, "6.4.2.")
-    b.muc("ch6.hien-hanh", vi_tri="6.4.2")
+    b.muc("ch6.hien-hanh", vi_tri="6.4.2", facts=du_kien.gop(
+        du_kien.tieu_thu(ng), du_kien.da_lam(ng), du_kien.khao_sat(ng)))
     names = _nang_luong(ng)
     if names:
         b.para(f"Các dạng năng lượng đang sử dụng: {names}.")
     b.heading("Chiến lược năng lượng dài hạn", 3, "6.4.3.")
-    b.muc("ch6.dai-han", vi_tri="6.4.3")
+    b.muc("ch6.dai-han", vi_tri="6.4.3", facts=du_kien.gop(
+        du_kien.giai_phap(ng), du_kien.tieu_thu(ng), du_kien.qlnl(ng)))
 
 
 def _nang_luong(ng) -> str:
@@ -824,10 +843,12 @@ def chuong_7(b, ng):
     b.heading("Chương trình thực hiện các giải pháp", 2, "7.4.")
     _chuong_trinh(b, ng)
     b.muc("ch7.cac-ben", vi_tri="7.4")
-    b.muc("ch7.thuan-loi", vi_tri="7.4")
+    b.muc("ch7.thuan-loi", vi_tri="7.4", facts=du_kien.gop(
+        du_kien.giai_phap(ng), du_kien.van_hanh(ng), du_kien.qlnl(ng)))
 
     b.heading("Giám sát, đo lường, kiểm chứng và định mức sau giải pháp", 2, "7.5.")
-    b.muc("ch7.giam-sat", vi_tri="7.5")
+    b.muc("ch7.giam-sat", vi_tri="7.5", facts=du_kien.gop(
+        du_kien.giai_phap(ng), du_kien.dung_cu(ng)))
     base = ng.so_lieu.get("dien_kwh")
     saved = ng.gp.totals()["save_elec_kwh"] if ng.gp is not None else None
     if is_num(base) and is_num(saved):
@@ -839,7 +860,7 @@ def chuong_7(b, ng):
     b.hinh_cho("do_luong")
 
     b.heading("Tổ chức quản lý năng lượng và khuyến nghị", 2, "7.6.")
-    b.muc("ch7.qlnl", vi_tri="7.6")
+    b.muc("ch7.qlnl", vi_tri="7.6", facts=du_kien.qlnl(ng))
     if ng.gp is not None and ng.gp.solutions:
         b.muc("ch7.khuyen-nghi", vi_tri="7.6")
         b.bullets([_theo_he_thong(ng, s) for s in ng.gp.solutions])

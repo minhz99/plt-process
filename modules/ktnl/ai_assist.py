@@ -13,6 +13,7 @@ import logging
 import os
 import re
 import tempfile
+import time
 from urllib.parse import urlsplit
 
 import requests
@@ -35,6 +36,9 @@ MAX_URL = 500
 MAX_KEY = 500
 MAX_MODEL = 200
 MAX_MODELS = 500
+RETRY_DELAYS = (2, 6)                        # giãn cách (giây) khi lỗi tạm
+_sleep = time.sleep
+_NO_JSON_MODE: set[tuple[str, str]] = set()  # (địa chỉ, mô hình) không nhận response_format
 _PRINTABLE = re.compile(r"[!-~]+")          # ASCII in được, không khoảng trắng
 
 SYSTEM_PROMPT = """Bạn biên tập một đoạn trong báo cáo kiểm toán năng lượng bằng tiếng Việt.
@@ -55,6 +59,9 @@ _TAG_WORDS = re.compile(r"(?:tieu_de|so_lieu|ban_goc|ban_dang_soan|yeu_cau_them)
 
 class AiError(Exception):
     """Gọi AI không thành công (HTTP 502)."""
+
+    code: int | None = None         # mã HTTP của dịch vụ, nếu có
+    transient = False               # lỗi tạm, thử lại được
 
 
 class AiDisabled(AiError):
@@ -256,6 +263,20 @@ def _fail(exc: Exception, message: str) -> AiError:
     return AiError(message)
 
 
+def _thong_bao_ma(code: int) -> str:
+    """Câu báo người dùng cho một mã HTTP lỗi."""
+    if code == 400:
+        return ("Dịch vụ AI từ chối yêu cầu (mã 400), hãy kiểm tra khoá API, "
+                "địa chỉ và tên mô hình.")
+    if code in (401, 403):
+        return "Khoá API không hợp lệ hoặc không có quyền dùng mô hình."
+    if code == 404:
+        return "Sai địa chỉ dịch vụ AI hoặc tên mô hình."
+    if code == 429:
+        return "Dịch vụ AI đang giới hạn tần suất hoặc hết hạn mức, hãy thử lại sau."
+    return f"Dịch vụ AI trả về lỗi (mã {code}), hãy thử lại sau."
+
+
 def _request(method, url: str, key: str, **kwargs):
     """
     Gọi dịch vụ AI bằng `method` (requests.get/post); trả phản hồi mã 200.
@@ -268,22 +289,18 @@ def _request(method, url: str, key: str, **kwargs):
         response = method(url, headers={"Authorization": f"Bearer {key}"},
                           allow_redirects=False, **kwargs)
     except requests.Timeout as exc:
-        raise _fail(exc, "Dịch vụ AI không trả lời kịp, hãy thử lại sau.") from exc
+        error = _fail(exc, "Dịch vụ AI không trả lời kịp, hãy thử lại sau.")
+        error.transient = True
+        raise error from exc
     except (requests.RequestException, ValueError) as exc:
         raise _fail(exc, "Không kết nối được dịch vụ AI, hãy kiểm tra mạng.") from exc
     code = response.status_code
     if code != 200:
         log.warning("Dịch vụ AI trả mã %s", code)
-        if code == 400:
-            raise AiError("Dịch vụ AI từ chối yêu cầu (mã 400), hãy kiểm tra khoá API, "
-                          "địa chỉ và tên mô hình.")
-        if code in (401, 403):
-            raise AiError("Khoá API không hợp lệ hoặc không có quyền dùng mô hình.")
-        if code == 404:
-            raise AiError("Sai địa chỉ dịch vụ AI hoặc tên mô hình.")
-        if code == 429:
-            raise AiError("Dịch vụ AI đang giới hạn tần suất hoặc hết hạn mức, hãy thử lại sau.")
-        raise AiError(f"Dịch vụ AI trả về lỗi (mã {code}), hãy thử lại sau.")
+        error = AiError(_thong_bao_ma(code))
+        error.code = code
+        error.transient = code == 429 or code >= 500
+        raise error
     return response
 
 
@@ -339,6 +356,12 @@ def rewrite(title: str, text: str, original: str, facts: list[str],
             {"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user", "content": build_user_message(
                 title, text, original, facts, instruction)}]})
+    return _reply_text(response, "AI từ chối viết lại đoạn này.",
+                       "Kết quả AI bị cắt do quá dài, hãy rút ngắn đoạn rồi thử lại.")
+
+
+def _reply_text(response, refused: str, too_long: str) -> str:
+    """Chữ trả lời trong phản hồi Chat Completions."""
     try:
         choice = response.json()["choices"][0]
         message, reason = choice["message"], choice.get("finish_reason")
@@ -346,9 +369,51 @@ def rewrite(title: str, text: str, original: str, facts: list[str],
     except (ValueError, KeyError, IndexError, TypeError, AttributeError) as exc:
         raise _fail(exc, "Dịch vụ AI trả về dữ liệu không đọc được.") from exc
     if refusal or reason == "content_filter":
-        raise AiError("AI từ chối viết lại đoạn này.")
+        raise AiError(refused)
     if reason == "length":
-        raise AiError("Kết quả AI bị cắt do quá dài, hãy rút ngắn đoạn rồi thử lại.")
+        raise AiError(too_long)
     if not isinstance(result, str) or not result.strip():
         raise AiError("AI không trả về nội dung.")
     return result.strip()
+
+
+def enabled() -> bool:
+    """Đã cấu hình dịch vụ AI hay chưa."""
+    return _config() is not None
+
+
+def chat(messages: list[dict], *, json_mode: bool = False, max_tokens: int | None = None,
+         timeout: int = 180) -> str:
+    """
+    Một lượt Chat Completions với cấu hình đang dùng.
+
+    Raises:
+        AiDisabled: Chưa cấu hình.
+        AiError: Dịch vụ lỗi (lỗi tạm đã thử lại) hoặc không trả về kết quả dùng được.
+    """
+    config = _config()
+    if config is None:
+        raise AiDisabled("Chưa cấu hình dịch vụ AI.")
+    url, key, model = config
+    use_json = json_mode and (url, model) not in _NO_JSON_MODE
+    attempt = 0
+    while True:
+        payload: dict = {"model": model, "messages": messages}
+        if use_json:
+            payload["response_format"] = {"type": "json_object"}
+        if max_tokens is not None:
+            payload["max_tokens"] = max_tokens
+        try:
+            response = _request(requests.post, url, key, timeout=(10, timeout), json=payload)
+        except AiError as exc:
+            if use_json and exc.code in (400, 422):
+                use_json = False
+                _NO_JSON_MODE.add((url, model))
+                continue
+            if exc.transient and attempt < len(RETRY_DELAYS):
+                _sleep(RETRY_DELAYS[attempt])
+                attempt += 1
+                continue
+            raise
+        return _reply_text(response, "AI từ chối trả lời.",
+                           "Kết quả AI bị cắt do quá dài, hãy giảm kích thước gói rồi thử lại.")
