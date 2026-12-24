@@ -43,23 +43,6 @@ QUESTIONS = {"bien_tan": "đã có biến tần hoặc điều khiển tốc đ�
 _OPS = {"=": lambda a, b: a == b, "<": lambda a, b: a < b, "<=": lambda a, b: a <= b,
         ">": lambda a, b: a > b, ">=": lambda a, b: a >= b}
 
-# Phủ định xét trên câu còn dấu ("chưa thấy" khác "chưa thay")
-_NEG_BEFORE = re.compile(
-    r"không (?:phát hiện|có|thấy|còn|xuất hiện|ghi nhận|bị)"
-    r"|chưa (?:thấy|phát hiện|ghi nhận|xuất hiện)"
-    r"|đã (?:được )?(?:khắc phục|xử lý|bọc|lắp)"
-    r"|đã (?:được )?(?:thay|chuyển)[^,]{0,40}?(?:toàn bộ|hoàn toàn|hết(?! hạn))"
-    r"|(?:toàn bộ|hoàn toàn) (?:là )?(?:đèn )?led"
-    r"|(?:toàn bộ|100 ?%)[^,]{0,30}?đã (?:được )?(?:thay|chuyển)")
-_NEG_AFTER = re.compile(
-    r"(?<!chưa )(?<!không )đã (?:được )?(?:khắc phục|bọc|xử lý|lắp|thay(?!(?: thế)? dần)"
-    r"|chuyển(?!(?: đổi)? dần))|không (?:đáng kể|phát hiện)|không (?:có|còn) (?:nữa|hiện tượng)")
-_STILL = re.compile(r"vẫn (?:còn|đang)")
-_CLAUSE = re.compile(r"[.;!?](?!\d)|,(?!\d)|\btuy nhiên\b|\bnhưng\b")
-# "dàn bay hơi" của máy lạnh không phải bẫy hơi
-_NOISE = re.compile(r"(?:dan|nhiet do|ap suat) bay hoi")
-
-
 def _strip(text: str) -> str:
     """Bỏ dấu, giữ nguyên số ký tự (đầu vào đã ở dạng NFC)."""
     return "".join(unicodedata.normalize("NFD", c)[0] for c in text).replace("đ", "d")
@@ -69,10 +52,84 @@ def _clean(text: str) -> str:
     return " ".join(unicodedata.normalize("NFC", text[:MAX_TEXT]).split())
 
 
+def _rx(source: str) -> tuple:
+    """Mẫu cho câu còn dấu và cho câu gõ không dấu, tra theo cờ `có dấu`."""
+    return (re.compile(_strip(source)), re.compile(source))
+
+
+# Phủ định xét trên câu còn dấu ("chưa thấy" khác "chưa thay")
+_PERCEIVE_SRC = (r"(?:không|chưa) (?:hề )?(?:phát hiện|có|thấy|ghi nhận|xuất hiện|bị)\b"
+                 r"|không (?:còn|sử dụng|dùng|xảy ra)\b")
+# "không/chưa ..." đứng trước từ khoá, không bị chen bởi vế nguyên nhân hay hệ quả
+_NEG_BEFORE = _rx(r"(?:" + _PERCEIVE_SRC + r")"
+                  r"(?:(?!\b(?:nên|vì|do|phải|để|khiến|làm|gây|mà|biến tần)\b).){0,35}$"
+                  r"|\b(?:không|chưa)(?: được| hề)? *$")
+# "đã xử lý xong": chỉ loại này mới bị "vẫn còn" hoặc "một phần" lật lại
+_DONE_BEFORE = _rx(
+    r"đã (?:được )?(?:khắc phục|xử lý|bọc|lắp)"
+    r"|đã (?:được )?(?:thay|chuyển)[^,]{0,40}?(?:toàn bộ|hoàn toàn|hết(?! hạn))"
+    r"|(?:toàn bộ|hoàn toàn) (?:là )?(?:đèn )?led"
+    r"|(?:toàn bộ|100 ?%)[^,]{0,30}?đã (?:được )?(?:thay|chuyển)")
+_DONE_AFTER = _rx(
+    r"(?<!chưa )(?<!không )đã (?:được )?(?:khắc phục|bọc|xử lý|lắp|thay(?!(?: thế)? dần)"
+    r"|chuyển(?!(?: đổi)? dần))")
+_REPLACED = _rx(r"(?<!chưa )đã (?:được )?thay(?: thế)?(?! dần)[^,]*? bằng\b")
+_DONE_WORD = _rx(r"(?<!chưa )đã (?:được )?$")
+_DONE_VERBS = ("boc", "chuyen", "thay", "lap", "khac phuc", "xu ly")
+_NEG_AFTER = _rx(r"không (?:đáng kể|phát hiện|xảy ra)|không (?:có|còn) (?:nữa|hiện tượng)")
+_PARTIAL = _rx(r"một phần|một số|(?<![\d.,])(?!100)\d{1,2}(?:[.,]\d+)? ?%"
+               r"|đã (?:được )?lắp(?: đặt)?[^,]{0,30}?(?:từ|năm \d|cách đây)")
+_STILL_BEFORE = _rx(r"vẫn (?:còn|đang)[^,]{0,30}$")
+_STILL_AFTER = _rx(r"^[^,]{0,20}vẫn (?:còn|đang)")
+# vế sau dấu phẩy có vị ngữ riêng thì không còn là phần liệt kê của phủ định trước đó
+_NEW_CLAIM = _rx(r"\b(?:nhiều|lớn|nặng|vẫn|đang|có|bị|phát hiện|xuất hiện)\b")
+_LIST_LEAD = re.compile(r" *(?:(?:\S+ ){0,4}(?:va|hay|hoac|cung nhu) )?")
+# phủ định lan qua dấu phẩy: "không phát hiện ...", hoặc "không có" + hiện tượng xấu
+_LISTING = _rx(r"(?:không|chưa) (?:hề )?(?:phát hiện|thấy|ghi nhận|xuất hiện|bị)\b|không (?:còn|xảy ra)\b"
+               r"|(?:không|chưa) có (?:hiện tượng|tình trạng|dấu hiệu|vết|chỗ|điểm|rò|xì|hở|hư|sự cố)")
+# vế mở đầu bằng thao tác vận hành là một câu kể mới
+_ACTION_LEAD = re.compile(r" *(?:khep|tiet luu|xa bo|dong bot)\b")
+_SENTENCE_END = re.compile(r"[.;!?](?!\d)|\btuy nhiên\b|\bnhưng\b")
+_COMMA = re.compile(r",(?!\d)")
+# "dàn bay hơi" của máy lạnh không phải bẫy hơi
+_NOISE = re.compile(r"(?:dan|nhiet do|ap suat) bay hoi")
+_HAVE = r"(?:đã có|đã trang bị|đã lắp(?: đặt)?|đã đầu tư|đã áp dụng|đang vận hành)"
+_HAVE_GAP = r"(?:(?!kế hoạch|dự định|ý định|chủ trương|chưa|không)[^,]){0,40}?"
+
+# Máy cùng một cụm: xét theo thứ tự, nhóm đầu tiên khớp; không khớp thì theo tên bỏ số hiệu
+_KINDS = [(kind, re.compile(r"\b(?:" + words + r")\b")) for kind, words in (
+    ("tủ bơm", "tu bom|tu dien bom|tu cap nguon bom"),
+    ("máy nén khí", "may nen khi|may nen truc vit|tram khi nen|may nen piston"),
+    ("bơm giải nhiệt", "bom giai nhiet|bom nuoc giai nhiet|bom cooling|bom lam mat chiller"),
+    ("bơm nước lạnh", "bom nuoc lanh|bom chilled|bom lanh chiller"),
+    ("bơm nước thải", "bom nuoc thai"), ("bơm giếng", "bom gieng|bom chim"),
+    ("bơm tăng áp", "bom tang ap"), ("bơm trung chuyển", "bom trung chuyen"),
+    ("bơm tuần hoàn", "bom tuan hoan"), ("máy biến áp", "may bien ap|mba"))]
+
+
 def _pattern(words) -> re.Pattern | None:
     if not words:
         return None
+    words = sorted({_strip(w) for w in words}, key=lambda w: (-len(w), w))
     return re.compile(r"(?<![a-z0-9])(?:" + "|".join(map(re.escape, words)) + r")(?![a-z0-9])")
+
+
+def _phrases(words) -> tuple:
+    """(mẫu không dấu, {dạng không dấu: cách viết có dấu}) cho từ khoá khảo sát."""
+    exact: dict = {}
+    for word in words or ():
+        if _strip(word) != word:
+            exact.setdefault(_strip(word), set()).add(word)
+    return _pattern(words), exact
+
+
+def _search(phrases: tuple, part: str, plain: str, accented: bool):
+    """Các chỗ khớp; từ viết có dấu trong luật thì câu có dấu phải khớp đúng dấu."""
+    pattern, exact = phrases
+    for m in pattern.finditer(plain) if pattern else ():
+        wanted = exact.get(m.group())
+        if not (accented and wanted) or part[m.start():m.end()] in wanted:
+            yield m
 
 
 @functools.lru_cache(maxsize=2)
@@ -82,7 +139,16 @@ def _load_rules(path: str, mtime: float) -> dict:
     for rule in items.values():
         rule["_tk"] = _pattern(rule.get("tu_khoa"))
         rule["_kg"] = _pattern(rule.get("khong_gom"))
-        rule["_ks"] = _pattern(rule.get("khao_sat"))
+        rule["_ks"] = _phrases(rule.get("khao_sat"))
+        context = rule.get("ngu_canh") or {}
+        rule["_chung"] = {_strip(w) for w in context.get("tu_chung", ())}
+        rule["_nc"] = _phrases(context.get("can"))
+        rule["_so_may"] = _pattern((rule.get("dung_so_may") or {}).get("tu_khoa"))
+        have = rule.get("da_co")
+        if have:
+            objects = r"\b(?:" + "|".join(map(re.escape, have)) + r")\b"
+            rule["_co"] = _rx(rf"(?<!chưa )(?<!không ){_HAVE}{_HAVE_GAP}{objects}"
+                              rf"|{objects}{_HAVE_GAP}(?<!chưa )(?<!không ){_HAVE}")
     return items
 
 
@@ -151,7 +217,7 @@ def _devices(raw, warnings: list) -> list:
 
 
 def _sentences(raw, warnings: list) -> list:
-    """[(câu gốc, [(vế còn dấu, vế không dấu)])]."""
+    """[(câu gốc, có dấu, [đoạn: [(vế còn dấu, vế không dấu)]])]; vế cách nhau bởi dấu phẩy."""
     if raw is None:
         return []
     if not isinstance(raw, list):
@@ -165,29 +231,58 @@ def _sentences(raw, warnings: list) -> list:
             bad += 1
             continue
         text = _clean(item)
-        clauses = []
-        for part in _CLAUSE.split(text.lower()):
-            plain = _NOISE.sub(lambda m: " " * len(m.group()), _strip(part))
-            clauses.append((part, plain))
-        out.append((text, clauses))
+        low = text.lower()
+        segments = [[(part, _NOISE.sub(lambda m: " " * len(m.group()), _strip(part)))
+                     for part in _COMMA.split(segment)] for segment in _SENTENCE_END.split(low)]
+        out.append((text, _strip(low) != low, segments))
     if bad:
         warnings.append(f"Bỏ qua {bad} câu khảo sát không phải chuỗi.")
     return out
 
 
+def _negated(part: str, m: re.Match, accented: bool) -> bool:
+    """Từ khoá khớp tại `m` trong vế này bị phủ định hoặc nói về việc đã làm xong."""
+    before, after = part[:m.start()], part[m.end():]
+    if _NEG_BEFORE[accented].search(before) or _NEG_AFTER[accented].search(after):
+        return True
+    replaced = _REPLACED[accented].search(part)
+    done = (_DONE_BEFORE[accented].search(before) or _DONE_AFTER[accented].search(after)
+            or (replaced and replaced.start() <= m.start())
+            or (m.group().startswith(_DONE_VERBS) and _DONE_WORD[accented].search(before)))
+    return bool(done) and not (_PARTIAL[accented].search(part)
+                               or _STILL_BEFORE[accented].search(before)
+                               or _STILL_AFTER[accented].search(after))
+
+
 def _survey_hits(rule: dict, sentences: list) -> list:
-    """Các câu có dấu hiệu khẳng định (không bị phủ định)."""
-    pattern, hits = rule["_ks"], []
-    if pattern is None:
-        return hits
-    for text, clauses in sentences:
-        for part, plain in clauses:
-            m = pattern.search(plain)
-            if m and (_STILL.search(part) or not (_NEG_BEFORE.search(part[:m.start()])
-                                                  or _NEG_AFTER.search(part[m.end():]))):
-                hits.append(text)
-                break
+    """Các câu có dấu hiệu khẳng định, đúng ngữ cảnh hệ thống."""
+    hits = []
+    for text, accented, segments in sentences:
+        context = any(True for seg in segments for part, plain in seg
+                      for _ in _search(rule["_nc"], part, plain, accented))
+        found = False
+        for segment in segments:
+            listed = False  # đang ở trong chuỗi liệt kê sau "không phát hiện ..."
+            for part, plain in segment:
+                claim = _NEW_CLAIM[accented].search(part)
+                for m in _search(rule["_ks"], part, plain, accented):
+                    carried = listed and not claim and not _ACTION_LEAD.match(plain) \
+                        and _LIST_LEAD.fullmatch(plain[:m.start()])
+                    if (m.group() in rule["_chung"] and not context) or carried \
+                            or _negated(part, m, accented):
+                        continue
+                    found = True
+                listed = bool(_LISTING[accented].search(part)
+                              or (listed and not claim and len(part.split()) <= 4))
+        if found:
+            hits.append(text)
     return hits
+
+
+def _already_has(rule: dict, sentences: list) -> bool:
+    return "_co" in rule and any(
+        rule["_co"][accented].search(part) and not _PARTIAL[accented].search(part)
+        for _, accented, segments in sentences for seg in segments for part, _ in seg)
 
 
 def _matches(rule: dict, dev: dict) -> bool:
@@ -230,15 +325,40 @@ def _cond_text(cond: dict) -> str:
     return f"{label} {phep} {_vn(cond['gia_tri'])}{unit}"
 
 
+def _is_cluster(rule: dict) -> bool:
+    """Luật phụ thuộc số máy trong cụm ("ít nhất một máy" thì không tính)."""
+    return any(c["khoa"] == "so_thiet_bi" and not (c["phep"] == ">=" and c["gia_tri"] <= 1)
+               for c in rule["dieu_kien"])
+
+
+def _kind(text: str) -> str | None:
+    return next((k for k, rx in _KINDS if rx.search(text)), None)
+
+
+def _named_in(hits: list, matched: list) -> list:
+    """Chỉ giữ thiết bị mà câu khảo sát gọi đúng kiểu hoặc đúng tên; không có thì trả rỗng."""
+    texts = [_strip(text.lower()) for text in hits]
+    kinds = {k for k, rx in _KINDS for t in texts if rx.search(t)}
+    return [(i, d) for i, d in matched
+            if _kind(d["_text"]) in kinds or any(_strip(d["ten"].lower()) in t for t in texts)]
+
+
+def _clusters(matched: list) -> list:
+    groups: dict = {}
+    for i, dev in matched:
+        kind = _kind(dev["_text"]) or " ".join(re.sub(r"\bso\b|[\d#().-]+", " ", dev["_text"]).split())
+        groups.setdefault((dev["he_thong"], kind), []).append((i, dev))
+    return list(groups.values())
+
+
 def _select(rule: dict, matched: list) -> dict:
     """
-    Lọc thiết bị theo điều kiện.
+    Lọc một nhóm thiết bị theo điều kiện; số máy đếm trước khi lọc biến tần.
 
     Trả {"devs", "unknown": [điều kiện bắt buộc chưa biết], "failed": lý do loại hoặc None}.
     """
     conds = rule["dieu_kien"]
     per_device = [c for c in conds if c["khoa"] != "so_thiet_bi" and c["bat_buoc"]]
-    cluster = [c for c in conds if c["khoa"] == "so_thiet_bi"]
     sure, maybe, rejected = [], [], []
     for i, dev in matched:
         states = [(c, _check(c, dev.get(c["khoa"]))) for c in per_device]
@@ -249,7 +369,7 @@ def _select(rule: dict, matched: list) -> dict:
             maybe.append((i, dev, [c for c, s in states if s is None]))
         else:
             sure.append((i, dev))
-    if rejected and not sure and not maybe:
+    if not sure and not maybe:
         dev, cond = rejected[0]
         more = f" và {len(rejected) - 1} thiết bị khác" if len(rejected) > 1 else ""
         key = cond["khoa"]
@@ -259,21 +379,23 @@ def _select(rule: dict, matched: list) -> dict:
             actual = f"{NUMBERS[key][0]} {_vn(dev[key])}{NUMBERS[key][1]}"
         return {"devs": [], "unknown": [], "failed":
                 f"{dev['ten']}{more}: {actual}, trong khi cần {_cond_text(cond)}. {cond['ly_do']}"}
-    everyone = sure + [(i, d) for i, d, _ in maybe]
-    for devs, unknown in ((sure, []), (everyone, [c for _, _, cs in maybe for c in cs])):
-        if not devs:
-            continue
-        states = [(c, _check_count(c, [d for _, d in devs])) for c in cluster]
-        if not any(s is False for _, s in states):
-            return {"devs": devs, "failed": None,
-                    "unknown": unknown + [c for c, s in states if s is None]}
-    if not everyone:
-        return {"devs": [], "unknown": cluster + per_device, "failed": None}
-    left = [d for _, d in everyone]
-    count = sum(int(d["so_luong"] or 1) for d in left)
-    cond = next(c for c in cluster if _check_count(c, left) is False)
-    return {"devs": [], "unknown": [], "failed":
-            f"Có {count} máy phù hợp loại, trong khi cần {_cond_text(cond)}. {cond['ly_do']}"}
+    # luật cho máy chưa biến tần vẫn đếm máy đã biến tần trong cụm; trượt điều kiện khác thì không
+    members = [d for _, d in matched
+               if all((c["khoa"] == "bien_tan" and not c["gia_tri"]) or _check(c, d.get(c["khoa"])) is not False
+                      for c in per_device)]
+    states = [(c, _check_count(c, members)) for c in conds if c["khoa"] == "so_thiet_bi"]
+    for cond, state in states:
+        if state is False and cond["bat_buoc"]:
+            count = sum(int(d["so_luong"] or 1) for d in members)
+            return {"devs": [], "unknown": [], "failed":
+                    f"Có {count} máy cùng loại, trong khi cần {_cond_text(cond)}. {cond['ly_do']}"}
+    # cụm máy còn máy chưa rõ thì cả cụm phải hỏi lại
+    use_maybe = maybe if not sure or _is_cluster(rule) else []
+    devs = sorted(sure + [(i, d) for i, d, _ in use_maybe], key=lambda pair: pair[0])
+    return {"devs": devs, "failed": None,
+            "unknown": [c for _, _, cs in use_maybe for c in cs]
+            + [c for c, s in states if s is None],
+            "wrong_size": any(s is False for _, s in states)}
 
 
 def _describe(dev: dict) -> str:
@@ -296,30 +418,44 @@ def _potential(devs: list) -> float:
     return total
 
 
-def _fill(cells: dict, devs: list) -> tuple[dict, dict]:
-    """Ô nhập lấy chắc chắn được từ thiết bị: {ô: số}, {ô: nguồn}."""
-    units = []
-    for d in devs:
-        units += [d] * min(int(d["so_luong"] or 1), 20)
+def _fill(cells: dict, filters: dict, devs: list, station: list) -> tuple[dict, dict]:
+    """
+    Ô nhập lấy chắc chắn được từ thiết bị: {ô: số}, {ô: nguồn}.
+
+    `station` là mọi máy của cụm (dùng khi đếm số máy). `filters` {ô: "từ" | "!từ"} chỉ lấy thiết bị
+    có (hoặc không có) từ đó trong tên/loại, "^từ" là tên mở đầu bằng từ đó; ô cộng dồn để trống nếu có máy bị bỏ ra.
+    """
     values, sources = {}, {}
     for cell, spec in cells.items():
         value = source = None
+        word = filters.get(cell, "")
+        everyone = station if spec == "so_luong*tong" else devs
+        pool = everyone
+        if word:
+            has = re.compile(r"\b" + re.escape(word.lstrip("!^")) + r"\b")
+            find = has.match if word.startswith("^") else has.search
+            pool = [d for d in everyone if bool(find(d["_text"])) != word.startswith("!")]
+        units = []
+        for d in pool:
+            units += [d] * min(int(d["so_luong"] or 1), 20)
         if spec.endswith("*tong"):
             key = spec[:-5]
-            parts = [(d["so_luong"], 1 if key == "so_luong" else d[key]) for d in devs]
+            parts = [(d["so_luong"], 1 if key == "so_luong" else d[key]) for d in pool]
+            if len(pool) != len(everyone):
+                parts = []
             if parts and all(n is not None and v is not None for n, v in parts):
                 value = sum(n * v for n, v in parts)
-                source = f"tổng của {', '.join(d['ten'] for d in devs[:5])}: {key}"
+                source = f"tổng của {', '.join(d['ten'] for d in pool[:5])}: {key}"
         elif "#" in spec:
             key, n = spec.split("#")
             if int(n) <= len(units) and units[int(n) - 1][key] is not None:
                 value = units[int(n) - 1][key]
                 source = f"{units[int(n) - 1]['ten']}: {key}"
         else:
-            found = {d[spec] for d in devs}
+            found = {d[spec] for d in pool}
             if len(found) == 1 and None not in found:
                 value = found.pop()
-                source = f"{devs[0]['ten']}: {spec}"
+                source = f"{pool[0]['ten']}: {spec}"
         if value is not None:
             values[cell] = value
             sources[cell] = source
@@ -331,29 +467,58 @@ def _evaluate(sid: str, rule: dict, devices: list, sentences: list, industry) ->
     wanted = rule.get("nganh")
     if wanted and industry and industry not in wanted:
         return None
+    if _already_has(rule, sentences):
+        return None
     matched = [(i, d) for i, d in enumerate(devices) if _matches(rule, d)]
+    if rule["_so_may"] is not None:  # từ khoá chỉ nhận khi có đúng số máy (vị trí lọc)
+        limited = [(i, d) for i, d in matched if rule["_so_may"].search(d["_text"])
+                   and all(_check(c, d.get(c["khoa"])) is not False for c in rule["dieu_kien"]
+                           if c["bat_buoc"] and c["khoa"] != "so_thiet_bi")]
+        if sum(int(d["so_luong"] or 1) for _, d in limited) != rule["dung_so_may"]["so_may"]:
+            matched = [(i, d) for i, d in matched if not rule["_so_may"].search(d["_text"])]
     hits = _survey_hits(rule, sentences)
+    vague = False  # câu khảo sát không cho biết nói về máy nào trong nhiều kiểu máy
+    if matched and hits and rule.get("can_dau_hieu"):
+        named = _named_in(hits, matched)
+        systems = {d["he_thong"] for _, d in matched}
+        kinds = {_kind(d["_text"]) for d in devices if d["he_thong"] in systems}
+        vague = not named and len(kinds) > 1
+        matched = named or matched
     if not matched and not hits:
         # câu phủ định ("đã lắp điện mặt trời") là đã có câu trả lời, không hỏi lại
-        answered = rule["_ks"] is not None and any(
-            rule["_ks"].search(plain) for _, clauses in sentences for _, plain in clauses)
+        answered = any(True for _, accented, segments in sentences for seg in segments
+                       for part, plain in seg
+                       for _ in _search(rule["_ks"], part, plain, accented))
         if rule.get("luon_hoi") and devices and not answered:
             return {"muc": "can_xac_nhan", "diem": 0,
                     "ly_do": ["Hồ sơ chưa có thông tin để kết luận; nên hỏi đơn vị."],
-                    "can_xac_nhan": [rule["luon_hoi"]], "_devs": [], "_idx": set()}
+                    "can_xac_nhan": [rule["luon_hoi"]], "_devs": [], "_idx": set(), "_station": []}
         return None
+    station: list = []
     if matched:
-        chosen = _select(rule, matched)
-        if chosen["failed"]:
-            return {"loai_tru": chosen["failed"]}
+        groups = _clusters(matched) if _is_cluster(rule) else [matched]
+        options = [(_select(rule, group), group) for group in groups]
+        usable = [o for o in options if not o[0]["failed"]]
+        if not usable:
+            return {"loai_tru": options[0][0]["failed"]}
+        chosen, group = min(usable, key=lambda o: (
+            bool(o[0]["unknown"]), -_potential([d for _, d in o[0]["devs"]])))
+        station = [d for _, d in group]
     else:
         chosen = {"devs": [], "unknown": [c for c in rule["dieu_kien"] if c["bat_buoc"]]}
-    devs = [d for _, d in chosen["devs"]]
+    vague = vague or chosen.get("wrong_size", False)
     unknown = chosen["unknown"]
+    devs = [d for _, d in chosen["devs"]]
     proven = [c for c in rule["dieu_kien"] if c["bat_buoc"] and devs and c not in unknown]
+    # công suất đo dưới nửa định mức là lý do để hỏi mức tải, không tự suy ra mức tải
+    low = [d for d in devs if d["tai_pct"] is None and d["p_do_kw"] is not None
+           and d["p_dinh_muc_kw"] and d["p_do_kw"] < 0.5 * d["p_dinh_muc_kw"]] \
+        if any(c["khoa"] == "tai_pct" for c in rule["dieu_kien"]) else []
     if rule.get("can_dau_hieu") and not hits and not any(
             c["khoa"] in ("tai_pct", "cosphi", "thdi_pct") for c in proven):
-        return None
+        if not low:
+            return None
+        devs = low  # chỉ những máy có số đo thấp là có căn cứ
 
     score = (2 if devs else 0) + (3 if hits else 0) + 2 * len(proven)
     reasons = [_describe(d) for d in devs[:5]]
@@ -364,7 +529,7 @@ def _evaluate(sid: str, rule: dict, devices: list, sentences: list, industry) ->
     for cond in rule["dieu_kien"]:
         if cond["bat_buoc"] or not devs:
             continue
-        states = ([_check_count(cond, devs)] if cond["khoa"] == "so_thiet_bi"
+        states = ([_check_count(cond, station)] if cond["khoa"] == "so_thiet_bi"
                   else [_check(cond, d[cond["khoa"]]) for d in devs])
         if True in states:
             score += 1
@@ -375,8 +540,15 @@ def _evaluate(sid: str, rule: dict, devices: list, sentences: list, industry) ->
             reasons.append(f"Lưu ý: chưa đạt {_cond_text(cond)}. {cond['ly_do']}")
     reasons += [f"Khảo sát ghi nhận: \"{text[:300]}\"" for text in hits[:3]]
     for key in dict.fromkeys(c["khoa"] for c in unknown):
-        names = [d["ten"] for d in devs if key != "so_thiet_bi" and d.get(key) is None][:5]
+        names = [d["ten"] for d in devs if key != "so_thiet_bi" and d.get(key) is None
+                 and not (key == "tai_pct" and d in low)][:5]
+        if key == "tai_pct" and low and not names:
+            continue  # hỏi kèm số đo ở dưới
         ask.append(f"{', '.join(names) + ': ' if names else ''}{QUESTIONS[key]}? ({key})")
+    ask += [f"{d['ten']}: công suất đo {_vn(d['p_do_kw'])} kW dưới một nửa định mức "
+            f"{_vn(d['p_dinh_muc_kw'])} kW; xác nhận mức tải thực tế? (tai_pct)" for d in low[:5]]
+    if vague:
+        ask.append("Xác định máy áp dụng và công suất từng máy trước khi tính.")
     if not devs:
         ask.append("Xác nhận thiết bị cụ thể liên quan: tên, số lượng, công suất, giờ chạy.")
     elif not hits and not proven:
@@ -384,10 +556,27 @@ def _evaluate(sid: str, rule: dict, devices: list, sentences: list, industry) ->
     if wanted and not industry:
         ask.append("Đơn vị có thuộc ngành phù hợp với giải pháp này không? (nganh)")
     mandatory_unknown = any(c["bat_buoc"] for c in chosen["unknown"])
-    strong = (devs and not mandatory_unknown and (proven or hits) and not rule.get("than_trong")
+    strong = (devs and not mandatory_unknown and (proven or hits) and not vague and not rule.get("than_trong")
               and not (wanted and not industry))
     return {"muc": "manh" if strong else "can_xac_nhan", "diem": score, "ly_do": reasons,
-            "can_xac_nhan": ask, "_devs": devs, "_idx": {i for i, _ in chosen["devs"]}}
+            "can_xac_nhan": ask, "_devs": devs, "_vague": vague,
+            # luật cụm: trùng khi cùng cụm máy, dù chọn máy khác nhau trong cụm
+            "_idx": {i for i, d in enumerate(devices)
+                     if any(d is x for x in (station if _is_cluster(rule) else devs))},
+            "_station": station if _is_cluster(rule) else devs}
+
+
+def _industry(raw, rules: dict, warnings: list):
+    """Mã ngành đã biết ("Nhà máy" → "nha_may"); không nhận ra thì coi là chưa biết."""
+    if not isinstance(raw, str) or not raw.strip():
+        return None
+    code = "_".join(re.split(r"[\s_-]+", _strip(_clean(raw).lower())))
+    known = {"benh_vien", "nha_may", "toa_nha", "khach_san", "truong_hoc", "van_phong", "sieu_thi"}
+    known.update(n for r in rules.values() for n in r.get("nganh") or ())
+    if code in known:
+        return code
+    warnings.append(f"Không nhận ra ngành '{_clean(raw)[:MAX_NAME]}'; coi là chưa biết.")
+    return None
 
 
 def suggest(ho_so, toi_da=None, *, catalog_path: str = catalog.CATALOG_PATH,
@@ -407,11 +596,10 @@ def suggest(ho_so, toi_da=None, *, catalog_path: str = catalog.CATALOG_PATH,
     if toi_da is not None and (type(toi_da) is not int or toi_da < 1):
         raise ValueError("Số giải pháp tối đa (toi_da) phải là số nguyên dương.")
     warnings: list[str] = []
-    industry = ho_so.get("nganh")
-    industry = industry.strip() if isinstance(industry, str) and industry.strip() else None
     devices = _devices(ho_so.get("thiet_bi"), warnings)
     sentences = _sentences(ho_so.get("khao_sat"), warnings)
     rules = load_rules(calc_dir)
+    industry = _industry(ho_so.get("nganh"), rules, warnings)
     entries = {e["id"]: e for e in catalog.load_catalog(catalog_path).get("solutions", [])}
 
     found, rejected = [], []
@@ -453,8 +641,11 @@ def suggest(ho_so, toi_da=None, *, catalog_path: str = catalog.CATALOG_PATH,
         schema = gp_engine.input_schema(sid, catalog_path=catalog_path, calc_dir=calc_dir)["o"]
         cells = {o["o"] for o in schema}
         devs = item["_devs"]
-        values, sources = _fill({c: s for c, s in rule["dien_o"].items() if c in cells}, devs) \
-            if devs else ({}, {})
+        fill = {c: spec for c, spec in rule["dien_o"].items() if c in cells
+                # chưa rõ máy nào thì không điền công suất và số máy
+                and not (item.get("_vague") and (spec.startswith("p_") or spec.endswith("*tong")))}
+        values, sources = _fill(fill,
+                                rule.get("loc_o") or {}, devs, item["_station"]) if devs else ({}, {})
         output.append({
             "id": sid, "ten": item["ten"], "nhom_danh_muc": item["nhom_danh_muc"],
             "muc": item["muc"], "diem": item["diem"], "thiet_bi": [d["ten"] for d in devs],

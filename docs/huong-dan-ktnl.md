@@ -523,8 +523,13 @@ nơi gọi (kể cả luồng viết báo cáo bằng AI) chỉ điền ô nhậ
   `nang_luong_tai_tao`, `quan_ly`, `khac`. `p_do_kw`, `p_dinh_muc_kw` là của một máy.
 - Trả về `giai_phap` (GP nội vi đứng đầu), `khong_phu_hop` (đúng loại thiết bị nhưng trượt điều kiện
   bắt buộc) và `canh_bao` (dữ liệu sai kiểu, số đo mâu thuẫn).
-- `muc`: `manh` khi có thiết bị khớp, đủ điều kiện bắt buộc và có dấu hiệu; `can_xac_nhan` thì đọc
-  câu hỏi trong `can_xac_nhan` trước khi đưa vào báo cáo.
+- `muc`: `manh` khi có thiết bị khớp, đủ điều kiện bắt buộc và có số đo đạt điều kiện hoặc câu khảo
+  sát nêu tình trạng; `can_xac_nhan` thì đọc câu hỏi trong `can_xac_nhan` trước khi đưa vào báo cáo.
+- `nganh`: nhận mã (`nha_may`) hoặc tên ("Nhà máy"); không nhận ra thì cảnh báo và coi là chưa biết.
+- Câu khảo sát: câu phủ định ("không phát hiện ... , ...", "chưa bị", "đã thay ... bằng") không tính;
+  "một phần", "một số", "30 %" không coi là đã làm xong. Nên gõ tiếng Việt có dấu: câu không dấu dễ
+  nhầm ("bẫy hơi"/"bay hơi").
+- Thiết bị đã có công suất đo dưới một nửa định mức mà thiếu `tai_pct` thì được hỏi mức tải.
 - `nhap` nạp thẳng vào `gp_engine.compute` (`selections: [{"id", "nhap"}]`), `nguon_nhap` cho biết số
   lấy từ đâu, `thieu` là các ô còn phải nhập. `thay_the` là phương án cùng loại trên cùng thiết bị,
   chỉ chọn một.
@@ -534,6 +539,20 @@ nơi gọi (kể cả luồng viết báo cáo bằng AI) chỉ điền ô nhậ
   `khong_gom` (loại nhầm), `khao_sat`, `dieu_kien`, `nhom_trung`, `nganh`, `dien_o` (`khoá`,
   `khoá#n` = máy thứ n, `khoá*tong` = cộng các máy), `can_dau_hieu` (chỉ gợi ý khi có câu khảo sát
   hoặc số đo chứng minh). Thêm giải pháp vào thư viện thì thêm mục tương ứng ở đây.
+  - `khao_sat` viết có dấu (`bẫy hơi`) thì câu có dấu phải khớp đúng dấu.
+  - `ngu_canh`: `{"tu_chung": [...], "can": [...]}`; từ khoá chung trong `tu_chung` chỉ tính khi cùng
+    câu có một từ ngữ cảnh trong `can` (đúng hệ thống).
+  - `da_co`: đối tượng của giải pháp lắp mới; câu "đã có/đã trang bị/đã lắp/đang vận hành ..." khớp
+    thì không gợi ý và không hỏi.
+  - `luon_hoi`: câu hỏi vẫn đưa ra (mức `can_xac_nhan`, điểm 0) khi hồ sơ có thiết bị mà không có
+    dấu hiệu nào; câu khảo sát đã nhắc tới thì không hỏi.
+  - `loc_o`: `{ô: "từ" | "!từ" | "^từ"}`, ô chỉ lấy thiết bị có (không có, mở đầu bằng) từ đó.
+  - `dung_so_may`: `{"tu_khoa": [...], "so_may": n}`, các từ khoá này chỉ nhận khi có đúng n máy đạt điều kiện.
+- Điều kiện số máy đếm theo cụm cùng hệ thống và cùng kiểu (bơm giải nhiệt, bơm nước lạnh, máy nén
+  khí...), gồm cả máy đã có biến tần.
+- `so_luong` là số máy chạy đồng thời; máy dự phòng nên ghi dòng riêng có chữ "dự phòng".
+- Câu khảo sát nên nêu đúng tên máy: có nhiều kiểu bơm mà câu chỉ ghi "bơm" thì gợi ý ở mức
+  `can_xac_nhan` và để trống ô công suất.
 - Chưa dùng `thong_tin_chung`, `nhien_lieu`. Thư viện chưa có: biến tần quạt tháp giải nhiệt, đèn
   đường năng lượng mặt trời, điều khiển DO cho máy thổi khí sẵn có, nước nóng mặt trời thay điện.
 

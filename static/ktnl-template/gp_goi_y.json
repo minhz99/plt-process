@@ -41,7 +41,27 @@
    "dien_o": {
     "D8": "gio_ngay",
     "D10": "he_so_su_dung"
-   }
+   },
+   "ngu_canh": {
+    "tu_chung": [
+     "xi ho",
+     "diem ro ri",
+     "de xi khi"
+    ],
+    "can": [
+     "khi nen",
+     "may nen",
+     "tram khi",
+     "binh tich",
+     "binh khi"
+    ]
+   },
+   "khong_gom": [
+    "chiller",
+    "lanh",
+    "kho lanh",
+    "dieu hoa"
+   ]
   },
   "khi-nen-07---vs-bo-loc-dau-hut-mnk": {
    "he_thong": [
@@ -70,7 +90,26 @@
     "D7": "gio_ngay",
     "D9": "he_so_su_dung",
     "D11": "p_dinh_muc_kw"
-   }
+   },
+   "ngu_canh": {
+    "tu_chung": [
+     "loc bi tac",
+     "bui bam bo loc"
+    ],
+    "can": [
+     "khi nen",
+     "may nen",
+     "tram khi",
+     "binh tich",
+     "binh khi"
+    ]
+   },
+   "khong_gom": [
+    "chiller",
+    "lanh",
+    "kho lanh",
+    "dieu hoa"
+   ]
   },
   "khi-nen-06---phan-chia-ap-suat-mnk": {
    "he_thong": [
@@ -98,7 +137,28 @@
    "dien_o": {
     "D7": "gio_ngay",
     "D9": "he_so_su_dung"
-   }
+   },
+   "ngu_canh": {
+    "tu_chung": [
+     "van giam ap",
+     "tram rieng",
+     "ap suat thap hon",
+     "ap suat su dung khac nhau"
+    ],
+    "can": [
+     "khi nen",
+     "may nen",
+     "tram khi",
+     "binh tich",
+     "binh khi"
+    ]
+   },
+   "khong_gom": [
+    "chiller",
+    "lanh",
+    "kho lanh",
+    "dieu hoa"
+   ]
   },
   "khi-nen-08---bt-cho-1-mnk": {
    "he_thong": [
@@ -155,7 +215,25 @@
     "D7": "gio_ngay",
     "D9": "he_so_su_dung",
     "D11": "p_dinh_muc_kw"
-   }
+   },
+   "ngu_canh": {
+    "tu_chung": [
+     "thoi gian khong tai"
+    ],
+    "can": [
+     "khi nen",
+     "may nen",
+     "tram khi",
+     "binh tich",
+     "binh khi"
+    ]
+   },
+   "khong_gom": [
+    "chiller",
+    "lanh",
+    "kho lanh",
+    "dieu hoa"
+   ]
   },
   "khi-nen-04---1-bt-cho-cum-may-da-co-bdk": {
    "he_thong": [
@@ -204,7 +282,13 @@
     "D11": "p_dinh_muc_kw",
     "D16": "so_luong*tong"
    },
-   "can_dau_hieu": true
+   "can_dau_hieu": true,
+   "khong_gom": [
+    "chiller",
+    "lanh",
+    "kho lanh",
+    "dieu hoa"
+   ]
   },
   "khi-nen-02---bdk-cho-cum-mnk-da-co-bt": {
    "he_thong": [
@@ -222,7 +306,8 @@
     "chua co bo dieu khien trung tam",
     "bien tan chay doc lap",
     "cai dat ap suat rieng",
-    "hoat dong doc lap"
+    "hoat dong doc lap",
+    "chua co bo dieu khien chung"
    ],
    "dieu_kien": [
     {
@@ -252,7 +337,26 @@
    "dien_o": {
     "D8": "gio_ngay",
     "D10": "he_so_su_dung"
-   }
+   },
+   "ngu_canh": {
+    "tu_chung": [
+     "cai dat ap suat rieng",
+     "hoat dong doc lap"
+    ],
+    "can": [
+     "khi nen",
+     "may nen",
+     "tram khi",
+     "binh tich",
+     "binh khi"
+    ]
+   },
+   "khong_gom": [
+    "chiller",
+    "lanh",
+    "kho lanh",
+    "dieu hoa"
+   ]
   },
   "khi-nen-05---bt---bdk-cho-nhieu-mnk": {
    "he_thong": [
@@ -302,7 +406,26 @@
     "D8": "gio_ngay",
     "D11": "p_dinh_muc_kw",
     "D16": "so_luong*tong"
-   }
+   },
+   "ngu_canh": {
+    "tu_chung": [
+     "thoi gian khong tai",
+     "luan phien"
+    ],
+    "can": [
+     "khi nen",
+     "may nen",
+     "tram khi",
+     "binh tich",
+     "binh khi"
+    ]
+   },
+   "khong_gom": [
+    "chiller",
+    "lanh",
+    "kho lanh",
+    "dieu hoa"
+   ]
   },
   "khi-nen-giai-nhiet-dau-mnk": {
    "he_thong": [
@@ -326,10 +449,10 @@
    "dieu_kien": [
     {
      "khoa": "so_thiet_bi",
-     "phep": ">=",
+     "phep": "=",
      "gia_tri": 3,
      "bat_buoc": true,
-     "ly_do": "Phương án cho trạm ba máy trở lên chạy chung một mạng."
+     "ly_do": "Phương án này tính cho trạm đúng ba máy; từ bốn máy dùng phương án cho nhiều máy."
     },
     {
      "khoa": "bien_tan",
@@ -354,7 +477,26 @@
     "D13": "p_dinh_muc_kw#1",
     "E13": "p_dinh_muc_kw#2",
     "F13": "p_dinh_muc_kw#3"
-   }
+   },
+   "ngu_canh": {
+    "tu_chung": [
+     "thoi gian khong tai",
+     "luan phien"
+    ],
+    "can": [
+     "khi nen",
+     "may nen",
+     "tram khi",
+     "binh tich",
+     "binh khi"
+    ]
+   },
+   "khong_gom": [
+    "chiller",
+    "lanh",
+    "kho lanh",
+    "dieu hoa"
+   ]
   },
   "khi-nen-05---bt-bdk-cho-cum-2-mnk": {
    "he_thong": [
@@ -372,8 +514,7 @@
     "load/unload",
     "load unload",
     "co tai khong tai",
-    "thoi gian khong tai",
-    "hai may song song"
+    "thoi gian khong tai"
    ],
    "dieu_kien": [
     {
@@ -388,7 +529,7 @@
      "phep": "=",
      "gia_tri": false,
      "bat_buoc": true,
-     "ly_do": "Cụm chưa có biến tần."
+     "ly_do": "Áp dụng cho các máy chưa có biến tần trong cụm."
     },
     {
      "khoa": "gio_ngay",
@@ -405,7 +546,25 @@
     "D11": "he_so_su_dung",
     "D13": "p_dinh_muc_kw#1",
     "E13": "p_dinh_muc_kw#2"
-   }
+   },
+   "ngu_canh": {
+    "tu_chung": [
+     "thoi gian khong tai"
+    ],
+    "can": [
+     "khi nen",
+     "may nen",
+     "tram khi",
+     "binh tich",
+     "binh khi"
+    ]
+   },
+   "khong_gom": [
+    "chiller",
+    "lanh",
+    "kho lanh",
+    "dieu hoa"
+   ]
   },
   "khi-nen-10---duong-dan-khi-nong-ra-ngoai-mt": {
    "he_thong": [
@@ -433,8 +592,29 @@
    "dien_o": {
     "D7": "gio_ngay",
     "D9": "he_so_su_dung",
-    "D10": "p_do_kw"
-   }
+    "D10": "p_do_kw*tong"
+   },
+   "ngu_canh": {
+    "tu_chung": [
+     "thong gio kem",
+     "khong gian kin",
+     "nhiet do khi hut cao",
+     "khi nong quan lai"
+    ],
+    "can": [
+     "khi nen",
+     "may nen",
+     "tram khi",
+     "binh tich",
+     "binh khi"
+    ]
+   },
+   "khong_gom": [
+    "chiller",
+    "lanh",
+    "kho lanh",
+    "dieu hoa"
+   ]
   },
   "khi-nen-09---tang-cuong-giai-nhiet-dau-mnk": {
    "he_thong": [
@@ -463,7 +643,13 @@
     "D7": "gio_ngay",
     "D9": "he_so_su_dung"
    },
-   "can_dau_hieu": true
+   "can_dau_hieu": true,
+   "khong_gom": [
+    "chiller",
+    "lanh",
+    "kho lanh",
+    "dieu hoa"
+   ]
   },
   "khi-nen-03---gia-nhiet-khi-nen": {
    "he_thong": [
@@ -479,8 +665,7 @@
    "khao_sat": [
     "may say khi nen qua tai",
     "khi nen vao may say nong",
-    "diem suong khong dat",
-    "may say khi"
+    "diem suong khong dat"
    ],
    "dieu_kien": [],
    "nhom_trung": null,
@@ -521,7 +706,16 @@
    "nhom_trung": null,
    "nganh": null,
    "dien_o": {},
-   "can_dau_hieu": true
+   "can_dau_hieu": true,
+   "da_co": [
+    "thu hồi nhiệt máy nén"
+   ],
+   "khong_gom": [
+    "chiller",
+    "lanh",
+    "kho lanh",
+    "dieu hoa"
+   ]
   },
   "khi-nen-12---thay-mnk-hai-cap-bien-tan": {
    "he_thong": [
@@ -549,7 +743,13 @@
    "dien_o": {
     "D10": "he_so_su_dung"
    },
-   "can_dau_hieu": true
+   "can_dau_hieu": true,
+   "khong_gom": [
+    "chiller",
+    "lanh",
+    "kho lanh",
+    "dieu hoa"
+   ]
   },
   "khi-nen-13---van-xa-nuoc-ngung-khong-ton-that": {
    "he_thong": [
@@ -576,7 +776,28 @@
    "nhom_trung": null,
    "nganh": null,
    "dien_o": {},
-   "can_dau_hieu": true
+   "can_dau_hieu": true,
+   "ngu_canh": {
+    "tu_chung": [
+     "van xa he mo",
+     "xa nuoc bang tay",
+     "van xa hen gio",
+     "van xa timer"
+    ],
+    "can": [
+     "khi nen",
+     "may nen",
+     "tram khi",
+     "binh tich",
+     "binh khi"
+    ]
+   },
+   "khong_gom": [
+    "chiller",
+    "lanh",
+    "kho lanh",
+    "dieu hoa"
+   ]
   },
   "bom-04---bdk-cho-bom-gn-da-co-bt--khong-dieu-chinh-tan-so": {
    "he_thong": [
@@ -628,7 +849,18 @@
     "bom pccc",
     "du phong"
    ],
-   "can_dau_hieu": true
+   "can_dau_hieu": true,
+   "ngu_canh": {
+    "tu_chung": [
+     "tan so co dinh",
+     "cai dat tan so co dinh",
+     "bien tan khong dieu chinh",
+     "chay co dinh 45 hz"
+    ],
+    "can": [
+     "bơm"
+    ]
+   }
   },
   "bom-03---bdk-cho-cum-bom-da-co-bt--nhieu-bom-hd-tan-so-thap-": {
    "he_thong": [
@@ -694,7 +926,8 @@
     "bom trung chuyen",
     "bom tang ap",
     "bom tuan hoan",
-    "bom cong nghe"
+    "bom cong nghe",
+    "bom giai nhiet"
    ],
    "khao_sat": [
     "van dieu tiet",
@@ -715,8 +948,8 @@
      "khoa": "so_thiet_bi",
      "phep": "=",
      "gia_tri": 1,
-     "bat_buoc": true,
-     "ly_do": "Một bơm đơn lẻ; cụm bơm xét phương án điều khiển chung."
+     "bat_buoc": false,
+     "ly_do": "Bảng tính cho một bơm; cụm nhiều bơm phải xét điều khiển chung và công suất từng bơm."
     },
     {
      "khoa": "gio_ngay",
@@ -746,12 +979,23 @@
     "bom cuu hoa",
     "bom pccc",
     "du phong",
-    "bom giai nhiet",
     "bom nuoc lanh",
     "bom gieng",
     "bom nuoc thai"
    ],
-   "can_dau_hieu": true
+   "can_dau_hieu": true,
+   "ngu_canh": {
+    "tu_chung": [
+     "van dieu tiet",
+     "tiet luu",
+     "dong bot van",
+     "khep van",
+     "van mo mot phan"
+    ],
+    "can": [
+     "bơm"
+    ]
+   }
   },
   "bom-08---bt-bom--chia-tai": {
    "he_thong": [
@@ -800,8 +1044,8 @@
    "dien_o": {
     "D7": "gio_ngay",
     "D9": "he_so_su_dung",
-    "D11": "p_dinh_muc_kw",
-    "D12": "p_do_kw"
+    "D11": "p_dinh_muc_kw*tong",
+    "D12": "p_do_kw*tong"
    },
    "khong_gom": [
     "bom nhiet",
@@ -809,7 +1053,18 @@
     "bom cuu hoa",
     "bom pccc",
     "du phong"
-   ]
+   ],
+   "ngu_canh": {
+    "tu_chung": [
+     "luu luong khong doi",
+     "bam theo phu tai"
+    ],
+    "can": [
+     "bơm",
+     "nước lạnh",
+     "chiller"
+    ]
+   }
   },
   "bom-01---bt-2-bom-giai-nhiet--chia-mua-dong---mua-he": {
    "he_thong": [
@@ -868,7 +1123,18 @@
     "bom cuu hoa",
     "bom pccc",
     "du phong"
-   ]
+   ],
+   "ngu_canh": {
+    "tu_chung": [
+     "bam theo phu tai",
+     "nhiet do moi truong thay doi",
+     "mua dong mua he"
+    ],
+    "can": [
+     "bơm"
+    ]
+   },
+   "can_dau_hieu": true
   },
   "bom-07---bt-cum-2-bom": {
    "he_thong": [
@@ -886,8 +1152,7 @@
    "khao_sat": [
     "van dieu tiet",
     "tiet luu",
-    "khep van",
-    "bom giai nhiet"
+    "khep van"
    ],
    "dieu_kien": [
     {
@@ -895,7 +1160,7 @@
      "phep": "=",
      "gia_tri": false,
      "bat_buoc": true,
-     "ly_do": "Cụm chưa có biến tần."
+     "ly_do": "Áp dụng cho các máy chưa có biến tần trong cụm."
     },
     {
      "khoa": "so_thiet_bi",
@@ -934,7 +1199,17 @@
     "bom cuu hoa",
     "bom pccc",
     "du phong"
-   ]
+   ],
+   "ngu_canh": {
+    "tu_chung": [
+     "van dieu tiet",
+     "tiet luu",
+     "khep van"
+    ],
+    "can": [
+     "bơm"
+    ]
+   }
   },
   "bom-07---bt-cum-3-bom": {
    "he_thong": [
@@ -950,7 +1225,6 @@
     "bom lam mat chiller"
    ],
    "khao_sat": [
-    "bom giai nhiet",
     "theo nhiet do nuoc",
     "bam theo phu tai"
    ],
@@ -960,7 +1234,7 @@
      "phep": "=",
      "gia_tri": false,
      "bat_buoc": true,
-     "ly_do": "Cụm chưa có biến tần."
+     "ly_do": "Áp dụng cho các máy chưa có biến tần trong cụm."
     },
     {
      "khoa": "so_thiet_bi",
@@ -997,7 +1271,16 @@
     "bom cuu hoa",
     "bom pccc",
     "du phong"
-   ]
+   ],
+   "ngu_canh": {
+    "tu_chung": [
+     "bam theo phu tai",
+     "theo nhiet do nuoc"
+    ],
+    "can": [
+     "bơm"
+    ]
+   }
   },
   "bom-07---bt-cum-4-bom": {
    "he_thong": [
@@ -1008,7 +1291,6 @@
    "do_xac_minh": "Ghi công suất bơm, lưu lượng, nhiệt độ dầu và nước làm mát trong một tuần, trước và sau, không để nhiệt độ ổ trục vượt giới hạn.",
    "tu_khoa": [
     "bom lam mat dau",
-    "bom nuoc lam mat",
     "bom lam mat o truc"
    ],
    "khao_sat": [
@@ -1021,7 +1303,7 @@
      "phep": "=",
      "gia_tri": false,
      "bat_buoc": true,
-     "ly_do": "Cụm chưa có biến tần."
+     "ly_do": "Áp dụng cho các máy chưa có biến tần trong cụm."
     },
     {
      "khoa": "so_thiet_bi",
@@ -1060,7 +1342,7 @@
     "bom",
     "chiller"
    ],
-   "dau_hieu": "Cụm từ năm bơm giải nhiệt trở lên đóng cắt theo bậc, lưu lượng thừa khi tải thấp.",
+   "dau_hieu": "Cụm từ bốn bơm giải nhiệt trở lên đóng cắt theo bậc, lưu lượng thừa khi tải thấp.",
    "do_xac_minh": "Ghi số bơm chạy, công suất, lưu lượng và áp suất góp theo giờ trong ít nhất một tuần, trước và sau.",
    "tu_khoa": [
     "bom giai nhiet",
@@ -1069,17 +1351,15 @@
     "bom lam mat chiller"
    ],
    "khao_sat": [
-    "tai dinh",
-    "bom giai nhiet",
     "bom chay luan phien"
    ],
    "dieu_kien": [
     {
      "khoa": "so_thiet_bi",
      "phep": ">=",
-     "gia_tri": 5,
+     "gia_tri": 4,
      "bat_buoc": true,
-     "ly_do": "Từ năm bơm trở lên nên giữ các bơm nền và chỉ biến tần hoá bơm tải đỉnh."
+     "ly_do": "Từ bốn bơm trở lên nên giữ các bơm nền và chỉ biến tần hoá bơm tải đỉnh."
     },
     {
      "khoa": "bien_tan",
@@ -1125,7 +1405,6 @@
    ],
    "khao_sat": [
     "bom thuy luc chay khong tai",
-    "bom dau thuy luc",
     "may ep chay khong tai"
    ],
    "dieu_kien": [
@@ -1186,8 +1465,8 @@
    "dien_o": {
     "D7": "gio_ngay",
     "D9": "he_so_su_dung",
-    "D11": "p_dinh_muc_kw",
-    "D12": "p_do_kw"
+    "D11": "p_dinh_muc_kw*tong",
+    "D12": "p_do_kw*tong"
    },
    "khong_gom": [
     "bom nhiet",
@@ -1211,7 +1490,6 @@
    ],
    "khao_sat": [
     "bom gieng non tai",
-    "gieng khoan",
     "bom gieng cong suat lon"
    ],
    "dieu_kien": [
@@ -1256,8 +1534,7 @@
    ],
    "khao_sat": [
     "quat thap chay lien tuc",
-    "thap giai nhiet chay ca ngay",
-    "quat thap giai nhiet"
+    "thap giai nhiet chay ca ngay"
    ],
    "dieu_kien": [
     {
@@ -1334,13 +1611,24 @@
    "dien_o": {
     "D7": "gio_ngay",
     "D9": "he_so_su_dung",
-    "D11": "p_dinh_muc_kw",
-    "D12": "p_do_kw"
+    "D11": "p_dinh_muc_kw*tong",
+    "D12": "p_do_kw*tong"
    },
    "khong_gom": [
     "thap giai nhiet"
    ],
-   "can_dau_hieu": true
+   "can_dau_hieu": true,
+   "ngu_canh": {
+    "tu_chung": [
+     "van gio",
+     "damper",
+     "khep van gio"
+    ],
+    "can": [
+     "quạt",
+     "ahu"
+    ]
+   }
   },
   "quat-02---bt-quat--canh-chan": {
    "he_thong": [
@@ -1393,10 +1681,21 @@
    "dien_o": {
     "D7": "gio_ngay",
     "D9": "he_so_su_dung",
-    "D11": "p_dinh_muc_kw",
-    "D12": "p_do_kw"
+    "D11": "p_dinh_muc_kw*tong",
+    "D12": "p_do_kw*tong"
    },
-   "can_dau_hieu": true
+   "can_dau_hieu": true,
+   "ngu_canh": {
+    "tu_chung": [
+     "canh huong",
+     "la huong",
+     "canh chan",
+     "tam chan gio"
+    ],
+    "can": [
+     "quạt"
+    ]
+   }
   },
   "quat-03---bt-so-sanh-voi-khop-noi-thuy-luc--canh-chan": {
    "he_thong": [
@@ -1483,9 +1782,8 @@
     "D7": "gio_ngay",
     "D8": "ngay_nam",
     "D9": "he_so_su_dung",
-    "D11": "p_dinh_muc_kw",
-    "D12": "p_do_kw",
-    "D18": "so_luong*tong"
+    "D11": "p_dinh_muc_kw*tong",
+    "D12": "p_do_kw*tong"
    },
    "can_dau_hieu": true
   },
@@ -1545,13 +1843,37 @@
     "boc bao on cach nhiet cho duong ong dan hoi",
     "van dong mo",
     "mat bich chua boc",
-    "nhiet do be mat cao"
+    "nhiet do be mat cao",
+    "chua duoc boc",
+    "chua boc",
+    "khong boc",
+    "khong duoc boc"
    ],
    "dieu_kien": [],
    "nhom_trung": null,
    "nganh": null,
    "dien_o": {
     "D9": "he_so_su_dung"
+   },
+   "ngu_canh": {
+    "tu_chung": [
+     "van chua boc",
+     "chua boc bao on",
+     "chua duoc bao on",
+     "chua duoc boc",
+     "chua boc",
+     "khong boc",
+     "khong duoc boc",
+     "van dong mo",
+     "mat bich chua boc",
+     "nhiet do be mat cao"
+    ],
+    "can": [
+     "hơi",
+     "lò hơi",
+     "nồi hơi",
+     "bẫy hơi"
+    ]
    }
   },
   "nhiet-06---chat-tro-chay": {
@@ -1749,7 +2071,10 @@
     "D7": "gio_ngay",
     "D9": "he_so_su_dung"
    },
-   "can_dau_hieu": true
+   "can_dau_hieu": true,
+   "da_co": [
+    "bộ hâm"
+   ]
   },
   "nhiet-gp-tan-dung-nhiet-khoi-thai--ver03---31-07-2015---tuye": {
    "he_thong": [
@@ -1856,12 +2181,19 @@
    "khao_sat": [
     "dan nong bam bui",
     "bam bui nhieu tai cac cuc nong",
-    "cuc nong",
     "dan nong dat sat",
-    "giai nhiet dan nong",
     "khi nong quan",
-    "dan nong",
-    "ve sinh dan nong"
+    "cuc nong bam bui",
+    "cuc nong bi bam bui",
+    "dan nong bi bam bui",
+    "bam bui dan nong",
+    "dan nong ban",
+    "dan nong bi hong",
+    "dan nong dat noi bi",
+    "dan nong dat noi kin",
+    "giai nhiet dan nong kem",
+    "chua ve sinh dan nong",
+    "tang cuong giai nhiet cho dan nong"
    ],
    "dieu_kien": [],
    "nhom_trung": null,
@@ -1876,7 +2208,21 @@
     "be dieu hoa",
     "bom",
     "quat cap"
-   ]
+   ],
+   "ngu_canh": {
+    "tu_chung": [
+     "khi nong quan"
+    ],
+    "can": [
+     "dàn nóng",
+     "cục nóng",
+     "điều hòa",
+     "điều hoà",
+     "máy lạnh",
+     "vrv",
+     "chiller"
+    ]
+   }
   },
   "lanh-02---beone": {
    "he_thong": [
@@ -1954,7 +2300,7 @@
     "dan ngung an mon"
    ],
    "dieu_kien": [],
-   "nhom_trung": "chiller-ngung",
+   "nhom_trung": null,
    "nganh": null,
    "dien_o": {
     "D9": "he_so_su_dung",
@@ -1983,10 +2329,21 @@
     "cau can"
    ],
    "dieu_kien": [],
-   "nhom_trung": "chiller-ngung",
+   "nhom_trung": null,
    "nganh": null,
    "dien_o": {},
-   "can_dau_hieu": true
+   "can_dau_hieu": true,
+   "ngu_canh": {
+    "tu_chung": [
+     "cau can",
+     "tam tan nhiet hong"
+    ],
+    "can": [
+     "tháp",
+     "chiller",
+     "giải nhiệt"
+    ]
+   }
   },
   "lanh-04---thong-gio-tram-dien": {
    "he_thong": [
@@ -2039,7 +2396,7 @@
      "ly_do": "Bể tích lạnh chỉ đáng đầu tư khi tải lạnh lớn."
     }
    ],
-   "nhom_trung": "tich-nang-luong",
+   "nhom_trung": null,
    "nganh": null,
    "dien_o": {
     "D15": "p_dinh_muc_kw",
@@ -2049,7 +2406,11 @@
    "khong_gom": [
     "bom"
    ],
-   "can_dau_hieu": true
+   "can_dau_hieu": true,
+   "da_co": [
+    "hệ thống tích lạnh",
+    "bồn tích lạnh"
+   ]
   },
   "lanh-08---nang-nhiet-do-nuoc-lanh-chiller": {
    "he_thong": [
@@ -2072,13 +2433,13 @@
      "phep": ">=",
      "gia_tri": 8,
      "bat_buoc": false,
-     "ly_do": "Chạy dưới một ca mỗi ngày thì tiền điện tiết kiệm ít, khó bù vốn đầu tư."
+     "ly_do": "Chạy dưới một ca mỗi ngày thì lượng điện giảm được ít; nên xác nhận giờ chạy trước khi đưa vào báo cáo."
     }
    ],
    "nhom_trung": null,
    "nganh": null,
    "dien_o": {
-    "D12": "p_do_kw"
+    "D12": "p_do_kw*tong"
    },
    "khong_gom": [
     "bom",
@@ -2130,8 +2491,8 @@
    "khao_sat": [
     "dan nong dat ngoai troi nang",
     "nang chieu truc tiep vao dan nong",
-    "phun suong",
-    "mua nong dan nong qua nhiet"
+    "mua nong dan nong qua nhiet",
+    "chua co he thong phun suong"
    ],
    "dieu_kien": [
     {
@@ -2184,8 +2545,13 @@
     "D11": "so_luong*tong"
    },
    "khong_gom": [
-    "den led"
-   ]
+    "den led",
+    "t5",
+    "compact"
+   ],
+   "loc_o": {
+    "D11": "^bong"
+   }
   },
   "md-01---thay-huynh-quang-t8-sang-led-t8--su-dung-mo-phong": {
    "he_thong": [
@@ -2202,7 +2568,7 @@
     "bo tri den chua hop ly",
     "do roi vuot tieu chuan",
     "thieu sang",
-    "du sang"
+    "dư sáng"
    ],
    "dieu_kien": [
     {
@@ -2220,9 +2586,14 @@
     "D12": "so_luong*tong"
    },
    "khong_gom": [
-    "den led"
+    "den led",
+    "t5",
+    "compact"
    ],
-   "can_dau_hieu": true
+   "can_dau_hieu": true,
+   "loc_o": {
+    "D12": "^bong"
+   }
   },
   "chieu-sang-03---tang-cuong-cs-tu-nhien": {
    "he_thong": [
@@ -2239,7 +2610,10 @@
    "khao_sat": [
     "tam lay sang",
     "lay sang tu nhien",
-    "bat den ban ngay"
+    "bat den ban ngay",
+    "chua co tam lay sang",
+    "khong co tam lay sang",
+    "chua tan dung anh sang tu nhien"
    ],
    "dieu_kien": [],
    "nhom_trung": "anh-sang-tu-nhien",
@@ -2322,16 +2696,26 @@
    "tu_khoa": [],
    "khao_sat": [
     "chua co bms",
+    "chua co he thong bms",
     "chua co he thong quan ly toa nha",
     "van hanh thu cong nhieu khu vuc"
    ],
    "dieu_kien": [],
-   "nhom_trung": "he-thong-quan-ly",
+   "nhom_trung": null,
    "nganh": [
     "benh_vien",
-    "toa_nha"
+    "toa_nha",
+    "khach_san",
+    "van_phong",
+    "truong_hoc",
+    "sieu_thi"
    ],
-   "dien_o": {}
+   "dien_o": {},
+   "da_co": [
+    "bms",
+    "hệ thống quản lý tòa nhà",
+    "hệ thống quản lý toà nhà"
+   ]
   },
   "dien-02---bu-cosphi": {
    "he_thong": [
@@ -2381,9 +2765,15 @@
     "mba"
    ],
    "khao_sat": [
-    "song hai",
     "tu bu phong",
-    "may bien ap qua nhiet"
+    "may bien ap qua nhiet",
+    "sóng hài cao",
+    "sóng hài lớn",
+    "sóng hài vượt",
+    "vượt giới hạn sóng hài",
+    "sóng hài dòng điện cao",
+    "sóng hài dòng điện lớn",
+    "sóng hài dòng điện vượt"
    ],
    "dieu_kien": [
     {
@@ -2435,11 +2825,18 @@
    "tu_khoa": [
     "tu bom",
     "tu cap nguon bom",
-    "tu dien bom"
+    "tu dien bom",
+    "may bien ap",
+    "mba"
    ],
    "khao_sat": [
-    "song hai",
-    "bom dung bien tan"
+    "sóng hài cao",
+    "sóng hài lớn",
+    "sóng hài vượt",
+    "vượt giới hạn sóng hài",
+    "sóng hài dòng điện cao",
+    "sóng hài dòng điện lớn",
+    "sóng hài dòng điện vượt"
    ],
    "dieu_kien": [
     {
@@ -2468,14 +2865,32 @@
    "nganh": null,
    "dien_o": {
     "D8": "gio_ngay",
-    "D10": "he_so_su_dung#1",
-    "E10": "he_so_su_dung#2",
-    "D12": "p_dinh_muc_kw#1",
-    "E12": "p_dinh_muc_kw#2",
-    "D13": "p_do_kw#1",
-    "E13": "p_do_kw#2",
-    "D14": "thdi_pct#1",
-    "E14": "thdi_pct#2"
+    "D10": "he_so_su_dung",
+    "E10": "he_so_su_dung",
+    "D12": "p_dinh_muc_kw",
+    "E12": "p_dinh_muc_kw",
+    "D13": "p_do_kw",
+    "E13": "p_do_kw",
+    "D14": "thdi_pct",
+    "E14": "thdi_pct"
+   },
+   "dung_so_may": {
+    "tu_khoa": [
+     "may bien ap",
+     "mba"
+    ],
+    "so_may": 2
+   },
+   "loc_o": {
+    "D8": "!giai nhiet",
+    "D10": "!giai nhiet",
+    "E10": "giai nhiet",
+    "D12": "!giai nhiet",
+    "E12": "giai nhiet",
+    "D13": "!giai nhiet",
+    "E13": "giai nhiet",
+    "D14": "!giai nhiet",
+    "E14": "giai nhiet"
    }
   },
   "dien-01---khu-hai-1-vi-tri": {
@@ -2492,11 +2907,19 @@
     "may nghien",
     "may ep",
     "tu dong luc",
-    "dong co bien tan"
+    "dong co bien tan",
+    "may bien ap",
+    "mba"
    ],
    "khao_sat": [
-    "song hai",
-    "bien tan cong suat lon"
+    "bien tan cong suat lon",
+    "sóng hài cao",
+    "sóng hài lớn",
+    "sóng hài vượt",
+    "vượt giới hạn sóng hài",
+    "sóng hài dòng điện cao",
+    "sóng hài dòng điện lớn",
+    "sóng hài dòng điện vượt"
    ],
    "dieu_kien": [
     {
@@ -2529,6 +2952,13 @@
     "D11": "p_dinh_muc_kw",
     "D12": "p_do_kw",
     "D13": "thdi_pct"
+   },
+   "dung_so_may": {
+    "tu_khoa": [
+     "may bien ap",
+     "mba"
+    ],
+    "so_may": 1
    }
   },
   "dien-04---cai-tao-tram-dien": {
@@ -2574,9 +3004,14 @@
     "phu tai gio cao diem lon"
    ],
    "dieu_kien": [],
-   "nhom_trung": "tich-nang-luong",
+   "nhom_trung": null,
    "nganh": null,
-   "dien_o": {}
+   "dien_o": {},
+   "da_co": [
+    "pin lưu trữ",
+    "hệ thống lưu trữ điện",
+    "bess"
+   ]
   },
   "dien-06---mba-ton-hao-thap-loi-amorphous": {
    "he_thong": [
@@ -2626,10 +3061,17 @@
     "chua ap dung iso 50001"
    ],
    "dieu_kien": [],
-   "nhom_trung": "he-thong-quan-ly",
+   "nhom_trung": null,
    "nganh": null,
    "dien_o": {},
-   "luon_hoi": "Đã có công tơ nhánh cho từng khu vực và hệ thống quản lý năng lượng chưa?"
+   "luon_hoi": "Đã có công tơ nhánh cho từng khu vực và hệ thống quản lý năng lượng chưa?",
+   "da_co": [
+    "hệ thống quản lý năng lượng",
+    "hệ thống giám sát năng lượng",
+    "hệ thống giám sát điện năng",
+    "iso 50001",
+    "ems"
+   ]
   },
   "nlmt-02---dien-mt": {
    "he_thong": [
@@ -2649,10 +3091,14 @@
     "cap dien chieu sang bang mat troi"
    ],
    "dieu_kien": [],
-   "nhom_trung": "dien-mat-troi",
+   "nhom_trung": null,
    "nganh": null,
    "dien_o": {},
-   "can_dau_hieu": true
+   "can_dau_hieu": true,
+   "da_co": [
+    "đèn năng lượng mặt trời",
+    "đèn đường năng lượng mặt trời"
+   ]
   },
   "nlmt-01---binh-nuoc-nong-nlmt": {
    "he_thong": [
@@ -2676,7 +3122,11 @@
    "nhom_trung": "nuoc-nong",
    "nganh": null,
    "dien_o": {},
-   "can_dau_hieu": true
+   "can_dau_hieu": true,
+   "da_co": [
+    "nước nóng năng lượng mặt trời",
+    "nước nóng mặt trời"
+   ]
   },
   "khac-07---toi-uu-kh-san-xuat": {
    "he_thong": [
@@ -2687,12 +3137,11 @@
    "do_xac_minh": "Phân tích điện năng từng khung giờ theo hoá đơn và lịch chạy máy, so sánh trước và sau với cùng sản lượng.",
    "tu_khoa": [],
    "khao_sat": [
-    "gio cao diem",
     "chuyen phu tai",
     "san xuat vao gio cao diem"
    ],
    "dieu_kien": [],
-   "nhom_trung": "tich-nang-luong",
+   "nhom_trung": null,
    "nganh": [
     "nha_may"
    ],
@@ -2752,7 +3201,7 @@
      "phep": ">=",
      "gia_tri": 8,
      "bat_buoc": false,
-     "ly_do": "Chạy dưới một ca mỗi ngày thì tiền điện tiết kiệm ít, khó bù vốn đầu tư."
+     "ly_do": "Chạy dưới một ca mỗi ngày thì lượng nhiên liệu đốt ít, khó bù chi phí thiết bị đo và điều khiển."
     }
    ],
    "nhom_trung": null,
@@ -2779,7 +3228,7 @@
     "cua kinh bi nang",
     "vach kinh lon",
     "nang chieu qua kinh",
-    "huong tay"
+    "hướng tây"
    ],
    "dieu_kien": [],
    "nhom_trung": null,
@@ -2838,7 +3287,9 @@
     "bom chua chay",
     "bom cuu hoa",
     "bom pccc",
-    "du phong"
+    "du phong",
+    "bom gieng",
+    "bom chim"
    ],
    "can_dau_hieu": true
   },
@@ -3036,14 +3487,22 @@
    "khao_sat": [
     "dien mat troi",
     "mai tuong doi lon",
-    "dien tich mai",
-    "mai nha rong"
+    "mai nha rong",
+    "dien tich mai lon",
+    "dien tich mai con trong",
+    "mai con trong",
+    "chua co dien mat troi",
+    "chua lap dien mat troi",
+    "chua lap dat dien mat troi"
    ],
    "dieu_kien": [],
    "nhom_trung": "dien-mat-troi",
    "nganh": null,
    "dien_o": {},
-   "luon_hoi": "Diện tích mái còn trống, kết cấu và bóng che mái, đã có điện mặt trời chưa?"
+   "luon_hoi": "Diện tích mái còn trống, kết cấu và bóng che mái, đã có điện mặt trời chưa?",
+   "da_co": [
+    "điện mặt trời"
+   ]
   },
   "md-09---thay-gia-nhiet-dien-tro---dien-tu": {
    "he_thong": [
@@ -3061,8 +3520,7 @@
    ],
    "khao_sat": [
     "gia nhiet dien tro may dun",
-    "vong nhiet may ep",
-    "may ep nhua"
+    "vong nhiet may ep"
    ],
    "dieu_kien": [
     {
@@ -3169,16 +3627,28 @@
     "lo hoi"
    ],
    "khao_sat": [
-    "bay hoi",
-    "xi hoi",
-    "ro hoi"
+    "bẫy hơi hỏng",
+    "bẫy hơi bị hỏng",
+    "hỏng bẫy hơi",
+    "bẫy hơi rò",
+    "bẫy hơi bị rò",
+    "bẫy hơi xì",
+    "bẫy hơi bị xì",
+    "bẫy hơi không hoạt động",
+    "bẫy hơi bị tắc",
+    "xì hơi",
+    "rò hơi",
+    "rò rỉ hơi"
    ],
    "dieu_kien": [],
    "nhom_trung": null,
    "nganh": null,
    "dien_o": {
     "D10": "he_so_su_dung"
-   }
+   },
+   "khong_gom": [
+    "dan bay hoi"
+   ]
   },
   "nhiet-13---thu-hoi-nhiet-xa-day-lo-hoi": {
    "he_thong": [
@@ -3191,8 +3661,14 @@
     "noi hoi"
    ],
    "khao_sat": [
-    "xa day",
-    "nuoc xa nong"
+    "nuoc xa nong",
+    "xả đáy liên tục",
+    "xả đáy nhiều",
+    "xả đáy bằng tay",
+    "nước xả đáy nóng",
+    "thải bỏ nước xả đáy",
+    "chưa thu hồi nhiệt xả đáy",
+    "xả đáy chưa được tận dụng"
    ],
    "dieu_kien": [],
    "nhom_trung": null,
@@ -3214,8 +3690,35 @@
    ],
    "khao_sat": [
     "lo hoi dot than",
-    "than cam",
-    "chuyen sang sinh khoi"
+    "chuyen sang sinh khoi",
+    "than cám"
+   ],
+   "dieu_kien": [],
+   "nhom_trung": null,
+   "nganh": [
+    "nha_may"
+   ],
+   "dien_o": {},
+   "can_dau_hieu": true
+  },
+  "md-06---phoi-hop-cap-than-tu-dong": {
+   "he_thong": [
+    "lo_hoi",
+    "khac"
+   ],
+   "dau_hieu": "Lò hơi đốt than phối trộn nhiều loại than theo kinh nghiệm, chất lượng than dao động và không được phân tích thường xuyên.",
+   "do_xac_minh": "Phân tích nhiệt trị, độ ẩm, độ tro của than và đo suất tiêu hao than trên tấn hơi trước và sau, ở phụ tải tương đương.",
+   "tu_khoa": [
+    "lo hoi dot than",
+    "lo dot than",
+    "lo than"
+   ],
+   "khao_sat": [
+    "chat luong than dao dong",
+    "chat luong than khong on dinh",
+    "phoi tron than thu cong",
+    "phoi tron than theo kinh nghiem",
+    "nhiet tri than dao dong"
    ],
    "dieu_kien": [],
    "nhom_trung": null,
