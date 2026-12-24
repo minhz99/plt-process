@@ -225,7 +225,7 @@ def test_tc11_qr_wrapper_and_script_order(page):
     assert siblings[siblings.index(wrapper) - 1]["attrs"]["id"] == "btn-qr-batch-download"
     assert html.index("js/tool_progress.js") < html.index("js/archive_format.js") < html.index("js/kew_devices.js")
     selects = [n for n in tree.all if "data-archive-format" in n["attrs"]]
-    assert len(selects) == 9
+    assert len(selects) == 10
     for select in selects:
         assert [o["attrs"]["value"] for o in select["kids"]] == ["rar", "zip"]
         assert "id" not in select["attrs"]

@@ -604,10 +604,6 @@ def _gom_nhom(h: dict, index: dict) -> list:
     return [n for n in out if n.ma.split("#")[0] in index]
 
 
-def _thu_tu(code: str) -> list:
-    return [int(x) if x.isdigit() else x for x in re.split(r"(\d+)", code)]
-
-
 def _ghep_nhom(nhom: list, doan: dict) -> list:
     """
     Đoạn mới của từng nhóm trong một tệp (None: không còn).
@@ -918,8 +914,8 @@ def _so_kew(value, pf: bool = False) -> float | None:
 
 
 def _he_thong(entry: dict) -> str | None:
-    # tên chỉ rõ hệ lạnh thì thắng loại "compressor" ghi trong Excel
-    if entry.get("kind") in (None, "device", "compressor", "vsd") \
+    # tên chỉ rõ hệ lạnh thì thắng loại "bơm", "máy nén" ghi trong Excel
+    if entry.get("kind") not in ("lighting", "chiller", "solar", "mba") \
             and du_kien.la_he_lanh(entry.get("name")):
         return "lanh"
     if entry.get("kind") in _HE_THEO_LOAI:

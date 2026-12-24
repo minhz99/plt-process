@@ -15,12 +15,12 @@ TEMPLATES = ROOT / "templates"
 STATIC = ROOT / "static"
 CSS = (STATIC / "css" / "style.css").read_text(encoding="utf-8")
 SWITCHER = (TEMPLATES / "components" / "scripts" / "tool_switcher.html").read_text(encoding="utf-8")
-TOOLS = ["kew", "img", "ktnl", "ktnl-gp", "pdf", "image-tools", "qr", "translate"]
+TOOLS = ["kew", "img", "ktnl", "ktnl-gp", "bao-cao-ktnl", "pdf", "image-tools", "qr", "translate"]
 SCOPE_HTML = ["dashboard.html", "components/layout/sidebar.html", "components/scripts/tool_switcher.html"] + [
     f"components/workspaces/{n}.html"
-    for n in ("ktnl", "image", "image_tools", "_image_tool", "pdf", "pdf_scan", "qr", "translate")
+    for n in ("ktnl", "baocao_ktnl", "image", "image_tools", "_image_tool", "pdf", "pdf_scan", "qr", "translate")
 ] + ["components/archive_format.html"]
-SCOPE_JS = ["ktnl_handler", "image_editor", "image_compress", "pdf_splitter", "pdf_scan", "qr_generator",
+SCOPE_JS = ["ktnl_handler", "baocao_ktnl", "baocao_ktnl_ho_so", "baocao_ktnl_noi_dung", "image_editor", "image_compress", "pdf_splitter", "pdf_scan", "qr_generator",
             "tool_progress", "word_translate", "archive_format"]
 EMOJI = re.compile("[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF\u23E9-\u23FF\uFE0F]")
 
@@ -178,7 +178,7 @@ def test_tc5_sidebar(home):
     bar = re.search(r'<div\b[^>]*id="tool-tabs"[^>]*>(.*?)</div>', home, re.S).group(1)
     assert "<div" not in bar
     assert re.findall(r'id="btn-tool-([\w-]+)"', bar) == TOOLS
-    assert bar.count('role="tab"') == 8 and bar.count('aria-selected="true"') == 1
+    assert bar.count('role="tab"') == 9 and bar.count('aria-selected="true"') == 1
     labels = re.findall(r'<span class="nav-label"([^>]*)>([^<]+)</span>', bar)
     assert [text for _, text in labels] == ["Báo cáo", "Tiện ích"]
     assert all('role="presentation"' in attrs and 'role="tab"' not in attrs for attrs, _ in labels)

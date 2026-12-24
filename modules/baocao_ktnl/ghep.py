@@ -69,7 +69,26 @@ def xuat_bao_cao(thu_muc_du_an, out_path=None, *, cap_nhat_word: bool = True,
             shutil.rmtree(tmp, ignore_errors=True)
 
 
-def lap_nhap(thu_muc_du_an) -> KetQua:
+def nhap_da_luu(thu_muc_du_an) -> tuple[KetQua, bool] | None:
+    """(bản nháp đã lưu, còn đúng với hồ sơ hiện tại); chưa có thì None. Không dựng mới."""
+    folder = os.path.abspath(os.fspath(thu_muc_du_an))
+    saved = viec.doc_file(os.path.join(folder, "viec", "nhap.json"), {})
+    try:
+        kq = _tu_ban_luu(saved)
+    except (KeyError, TypeError):
+        return None
+    try:
+        con_dung = saved["khoa"] == _khoa_nhap(folder)
+    except (ho_so.HoSoError, OSError):
+        con_dung = False
+    return kq, con_dung
+
+
+def _tu_ban_luu(saved: dict) -> KetQua:
+    return KetQua("", saved["canh_bao"], [Thieu(**t) for t in saved["thieu"]], [], saved["muc"])
+
+
+def lap_nhap(thu_muc_du_an, tien_trinh=None) -> KetQua:
     """
     Bản nháp (mục văn bản, phần thiếu) mà không lưu Word; lưu lại ở viec/nhap.json.
 
@@ -82,11 +101,10 @@ def lap_nhap(thu_muc_du_an) -> KetQua:
         key = _khoa_nhap(folder)
         saved = viec.doc_file(path, {})
         if saved.get("khoa") == key:
-            return KetQua("", saved["canh_bao"], [Thieu(**t) for t in saved["thieu"]], [],
-                          saved["muc"])
+            return _tu_ban_luu(saved)
         tmp = tempfile.mkdtemp(prefix="baocao_")
         try:
-            kq = _xuat(folder, None, tmp, False, None, chi_nhap=True)
+            kq = _xuat(folder, None, tmp, False, tien_trinh, chi_nhap=True)
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
         viec.ghi_file(path, {"khoa": key, "muc": kq.muc, "canh_bao": kq.canh_bao,

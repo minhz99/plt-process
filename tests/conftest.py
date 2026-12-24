@@ -27,6 +27,12 @@ def _ai_settings_in_tmp(monkeypatch, tmp_path):
     monkeypatch.setattr(ai_assist, "SETTINGS_PATH", str(tmp_path / "ktnl_ai.json"))
 
 
+@pytest.fixture(autouse=True)
+def _du_an_ktnl_in_tmp(monkeypatch, tmp_path):
+    """Test không được ghi dự án KTNL vào thư mục người dùng."""
+    monkeypatch.setenv("PLT_BAOCAO_KTNL_DIR", str(tmp_path / "bao-cao-ktnl"))
+
+
 @pytest.fixture(scope="session")
 def sample_devices() -> list[dict]:
     """Bộ dữ liệu mẫu (thông số như cột Excel hiện trường) dùng chung cho các test."""

@@ -375,6 +375,115 @@ def dat_can_xem(thu_muc: str, ma: str, muc: list) -> None:
     ghi_file(duong(thu_muc, "trich", "can-xem.json"), data)
 
 
+# ── cần xem ──
+
+class KhongCoMuc(LookupError):
+    """Mục cần xem không còn."""
+
+
+class KhongNhanDuoc(ValueError):
+    """Mục chỉ bỏ được, hoặc ô đã đổi."""
+
+
+def can_xem_con_lai(thu_muc: str) -> list[dict]:
+    """Mục cần người xem chưa quyết, kèm `id` và `ma_goi`. Không dựng lại gói (chậm)."""
+    data = can_xem(thu_muc)
+    hien_hanh = set(trang_thai(thu_muc)) | {"go-cu", "kew"}
+    da_quyet = doc_file(duong(thu_muc, "trich", "da-quyet.json"), {})
+    out: dict = {}
+    for ma, muc in data.items():
+        if ma not in hien_hanh:
+            continue
+        for m in muc:
+            id_muc = bam_gia_tri([ma, m])
+            if id_muc not in da_quyet:
+                out[id_muc] = {**m, "id": id_muc, "ma_goi": ma}
+    return list(out.values())
+
+
+def _trong(value):
+    return None if value in (None, "", []) else value
+
+
+def nhan_duoc(h: dict, muc: dict) -> bool:
+    """Khoá chỉ đúng một ô có trong lược đồ, giá trị hợp lệ và ô chưa đổi."""
+    khoa, value = muc.get("khoa"), muc.get("gia_tri")
+    if not isinstance(khoa, str) or _trong(value) is None:
+        return False
+    if isinstance(value, str) and ho_so._XML_CAM.search(value):
+        return False
+    m = _KHOA_HANG.match(khoa)
+    dau, cham, duoi = khoa.partition(".")
+    if m:
+        ds, i, truong = m.group(1), int(m.group(2)), m.group(3)
+        kind = (ho_so._DANH_SACH.get(ds) or {}).get(truong) if ds != "anh" else None
+        rows = h.get(ds)
+        if kind is None or not isinstance(rows, list) or i >= len(rows):
+            return False
+    elif khoa == "nganh":
+        kind = "s" if value in ho_so.NGANH else None
+    elif khoa == "nganh_nghe":
+        kind = "s"
+    elif dau == "van_ban" and cham:
+        from modules.baocao_ktnl.mau_cau import MUC
+
+        kind = "s" if duoi in MUC else None
+    elif dau != "tep" and cham:
+        kind = (ho_so._DOI_TUONG.get(dau) or {}).get(duoi)
+    else:
+        return False
+    if kind is None or ho_so._loi_gia_tri(value, kind):
+        return False
+    hien_tai = _trong(lay_gia_tri(h, khoa))
+    return hien_tai == _trong(muc.get("cu")) or hien_tai == value
+
+
+def quyet_can_xem(thu_muc: str, id_muc: str, nhan: bool) -> dict:
+    """
+    Nhận (ghi giá trị như người sửa) hoặc bỏ một mục cần xem; lần sau không hiện lại.
+
+    Raises:
+        KhongCoMuc: không còn mục này.
+        KhongNhanDuoc: không nhận được hoặc ô đã đổi.
+    """
+    with khoa_ghi(thu_muc):
+        muc = next((m for m in can_xem_con_lai(thu_muc) if m["id"] == id_muc), None)
+        if muc is None:
+            raise KhongCoMuc(id_muc)
+        khoa = muc.get("khoa")
+        if nhan:
+            h = ho_so.doc(thu_muc)
+            cap_nhat_vet(h)
+            if not nhan_duoc(h, muc):
+                raise KhongNhanDuoc(khoa)
+            _dat_o(h, khoa, muc["gia_tri"])
+            ghi_vet(h, khoa, "nguoi", muc.get("nguon") or "", muc.get("trich_dan") or "")
+            cap_nhat_vet(h)
+            ho_so.ghi(thu_muc, h)
+        path = duong(thu_muc, "trich", "da-quyet.json")
+        data = doc_file(path, {})
+        data[id_muc] = {"nhan": bool(nhan), "khoa": khoa, "luc": bay_gio()}
+        ghi_file(path, data)
+    return {"khoa": khoa, "nhan": bool(nhan)}
+
+
+def _dat_o(h: dict, khoa: str, value) -> None:
+    m = _KHOA_HANG.match(khoa)
+    if m:
+        ds, i = m.group(1), int(m.group(2))
+        # đổi trường định danh thì vết các ô khác của hàng đi theo
+        with sua_hang(h, ds, i):
+            h[ds][i][m.group(3)] = value
+        return
+    dau, cham, duoi = khoa.partition(".")
+    if cham:
+        if not isinstance(h.get(dau), dict):
+            h[dau] = {}
+        h[dau][duoi] = value
+    else:
+        h[dau] = value
+
+
 # ── gói việc ──
 
 def _module(loai: str):

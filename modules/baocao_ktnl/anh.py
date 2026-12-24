@@ -220,6 +220,34 @@ def _file_dat(thu_muc: str, ma: str, rel: str) -> str | None:
         return None
 
 
+def dat_anh(thu_muc: str, h: dict, ma: str, muc: str) -> dict:
+    """Người đặt ảnh mã `ma` vào chỗ `muc`; gọi khi đang giữ khoá ghi."""
+    if muc not in mau_cau.CHO_HINH:
+        raise ho_so.HoSoError("Chỗ đặt hình không hợp lệ.")
+    t = next((t for t in nguon.tep_ai(thu_muc) if t["ma"] == ma and t["loai"] == "anh"), None)
+    if t is None:
+        raise ho_so.HoSoError("Không có ảnh này, hãy quét lại dữ liệu.")
+    dest = _file_dat(thu_muc, ma, t["duong_dan"])
+    if not dest:
+        raise ho_so.HoSoError("Không đọc được ảnh này.")
+    row = next((a for a in h["anh"] if a.get("file") == dest), None)
+    if row is None:
+        row = {"file": dest, "muc": muc, "chu_thich": None, "thu_tu": None}
+        h["anh"].append(row)
+    else:
+        row["muc"] = muc
+    viec.ghi_vet(h, f"anh[{dest}]", "nguoi", ma)
+    return row
+
+
+def bo_anh(h: dict, file: str) -> None:
+    """Bỏ hàng ảnh nhưng giữ vết, để lần xếp sau không tự thêm lại."""
+    key = f"anh[{file}]"
+    if key not in h.setdefault("vet", {}):
+        viec.ghi_vet(h, key, "nguoi", "")
+    h["anh"] = [a for a in h.get("anh") or [] if a.get("file") != file]
+
+
 def xep(h: dict, thu_muc: str) -> dict:
     """Dựng lại các hàng `anh[]` do máy đặt từ viec/anh.json."""
     out = copy.deepcopy(h)

@@ -47,7 +47,8 @@ def la_he_lanh(ten) -> bool:
     he = re.search(r"(?<![a-z0-9])he ?[+\-–]? ?\d+(?:[.,]\d+)? ?(?:°|º|do )c(?![a-z])", plain)
     if "may nen" in plain:
         return bool(he or re.search(r"(?<![a-z0-9])(lanh|nh3|amoniac|glycol)(?![a-z0-9])", plain))
-    return bool(he) and "bom dich" in plain
+    return "bom dich" in plain and bool(he or re.search(r"(?<![a-z0-9])he( thong)? lanh(?![a-z0-9])",
+                                                        plain))
 
 
 def _he_giai_phap(ten, nhom, ma: str) -> bool:
