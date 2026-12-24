@@ -23,7 +23,7 @@ MAX_SENTENCES = 2000
 MAX_TEXT = 2000
 MAX_NAME = 200
 
-SYSTEMS = {"chieu_sang", "dieu_hoa", "chiller", "bom", "quat", "khi_nen", "lo_hoi", "dien",
+SYSTEMS = {"chieu_sang", "dieu_hoa", "chiller", "lanh", "bom", "quat", "khi_nen", "lo_hoi", "dien",
            "nuoc_thai", "dong_co", "nang_luong_tai_tao", "quan_ly", "khac"}
 # khoá số của thiết bị: (nhãn, đơn vị, giá trị lớn nhất chấp nhận)
 NUMBERS = {"so_luong": ("số lượng", "", 100000), "p_dinh_muc_kw": ("công suất định mức", " kW", 1e6),
@@ -91,8 +91,9 @@ _LISTING = _rx(r"(?:không|chưa) (?:hề )?(?:phát hiện|thấy|ghi nhận|xu
 _ACTION_LEAD = re.compile(r" *(?:khep|tiet luu|xa bo|dong bot)\b")
 _SENTENCE_END = re.compile(r"[.;!?](?!\d)|\btuy nhiên\b|\bnhưng\b")
 _COMMA = re.compile(r",(?!\d)")
-# "dàn bay hơi" của máy lạnh không phải bẫy hơi
-_NOISE = re.compile(r"(?:dan|nhiet do|ap suat) bay hoi")
+# "dàn bay hơi" của máy lạnh không phải bẫy hơi; máy nén lạnh không phải máy nén khí
+_NOISE = re.compile(r"(?:dan|nhiet do|ap suat) bay hoi"
+                    r"|may nen(?= (?:lanh|nh3|amoniac|kho lanh|chiller)\b)")
 _HAVE = r"(?:đã có|đã trang bị|đã lắp(?: đặt)?|đã đầu tư|đã áp dụng|đang vận hành)"
 _HAVE_GAP = r"(?:(?!kế hoạch|dự định|ý định|chủ trương|chưa|không)[^,]){0,40}?"
 

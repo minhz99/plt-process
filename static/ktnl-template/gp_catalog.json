@@ -14,7 +14,7 @@
   {
    "id": "quat",
    "name": "Quạt và máy thổi khí",
-   "count": 6
+   "count": 8
   },
   {
    "id": "nhiet",
@@ -39,7 +39,7 @@
   {
    "id": "nlmt",
    "name": "Năng lượng mặt trời",
-   "count": 3
+   "count": 5
   },
   {
    "id": "khac",
@@ -76,11 +76,13 @@
   "bom-02---thay-dong-co--dc-cu-hs-thap",
   "bom-05---thay-dong-co-phu-hop-voi-nang-suat",
   "quat-01---lap-bdk-on-off-quat-tgn",
+  "quat-07---bien-tan-quat-thap-giai-nhiet",
   "quat-04---bt-quat--chia-tai",
   "quat-02---bt-quat--canh-chan",
   "quat-03---bt-so-sanh-voi-khop-noi-thuy-luc--canh-chan",
   "quat-05---ec-fan",
   "quat-06---may-thoi-khi-turbo-xlnt",
+  "quat-08---bien-tan-do-may-thoi-khi",
   "nhiet-08---boc-bao-on-van---nl-khi",
   "nhiet-06---chat-tro-chay",
   "nhiet-11---eplus---che-pham-sinh-hoc",
@@ -123,7 +125,9 @@
   "dien-06---mba-ton-hao-thap-loi-amorphous",
   "dien-07---ems-iso-50001",
   "nlmt-02---dien-mt",
+  "nlmt-04---den-duong-nang-luong-mat-troi",
   "nlmt-01---binh-nuoc-nong-nlmt",
+  "nlmt-05---nuoc-nong-mat-troi-thay-dien",
   "nlmt-03---dien-mat-troi-mai-nha-tu-dung",
   "khac-07---toi-uu-kh-san-xuat",
   "khac-02---bai-toan-van-tai",
@@ -13341,6 +13345,474 @@
    ],
    "n_params": 8,
    "n_inputs": 4
+  },
+  {
+   "name": "Lắp biến tần điều chỉnh tốc độ quạt tháp giải nhiệt theo nhiệt độ nước",
+   "sheet": "GP89",
+   "groups": [
+    {
+     "label": "Thông tin vận hành",
+     "params": [
+      {
+       "label": "Số giờ vận hành trung bình trong ngày",
+       "unit": "giờ",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Số ngày hoạt động trung bình trong năm",
+       "unit": "ngày",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Tổng số giờ hoạt động trong năm",
+       "unit": "giờ/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Tỉ lệ thời gian quạt tháp hoạt động",
+       "unit": "%",
+       "input": true,
+       "default": 70
+      }
+     ]
+    },
+    {
+     "label": "Thông tin hiện trạng",
+     "params": [
+      {
+       "label": "Số quạt tháp giải nhiệt lắp biến tần",
+       "unit": "quạt",
+       "input": true,
+       "default": 1
+      },
+      {
+       "label": "Công suất điện đo được của mỗi quạt khi chạy đủ tốc độ",
+       "unit": "kW",
+       "input": true,
+       "default": 3
+      }
+     ]
+    },
+    {
+     "label": "Thông tin giải pháp",
+     "params": [
+      {
+       "label": "Tốc độ quạt trung bình sau khi điều khiển, so với định mức",
+       "unit": "%",
+       "input": true,
+       "default": 70
+      },
+      {
+       "label": "Hiệu suất biến tần",
+       "unit": "%",
+       "input": true,
+       "default": 96
+      },
+      {
+       "label": "Mức giảm hiệu suất động cơ khi chạy tần số thấp",
+       "unit": "%",
+       "input": true,
+       "default": 8
+      },
+      {
+       "label": "Điện Chiller tăng thêm do nước giải nhiệt ấm hơn",
+       "unit": "kWh/năm",
+       "input": true,
+       "default": 1500
+      }
+     ]
+    },
+    {
+     "label": "Tính toán TKNL",
+     "params": [
+      {
+       "label": "Công suất điện của mỗi quạt sau khi lắp biến tần",
+       "unit": "kW",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Điện năng tiết kiệm được sau khi thực hiện giải pháp",
+       "unit": "kWh/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Năng lượng tiết kiệm quy đổi",
+       "unit": "TOE/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Giảm phát thải khí CO2",
+       "unit": "tấn/năm",
+       "input": false,
+       "default": null
+      }
+     ]
+    }
+   ],
+   "capex": [
+    {
+     "item": "Biến tần, tủ điện và phụ kiện cho từng quạt",
+     "unit": "bộ"
+    },
+    {
+     "item": "Cảm biến nhiệt độ nước, bộ điều khiển và hiệu chỉnh",
+     "unit": "hệ thống"
+    }
+   ],
+   "lifetime": 8,
+   "discount": 10,
+   "id": "quat-07---bien-tan-quat-thap-giai-nhiet",
+   "category": "quat",
+   "category_name": "Quạt và máy thổi khí",
+   "file": "",
+   "aliases": [
+    "bien tan quat thap giai nhiet",
+    "bien tan quat tgn"
+   ],
+   "n_params": 14,
+   "n_inputs": 7
+  },
+  {
+   "name": "Thay đèn chiếu sáng ngoài trời bằng đèn năng lượng mặt trời",
+   "sheet": "GP90",
+   "groups": [
+    {
+     "label": "Thông tin vận hành",
+     "params": [
+      {
+       "label": "Số giờ chiếu sáng trung bình mỗi đêm",
+       "unit": "giờ",
+       "input": true,
+       "default": 10
+      },
+      {
+       "label": "Số ngày có chiếu sáng ban đêm trong năm",
+       "unit": "ngày",
+       "input": true,
+       "default": 365
+      }
+     ]
+    },
+    {
+     "label": "Thông tin hiện trạng",
+     "params": [
+      {
+       "label": "Số bộ đèn ngoài trời được thay",
+       "unit": "bộ",
+       "input": true,
+       "default": 45
+      },
+      {
+       "label": "Công suất mỗi bộ đèn hiện tại, gồm cả chấn lưu hoặc bộ nguồn",
+       "unit": "W",
+       "input": true,
+       "default": 150
+      }
+     ]
+    },
+    {
+     "label": "Thông tin giải pháp",
+     "params": [
+      {
+       "label": "Số bộ đèn năng lượng mặt trời lắp mới",
+       "unit": "bộ",
+       "input": true,
+       "default": 45
+      },
+      {
+       "label": "Tỉ lệ thời gian chiếu sáng không dùng điện lưới",
+       "unit": "%",
+       "input": true,
+       "default": 90
+      }
+     ]
+    },
+    {
+     "label": "Tính toán TKNL",
+     "params": [
+      {
+       "label": "Điện năng tiết kiệm được sau khi thực hiện giải pháp",
+       "unit": "kWh/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Năng lượng tiết kiệm quy đổi",
+       "unit": "TOE/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Giảm phát thải khí CO2",
+       "unit": "tấn/năm",
+       "input": false,
+       "default": null
+      }
+     ]
+    }
+   ],
+   "capex": [
+    {
+     "item": "Bộ đèn năng lượng mặt trời gồm tấm pin, pin lưu trữ và điều khiển",
+     "unit": "bộ"
+    },
+    {
+     "item": "Tháo đèn cũ, lắp đèn mới và gia cố cột",
+     "unit": "bộ"
+    }
+   ],
+   "lifetime": 8,
+   "discount": 10,
+   "id": "nlmt-04---den-duong-nang-luong-mat-troi",
+   "category": "nlmt",
+   "category_name": "Năng lượng mặt trời",
+   "file": "",
+   "aliases": [
+    "den duong nang luong mat troi",
+    "den nlmt ngoai troi"
+   ],
+   "n_params": 9,
+   "n_inputs": 6
+  },
+  {
+   "name": "Lắp biến tần điều khiển máy thổi khí xử lý nước thải theo oxy hòa tan",
+   "sheet": "GP91",
+   "groups": [
+    {
+     "label": "Thông tin vận hành",
+     "params": [
+      {
+       "label": "Số giờ cụm máy thổi khí chạy trong năm",
+       "unit": "giờ/năm",
+       "input": true,
+       "default": 8760
+      }
+     ]
+    },
+    {
+     "label": "Thông tin hiện trạng",
+     "params": [
+      {
+       "label": "Công suất điện trung bình của các máy thổi khí đang chạy",
+       "unit": "kW",
+       "input": true,
+       "default": 10.8
+      }
+     ]
+    },
+    {
+     "label": "Thông tin giải pháp",
+     "params": [
+      {
+       "label": "Tỉ lệ giảm lưu lượng khí trung bình nhờ điều khiển",
+       "unit": "%",
+       "input": true,
+       "default": 20
+      },
+      {
+       "label": "Hiệu suất biến tần",
+       "unit": "%",
+       "input": true,
+       "default": 96
+      }
+     ]
+    },
+    {
+     "label": "Tính toán TKNL",
+     "params": [
+      {
+       "label": "Công suất điện trung bình sau khi điều khiển",
+       "unit": "kW",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Điện năng tiết kiệm được sau khi thực hiện giải pháp",
+       "unit": "kWh/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Năng lượng tiết kiệm quy đổi",
+       "unit": "TOE/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Giảm phát thải khí CO2",
+       "unit": "tấn/năm",
+       "input": false,
+       "default": null
+      }
+     ]
+    }
+   ],
+   "capex": [
+    {
+     "item": "Biến tần cho máy thổi khí",
+     "unit": "bộ"
+    },
+    {
+     "item": "Đầu đo oxy hòa tan và bộ hiển thị",
+     "unit": "bộ"
+    },
+    {
+     "item": "Tủ điều khiển, phụ kiện, lắp đặt và hiệu chỉnh",
+     "unit": "hệ thống"
+    }
+   ],
+   "lifetime": 8,
+   "discount": 10,
+   "id": "quat-08---bien-tan-do-may-thoi-khi",
+   "category": "quat",
+   "category_name": "Quạt và máy thổi khí",
+   "file": "",
+   "aliases": [
+    "bien tan may thoi khi theo do",
+    "dieu khien do may thoi khi san co"
+   ],
+   "n_params": 8,
+   "n_inputs": 4
+  },
+  {
+   "name": "Lắp hệ thống đun nước nóng bằng năng lượng mặt trời thay thế bình đun điện",
+   "sheet": "GP92",
+   "groups": [
+    {
+     "label": "Thông tin vận hành",
+     "params": [
+      {
+       "label": "Số ngày dùng nước nóng trong năm",
+       "unit": "ngày",
+       "input": true,
+       "default": 365
+      }
+     ]
+    },
+    {
+     "label": "Thông tin hiện trạng",
+     "params": [
+      {
+       "label": "Lượng nước nóng sử dụng trung bình mỗi ngày",
+       "unit": "lít/ngày",
+       "input": true,
+       "default": 5000
+      },
+      {
+       "label": "Nhiệt độ nước nóng",
+       "unit": "oC",
+       "input": true,
+       "default": 55
+      },
+      {
+       "label": "Nhiệt độ nước lạnh cấp vào, trung bình năm",
+       "unit": "oC",
+       "input": true,
+       "default": 25
+      },
+      {
+       "label": "Hiệu suất bình đun điện, gồm cả tổn thất giữ nhiệt",
+       "unit": "%",
+       "input": true,
+       "default": 90
+      }
+     ]
+    },
+    {
+     "label": "Thông tin giải pháp",
+     "params": [
+      {
+       "label": "Diện tích tấm thu nhiệt",
+       "unit": "m2",
+       "input": true,
+       "default": 60
+      },
+      {
+       "label": "Bức xạ trung bình ngày trên mặt tấm thu",
+       "unit": "kWh/m2/ngày",
+       "input": true,
+       "default": 4.3
+      },
+      {
+       "label": "Hiệu suất cả hệ thống thu nhiệt, bồn chứa và đường ống",
+       "unit": "%",
+       "input": true,
+       "default": 45
+      },
+      {
+       "label": "Điện bơm tuần hoàn",
+       "unit": "kWh/năm",
+       "input": true,
+       "default": 500
+      }
+     ]
+    },
+    {
+     "label": "Tính toán TKNL",
+     "params": [
+      {
+       "label": "Nhiệt lượng cần để đun nước nóng",
+       "unit": "kWh/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Nhiệt lượng hệ thống thu được",
+       "unit": "kWh/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Nhiệt lượng mặt trời dùng được",
+       "unit": "kWh/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Điện năng tiết kiệm được sau khi thực hiện giải pháp",
+       "unit": "kWh/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Năng lượng tiết kiệm quy đổi",
+       "unit": "TOE/năm",
+       "input": false,
+       "default": null
+      },
+      {
+       "label": "Giảm phát thải khí CO2",
+       "unit": "tấn/năm",
+       "input": false,
+       "default": null
+      }
+     ]
+    }
+   ],
+   "capex": [
+    {
+     "item": "Tấm thu nhiệt, bồn chứa, bơm, đường ống bảo ôn và lắp đặt",
+     "unit": "m2"
+    }
+   ],
+   "lifetime": 10,
+   "discount": 10,
+   "id": "nlmt-05---nuoc-nong-mat-troi-thay-dien",
+   "category": "nlmt",
+   "category_name": "Năng lượng mặt trời",
+   "file": "",
+   "aliases": [
+    "nuoc nong nang luong mat troi thay dien",
+    "gian nuoc nong nlmt thay binh dien"
+   ],
+   "n_params": 15,
+   "n_inputs": 9
   }
  ]
 }

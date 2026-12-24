@@ -279,7 +279,7 @@ Yêu cầu:
 
 Module kèm một danh mục giải pháp dựng sẵn từ thư viện Excel của phòng kỹ thuật
 (thư mục `04 - GP TKNL`), lưu ở `static/ktnl-template/gp_catalog.json`:
-**88 giải pháp Excel thuộc 9 nhóm** (cộng 1 giải pháp chỉ có file mô tả), tổng cộng 1.442 thông số trong đó 631 thông số cần
+**92 giải pháp Excel thuộc 9 nhóm** (cộng 1 giải pháp chỉ có file mô tả), tổng cộng 1.488 thông số trong đó 657 thông số cần
 khảo sát nhập tay.
 
 Ba giải pháp lọc sóng hài (GP52, GP53, GP54) chỉ tính phần tổn thất I²R trên cáp và cuộn dây máy biến áp
@@ -290,15 +290,15 @@ theo bậc hài và không dùng THDu, nên mức tiết kiệm nhỏ và NPV c�
 | --- | --- | --- |
 | Hệ thống khí nén | `khi-nen` | 15 |
 | Hệ thống bơm | `bom` | 12 |
-| Quạt và máy thổi khí | `quat` | 6 |
+| Quạt và máy thổi khí | `quat` | 8 |
 | Hệ thống nhiệt | `nhiet` | 17 |
 | Hệ thống lạnh và điều hòa | `lanh` | 10 |
 | Hệ thống chiếu sáng | `chieu-sang` | 5 |
 | Hệ thống điện | `dien` | 9 |
-| Năng lượng mặt trời | `nlmt` | 3 |
+| Năng lượng mặt trời | `nlmt` | 5 |
 | Giải pháp khác | `khac` | 11 |
 
-Hai mươi mốt giải pháp bổ sung (bảng tính dùng chung một khuôn):
+Hai mươi lăm giải pháp bổ sung (bảng tính dùng chung một khuôn):
 
 | Sheet | Nhóm | Giải pháp |
 | --- | --- | --- |
@@ -323,6 +323,10 @@ Hai mươi mốt giải pháp bổ sung (bảng tính dùng chung một khuôn):
 | GP86 | Hệ thống lạnh và điều hòa | Lắp hệ thống phun sương làm mát dàn nóng điều hòa vào mùa nóng |
 | GP87 | Hệ thống chiếu sáng | Cải tạo chiếu sáng theo thiết kế mô phỏng độ rọi kết hợp chuyển sang đèn LED |
 | GP88 | Hệ thống chiếu sáng | Lắp ống dẫn sáng tự nhiên cho khu vực sản xuất không có cửa lấy sáng |
+| GP89 | Quạt và máy thổi khí | Lắp biến tần điều chỉnh tốc độ quạt tháp giải nhiệt theo nhiệt độ nước |
+| GP90 | Năng lượng mặt trời | Thay đèn chiếu sáng ngoài trời bằng đèn năng lượng mặt trời |
+| GP91 | Quạt và máy thổi khí | Lắp biến tần điều khiển máy thổi khí xử lý nước thải theo oxy hòa tan |
+| GP92 | Năng lượng mặt trời | Lắp hệ thống đun nước nóng bằng năng lượng mặt trời thay thế bình đun điện |
 
 Nhóm này không có file mẫu gốc trong thư viện Excel (`file` để trống), nên chạy lại
 `tools/build_catalog.py` sẽ làm mất chúng.
@@ -519,7 +523,7 @@ nơi gọi (kể cả luồng viết báo cáo bằng AI) chỉ điền ô nhậ
 ```
 
 - Chưa biết thì để `null`, khoá lạ được bỏ qua. `he_thong` là một trong: `chieu_sang`, `dieu_hoa`,
-  `chiller`, `bom`, `quat`, `khi_nen`, `lo_hoi`, `dien`, `nuoc_thai`, `dong_co`,
+  `chiller`, `lanh` (lạnh công nghiệp, kho lạnh), `bom`, `quat`, `khi_nen`, `lo_hoi`, `dien`, `nuoc_thai`, `dong_co`,
   `nang_luong_tai_tao`, `quan_ly`, `khac`. `p_do_kw`, `p_dinh_muc_kw` là của một máy.
 - Trả về `giai_phap` (GP nội vi đứng đầu), `khong_phu_hop` (đúng loại thiết bị nhưng trượt điều kiện
   bắt buộc) và `canh_bao` (dữ liệu sai kiểu, số đo mâu thuẫn).
@@ -553,8 +557,8 @@ nơi gọi (kể cả luồng viết báo cáo bằng AI) chỉ điền ô nhậ
 - `so_luong` là số máy chạy đồng thời; máy dự phòng nên ghi dòng riêng có chữ "dự phòng".
 - Câu khảo sát nên nêu đúng tên máy: có nhiều kiểu bơm mà câu chỉ ghi "bơm" thì gợi ý ở mức
   `can_xac_nhan` và để trống ô công suất.
-- Chưa dùng `thong_tin_chung`, `nhien_lieu`. Thư viện chưa có: biến tần quạt tháp giải nhiệt, đèn
-  đường năng lượng mặt trời, điều khiển DO cho máy thổi khí sẵn có, nước nóng mặt trời thay điện.
+- Chưa dùng `thong_tin_chung`, `nhien_lieu`. Thư viện chưa có giải pháp
+  riêng cho máy nén lạnh công nghiệp (`lanh`).
 
 ## 4. Quy ước tính toán
 
