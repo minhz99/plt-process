@@ -7,6 +7,7 @@ import os
 import re
 from dataclasses import dataclass, field
 
+from modules.baocao_ktnl import mau_cau
 from modules.ktnl.docx_kit import C, TableSpec, num_cell, text_cell
 from modules.ktnl.vnnum import is_num, norm_text, vn_num
 
@@ -378,6 +379,22 @@ def _cac_nam(b, ng, cau: str, no: str) -> None:
            f"tại mục {chuong_}.{muc}.{int(so) - 1}. {muc_su_dung.cau_thay_doi(data)}".rstrip())
 
 
+def _giu_danh_muc(b, ng) -> None:
+    """Tên và đơn vị của mục định mức giữ nguyên, không qua lọc từ."""
+    loc = getattr(b, "loc", None)
+    if loc is None:                             # builder không lọc từ
+        return
+    for d in ng.dinh_muc:
+        for text in (d.ten, d.don_vi):
+            if not text:
+                continue
+            khoa = " ".join(text.split()).casefold()
+            if khoa in mau_cau.TU_KHOA:         # cụm chung: chỉ giữ khi trùng cả ô
+                loc.o_nguyen.add(khoa)
+            else:
+                loc.chu_giu.append(text)
+
+
 def viet(b, ng, no: str) -> None:
     """Mục "So sánh với định mức tiêu hao năng lượng"."""
     vi_tri = no.rstrip(".")
@@ -389,6 +406,7 @@ def viet(b, ng, no: str) -> None:
     if ng.dlnl is None and not (real or chua_co):
         return
     b.heading("So sánh với định mức tiêu hao năng lượng", 3, no)
+    _giu_danh_muc(b, ng)
     if real:
         rows = []
         for d in real:
@@ -403,7 +421,8 @@ def viet(b, ng, no: str) -> None:
                 ng.them_thieu(khoa, nhan, vi_tri)
         b.table(TableSpec(
             caption="So sánh mức tiêu hao năng lượng với định mức",
-            header=[[C("Sản phẩm"), C("SEC thực tế"), C("Định mức"), C("Chênh lệch (%)"),
+            header=[[C("Đối tượng" if ng.nganh in ("benh_vien", "toa_nha") else "Sản phẩm"),
+                     C("SEC thực tế"), C("Định mức"), C("Chênh lệch (%)"),
                      C("Văn bản và giai đoạn"), C("Đánh giá")]],
             rows=rows, widths=[3.0, 2.4, 2.4, 1.5, 3.0, 1.8]))
         for d in real:
@@ -429,6 +448,7 @@ def viet(b, ng, no: str) -> None:
 
 def cau_sau_giai_phap(b, ng) -> None:
     """Mục 7.5: nhắc định mức ngành của từng sản phẩm đã tra được."""
+    _giu_danh_muc(b, ng)
     for d in ng.dinh_muc:
         if d.dinh_muc is None or d.danh_gia == "Không áp dụng":
             continue

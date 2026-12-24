@@ -1,6 +1,7 @@
 """Phần đầu, bảy chương và phụ lục của báo cáo."""
 from __future__ import annotations
 
+import contextlib
 import dataclasses
 import datetime
 import os
@@ -8,7 +9,7 @@ import re
 
 from docx.shared import Pt
 
-from modules.baocao_ktnl import (bang3, chat_luong, dinh_muc, du_kien, hinh, kew_chen, mau_cau,
+from modules.baocao_ktnl import (bang3, bieu_gia, chat_luong, dinh_muc, du_kien, hinh, kew_chen, mau_cau,
                                  muc_su_dung, phap_ly)
 from modules.baocao_ktnl.can_bang import cau_thieu, phan_tram_khop
 from modules.baocao_ktnl.ho_so import HE_THONG, KHIA_CANH_QLNL
@@ -62,6 +63,16 @@ def ten_chuong(ng, n: int) -> str:
     return ("TÓM TẮT", "GIỚI THIỆU CHUNG", f"HOẠT ĐỘNG CỦA {co_so}", ch4,
             "NHU CẦU VÀ KHẢ NĂNG CUNG CẤP NĂNG LƯỢNG", "RÀNG BUỘC VỀ TÀI CHÍNH - KỸ THUẬT",
             "CÁC GIẢI PHÁP TIẾT KIỆM NĂNG LƯỢNG")[n - 1]
+
+
+@contextlib.contextmanager
+def _loc_hep(b):
+    """Phần giải pháp nói cả sản lượng điện mặt trời, hơi...: không thay từ trần."""
+    cu, b.loc.rong = b.loc.rong, False
+    try:
+        yield
+    finally:
+        b.loc.rong = cu
 
 
 def _bang(b, caption: str, heads: list[str], rows: list[list], widths=None):
@@ -207,7 +218,8 @@ def chuong_1(b, ng):
 
     if ng.gp is not None:
         b.chapter = 1
-        gen_gp._write_summary_section(b, ng.gp, "1.2")
+        with _loc_hep(b):
+            gen_gp._write_summary_section(b, ng.gp, "1.2")
         bang3.viet(b, ng, "1.5")
         return
     for no, title, label in (
@@ -350,9 +362,7 @@ def _muc_32(b, ng):
         data = ng.dlnl
         if rows:
             data = dataclasses.replace(data, operating_days=None, operating_hours=None)
-        unit = clean_unit(data.product_unit or
-                          (data.products[0].unit if data.products
-                           and not is_num(data.products[0].unit) else "") or "sản phẩm")
+        unit = muc_su_dung.don_vi_san_luong(data, ng.nganh)
         gen_dlnl._write_material_section(b, data, ng.tmp, "3.2", unit, b.rv)
     else:
         b.heading("Chế độ vận hành và tình hình sản xuất", 2, "3.2.")
@@ -533,7 +543,7 @@ def chuong_5(b, ng):
             b.muc(f"ch5.ht.{code}", vi_tri=f"5.1.{k}", ten_he_thong=name,
                   facts=du_kien.he_thong(ng, code))
             _bang_thiet_bi(b, items, f"Thiết bị hệ thống {name}" if code != "khac"
-                           else "Thiết bị khác")
+                           else "Thiết bị khác", chieu_sang=code == "chieu_sang")
         if code == "chieu_sang" and lux:
             docs = ", ".join(v["so_hieu"] for v in phap_ly.chon(ng.ngay, "chieu_sang"))
             b.muc("ch5.chieu-sang", vi_tri=f"5.1.{k}", vb_chieu_sang=docs or None)
@@ -601,13 +611,33 @@ def _muc_dien(b, ng, items):
     b.giu_cho("kết quả đo chất lượng điện (KEW)", "tep.kew.chapter5", "5.1.1")
 
 
-def _bang_thiet_bi(b, items, caption: str):
+# chèn khoảng trắng giữa số và đơn vị: "9000BTU/h"; chừa "m3", "2x9000", "R410A"
+_DINH_SO = re.compile(r"(?<![\d.,])(?<![^\W\d_xX])(\d+(?:[.,]\d+)*)(?=(?![xX×]\s*\d)[^\W\d_])")
+
+
+def _tong_kw(t) -> str:
+    p = t.get("p_dinh_muc_kw") if is_num(t.get("p_dinh_muc_kw")) else t.get("p_do_kw")
+    n = t.get("so_luong")
+    if not (is_num(p) and is_num(n)):
+        return "-"
+    tong = p * n
+    if abs(tong) >= 1:
+        return so(tong)
+    return vn_num(tong, 3).rstrip("0").rstrip(",")
+
+
+def _bang_thiet_bi(b, items, caption: str, chieu_sang: bool = False):
+    don_vi, he_so = ("W", 1000) if chieu_sang else ("kW", 1)
     cols = [("Tên thiết bị", "ten", 4.0), ("Loại", "loai", 1.8), ("SL", "so_luong", 0.9),
-            ("P định mức (kW)", "p_dinh_muc_kw", 1.4), ("P đo (kW)", "p_do_kw", 1.3),
+            (f"P định mức ({don_vi})", "p_dinh_muc_kw", 1.4),
+            (f"P đo ({don_vi})", "p_do_kw", 1.3),
             ("Giờ/ ngày", "gio_ngay", 1.1), ("Ngày/ năm", "ngay_nam", 1.1),
-            ("Áp suất làm việc", "ap_suat", 1.4), ("Năng suất", "nang_suat", 1.3),
+            ("Áp suất làm việc", "ap_suat", 1.8), ("Năng suất", "nang_suat", 2.4),
             ("Tình trạng", "tinh_trang", 1.6), ("Khu vực", "khu_vuc", 2.0)]
     cols = [c for c in cols if c[1] == "ten" or any(t.get(c[1]) not in (None, "") for t in items)]
+    cong_suat = [i for i, c in enumerate(cols) if c[1] in ("p_dinh_muc_kw", "p_do_kw")]
+    if chieu_sang and cong_suat:
+        cols.insert(cong_suat[-1] + 1, ("Tổng công suất (kW)", "_tong", 1.5))
     rows = []
     for i, t in enumerate(items, 1):
         row = [C(str(i))]
@@ -616,9 +646,14 @@ def _bang_thiet_bi(b, items, caption: str):
             if key in ("ten", "loai", "khu_vuc", "tinh_trang"):
                 row.append(text_cell(chu(v) or "-"))
             elif key in ("ap_suat", "nang_suat"):          # giữ đơn vị người nhập
-                row.append(C(so(v) if is_num(v) else chu(v) or "-"))
+                text = _DINH_SO.sub(r"\1 ", chu(v))
+                if text != chu(v) and getattr(b, "loc", None):     # dạng đã chèn khoảng trắng vẫn là chữ người nhập
+                    b.loc.chu_giu.append(text)
+                row.append(C(so(v) if is_num(v) else text or "-"))
+            elif key == "_tong":
+                row.append(C(_tong_kw(t)))
             else:
-                row.append(C(so(v)))
+                row.append(C(so(v * he_so if is_num(v) and key.startswith("p_") else v)))
         rows.append(row)
     _bang(b, caption, ["TT"] + [c[0] for c in cols], rows, [0.8] + [c[2] for c in cols])
 
@@ -667,18 +702,37 @@ def _muc_dlnl(b, ng):
                       [[_o(f.get("loai")), C(so(f.get("luong_nam"))), _o(f.get("don_vi")),
                         C(so(f.get("don_gia")))] for f in fuels], [4, 3, 2, 3])
         return
-    unit = clean_unit(data.product_unit or
-                      (data.products[0].unit if data.products
-                       and not is_num(data.products[0].unit) else "") or "sản phẩm")
-    gen_dlnl._write_price_section(b, data, "5.3", True)
+    unit = muc_su_dung.don_vi_san_luong(data, ng.nganh)
+    tariff = bieu_gia.lap(ng, data.periods[0].year) if data.periods else None
+    if tariff and not tariff["khung_gio"] and data.elec_tiers:
+        ng.canh_bao.append("Nhóm giá điện đang chọn không áp dụng giá theo khung giờ nhưng Excel "
+                           "DLNL có số liệu điện ba giá; kiểm tra lại thong_tin_chung."
+                           "nhom_gia_dien.")
+    gen_dlnl._write_price_section(b, data, "5.3", True, tariff=tariff)
     gen_dlnl._write_use_sections(b, data, calc.period_stats(data), ng.tmp, "5.4", b.rv)
-    regs = gen_dlnl._write_sec_sections(b, data, ng.tmp, "5.5", unit, b.rv)
+    explain = mau_cau.giai_thich_co_so(ng.nganh) if ng.nganh in mau_cau.NGANH_DOI_TU else None
+    regs = gen_dlnl._write_sec_sections(b, data, ng.tmp, "5.5", unit, b.rv, explain=explain)
+    _cau_bo_diem(b, regs)
     k = 3 if regs else 2 if data.sec else 1
     if data.sec:
         muc_su_dung.viet_tong_hop(b, ng, f"5.5.{k}.")
         k += 1
     dinh_muc.viet(b, ng, f"5.5.{k}.")
     ng.canh_bao.extend(gen_dlnl._dlnl_warnings(data, regs))
+
+
+def _cau_bo_diem(b, regs) -> None:
+    """Đường cơ sở loại quá 20% số tháng thì nói rõ số tháng dùng."""
+    parts = []
+    for r in regs or []:
+        if r.n_all and len(r.excluded or []) / r.n_all > 0.2:
+            ten = r.name.partition("(")[0].strip()
+            ten = ten if ten.upper() in ("TOE", "LPG", "CNG", "LNG", "DO", "FO") \
+                else ten[:1].lower() + ten[1:]
+            parts.append(f"{ten} dùng {r.n_all - len(r.excluded)}/{r.n_all} tháng")
+    if parts:
+        b.para("Do nhiều tháng bị loại, đường cơ sở chỉ được xây dựng từ một phần số liệu: "
+               f"{', '.join(parts)}.")
 
 
 # ══════════════════════ Chương 6 ══════════════════════
@@ -859,9 +913,10 @@ def _heso(v) -> str:
 def chuong_7(b, ng):
     b.mo_chuong(7, ten_chuong(ng, 7))
     if ng.gp is not None:
-        gen_gp._build_gp(b, ng.gp, ng.gp_matches, b.rv, include_summary=False,
-                         base_year_toe=ng.so_lieu.get("tong_toe"),
-                         base_year_label=ng.so_lieu.get("nam_co_so"))
+        with _loc_hep(b):
+            gen_gp._build_gp(b, ng.gp, ng.gp_matches, b.rv, include_summary=False,
+                             base_year_toe=ng.so_lieu.get("tong_toe"),
+                             base_year_label=ng.so_lieu.get("nam_co_so"))
     else:
         for no, title, label in (
                 ("7.1", "Danh sách các giải pháp tiết kiệm năng lượng",

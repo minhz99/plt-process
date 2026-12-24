@@ -539,17 +539,24 @@ def _same_unit(items) -> bool:
 
 # ── 5.3. Giá năng lượng ──
 
-def _write_price_section(b: DocBuilder, data: DlnlData, no: str, include_tariff: bool):
-    """Viết mục giá năng lượng: biểu giá EVN và giá trung bình theo kỳ."""
+def _write_price_section(b: DocBuilder, data: DlnlData, no: str, include_tariff: bool,
+                         tariff: dict | None = None):
+    """
+    Viết mục giá năng lượng: biểu giá EVN và giá trung bình theo kỳ.
+
+    `tariff` ({mo_dau, dan, bang, ghi_chu}) thay phần biểu giá ngành sản xuất.
+    """
     b.heading("Giá năng lượng", 2, no + ".")
-    b.para("Điện là năng lượng chính phục vụ cho quá trình sản xuất tại Công ty, được cung cấp "
+    b.para(tariff["mo_dau"] if tariff else "Điện là năng lượng chính phục vụ cho quá trình sản xuất tại Công ty, được cung cấp "
            "từ lưới điện quốc gia. Công ty mua điện theo biểu giá bán lẻ điện cho các ngành sản "
            "xuất của EVN, áp dụng ba khung giá theo thời điểm sử dụng trong ngày gồm giờ bình "
            "thường, giờ cao điểm và giờ thấp điểm.")
     if include_tariff and data.periods:
-        spec, note = _tariff_table(data.periods[0].year)
+        spec, note = (tariff["bang"], tariff["ghi_chu"]) if tariff \
+            else _tariff_table(data.periods[0].year)
         if spec:
-            b.para("Biểu giá điện cho các ngành sản xuất công nghiệp của EVN qua các thời kỳ "
+            b.para(tariff["dan"] if tariff else
+                   "Biểu giá điện cho các ngành sản xuất công nghiệp của EVN qua các thời kỳ "
                    "như sau:")
             b.table(spec)
             if note:
@@ -769,7 +776,8 @@ def _write_use_sections(b: DocBuilder, data: DlnlData, stats, figdir: str, no: s
 # ── 5.5. Mức sử dụng năng lượng và đường cơ sở ──
 
 def _write_sec_sections(b: DocBuilder, data: DlnlData, figdir: str, no: str,
-                        product_unit: str, rv: review.Review):
+                        product_unit: str, rv: review.Review,
+                        explain: list[str] | None = None):
     """Viết mục mức sử dụng năng lượng và đường cơ sở năng lượng."""
     st = stage(data.periods)
     term = SEC_TERM
@@ -841,5 +849,5 @@ def _write_sec_sections(b: DocBuilder, data: DlnlData, figdir: str, no: str,
         _note(b, rv, "dlnl:duong-co-so", G_BASE, "Đường cơ sở",
               remarks.baseline_note(regs, x_name.strip() or "sản lượng"), facts)
         b.table(_baseline_table(regs))
-        b.italic_paras(remarks.BASELINE_EXPLAIN)
+        b.italic_paras(remarks.BASELINE_EXPLAIN if explain is None else explain)
     return regs

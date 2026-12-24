@@ -143,6 +143,39 @@ def _them_co_so(out, added: list[tuple[str, str, dict]], product_unit: str) -> b
     return moi_hang and bool(out.baseline_rows) and len(out.baseline_cols) > 1
 
 
+# mức sử dụng TOE trung bình nhỏ hơn mức này thì in theo nghìn đơn vị
+NGUONG_NGHIN = 0.01
+
+
+def don_vi_san_luong(data, nganh: str | None = None) -> str:
+    """Đơn vị hoạt động theo Excel; không ghi thì theo ngành."""
+    mac_dinh = {"benh_vien": "lượt", "toa_nha": "đơn vị"}.get(nganh, "sản phẩm")
+    return clean_unit(data.product_unit or
+                      (data.products[0].unit if data.products
+                       and not is_num(data.products[0].unit) else "") or mac_dinh)
+
+
+def doi_nghin(data, nganh: str | None):
+    """Bệnh viện, tòa nhà: khối TOE quá nhỏ thì đổi sang TOE/nghìn đơn vị (bản sao)."""
+    if nganh not in ("benh_vien", "toa_nha"):
+        return data
+    sec, doi = [], False
+    for blk in data.sec:
+        tu, _gach, mau = str(blk.rate_unit or "").partition("/")
+        don_vi = clean_unit(mau) or don_vi_san_luong(data, nganh)
+        vals = [v for v in blk.avg.values() if is_num(v)]
+        if (str(blk.fuel).strip().upper() == "TOE" and tu.strip().upper() in ("", "TOE") and vals
+                and 0 < sum(vals) / len(vals) < NGUONG_NGHIN
+                and "nghìn" not in don_vi.lower() and "1000" not in don_vi.replace(".", "")):
+            blk = dataclasses.replace(
+                blk, rate_unit=f"TOE/nghìn {don_vi}",
+                rate={k: v * 1000 if is_num(v) else v for k, v in blk.rate.items()},
+                avg={k: v * 1000 if is_num(v) else v for k, v in blk.avg.items()})
+            doi = True
+        sec.append(blk)
+    return dataclasses.replace(data, sec=sec) if doi else data
+
+
 def bo_sung(data):
     """
     Bản sao số liệu DLNL: trung bình kỳ tính lại theo tổng, thêm khối SEC và cột đường
@@ -164,9 +197,7 @@ def bo_sung(data):
     period = data.base_period or (data.periods[-1] if data.periods else None)
     if period is None or not data.product_month:
         return data, warns
-    product_unit = clean_unit(data.product_unit or
-                              (data.products[0].unit if data.products
-                               and not is_num(data.products[0].unit) else "") or "sản phẩm")
+    product_unit = don_vi_san_luong(data)
     co = {_ten(b.fuel) for b in data.sec}
     added: list[tuple[str, str, dict]] = []
     blocks = []
@@ -251,7 +282,7 @@ def bang_tong_hop(b, data, caption: str) -> None:
                     + [num_cell(blk.avg.get(p.label), dec) for p in data.periods]
                     + [num_cell(thay_doi_pct(data, blk), 1)])
     b.table(TableSpec(caption=caption, header=[head], rows=rows,
-                      widths=[3.0, 2.0] + [1.8] * len(data.periods) + [1.5]))
+                      widths=[3.0, 2.0] + [1.8] * len(data.periods) + [2.0]))
 
 
 def viet_tong_hop(b, ng, no: str) -> None:

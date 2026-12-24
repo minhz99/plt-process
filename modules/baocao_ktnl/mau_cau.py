@@ -5,6 +5,7 @@ import re
 from dataclasses import dataclass
 
 from modules.baocao_ktnl.ho_so import HE_THONG
+from modules.ktnl import remarks
 
 
 @dataclass(frozen=True)
@@ -208,19 +209,175 @@ def dien(id_muc: str, nganh: str | None, gia_tri: dict) -> tuple[str, list[str]]
 
 _DAU_TEN = re.compile(r"(?i)^(công ty|bệnh viện|tòa nhà|toà nhà|nhà máy)")
 
+# ── bảng cụm từ cho bệnh viện, tòa nhà ──
+NGANH_DOI_TU = ("benh_vien", "toa_nha")
+
+
+def _bang_cum() -> dict[str, tuple[str, str]]:
+    """{cụm kiểu nhà máy: (bệnh viện, tòa nhà)}."""
+    bang: dict[str, tuple[str, str]] = {}
+
+    def them(cum: str, bv: str, tn: str | None = None) -> None:
+        for c in cum.split("|"):
+            bang[c] = (bv, bv if tn is None else tn)
+
+    so, qm = "số lượt khám chữa bệnh", "quy mô hoạt động"
+    hd = ("hoạt động khám chữa bệnh", "hoạt động vận hành")
+    them("sản lượng sản phẩm|sản lượng sản xuất|sản lượng khám chữa bệnh", so, qm)
+    them("sản lượng các loại sản phẩm|sản lượng theo loại sản phẩm|"
+         "sản lượng theo từng loại sản phẩm", so + " theo loại hình", qm + " theo loại hình")
+    them("sản lượng tương ứng", so + " tương ứng", qm + " tương ứng")
+    them("sản lượng thực tế, thời gian", so + " thực tế, thời gian", qm + " thực tế, thời gian")
+    them("năng lượng, sản lượng, nguyên liệu", f"năng lượng, {so}, nguyên liệu",
+         f"năng lượng, {qm}, nguyên liệu")
+    them("kế hoạch sản lượng|kế hoạch sản xuất", "kế hoạch hoạt động")
+    them("một đơn vị sản phẩm", "một lượt khám chữa bệnh", "một đơn vị " + qm)
+    them("đơn vị sản phẩm", "lượt khám chữa bệnh", "đơn vị " + qm)
+    them("sản xuất thêm một đơn vị sản phẩm", "có thêm một lượt khám chữa bệnh",
+         qm + " tăng thêm một đơn vị")
+    them("từng loại sản phẩm hoặc công đoạn sản xuất|từng sản phẩm hoặc dây chuyền",
+         "từng khoa, phòng hoặc khu vực", "từng tầng hoặc khu vực")
+    them("loại sản phẩm", "loại hình khám chữa bệnh", "loại hình hoạt động")
+    them("cơ cấu sản phẩm", "cơ cấu khám chữa bệnh", "cơ cấu sử dụng")
+    them("chất lượng sản phẩm", "chất lượng khám chữa bệnh", "chất lượng phục vụ")
+    them("tiêu thụ năng lượng, sản phẩm", "tiêu thụ năng lượng, " + so,
+         "tiêu thụ năng lượng, " + qm)
+    them("năng lượng, sản phẩm", "năng lượng, " + so, "năng lượng, " + qm)
+    them("cho sản phẩm", "cho hoạt động khám chữa bệnh", "cho hoạt động của tòa nhà")
+    them("từng ca, bộ phận, phân xưởng, sản phẩm", "từng khoa, phòng, khu vực",
+         "từng tầng, khu vực, bộ phận")
+    them("khu vực, phân xưởng hoặc công đoạn sản xuất|khu vực hoặc dây chuyền sản xuất",
+         "khu vực hoặc khoa, phòng", "khu vực hoặc tầng")
+    them("khu vực, dây chuyền và công đoạn sản xuất", "khu vực và khoa, phòng",
+         "khu vực và các tầng")
+    them("dây chuyền sản xuất|dây chuyền|công đoạn sản xuất|phân xưởng", "khoa, phòng",
+         "khu vực")
+    them("trong dây chuyền sản xuất và tại các khu vực, phòng ban", "tại các khoa, phòng, khu vực",
+         "tại các tầng, khu vực, phòng ban")
+    them("năng lượng và sản phẩm", "năng lượng và " + so, "năng lượng và " + qm)
+    them("công đoạn", "quá trình")
+    them("các nhà xưởng", "các khu nhà")
+    them("nhà xưởng", "khu nhà")
+    them("xưởng", "khu vực")
+    them("quy trình sản xuất|quy trình sản xuất kinh doanh|hoạt động sản xuất|"
+         "hoạt động sản xuất kinh doanh|quá trình sản xuất|quá trình sản xuất kinh doanh|"
+         "sản xuất kinh doanh", *hd)
+    them("tình hình sản xuất", "tình hình hoạt động")
+    them("khối sản xuất", "khối khám chữa bệnh", "khối vận hành")
+    them("khu vực sản xuất", "khu vực khám chữa bệnh", "khu vực vận hành")
+    for danh_tu in ("yêu cầu", "điều kiện", "chế độ", "lịch", "giờ", "ca", "kỳ", "chu kỳ",
+                    "tiến độ", "quy mô"):
+        them(danh_tu + " sản xuất", danh_tu + " hoạt động")
+    them("vận hành sản xuất", "vận hành")
+    them("điều hành sản xuất", "điều hành hoạt động")
+    them("chi phí sản xuất", "chi phí hoạt động", "chi phí vận hành")
+    them("bộ phận kỹ thuật và sản xuất", "bộ phận kỹ thuật và các khoa, phòng",
+         "bộ phận kỹ thuật và các bộ phận sử dụng")
+    for dau in ("phục vụ", "điện cho", "sử dụng cho", "ảnh hưởng đến", "phụ tải", "phòng"):
+        them(dau + " sản xuất", dau + " khám chữa bệnh", dau + " vận hành tòa nhà")
+    them("theo sản xuất", "theo hoạt động khám chữa bệnh", "theo hoạt động vận hành")
+    them("ngừng sản xuất", "ngừng hoạt động")
+    them("dừng sản xuất", "dừng hoạt động")
+    them("các đơn vị sản xuất công nghiệp", "các bệnh viện", "các tòa nhà")
+    them("các Công ty xí nghiệp|các Công ty/Nhà máy xí nghiệp|các Công ty, Nhà máy xí nghiệp",
+         "các bệnh viện", "các tòa nhà")
+    them("cán bộ công nhân viên|cán bộ, công nhân viên", "cán bộ, nhân viên")
+    them("công nhân viên|công nhân", "nhân viên")
+    return bang
+
+
+def _bang_rong() -> dict[str, tuple[str, str]]:
+    """Từ trần, chỉ thay khi `LocTu.rong`."""
+    return {"sản lượng": ("số lượt khám chữa bệnh", "quy mô hoạt động"),
+            "sản phẩm": ("lượt khám", "quy mô hoạt động")}
+
+
+def _khoa(cum: str) -> str:
+    return " ".join(cum.split()).casefold()
+
+
+LUAT_CUM = {_khoa(k): v for k, v in _bang_cum().items()}
+LUAT_RONG = _bang_rong()
+# cụm đứng nguyên như cũ
+GIU = tuple(
+    ["nhà sản xuất", "nước sản xuất", "tự sản xuất", "sản xuất được", "sản xuất ra",
+     "sản xuất hơi", "sản xuất khí nén", "sản xuất và truyền tải điện",
+     "chi phí sản xuất hơi", "chi phí sản xuất khí nén",
+     "các ngành sản xuất công nghiệp", "các ngành sản xuất"]
+    + [f"{dau}{chat}{giua} sản xuất" for dau in ("", "lượng ", "công suất ")
+       for chat in ("lạnh", "hơi", "khí", "khí nén") for giua in ("", " cần", " phải")])
+# chữ công ty, nhà máy, doanh nghiệp: thay bằng tên loại cơ sở
+_CO_SO = ("công ty", "nhà máy")
+_DON_VI = "doanh nghiệp"
+# mọi từ khóa mà bộ lọc có thể chạm tới
+TU_KHOA = tuple(LUAT_CUM) + tuple(LUAT_RONG) + _CO_SO + (_DON_VI,)
+
+
+# cụm phải giữ bắt đầu bằng "sản xuất ...": luật "... sản xuất" đứng trước không được nuốt mất
+_SAU_SX = r"(?!\s+(?:hơi|khí\s+nén|ra|và\s+truyền\s+tải\s+điện)(?!\w))"
+
+
+def _mau(cum) -> re.Pattern:
+    alts = "|".join(r"\s+".join(map(re.escape, c.split()))
+                    + (_SAU_SX if c in LUAT_CUM and c.endswith("sản xuất") else "")
+                    for c in sorted(set(cum), key=len, reverse=True))
+    return re.compile(rf"(?<!\w)(?:{alts})(?!\w)", re.I)
+
+
+_GIU_KHOA = {_khoa(g) for g in GIU}
+_MAU_HEP = _mau(list(LUAT_CUM) + list(_GIU_KHOA) + list(_CO_SO) + [_DON_VI])
+_MAU_RONG = _mau(list(LUAT_CUM) + list(_GIU_KHOA) + list(_CO_SO) + [_DON_VI] + list(LUAT_RONG))
+_LAP = re.compile(r"(?<!\w)(số lượt khám chữa bệnh|quy mô hoạt động|hoạt động)(?:\s+\1)+(?!\w)",
+                  re.I)
+
+_GIAI_THICH = {
+    "benh_vien": (
+        "Hệ số “c” là năng lượng nền - năng lượng tiêu thụ không phụ thuộc số lượt khám chữa "
+        "bệnh. Điều hòa không khí, chiếu sáng, thông gió và các thiết bị ở chế độ chờ vẫn chạy "
+        "khi ít bệnh nhân. Cần giảm hệ số c bằng cách tắt hoặc giảm tải thiết bị tại những "
+        "khoa, phòng, khu vực không có người sử dụng.",
+        "Hệ số góc “a” chính là mức sử dụng năng lượng biên, cho biết lượng năng lượng cần tốn "
+        "thêm khi có thêm một lượt khám chữa bệnh."),
+    "toa_nha": (
+        "Hệ số “c” là năng lượng nền - năng lượng tiêu thụ không phụ thuộc quy mô hoạt động. "
+        "Điều hòa không khí, chiếu sáng, thông gió và các thiết bị ở chế độ chờ vẫn chạy khi "
+        "ít người sử dụng. Cần giảm hệ số c bằng cách tắt hoặc giảm tải thiết bị tại những "
+        "khu vực không có người sử dụng.",
+        "Hệ số góc “a” chính là mức sử dụng năng lượng biên, cho biết lượng năng lượng cần tốn "
+        "thêm khi quy mô hoạt động tăng thêm một đơn vị."),
+}
+
+
+def giai_thich_co_so(nganh: str) -> list[str]:
+    """Đoạn giải thích đường cơ sở, thay hai đoạn về hệ số c và a cho bệnh viện, tòa nhà."""
+    moi = dict(zip(("Hệ số “c”", "Hệ số góc “a”"), _GIAI_THICH.get(nganh, ())))
+    return [next((v for k, v in moi.items() if p.startswith(k)), p)
+            for p in remarks.BASELINE_EXPLAIN]
+
+
+def _kieu_chu(goc: str, moi: str) -> str:
+    if goc.isupper():
+        return moi.upper()
+    return moi[:1].upper() + moi[1:] if goc[:1].isupper() else moi
+
 
 class LocTu:
-    """Thay chữ 'Công ty' cứng trong phần sinh sẵn theo ngành; giữ nguyên tên riêng."""
+    """Thay chữ kiểu nhà máy trong phần sinh sẵn theo ngành; giữ nguyên tên riêng."""
 
-    def __init__(self, nganh: str | None, ten_rieng: list[str], chu_giu: list[str]):
+    def __init__(self, nganh: str | None, ten_rieng: list[str], chu_giu: list[str],
+                 o_nguyen: list[str] = ()):
         self.nganh = nganh
         self.ten_rieng = [t for t in ten_rieng if t and t.strip()]
         self.chu_giu = chu_giu           # danh sách dùng chung, thêm được sau
+        self.o_nguyen = {_khoa(t) for t in o_nguyen}   # chỉ giữ khi trùng cả chuỗi
+        self.rong = True                 # có thay từ trần "sản lượng", "sản phẩm"
 
     def __call__(self, chu: str) -> str:
         if not chu:
             return chu
         out = str(chu)
+        if self.o_nguyen and _khoa(out) in self.o_nguyen:
+            return out
         for name in sorted(self.ten_rieng, key=len, reverse=True):
             if _DAU_TEN.match(name):
                 out = re.sub(r"(?:Công ty|công ty|CÔNG TY)\s+" + re.escape(name),
@@ -238,20 +395,21 @@ class LocTu:
     def _luat(self, out: str) -> str:
         if self.nganh == "nha_may":
             return out
-        if self.nganh not in ("benh_vien", "toa_nha"):
+        if self.nganh not in NGANH_DOI_TU:
             return out.replace("Công ty", "Cơ sở").replace("công ty", "cơ sở")
         words = TU_NGANH[self.nganh]
-        hoat_dong = "hoạt động " + words["hoat_dong"]
-        for old, new in (("hoạt động sản xuất kinh doanh", hoat_dong),
-                         ("sản xuất kinh doanh", hoat_dong),
-                         ("kế hoạch sản xuất", "kế hoạch hoạt động"),
-                         ("hoạt động sản xuất", hoat_dong),
-                         ("quá trình sản xuất", hoat_dong),
-                         ("dây chuyền sản xuất", "các khu vực chức năng"),
-                         ("tình hình sản xuất", "tình hình hoạt động"),
-                         ("CÔNG TY", words["CO_SO"]), ("Công ty", words["Co_so"]),
-                         ("công ty", words["Co_so"]), ("Nhà máy", words["Co_so"]),
-                         ("nhà máy", words["Co_so"]), ("doanh nghiệp", "đơn vị"),
-                         ("Doanh nghiệp", "Đơn vị")):
-            out = out.replace(old, new)
-        return out
+        cot = NGANH_DOI_TU.index(self.nganh)
+
+        def thay(m):
+            goc = m.group(0)
+            khoa = _khoa(goc)
+            if khoa in _GIU_KHOA:
+                return goc
+            if khoa in _CO_SO:
+                return words["CO_SO"] if goc.isupper() else words["Co_so"]
+            if khoa == _DON_VI:
+                return _kieu_chu(goc, "đơn vị")
+            return _kieu_chu(goc, (LUAT_CUM.get(khoa) or LUAT_RONG[khoa])[cot])
+
+        new = (_MAU_RONG if self.rong else _MAU_HEP).sub(thay, out)
+        return _LAP.sub(r"\1", new) if new != out else out

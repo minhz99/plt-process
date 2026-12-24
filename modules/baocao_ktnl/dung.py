@@ -22,6 +22,8 @@ from modules.ktnl.docx_kit import (BASE_DOCX, C, PAGE_PORTRAIT, WIDE_TABLE_COLS,
 _GIU_CHO = re.compile(r"(\[Cần bổ sung: [^\]]+\])")
 # bảng dọc tới ngần này hàng (kể cả tiêu đề) đi trọn sang trang sau, không bị cắt
 MAX_HANG_GIU = 12
+# chỗ xuống dòng của đơn vị dài ở tiêu đề cột hẹp: "(TOE/" rồi "nghìn lượt)"
+_NGAT_DON_VI = re.compile(r"(?<=/)(?=(?:nghìn [^()]+|lượt)\))")
 
 
 @dataclass
@@ -57,6 +59,10 @@ class NguCanh:
 class DuyetChung(review.Review):
     """Một Review cho cả báo cáo: `_build_gp` gọi finish() giữa chừng nên finish bỏ qua."""
 
+    def __init__(self, edits: dict, loc: mau_cau.LocTu | None = None):
+        super().__init__(edits)
+        self.loc = loc if loc is not None and loc.nganh in mau_cau.NGANH_DOI_TU else None
+
     def finish(self) -> None:
         pass
 
@@ -64,6 +70,10 @@ class DuyetChung(review.Review):
         super().finish()
 
     def add(self, sid: str, **kwargs) -> dict:
+        # bản nháp phải là chữ đã lọc, không thì lưu lại sẽ thành chữ người dùng được giữ
+        if self.loc is not None:
+            for key in ("group", "title", "text"):
+                kwargs[key] = self.loc(kwargs[key])
         n = len(self.warnings)
         edit = super().add(sid, **kwargs)
         # chỉ chữ AI viết mới mang sig
@@ -113,7 +123,8 @@ class BaoCaoBuilder(DocBuilder):
             c = C.of(c)
             return dataclasses.replace(c, t=self._l(c.t))
         copy = dataclasses.replace(
-            spec, header=[[cell(c) for c in r] for r in spec.header],
+            spec, header=[[dataclasses.replace(c, t=_NGAT_DON_VI.sub("\n", c.t))
+                           for c in map(cell, r)] for r in spec.header],
             rows=[[cell(c) for c in r] for r in spec.rows], caption=self._l(spec.caption))
         self._tach_bang()           # trước chú thích
         ngang = copy.landscape if copy.landscape is not None \
