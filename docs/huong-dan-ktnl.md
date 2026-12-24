@@ -504,6 +504,39 @@ nơi gọi (kể cả luồng viết báo cáo bằng AI) chỉ điền ô nhậ
 - `irr` tính bằng %, `dau_tu`, `tiet_kiem`, `npv` bằng triệu VNĐ, `hoan_von_thang` bằng tháng.
 - IRR theo Excel: Newton tối đa 20 bước, không hội tụ thì hiện "-" (kết quả `null`).
 
+### Gợi ý giải pháp từ hồ sơ khảo sát
+
+`POST /api/ktnl/gp-suggest` nhận `{"ho_so": {...}, "toi_da": 15}` (hoặc gọi
+`gp_suggest.suggest(ho_so, toi_da)`). Hồ sơ:
+
+```json
+{"nganh": "benh_vien",
+ "thiet_bi": [{"ten": "Bơm nước lạnh", "he_thong": "bom", "loai": "", "so_luong": 2,
+               "p_dinh_muc_kw": 45, "p_do_kw": 37, "gio_ngay": 24, "ngay_nam": null,
+               "he_so_su_dung": null, "bien_tan": false, "tai_pct": null, "cosphi": 0.86,
+               "thdi_pct": null, "thdu_pct": null, "nguon": "đo kiểm"}],
+ "khao_sat": ["Van và đường ống hơi chưa được bảo ôn."]}
+```
+
+- Chưa biết thì để `null`, khoá lạ được bỏ qua. `he_thong` là một trong: `chieu_sang`, `dieu_hoa`,
+  `chiller`, `bom`, `quat`, `khi_nen`, `lo_hoi`, `dien`, `nuoc_thai`, `dong_co`,
+  `nang_luong_tai_tao`, `quan_ly`, `khac`. `p_do_kw`, `p_dinh_muc_kw` là của một máy.
+- Trả về `giai_phap` (GP nội vi đứng đầu), `khong_phu_hop` (đúng loại thiết bị nhưng trượt điều kiện
+  bắt buộc) và `canh_bao` (dữ liệu sai kiểu, số đo mâu thuẫn).
+- `muc`: `manh` khi có thiết bị khớp, đủ điều kiện bắt buộc và có dấu hiệu; `can_xac_nhan` thì đọc
+  câu hỏi trong `can_xac_nhan` trước khi đưa vào báo cáo.
+- `nhap` nạp thẳng vào `gp_engine.compute` (`selections: [{"id", "nhap"}]`), `nguon_nhap` cho biết số
+  lấy từ đâu, `thieu` là các ô còn phải nhập. `thay_the` là phương án cùng loại trên cùng thiết bị,
+  chỉ chọn một.
+- Gợi ý chỉ là danh sách để kiểm toán viên xét, không kèm mức tiết kiệm; `than_trong` là giải pháp
+  chưa kiểm chứng, cần thử đối chứng.
+- Luật khớp ở `static/ktnl-template/gp_goi_y.json`: `tu_khoa` (không dấu, khớp tên/loại thiết bị),
+  `khong_gom` (loại nhầm), `khao_sat`, `dieu_kien`, `nhom_trung`, `nganh`, `dien_o` (`khoá`,
+  `khoá#n` = máy thứ n, `khoá*tong` = cộng các máy), `can_dau_hieu` (chỉ gợi ý khi có câu khảo sát
+  hoặc số đo chứng minh). Thêm giải pháp vào thư viện thì thêm mục tương ứng ở đây.
+- Chưa dùng `thong_tin_chung`, `nhien_lieu`. Thư viện chưa có: biến tần quạt tháp giải nhiệt, đèn
+  đường năng lượng mặt trời, điều khiển DO cho máy thổi khí sẵn có, nước nóng mặt trời thay điện.
+
 ## 4. Quy ước tính toán
 
 ### 4.1. Đường cơ sở
