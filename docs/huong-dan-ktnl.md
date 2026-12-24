@@ -485,6 +485,25 @@ NPV, IRR, B/C, hoàn vốn khớp bảng tính gốc.
 
 ---
 
+## 3E. Tính giải pháp ngay trong app (không cần Excel)
+
+Từ 1.14.0, công thức của `gp_calc.xlsx` được tính bằng Python (`xlsx_calc.py`, `gp_engine.py`);
+nơi gọi (kể cả luồng viết báo cáo bằng AI) chỉ điền ô nhập.
+
+- `GET /api/ktnl/gp-schema`: ô nhập của `Thong tin chung`; `GET /api/ktnl/gp-schema/<mã>`: ô nhập
+  của một giải pháp (ô, nhãn, đơn vị, loại `nhap`/`mau`/`giu`, ví dụ).
+- `POST /api/ktnl/gp-compute` với `{"selections": [{"id", "nhom", "nhap": {ô: số}}],
+  "info": {ô hoặc nhãn: số}, "company", "xlsx"}`. Trả kết quả từng giải pháp (GP nội vi luôn
+  đứng đầu); `"xlsx": true` thì trả file Excel đã điền và tính sẵn, nạp lại được như file lưu
+  từ Excel.
+- Nên gửi số JSON. Chuỗi được đọc theo kiểu Việt: `"1.250"` là 1250, `"1.234,5"` là 1234,5;
+  `"0.125"`, `"10.6"` bị báo lỗi. Ô thiếu không được thay bằng ví dụ: kết
+  quả phụ thuộc nó là `null`, `du` = false, ô nêu trong `thieu`. Ô loại `mau` không truyền thì
+  giữ số ví dụ, nêu trong `con_vi_du` và `du` = false. Ô loại `giu` là giả định mặc định (ví dụ
+  GP nội vi: tỷ lệ 1%, đầu tư 200 triệu), không bị coi là thiếu.
+- `irr` tính bằng %, `dau_tu`, `tiet_kiem`, `npv` bằng triệu VNĐ, `hoan_von_thang` bằng tháng.
+- IRR theo Excel: Newton tối đa 20 bước, không hội tụ thì hiện "-" (kết quả `null`).
+
 ## 4. Quy ước tính toán
 
 ### 4.1. Đường cơ sở
