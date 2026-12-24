@@ -190,8 +190,17 @@ def dinh_danh_hang(h: dict, khoa: str) -> list | None:
 
 
 def _dung_hang(h: dict, khoa: str, entry: dict) -> bool:
-    """Vết vẫn trỏ đúng hàng đã ghi; vết cũ không có định danh thì coi là đúng."""
-    return "hang" not in entry or entry["hang"] == dinh_danh_hang(h, khoa)
+    """
+    Vết vẫn trỏ đúng hàng đã ghi; vết không có định danh (cũ, hoặc rỗng) thì coi là đúng.
+
+    Khu vực điền thêm sau (trước đó trống) vẫn là cùng hàng.
+    """
+    cu = entry.get("hang")
+    if not cu or not any(cu):
+        return True
+    moi = dinh_danh_hang(h, khoa)
+    return cu == moi or (moi is not None and len(cu) > 1 and len(cu) == len(moi)
+                         and not cu[-1] and cu[:-1] == moi[:-1])
 
 
 @contextlib.contextmanager

@@ -27,8 +27,8 @@ TU_KHOA_HE: dict[str, tuple[str, ...]] = {
 
 _NHAN_TB = (("so_luong", "số lượng", ""), ("p_dinh_muc_kw", "công suất định mức", " kW"),
             ("p_do_kw", "công suất đo", " kW"), ("cosphi", "cosφ", ""),
-            ("tdd_pct", "TDD", "%"), ("tai_pct", "mức tải", "%"), ("gio_ngay", "giờ/ngày", ""),
-            ("ngay_nam", "ngày/năm", ""), ("bien_tan", "biến tần", ""), ("khu_vuc", "khu vực", ""),
+            ("tdd_pct", "TDD", "%"), ("tai_pct", "mức tải", "%"), ("gio_ngay", "vận hành", " giờ/ngày"),
+            ("ngay_nam", "vận hành", " ngày/năm"), ("bien_tan", "biến tần", ""), ("khu_vuc", "khu vực", ""),
             ("ghi_chu", "ghi chú", ""))
 
 
@@ -125,13 +125,44 @@ def he_thong(ng, ma: str) -> list[str]:
     return out
 
 
+_CAP_KV = (6, 10, 15, 22, 35, 110, 220, 500)        # cấp điện áp lưới ghi theo kV
+
+
+def _co_don_vi_ap(m: dict) -> dict:
+    """
+    Điện áp ghi trần số thì thêm đơn vị sau số, chỉ khi chắc.
+
+    Phía vào chỉ nhận kV ở các cấp lưới; 110 và 220 còn có thể là V (máy biến áp điều khiển) nên
+    cần phía ra là lưới. Phía ra: dưới 1 hoặc cấp lưới dưới 100 là kV, từ 100 là V.
+    """
+    out = dict(m)
+    so = {}
+    for key in ("dien_ap_vao", "dien_ap_ra"):
+        s = str(out.get(key) if out.get(key) is not None else "").strip()
+        if re.fullmatch(r"\d+(?:[.,]\d+)?", s):
+            so[key] = float(s.replace(",", "."))
+
+    def luoi(v):
+        return v is not None and (v < 1 or v < 100 and v in _CAP_KV)
+
+    for key, v in so.items():
+        if key == "dien_ap_ra":
+            unit = "kV" if luoi(v) else "V" if v >= 100 else ""
+        else:
+            unit = "kV" if v in _CAP_KV and (v not in (110, 220) or luoi(so.get("dien_ap_ra"))) \
+                else ""
+        if unit:
+            out[key] = f"{_so(v)} {unit}"
+    return out
+
+
 def nguon_dien(ng) -> list[str]:
     out = []
     mba = _ds(ng, "may_bien_ap")
     out += [_dong(f"Máy biến áp: {norm_text(m.get('ten'))}", m,
                   (("s_kva", "công suất", " kVA"), ("so_luong", "số lượng", ""),
                    ("dien_ap_vao", "điện áp vào", ""), ("dien_ap_ra", "điện áp ra", ""),
-                   ("tai_pct", "hệ số tải", "%"))) for m in mba]
+                   ("tai_pct", "hệ số tải", "%"))) for m in map(_co_don_vi_ap, mba)]
     if mba and all(is_num(m.get("s_kva")) and is_num(m.get("so_luong")) for m in mba):
         total = sum(m["s_kva"] * m["so_luong"] for m in mba)
         out.append(f"Tổng công suất máy biến áp: {_so(total)} kVA")
@@ -258,7 +289,8 @@ def khao_sat(ng, ma: str | None = None) -> list[str]:
 
 
 def van_hanh(ng) -> list[str]:
-    nhan = (("gio_ngay", "giờ/ngày", ""), ("ngay_nam", "ngày/năm", ""), ("ghi_chu", "ghi chú", ""))
+    nhan = (("gio_ngay", "vận hành", " giờ/ngày"), ("ngay_nam", "vận hành", " ngày/năm"),
+            ("ghi_chu", "ghi chú", ""))
     return [_dong(f"Vận hành {norm_text(r.get('khu_vuc'))}", r, nhan)
             for r in _ds(ng, "van_hanh")]
 

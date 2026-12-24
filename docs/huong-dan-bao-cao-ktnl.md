@@ -65,7 +65,7 @@ anh/chuyen/   ảnh HEIC, BMP, WEBP đã đổi sang JPG
 đè; khác với tài liệu thì vào danh sách xung đột. Ảnh KTV đã xoá không được thêm lại. Chữ AI viết được viết lại khi
 số liệu đổi; chưa viết lại mà xuất thì dùng câu mẫu và có cảnh báo.
 
-`ho-so.json` còn có khoá `da_nap`: các hàng và ô mà AI hoặc KEW đã nạp. Hàng KTV đã xoá hoặc đổi tên không được thêm
+`ho-so.json` còn có khoá `da_nap`: các hàng, ô và dòng khảo sát, phạm vi mà AI hoặc KEW đã nạp. Hàng KTV đã xoá hoặc đổi tên không được thêm
 lại (chỉ ghi "cần xem"), ô KTV xoá trống không được điền lại; muốn nạp lại thì xoá mục tương ứng trong `da_nap`. KTV
 chèn hoặc sắp xếp lại hàng thì các giá trị bị lệch vị trí được coi là của người.
 

@@ -97,7 +97,7 @@ def lap_nhap(thu_muc_du_an) -> KetQua:
 def _khoa_nhap(folder: str) -> str:
     """Băm mọi thứ làm bản nháp đổi: hồ sơ (trừ chữ viết, vết), Excel, KEW, mã nguồn."""
     data = ho_so.doc(folder)
-    parts: list = [{k: v for k, v in data.items() if k not in ("van_ban", "vet")}]
+    parts: list = [{k: v for k, v in data.items() if k not in ("van_ban", "vet", "da_nap")}]
     # mục đã có chữ thì không còn báo thiếu: tính tên mục, không tính nội dung chữ
     parts.append(sorted(k for k, v in (data.get("van_ban") or {}).items() if str(v or "").strip()))
     tep = data.get("tep") or {}
@@ -436,7 +436,7 @@ def _chu_giu(ng) -> list[str]:
                 if _LOC_DUOC.search(text) and norm_text(text).casefold() not in _TU_CHUNG:
                     out.append(text)
 
-    walk({k: v for k, v in ng.ho_so.items() if k != "vet"})
+    walk({k: v for k, v in ng.ho_so.items() if k not in ("vet", "da_nap")})
     for text in (ng.ho_so.get("van_ban") or {}).values():
         for block in review.text_to_blocks(text or "")[0]:
             walk([block.get("text"), block.get("items")])

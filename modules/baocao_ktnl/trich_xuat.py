@@ -12,6 +12,7 @@ import sys
 import tempfile
 import unicodedata
 import zipfile
+from dataclasses import dataclass, field
 
 from modules.baocao_ktnl import dan_chung, du_kien, ho_so, mau_cau, nguon, viec
 from modules.ktnl.vnnum import is_num, norm_text
@@ -337,7 +338,8 @@ def _tim_hang(h: dict, ds: str, item: dict, src: str, used: set) -> int | None:
         return bool(cu) and cu != src and cu.split("#")[0] == src.split("#")[0]
 
     free = [i for i, r in enumerate(rows) if i not in used and isinstance(r, dict)
-            and not khac_doan(i)]
+            and not khac_doan(i)
+            and not (vet.get(f"{ds}[{i}].{ident_field}") or {}).get("mat_nguon")]
     ident = ho_so._dinh_danh(ds, item)
     same = [i for i in free if ho_so._dinh_danh(ds, rows[i]) == ident]
     if not same and ds == "thiet_bi":
@@ -355,23 +357,9 @@ def _khoa_nap(ds: str, item: dict) -> str:
     return json.dumps([ds, ho_so._dinh_danh(ds, item)], ensure_ascii=False)
 
 
-def _quen(h: dict, ds: str, truong: str, trich: str | None) -> None:
-    """Giá trị máy tự gỡ thì không còn tính là đã nạp, để lần trích sau điền lại được."""
-    ident = _DINH_DANH.get(ds, "ten")
-    nap = (h.get("da_nap") or {}).get("ai") or {}
-    for key in [k for k in nap if json.loads(k)[0] == ds]:
-        for rec in list(nap[key]):
-            if rec["o"].get(truong) == trich:
-                del rec["o"][truong]
-                if truong == ident:
-                    nap[key].remove(rec)
-        if not nap[key]:
-            del nap[key]
-
-
 def _gop_hang(h: dict, ds: str, ok: dict, used: set, can_xem: list, ghi: list,
-              da_nap: dict) -> dict:
-    """`da_nap` là sổ hàng AI đã nạp trước lần áp này."""
+              da_nap: dict, doan_cu) -> dict:
+    """`da_nap` là sổ hàng AI đã nạp trước lần áp này; `doan_cu` đọc chữ của một mã đoạn."""
     item = {name: v for name, (v, _s, _q) in ok.items()}
     ident = _DINH_DANH.get(ds, "ten")
     _v, src, quote = ok[ident]
@@ -379,7 +367,15 @@ def _gop_hang(h: dict, ds: str, ok: dict, used: set, can_xem: list, ghi: list,
     truoc = da_nap.get(key) or []
     i = _tim_hang(h, ds, item, src, used)
     if i is None:
-        if any(r["nguon"] == src or r["o"].get(ident) == quote for r in truoc):
+        def roi_di(r):
+            """Đoạn cũ không còn trích dẫn và không hàng nào giữ: dòng đã dời sang đoạn này."""
+            return r["o"].get(ident) == quote \
+                and not dan_chung.co_trong(quote, doan_cu(r["nguon"])) \
+                and not any((h.get("vet") or {}).get(f"{ds}[{j}].{ident}", {}).get("nguon")
+                            == r["nguon"] and _khoa_nap(ds, row) == key
+                            for j, row in enumerate(h[ds]) if isinstance(row, dict))
+
+        if any(r["nguon"] == src or roi_di(r) for r in truoc):
             can_xem.append(_muc("can_xem", ds, item.get(ident),
                                 "đã nạp trước đó, hàng đã bị xoá hoặc đổi tên: không thêm lại",
                                 src, quote))
@@ -388,8 +384,10 @@ def _gop_hang(h: dict, ds: str, ok: dict, used: set, can_xem: list, ghi: list,
         h[ds].append({})
     else:
         # ô đã nạp mà người xoá trống thì không điền lại
-        bo = [name for name, (_v2, _s, q) in ok.items()
-              if _trong(h[ds][i].get(name)) and any(r["o"].get(name) == q for r in truoc)]
+        bo = [name for name, (_v2, s, q) in ok.items()
+              if _trong(h[ds][i].get(name))
+              and any(name in r["o"] and (r["nguon"] == s or r["o"][name] == q
+                      and not dan_chung.co_trong(q, doan_cu(r["nguon"]))) for r in truoc)]
         ok = {name: x for name, x in ok.items() if name not in bo}
         item = {name: v for name, (v, _s, _q) in ok.items()}
     used.add(i)
@@ -422,6 +420,17 @@ def _gop_hang(h: dict, ds: str, ok: dict, used: set, can_xem: list, ghi: list,
     return h
 
 
+def _nho_chu(h: dict, khoa: str, src: str, quote: str) -> None:
+    """Sổ dòng chữ (khao_sat, pham_vi) đã nạp, để dòng người đã xoá không quay lại."""
+    so = h.setdefault("da_nap", {}).setdefault("chu", {}).setdefault(khoa, [])
+    if [src, quote] not in so:
+        so.append([src, quote])
+
+
+def _bam_doan(text: str) -> str:
+    return viec.bam_gia_tri(dan_chung.chuan(text))
+
+
 def ap(thu_muc: str, h: dict, goi, ket_qua: dict) -> tuple[dict, object]:
     items = ket_qua.get("muc")
     if not isinstance(items, list) or not all(isinstance(m, dict) for m in items):
@@ -433,6 +442,14 @@ def ap(thu_muc: str, h: dict, goi, ket_qua: dict) -> tuple[dict, object]:
     result = viec.ApDung()
     used: dict[str, set] = {}
     da_nap = copy.deepcopy((h.get("da_nap") or {}).get("ai") or {})
+    tep: dict = {}
+
+    def doan_cu(code: str) -> str:
+        ma = code.split("#")[0]
+        if ma not in tep:
+            tep[ma] = nguon.doc_doan(thu_muc, ma)
+        return tep[ma].get(code, "")
+
     viet = frozenset(ma for ma in {code.split("#")[0] for code in doan}
                      if dan_chung.kieu_viet(nguon.doc_doan(thu_muc, ma).values()))
     for item in items:
@@ -475,20 +492,31 @@ def ap(thu_muc: str, h: dict, goi, ket_qua: dict) -> tuple[dict, object]:
             if "noi_dung" not in ok:
                 continue
             value, src, quote = ok["noi_dung"]
+            truoc = ((h.get("da_nap") or {}).get("chu") or {}).get(khoa) or []
             old = next((i for i, v in enumerate(out[khoa])
-                        if viec.la_may(out, f"{khoa}[{i}]")
+                        if i not in used.setdefault(khoa, set())
+                        and viec.la_may(out, f"{khoa}[{i}]")
                         and out["vet"][f"{khoa}[{i}]"].get("nguon") == src
                         and out["vet"][f"{khoa}[{i}]"].get("trich_dan") == quote), None)
-            if old is not None and old not in used.setdefault(khoa, set()):
+            if old is not None:
+                _nho_chu(out, khoa, src, quote)
                 out[khoa][old] = value
                 used[khoa].add(old)
                 viec.ghi_vet(out, f"{khoa}[{old}]", "ai", src, quote)
+                continue
+            if any(q == quote and (s == src or not dan_chung.co_trong(q, doan_cu(s)))
+                   for s, q in truoc):
+                if value not in out[khoa]:
+                    result.can_xem.append(_muc("can_xem", khoa, value,
+                                               "đã nạp trước đó, đã bị xoá hoặc sửa: không thêm lại",
+                                               src, quote))
                 continue
             n = len(out[khoa])
             out, _c = ho_so.gop(out, {khoa: [value]}, src)
             if len(out[khoa]) > n:
                 used.setdefault(khoa, set()).add(n)
                 viec.ghi_vet(out, f"{khoa}[{n}]", "ai", src, quote)
+                _nho_chu(out, khoa, src, quote)
                 result.ghi.append(f"{khoa}[{n}]")
         else:
             ident = _DINH_DANH.get(khoa, "ten")
@@ -497,47 +525,208 @@ def ap(thu_muc: str, h: dict, goi, ket_qua: dict) -> tuple[dict, object]:
                                            f"không có '{ident}' được dẫn chứng nên bỏ cả mục"))
                 continue
             out = _gop_hang(out, khoa, ok, used.setdefault(khoa, set()), result.can_xem,
-                            result.ghi, da_nap)
+                            result.ghi, da_nap, doan_cu)
+    # băm cả đoạn nguồn: khi tệp đổi mới biết dòng có đúng là chỉ dời chỗ
+    for entry in (out.get("vet") or {}).values():
+        text = doan.get(entry.get("nguon") or "")
+        if entry.get("cach") == "ai" and text and "doan" not in entry \
+                and dan_chung.co_trong(entry.get("trich_dan"), text):
+            entry["doan"] = _bam_doan(text)
     result.ghi = list(dict.fromkeys(result.ghi))
     return out, result
 
 
 # ── nguồn đổi ──
 
-def go_gia_tri_cu(h: dict, thu_muc: str) -> list[dict]:
-    """Gỡ giá trị AI đã điền mà trích dẫn không còn trong tệp nguồn (sửa `h` tại chỗ)."""
-    index = {t["ma"]: t for t in nguon.chi_muc(thu_muc).get("tep") or []}
-    cache: dict = {}
-    out: list = []
-    stale: list = []
+def _thu_tu(code: str) -> list:
+    return [int(x) if x.isdigit() else x for x in re.split(r"(\d+)", code)]
+
+
+@dataclass
+class _Nhom:
+    """Những gì một hàng (hoặc ô, hoặc bản ghi đã nạp mất hàng) lấy từ cùng một đoạn cũ."""
+    ds: str                                     # danh sách hoặc ô; đoạn chỉ bị giữ trong `ds`
+    ma: str                                     # mã đoạn cũ
+    hang: int | None = None
+    vet: dict = field(default_factory=dict)     # {khoá vết: vết}
+    so: list = field(default_factory=list)      # bản ghi `da_nap` đi cùng
+    trich: list = field(default_factory=list)
+    dinh_danh: str | None = None                # trích dẫn của trường định danh
+    bam: str | None = None
+    nguoi: bool = False                         # hàng có ô người nhập: được chọn đoạn trước
+
+
+def _dat_ma(rec, ma: str) -> None:
+    rec[0 if isinstance(rec, list) else "nguon"] = ma
+
+
+def _gom_nhom(h: dict, index: dict) -> list:
+    """Gom vết AI theo (hàng, đoạn cũ) rồi gắn sổ đã nạp vào đúng nhóm."""
+    nhom: dict = {}
     for khoa, entry in (h.get("vet") or {}).items():
         src = entry.get("nguon") or ""
         if (entry.get("cach") != "ai" or "#" not in src or not viec.la_may(h, khoa)
-                or khoa.startswith(("van_ban.", "anh[")) or src.endswith("-anh")):
+                or entry.get("mat_nguon") or khoa.startswith(("van_ban.", "anh[")) or src.endswith("-anh")):
             continue
-        code = src.split("#")[0]
-        if code not in index:
+        m = viec._KHOA_HANG.match(khoa)
+        ds, i = (m.group(1), int(m.group(2))) if m else (khoa, None)
+        n = nhom.setdefault((ds, i, src), _Nhom(ds, src, i))
+        quote = entry.get("trich_dan")
+        n.vet[khoa] = entry
+        n.trich.append(quote)
+        n.bam = n.bam or entry.get("doan")
+        if m and m.group(3) == _DINH_DANH.get(ds, "ten"):
+            n.dinh_danh, n.bam = quote, entry.get("doan") or n.bam
+    out = list(nhom.values())
+    for n in out:
+        row = h[n.ds][n.hang] if n.hang is not None else None
+        n.nguoi = isinstance(row, dict) and any(
+            not _trong(v) and not viec.la_may(h, f"{n.ds}[{n.hang}].{k}") for k, v in row.items())
+    nap = h.get("da_nap") or {}
+    for key, recs in (nap.get("ai") or {}).items():
+        ds, ident = json.loads(key)
+        for rec in recs:
+            n = next((n for n in out if n.hang is not None and (n.ds, n.ma) == (ds, rec["nguon"])
+                      and ho_so._chuan(h[ds][n.hang].get(_DINH_DANH.get(ds, "ten")))
+                      == (ident or [""])[0]), None)
+            if n is None:
+                q = rec["o"].get(_DINH_DANH.get(ds, "ten"))
+                n = _Nhom(ds, rec["nguon"], trich=list(rec["o"].values()), dinh_danh=q)
+                out.append(n)
+            n.so.append(rec)
+    for ds, recs in (nap.get("chu") or {}).items():
+        for rec in recs:
+            n = next((n for n in out if (n.ds, n.ma) == (ds, rec[0]) and rec[1] in n.trich), None)
+            if n is None:
+                n = _Nhom(ds, rec[0], trich=[rec[1]])
+                out.append(n)
+            n.so.append(rec)
+    return [n for n in out if n.ma.split("#")[0] in index]
+
+
+def _thu_tu(code: str) -> list:
+    return [int(x) if x.isdigit() else x for x in re.split(r"(\d+)", code)]
+
+
+def _ghep_nhom(nhom: list, doan: dict) -> list:
+    """
+    Đoạn mới của từng nhóm trong một tệp (None: không còn).
+
+    Lần lượt: (a) nguyên văn cả đoạn, các dòng giống hệt ghép theo thứ tự; (b) đoạn chứa mọi
+    trích dẫn; (c) đoạn duy nhất chứa trích dẫn định danh; (d) ở lại mã cũ. Đoạn đã có đoạn cũ
+    khác trong cùng danh sách giữ thì không nhận nữa.
+    """
+    out: list = [None] * len(nhom)
+    giu: dict = {}                      # (danh sách, mã mới) -> mã cũ đang giữ
+
+    def ranh(n, code):
+        return giu.get((n.ds, code), n.ma) == n.ma
+
+    def nhan(k, code):
+        out[k] = code
+        giu[nhom[k].ds, code] = nhom[k].ma
+
+    moi: dict = {}
+    for code, text in doan.items():
+        moi.setdefault(_bam_doan(text), []).append(code)
+    cu: dict = {}
+    for k, n in enumerate(nhom):
+        if n.bam in moi:
+            cu.setdefault((n.ds, n.bam), {}).setdefault(n.ma, []).append(k)
+    for (_ds, bam), theo_ma in cu.items():
+        dich, codes = moi[bam], sorted(theo_ma, key=_thu_tu)
+        ghep = {}
+        if len(codes) != len(dich):     # số dòng lệch: hàng người, rồi mã còn tại chỗ được giữ
+            codes = sorted(sorted(codes, key=lambda c: (
+                not any(nhom[k].nguoi for k in theo_ma[c]), c not in dich))[:len(dich)],
+                key=_thu_tu)
+            ghep = {c: c for c in codes if c in dich}
+        con = [d for d in dich if d not in ghep.values()]
+        ghep.update(zip([c for c in codes if c not in ghep], con))
+        for c, d in ghep.items():
+            for k in theo_ma[c]:
+                nhan(k, d)
+
+    def con_lai():
+        # hàng còn trong hồ sơ chọn trước bản ghi mất hàng
+        return sorted((k for k in range(len(nhom)) if out[k] is None),
+                      key=lambda k: (nhom[k].hang is None, not nhom[k].nguoi,
+                                     _thu_tu(nhom[k].ma)))
+
+    def chua(trich):
+        return [c for c, t in doan.items() if all(dan_chung.co_trong(q, t) for q in trich)]
+
+    khop = {k: chua(nhom[k].trich) for k in con_lai()}
+    for k in sorted(khop, key=lambda k: len(khop[k])):      # sort ổn định: giữ thứ tự xuất hiện
+        n = nhom[k]
+        free = [c for c in khop[k] if ranh(n, c)]
+        if free:
+            # nhóm không có định danh (trường bổ sung, ô đơn) thì ưu tiên tại chỗ
+            nhan(k, n.ma if n.dinh_danh is None and n.ma in free else free[0])
+    for k in con_lai():
+        n = nhom[k]
+        free = [c for c in chua([n.dinh_danh]) if ranh(n, c)] if n.dinh_danh else []
+        if len(free) == 1:
+            nhan(k, free[0])
+    for k in con_lai():
+        if nhom[k].ma in doan and ranh(nhom[k], nhom[k].ma):
+            nhan(k, nhom[k].ma)
+    return out
+
+
+def go_gia_tri_cu(h: dict, thu_muc: str) -> list[dict]:
+    """Gỡ giá trị AI đã điền mà trích dẫn không còn trong tệp nguồn (sửa `h` tại chỗ)."""
+    index = {t["ma"]: t for t in nguon.chi_muc(thu_muc).get("tep") or []}
+    out: list = []
+    stale: list = []
+    theo_tep: dict = {}
+    for n in _gom_nhom(h, index):
+        tep = index[n.ma.split("#")[0]]
+        if not tep.get("trung_voi") and not tep.get("loi_doc"):
+            theo_tep.setdefault(n.ma.split("#")[0], []).append(n)
+    for khoa, entry in (h.get("vet") or {}).items():
+        src = entry.get("nguon") or ""
+        if (entry.get("cach") == "ai" and "#" in src and src.split("#")[0] not in index
+                and viec.la_may(h, khoa) and not khoa.startswith(("van_ban.", "anh["))
+                and not src.endswith("-anh")):
             out.append(_muc("can_xem", khoa, viec.lay_gia_tri(h, khoa),
                             "tệp nguồn đã bị xoá, giữ giá trị cũ", src, entry.get("trich_dan")))
-            continue
-        if index[code].get("trung_voi") or index[code].get("loi_doc"):
-            continue
-        if code not in cache:
-            cache[code] = nguon.doc_doan(thu_muc, code)
-        quote = entry.get("trich_dan")
-        if not dan_chung.co_trong(quote, cache[code].get(src, "")):
-            # dòng chỉ đổi chỗ trong tệp thì giữ giá trị, ghi lại mã đoạn
-            moi = next((c for c, t in cache[code].items() if dan_chung.co_trong(quote, t)), None)
-            if moi:
-                entry["nguon"] = moi
-                m = viec._KHOA_HANG.match(khoa)
-                for recs in ((h.get("da_nap") or {}).get("ai") or {}).values():
-                    for rec in recs:
-                        if m and m.group(3) and rec["nguon"] == src \
-                                and rec["o"].get(m.group(3)) == quote:
-                            rec["nguon"] = moi
-            else:
-                stale.append(khoa)
+
+    so_hang: dict = {}          # (danh sách, chỉ số) -> bản ghi đã nạp của hàng
+    for code, nhom in theo_tep.items():
+        doan = nguon.doc_doan(thu_muc, code)
+        for n, dich in zip(nhom, _ghep_nhom(nhom, doan)):
+            if n.hang is not None:
+                so_hang.setdefault((n.ds, n.hang), []).extend(n.so)
+            for khoa, entry in n.vet.items():
+                if dich and dan_chung.co_trong(entry.get("trich_dan"), doan[dich]):
+                    entry["nguon"] = dich
+                    if "doan" in entry:
+                        entry["doan"] = _bam_doan(doan[dich])
+                else:
+                    stale.append(khoa)
+            if dich:
+                for rec in n.so:
+                    _dat_ma(rec, dich)
+
+    nap = h.get("da_nap") or {}
+
+    def quen(recs: list, truong=None) -> None:
+        """Giá trị máy tự gỡ thì không còn tính là đã nạp (`truong` None: cả bản ghi)."""
+        for loai in ("ai", "chu"):
+            for key, so in list((nap.get(loai) or {}).items()):
+                giu = []            # so theo đúng đối tượng: hai bản ghi có thể bằng nhau
+                for rec in so:
+                    if any(rec is x for x in recs):
+                        if truong is None or loai != "ai":
+                            continue
+                        rec["o"].pop(truong, None)
+                        if not rec["o"]:
+                            continue
+                    giu.append(rec)
+                so[:] = giu
+                if not so:
+                    del nap[loai][key]
 
     rows: dict[tuple[str, int], list] = {}
     for khoa in stale:
@@ -555,7 +744,9 @@ def go_gia_tri_cu(h: dict, thu_muc: str) -> list[dict]:
         del h["vet"][khoa]
     for (ds, i), fields in sorted(rows.items(), key=lambda x: (x[0][0], -x[0][1])):
         row = h[ds][i]
+        recs = so_hang.get((ds, i), [])
         if not isinstance(row, dict):
+            quen(recs)
             out.append(_muc("can_xem", f"{ds}[{i}]", row, "nguồn đã đổi, giá trị cũ đã gỡ"))
             viec.xoa_hang(h, ds, i)
             continue
@@ -565,15 +756,22 @@ def go_gia_tri_cu(h: dict, thu_muc: str) -> list[dict]:
         if nguoi and ident in fields:
             out.append(_muc("can_xem", f"{ds}[{i}]", row.get(ident),
                             "nguồn đã đổi nhưng hàng có giá trị người nhập, giữ nguyên"))
+            # hàng đã mất dòng nguồn: giữ để hiện nguồn cũ nhưng không còn ghép với đoạn nào
+            quen(recs)
+            for k in row:
+                if f"{ds}[{i}].{k}" in h["vet"]:
+                    h["vet"][f"{ds}[{i}].{k}"]["mat_nguon"] = True
             continue
         out.append(_muc("can_xem", f"{ds}[{i}]", {k: row.get(k) for k in fields},
                         "nguồn đã đổi, giá trị cũ đã gỡ"))
         # mất trường định danh mà phần còn lại toàn của máy thì hàng không còn nghĩa
         xoa = not con or ident in fields
         ten = ho_so._chuan(row.get("ten"))
-        for k in [*fields, *(con if xoa else [])]:
-            entry = h["vet"].get(f"{ds}[{i}].{k}") or {}
-            _quen(h, ds, k, entry.get("trich_dan"))
+        if xoa:
+            quen(recs)
+        else:
+            for k in fields:
+                quen(recs, k)
         with viec.sua_hang(h, ds, i):
             for k in fields:
                 row.pop(k, None)
@@ -603,7 +801,8 @@ def don_nguon(thu_muc: str) -> list[dict]:
 # ── bảng KEW, không dùng AI ──
 
 SUY_RA = "suy ra: mỗi phép đo một thiết bị"
-_TONG = ("tủ điện", "tủ tổng", "tủ phân phối", "trạm biến áp", "tổng cấp", "mba")
+_TONG = ("tủ điện", "tủ tổng", "tủ phân phối", "tủ msb", "tủ lv", "tủ hạ thế", "trạm biến áp",
+         "trạm điện", "tổng cấp", "mba")
 _HE_THEO_LOAI = {"lighting": "chieu_sang", "compressor": "khi_nen", "vsd": "khi_nen",
                  "chiller": "chiller", "solar": "nang_luong_tai_tao", "mba": "dien"}
 
@@ -780,7 +979,7 @@ def _ghi_kew(h: dict, entry: dict, result, dot: dict | None = None) -> None:
     else:
         i = len(h["thiet_bi"])
         h["thiet_bi"].append({})
-        values["ten"] = ten
+        values = {"ten": ten, **values}     # tên ghi trước để vết sau mang đúng định danh
     extra = {}
     code = _he_thong(entry)
     if code:
@@ -791,11 +990,11 @@ def _ghi_kew(h: dict, entry: dict, result, dot: dict | None = None) -> None:
     for name, value in {**values, **extra}.items():
         path = f"thiet_bi[{i}].{name}"
         old = row.get(name)
+        if _trong(old) and name in truoc:
+            continue                    # người đã xoá trống ô đã nạp
         if not _trong(old) and old != value and viec.la_may(h, path) \
                 and h["vet"][path].get("nguon") == "KEW":
             old = row[name] = None
-        if _trong(old) and name in truoc:
-            continue                    # người đã xoá trống ô đã nạp
         if _trong(old):
             row[name] = value
             viec.ghi_vet(h, path, "cong_cu", "KEW")

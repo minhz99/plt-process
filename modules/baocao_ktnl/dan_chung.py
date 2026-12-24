@@ -255,6 +255,8 @@ VNĐ VND USD
 Unload Load Chiller Boiler Motor Inverter Solar Freon Gas Online Offline Email Internet Website
 Camera
 Công Nhà Bệnh Tòa Toà Cơ Doanh Bộ Chính Việt Nam
+Ban Phòng Tổ Khu Xưởng Kho Trạm Tủ Máy
+PV VFD HP LNG KPI PDCA EnPI ESCO
 """.split()) | {"việt nam"}
 _LA_MA = re.compile(r"[IVX]+")
 # âm tiết tiếng Việt viết không dấu: "Theo", "Trong" đứng đầu câu không phải tên riêng
@@ -266,7 +268,11 @@ _AM_TIET = re.compile(
 
 def ten_la(chu: str, nguon_chu: str) -> list[str]:
     """Tên riêng, viết tắt, mã chữ-số không có trong dữ liệu."""
-    sources = unicodedata.normalize("NFC", nguon_chu).casefold()
+    # "m²" như "m2"; số viết liền hay cách đơn vị là một
+    sources = _phang(unicodedata.normalize("NFC", nguon_chu)).casefold()
+    sources += "\n" + re.sub(r"(?<=\d) ([^\W\d_]+[23]?)(?![^\W_])",
+                             lambda m: m.group(1) if m.group(1) in _DON_VI_BIET else m.group(0),
+                             sources)
 
     def chung(w: str) -> bool:
         return w.casefold() in _CHO_PHEP or _LA_MA.fullmatch(w) is not None
@@ -277,7 +283,7 @@ def ten_la(chu: str, nguon_chu: str) -> list[str]:
             r"(?<![^\W_])" + re.escape(low) + r"(?![^\W_])", sources) is not None
 
     out: list = []
-    for line in unicodedata.normalize("NFC", chu).split("\n"):
+    for line in _phang(unicodedata.normalize("NFC", chu)).split("\n"):
         line = re.sub(r"^\s*(?:-|##|\d+[.)])\s+", "", line)
         run: list = []
         end = 0
@@ -358,13 +364,23 @@ def _co_nguyen(gia_tri: str, chu: str, truong: str = "") -> bool:
 _CUM_SDT = re.compile(r"\d+(?:(?:[.\-]| |\) ?| ?\()\d+)*")
 
 
-def _cum_so_khop(gia_tri: str, trich: str) -> bool:
-    """Mỗi cụm số của giá trị là trọn một cụm số của trích dẫn."""
+def _cum_so_khop(gia_tri: str, trich: str, doan: str) -> bool:
+    """Mỗi cụm số của giá trị là trọn một cụm số của đoạn gốc, nằm trong trích dẫn."""
+    q, d = chuan(trich), chuan(doan)
+    khoang = [(i, i + len(q)) for i in _vi_tri(q, d)]
+
+    def trong(a: int, b: int) -> bool:
+        return any(i <= a and b <= j for i, j in khoang)
+
     co = set()
-    for cum in _CUM_SDT.findall(chuan(trich)):
-        co.add(re.sub(r"\D", "", cum))
+    for m in _CUM_SDT.finditer(d):
+        if trong(*m.span()):
+            co.add(re.sub(r"\D", "", m.group(0)))
         # hai số viết cách nhau một dấu cách: mỗi phần đủ dài cũng là một số
-        co |= {p for p in (re.sub(r"\D", "", x) for x in cum.split(" ")) if len(p) >= 8}
+        for x in re.finditer(r"[^ ]+", m.group(0)):
+            p = re.sub(r"\D", "", x.group(0))
+            if len(p) >= 8 and trong(m.start() + x.start(), m.start() + x.end()):
+                co.add(p)
     can = [re.sub(r"\D", "", c) for c in _CUM_SDT.findall(chuan(gia_tri))]
     return bool(can) and all(c in co for c in can)
 
@@ -486,7 +502,7 @@ def _kiem_theo_kieu(truong, kieu, gia_tri, dc, doan_chu, don_vi_hang, viet,
             out.loi = "phải là chữ"
             return out
         if truong in ("dien_thoai", "ma_so_thue"):
-            dat = _cum_so_khop(gia_tri, trich)
+            dat = _cum_so_khop(gia_tri, trich, doan_chu)
         else:
             dat = _co_nguyen(gia_tri, trich, truong) \
                 or (truong == "khu_vuc" and _ghep_dung(gia_tri, doan_chu))
