@@ -216,3 +216,139 @@ def sha_media(path) -> set[str]:
 def mo(path):
     with open(path, "rb") as f:
         return Document(io.BytesIO(f.read()))
+
+
+# ── đợt 2: máy chủ Chat Completions giả và dự án nhỏ cho AI ──
+import json
+import threading
+from contextlib import contextmanager
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+CAU_AN_TOAN = "Cần theo dõi thêm số liệu vận hành trước khi kết luận. "
+
+
+class MayChuGia:
+    """Máy chủ giả trên 127.0.0.1. `tra_loi(payload)` trả chữ, dict hoặc int (mã lỗi HTTP)."""
+
+    def __init__(self):
+        self.yeu_cau: list[dict] = []
+        self.tra_loi = tra_loi_mau
+        may = self
+
+        class H(BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def do_POST(self):
+                payload = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                may.yeu_cau.append(payload)
+                reply = may.tra_loi(payload)
+                code, body = 200, None
+                if isinstance(reply, int):
+                    code, body = reply, {"error": "giả"}
+                else:
+                    if isinstance(reply, dict):
+                        reply = json.dumps(reply, ensure_ascii=False)
+                    body = {"choices": [{"message": {"content": reply}, "finish_reason": "stop"}]}
+                data = json.dumps(body).encode()
+                self.send_response(code)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+
+        self.server = ThreadingHTTPServer(("127.0.0.1", 0), H)
+        self.url = f"http://127.0.0.1:{self.server.server_port}/v1"
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+
+    def dong(self):
+        self.server.shutdown()
+        self.server.server_close()
+
+
+@contextmanager
+def may_chu_gia(monkeypatch, tmp_path):
+    """Bật máy chủ giả và trỏ cấu hình AI vào nó; không đụng cài đặt thật."""
+    from modules.ktnl import ai_assist
+
+    may = MayChuGia()
+    monkeypatch.setattr(ai_assist, "SETTINGS_PATH", str(Path(tmp_path) / "khong-co.json"))
+    monkeypatch.setattr(ai_assist, "_sleep", lambda s: None)
+    monkeypatch.setattr(ai_assist, "_NO_JSON_MODE", set())
+    for name, value in (("PLT_KTNL_AI_URL", may.url), ("PLT_KTNL_AI_KEY", "khoa-gia"),
+                        ("PLT_KTNL_AI_MODEL", "mo-hinh-gia"), ("NO_PROXY", "127.0.0.1"),
+                        ("no_proxy", "127.0.0.1")):
+        monkeypatch.setenv(name, value)
+    try:
+        yield may
+    finally:
+        may.dong()
+
+
+def phan(payload) -> tuple[str, str, list]:
+    """(chỉ dẫn, chữ người dùng đầu tiên, các phần ảnh)."""
+    system, user = payload["messages"][0]["content"], payload["messages"][1]["content"]
+    if isinstance(user, str):
+        return system, user, []
+    return system, user[0]["text"], [p for p in user[1:] if p["type"] == "image_url"]
+
+
+def muc_trich(khoa, gia_tri: dict, nguon: str, trich_dan: str, **don_vi) -> dict:
+    return {"khoa": khoa, "gia_tri": gia_tri, "dan_chung": [
+        {"truong": k, "nguon": nguon, "trich_dan": trich_dan, "don_vi_goc": don_vi.get(k)}
+        for k in gia_tri]}
+
+
+def tra_loi_noi_dung(chi_dan: str, chu: str):
+    """Câu trả lời đúng, chỉ phụ thuộc nội dung gói (dùng chung cho API và agent)."""
+    if "Bạn trích dữ liệu" in chi_dan:
+        out = []
+        for code, line in re.findall(r"^\[(T\d+#[\w.\-]+)\] (.*)$", chu, re.M):
+            m = re.match(r"Máy bơm (\w+) công suất (\d+) kW", line)
+            if m and "Mỗi dòng của bảng thiết bị" in chi_dan:
+                out.append(muc_trich("thiet_bi", {"ten": f"Máy bơm {m.group(1)}",
+                                                  "p_dinh_muc_kw": int(m.group(2))}, code, line))
+            m = re.match(r"Địa chỉ: (.+)$", line)
+            if m and "Phân biệt cơ sở" in chi_dan:
+                out.append(muc_trich("thong_tin_chung", {"dia_chi": m.group(1)}, code, line))
+        return {"muc": out}
+    if "Bạn xếp ảnh" in chi_dan:
+        return {"anh": [{"ma": ma, "muc": "bom", "chu_thich": "Cụm bơm nước", "chu_trong_anh": [],
+                         "tin_cay": 0.9, "dung": True, "ly_do": "thấy bơm"}
+                        for ma in re.findall(r"^(T\d+) \| ", chu, re.M)]}
+    return {"van_ban": (CAU_AN_TOAN * 8).strip()}
+
+
+def tra_loi_mau(payload):
+    chi_dan, chu, _anh = phan(payload)
+    return tra_loi_noi_dung(chi_dan, chu)
+
+
+def anh_van(path, seed: int, size=(320, 240), **kw):
+    """Ảnh khối ngẫu nhiên có hạt giống, để không bị coi là gần trùng nhau."""
+    import random
+
+    rnd = random.Random(seed)
+    small = Image.new("L", (9, 8))
+    small.putdata([rnd.randrange(256) for _ in range(72)])
+    os.makedirs(os.path.dirname(str(path)), exist_ok=True)
+    small.resize(size, Image.NEAREST).convert("RGB").save(str(path), **kw)
+
+
+def du_an_ai(folder, dong: list[str] | None = None, so_anh: int = 0) -> str:
+    """Dự án nhỏ: một tài liệu chữ và vài ảnh."""
+    folder = str(folder)
+    ho_so.tao(folder)
+    dong = dong if dong is not None else [
+        "Địa chỉ: Số 5 đường Ví dụ", "Máy bơm A công suất 15 kW", "Máy bơm B công suất 22 kW"]
+    Path(folder, "nguon", "tai-lieu.txt").write_text("\n".join(dong), encoding="utf-8")
+    for i in range(so_anh):
+        anh_van(Path(folder, "anh", f"anh{i}.png"), i + 1)
+    return folder
+
+
+def ho_so_bo_luc(folder) -> dict:
+    h = ho_so.doc(str(folder))
+    for v in h["vet"].values():
+        v.pop("luc", None)
+    return h

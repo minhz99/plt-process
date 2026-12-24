@@ -288,13 +288,15 @@ def kiem_so(ng, docx_path: str) -> list[str]:
     return out
 
 
-def ghi_md(thu_muc: str, ket_qua: list[dict], canh_bao: list[str]) -> str:
+def ghi_md(thu_muc: str, ket_qua: list[dict], canh_bao: list[str], thieu=()) -> str:
     """Ghi ra/doi-chieu.md."""
     lines = ["# Đối chiếu với Phụ lục III.B Thông tư 64/2026/TT-BCT", "",
              "| Chương | Nội dung | Trạng thái | Vị trí | Ghi chú |", "|---|---|---|---|---|"]
     lines += [f"| {i['chuong']} | {i['noi_dung']} | {i['trang_thai']} | {i['vi_tri']} | "
               f"{i['ghi_chu']} |" for i in ket_qua]
     lines += ["", "## Cảnh báo", ""] + ([f"- {c}" for c in canh_bao] or ["(Không có)"])
+    lines += ["", "## Còn thiếu", ""] + ([f"- {t.vi_tri}: {t.nhan} ({t.khoa})" for t in thieu]
+                                        or ["(Không có)"])
     folder = os.path.join(thu_muc, "ra")
     os.makedirs(folder, exist_ok=True)
     path = os.path.join(folder, "doi-chieu.md")

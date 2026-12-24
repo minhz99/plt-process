@@ -57,6 +57,15 @@ class DuyetChung(review.Review):
     def ket_thuc(self) -> None:
         super().finish()
 
+    def add(self, sid: str, **kwargs) -> dict:
+        n = len(self.warnings)
+        edit = super().add(sid, **kwargs)
+        # chỉ chữ AI viết mới mang sig
+        if len(self.warnings) > n and "sig" in (self.edits.get(sid) or {}):
+            self.warnings[-1] = (f"Mục '{kwargs.get('title')}': số liệu đã đổi sau khi AI viết, "
+                                 "đang dùng chữ mặc định; chạy lại lệnh viet.")
+        return edit
+
 
 class BaoCaoBuilder(DocBuilder):
     """DocBuilder có lọc từ theo ngành, giữ chỗ và chỗ đặt hình."""
@@ -135,7 +144,8 @@ class BaoCaoBuilder(DocBuilder):
             return mau_cau.giu(nhan)
         return str(value)
 
-    def muc(self, id_muc: str, *, khoa: dict | None = None, vi_tri: str = "", **gia_tri):
+    def muc(self, id_muc: str, *, khoa: dict | None = None, vi_tri: str = "",
+            facts: list[str] | None = None, **gia_tri):
         """
         In một mục văn bản: bản chữ của người dùng nếu có, không thì câu mẫu.
 
@@ -145,7 +155,7 @@ class BaoCaoBuilder(DocBuilder):
         text, missing = mau_cau.dien(id_muc, self.ng.nganh, gia_tri)
         text = self._l(text)
         facts = [f"{k} = {v}" for k, v in gia_tri.items()
-                 if v not in (None, "") and any(ch.isdigit() for ch in str(v))]
+                 if v not in (None, "") and any(ch.isdigit() for ch in str(v))] + list(facts or [])
         edit = self.rv.add(id_muc, group=muc.nhom, title=muc.tieu_de, text=text, facts=facts,
                            source="mau")
         new = edit.get("text")
@@ -187,12 +197,12 @@ class BaoCaoBuilder(DocBuilder):
                 for i, a in enumerate(self.ng.ho_so.get("anh") or []) if a.get("muc") == id_cho]
         out = []
         for _order, _i, a in sorted(rows, key=lambda r: r[:2]):
-            path = self._chuan_bi_anh(a.get("file"))
+            path = self._chuan_bi_anh(a.get("file"), a.get("xoay"))
             if path:
                 out.append((path, a.get("chu_thich") or ""))
         return out
 
-    def _chuan_bi_anh(self, rel: str) -> str | None:
+    def _chuan_bi_anh(self, rel: str, xoay=None) -> str | None:
         from PIL import Image, ImageOps
 
         def warn(reason):
@@ -211,6 +221,8 @@ class BaoCaoBuilder(DocBuilder):
                     return None
                 fmt = "PNG" if im.format == "PNG" else "JPEG"
                 out = ImageOps.exif_transpose(im)
+                if xoay in (90, 180, 270):          # theo chiều kim đồng hồ, sau EXIF
+                    out = out.rotate(-xoay, expand=True)
                 out.thumbnail((1600, 1600))
                 if fmt == "JPEG" and out.mode not in ("RGB", "L"):
                     out = out.convert("RGB")

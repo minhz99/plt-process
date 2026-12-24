@@ -41,6 +41,28 @@ def dien_nam(tb: dict) -> tuple[float | None, list[str]]:
     return float(tb["so_luong"] * power * tb["gio_ngay"] * tb["ngay_nam"] * factor), []
 
 
+def gop_thieu(thieu) -> tuple[list, str]:
+    """(mục thiếu khác, một câu gộp các thiết bị chưa tính được ở 4.4)."""
+    khac, ten, truong = [], [], []
+    for t in thieu:
+        if t.vi_tri == "4.4" and t.khoa.startswith("thiet_bi[") and ": thiếu " in t.nhan:
+            name, _, fields = t.nhan.rpartition(": thiếu ")
+            ten.append(name)
+            truong += fields.split(", ")
+        else:
+            khac.append(t)
+    if not ten:
+        return khac, ""
+    khac = [t for t in khac if (t.khoa, t.vi_tri) != ("thiet_bi", "4.4")]    # đã nằm trong câu gộp
+    vi_du = ", ".join(ten[:3]) + ("…" if len(ten) > 3 else "")
+    return khac, f"{cau_thieu(truong, len(ten))} (ví dụ: {vi_du})"
+
+
+def cau_thieu(truong: list, so_thiet_bi: int) -> str:
+    co = [n for n in _NHAN.values() if n in truong]
+    return f"Cần bổ sung {', '.join(co)} cho {so_thiet_bi} thiết bị"
+
+
 def phan_tram_khop(khop: float) -> str:
     """Một chữ số thập phân; không để 79,96% hiện thành 80,0%."""
     value = khop * 100

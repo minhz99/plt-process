@@ -23,7 +23,7 @@ def test_tc14_tao_thu_muc_va_khoa_day_du(du_an):
     h = ho_so.doc(str(du_an))
     assert h == ho_so.rong()
     assert h["phien_ban"] == 1 and h["nganh"] is None and h["thiet_bi"] == [] and h["van_ban"] == {}
-    assert len(ho_so.HE_THONG) == 13
+    assert len(ho_so.HE_THONG) == 14      # vòng sửa 2: thêm mã lanh
     assert ho_so.kiem(h) == []
 
 

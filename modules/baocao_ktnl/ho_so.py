@@ -8,6 +8,7 @@ import math
 import os
 import re
 import tempfile
+import time
 import unicodedata
 
 PHIEN_BAN = 1
@@ -18,6 +19,7 @@ HE_THONG: dict[str, str] = {
     "chieu_sang": "chiếu sáng",
     "dieu_hoa": "điều hòa không khí",
     "chiller": "chiller",
+    "lanh": "lạnh công nghiệp",
     "bom": "bơm",
     "quat": "quạt",
     "khi_nen": "khí nén",
@@ -29,6 +31,7 @@ HE_THONG: dict[str, str] = {
     "quan_ly": "quản lý năng lượng",
     "khac": "thiết bị khác",
 }
+GOC_XOAY = (0, 90, 180, 270)     # độ, theo chiều kim đồng hồ
 KHIA_CANH_QLNL = ("chinh_sach", "to_chuc", "dong_luc", "do_luong", "truyen_thong", "dau_tu")
 
 
@@ -61,7 +64,7 @@ _DANH_SACH: dict[str, dict | None] = {
         "p_do_kw": "n", "gio_ngay": "h24", "ngay_nam": "d366", "he_so_su_dung": "r01",
         "bien_tan": "x", "tai_pct": "n", "cosphi": "n", "thdi_pct": "n", "thdu_pct": "n",
         "nguon": "s", "khu_vuc": "s", "ghi_chu": "s", "cong_doan": "s",
-        "tinh_can_bang": "b",
+        "tinh_can_bang": "b", "tdd_pct": "n",
     },
     "nhien_lieu": {"loai": "s", "luong_nam": "n", "don_vi": "s", "don_gia": "n"},
     "van_hanh": {"khu_vuc": "s", "gio_ngay": "h24", "ngay_nam": "d366", "ghi_chu": "s"},
@@ -74,7 +77,7 @@ _DANH_SACH: dict[str, dict | None] = {
     "dung_cu_do": {"he_thong": "s", "mo_ta": "s"},
     "giai_phap_da_lam": {"ten": "s", "mo_ta": "s"},
     "ke_hoach": {"giai_phap": "x", "bat_dau": "x", "ket_thuc": "x", "phu_trach": "s"},
-    "anh": {"file": "p", "muc": "s", "chu_thich": "s", "thu_tu": "n"},
+    "anh": {"file": "p", "muc": "s", "chu_thich": "s", "thu_tu": "n", "xoay": "xoay"},
 }
 _DS_CHU = ("pham_vi", "khao_sat")
 
@@ -90,6 +93,7 @@ def rong() -> dict:
     for name in list(_DANH_SACH) + list(_DS_CHU):
         ho_so[name] = []
     ho_so["van_ban"] = {}
+    ho_so["vet"] = {}
     return ho_so
 
 
@@ -136,19 +140,36 @@ def doc(thu_muc: str) -> dict:
 def ghi(thu_muc: str, ho_so: dict) -> str:
     """Ghi hồ sơ qua file tạm rồi thay thế."""
     path = os.path.join(thu_muc, TEN_FILE)
-    fd, tmp = tempfile.mkstemp(dir=thu_muc, prefix=".ho-so-", suffix=".tmp")
+    ghi_json(path, ho_so)
+    return path
+
+
+def _thay(tmp: str, path: str) -> None:
+    """os.replace; Windows báo PermissionError khi tiến trình khác đang đọc đích thì thử lại."""
+    for cho in (0.05, 0.1, 0.2, 0.2):
+        try:
+            os.replace(tmp, path)
+            return
+        except PermissionError:
+            time.sleep(cho)
+    os.replace(tmp, path)
+
+
+def ghi_json(path: str, data) -> None:
+    """Ghi JSON nguyên tử: file tạm cùng thư mục, fsync rồi thay thế."""
+    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(os.path.abspath(path)), prefix=".ho-so-",
+                               suffix=".tmp")
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
-            json.dump(ho_so, f, ensure_ascii=False, indent=2)
+            json.dump(data, f, ensure_ascii=False, indent=2)
             f.write("\n")
             f.flush()
             os.fsync(f.fileno())
-        os.replace(tmp, path)
+        _thay(tmp, path)
     except BaseException:
         if os.path.exists(tmp):
             os.unlink(tmp)
         raise
-    return path
 
 
 def duong_dan_trong(thu_muc: str, tuong_doi: str) -> str:
@@ -258,6 +279,8 @@ def _loi_gia_tri(v, kind: str) -> str | None:
         return "phải là ngày dạng YYYY-MM-DD"
     if kind == "ht":
         return None if isinstance(v, str) and v in HE_THONG else f"hệ thống lạ, chọn một trong: {', '.join(HE_THONG)}"
+    if kind == "xoay":
+        return None if _so(v) and v in GOC_XOAY else "phải là 0, 90, 180 hoặc 270"
     if not _so(v):
         return "phải là số"
     if v < 0:
@@ -333,6 +356,8 @@ def kiem(ho_so: dict, thu_muc: str | None = None) -> list[str]:
         if (isinstance(tu, str) and isinstance(den, str) and not _loi_gia_tri(tu, "date")
                 and not _loi_gia_tri(den, "date") and tu > den):
             errs.append("thong_tin_chung.ngay_khao_sat_tu: phải trước ngày kết thúc khảo sát")
+    if ho_so.get("vet") is not None and not isinstance(ho_so.get("vet"), dict):
+        errs.append("vet: phải là một đối tượng")
     vb = ho_so.get("van_ban")
     if vb is not None:
         if not isinstance(vb, dict):
