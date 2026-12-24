@@ -14,6 +14,7 @@ import shutil
 import tempfile
 import unicodedata
 import zipfile
+import zlib
 from dataclasses import dataclass, field
 
 from modules.baocao_ktnl import dan_chung, ho_so, kew_chen, viec
@@ -708,15 +709,45 @@ class _Quet:
         return None
 
 
+def _la_file_do(name: str) -> bool:
+    from modules.kew import organize_field_zip as organize
+
+    name = name.rsplit("/", 1)[-1]
+    return name.lower().endswith(".kew") or bool(organize._BMP_RE.match(name))
+
+
+def _crc_co(path: str) -> tuple[int, int]:
+    """(CRC, kích thước), cùng kiểu với mục trong ZIP."""
+    crc = co = 0
+    with open(path, "rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            crc, co = zlib.crc32(block, crc), co + len(block)
+    return crc, co
+
+
+def _cac_goi_kew(thu_muc: str, so: dict) -> dict[str, list[str]]:
+    """viec/goi-kew.json thành {thư mục: [đường dẫn tương đối các gói còn đó]}."""
+    out = {}
+    for top, rels in so.items():
+        rels = [rels] if isinstance(rels, str) else rels
+        con = [r for r in rels if zipfile.is_zipfile(os.path.join(thu_muc, *r.split("/")))]
+        if con:
+            out[top] = con
+    return out
+
+
 def _thuoc_goi_kew(path: str) -> bool:
     """File đo (.KEW, ảnh màn hình PS-SD) hoặc Excel hiện trường; file khác để nguyên chỗ."""
     from modules.kew import organize_field_zip as organize
 
     name = os.path.basename(path)
     low = name.lower()
-    if low.endswith(".kew") or organize._BMP_RE.match(name):
+    if _la_file_do(name):
         return True
     if not low.endswith((".xlsx", ".xlsm")) or name.startswith("~$"):
+        return False
+    # Excel kết quả KEW (cạnh docx kết quả) và nhận xét MBA không phải Excel hiện trường
+    if any(_la_kew_ket_qua(f) for f in os.listdir(os.path.dirname(path))) or la_nx_mba(path):
         return False
     loai = _phan_loai_xlsx(path)
     if loai != "xlsx":
@@ -732,8 +763,9 @@ def nen_thu_muc_kew(thu_muc, tien_trinh=None) -> list[str]:
     Nén file đo KEW thô trong nguon/ thành ZIP; trả đường dẫn (tương đối) các ZIP đã ghi.
 
     Mỗi thư mục con cấp một của nguon/ có file đo thành một gói. File đến sau của cùng thư mục
-    được gộp vào gói công cụ đã tạo (ghi trong viec/goi-kew.json). Lỗi giữa chừng thì giữ
-    nguyên thư mục (lần quét sẽ cảnh báo thư mục chưa nén).
+    được gộp vào gói công cụ đã tạo (ghi trong viec/goi-kew.json); bản giống hệt thì bỏ. File
+    đo trùng tên mà khác nội dung là đợt đo khác: cả đợt mới vào gói riêng, gói cũ giữ nguyên.
+    Lỗi giữa chừng thì giữ nguyên thư mục (lần quét sẽ cảnh báo thư mục chưa nén).
     """
     from modules.kew import organize_field_zip as organize
 
@@ -747,12 +779,8 @@ def nen_thu_muc_kew(thu_muc, tien_trinh=None) -> list[str]:
             dirs[:] = sorted(d for d in dirs if not os.path.islink(os.path.join(folder, d)))
             yield folder, [f for f in sorted(files) if not os.path.islink(os.path.join(folder, f))]
 
-    def goi_cu(top: str) -> str | None:
-        rel = da_tao.get(top)
-        path = os.path.join(thu_muc, *rel.split("/")) if rel else ""
-        return path if rel and zipfile.is_zipfile(path) else None
-
-    nhom = {top for top in da_tao if goi_cu(top)}
+    goi_cu = _cac_goi_kew(thu_muc, da_tao)
+    nhom = set(goi_cu)
     for folder, files in duyet(root):
         if any(organize._DEVICE_MARKER_RE.match(f) for f in files):
             rel = os.path.relpath(folder, root)
@@ -772,41 +800,59 @@ def nen_thu_muc_kew(thu_muc, tien_trinh=None) -> list[str]:
         paths = [p for p in paths if _thuoc_goi_kew(p)]
         if not paths:
             continue
-        cu = goi_cu(top)
-        dest = cu
-        if not dest:
-            stem = top or "du-lieu-do-kew"
-            dest, n = os.path.join(root, stem + ".zip"), 2
-            while os.path.exists(dest):
-                dest, n = os.path.join(root, f"{stem} ({n}).zip"), n + 1
-        tam_dir = viec.duong(thu_muc, "viec", "tam")
-        os.makedirs(tam_dir, exist_ok=True)
-        fd, tam = tempfile.mkstemp(dir=tam_dir, suffix=".zip")
-        os.close(fd)
         moi = {os.path.relpath(p, base).replace(os.sep, "/"): p for p in paths}
+        cac_goi = goi_cu.get(top, [])
+        tam = None
         try:
-            with zipfile.ZipFile(tam, "w", zipfile.ZIP_DEFLATED, strict_timestamps=False) as z:
-                if cu:
-                    with zipfile.ZipFile(cu) as truoc:
-                        for info in truoc.infolist():
-                            if info.filename not in moi:    # trùng tên thì lấy bản mới
-                                z.writestr(info, truoc.read(info))
-                for i, (arc, path) in enumerate(moi.items()):
-                    if tien_trinh:
-                        tien_trinh(int(100 * i / len(moi)), "Nén file đo KEW")
-                    z.write(path, arc)
-            ho_so._thay(tam, dest)
+            vet = {arc: _crc_co(path) for arc, path in moi.items()}
+            # chọn gói không có file đo nào trùng tên khác nội dung; nhiều gói thì lấy gói
+            # khớp nhiều nhất, bằng nhau thì gói mới nhất
+            chon, them, khop_nhat = None, moi, -1
+            for rel in cac_goi:
+                with zipfile.ZipFile(os.path.join(thu_muc, *rel.split("/"))) as z:
+                    co = {i.filename: (i.CRC, i.file_size) for i in z.infolist()}
+                if any(arc in co and co[arc] != vet[arc] and _la_file_do(arc) for arc in moi):
+                    continue
+                khac = {arc: p for arc, p in moi.items() if co.get(arc) != vet[arc]}
+                if len(moi) - len(khac) >= khop_nhat:
+                    chon, them, khop_nhat = rel, khac, len(moi) - len(khac)
+            if them:                                # giống hệt hết thì chỉ bỏ bản rời
+                if chon:
+                    dest = os.path.join(thu_muc, *chon.split("/"))
+                else:
+                    stem = top or "du-lieu-do-kew"
+                    dest, n = os.path.join(root, stem + ".zip"), 2
+                    while os.path.exists(dest):
+                        dest, n = os.path.join(root, f"{stem} ({n}).zip"), n + 1
+                tam_dir = viec.duong(thu_muc, "viec", "tam")
+                os.makedirs(tam_dir, exist_ok=True)
+                fd, tam = tempfile.mkstemp(dir=tam_dir, suffix=".zip")
+                os.close(fd)
+                with zipfile.ZipFile(tam, "w", zipfile.ZIP_DEFLATED,
+                                     strict_timestamps=False) as z:
+                    if chon:
+                        with zipfile.ZipFile(dest) as truoc:
+                            for info in truoc.infolist():
+                                if info.filename not in them:   # Excel khác thì lấy bản mới
+                                    z.writestr(info, truoc.read(info))
+                    for i, (arc, path) in enumerate(them.items()):
+                        if tien_trinh:
+                            tien_trinh(int(100 * i / len(them)), "Nén file đo KEW")
+                        z.write(path, arc)
+                ho_so._thay(tam, dest)
         except (OSError, ValueError, zipfile.BadZipFile, zipfile.LargeZipFile) as exc:
             logging.getLogger(__name__).warning("Không nén được file đo KEW: %s",
                                                 type(exc).__name__)
             continue
         finally:
-            with contextlib.suppress(OSError):
-                os.unlink(tam)
-        rel = os.path.relpath(dest, thu_muc).replace(os.sep, "/")
-        out.append(rel)
-        da_tao[top] = rel
-        viec.ghi_file(so_goi, da_tao)
+            if tam:
+                with contextlib.suppress(OSError):
+                    os.unlink(tam)
+        if them:
+            rel = os.path.relpath(dest, thu_muc).replace(os.sep, "/")
+            out.append(rel)
+            da_tao[top] = cac_goi if rel in cac_goi else cac_goi + [rel]
+            viec.ghi_file(so_goi, da_tao)
         for path in paths:
             with contextlib.suppress(OSError):
                 os.unlink(path)
@@ -848,6 +894,11 @@ def quet(thu_muc) -> KetQuaQuet:
             if name not in state.giu_giai_nen:
                 shutil.rmtree(os.path.join(giai_nen, name), ignore_errors=True)
     kq.ung_vien = _ung_vien(kq.tep)
+    so_goi = viec.doc_file(viec.duong(thu_muc, "viec", "goi-kew.json"), {})
+    for rels in _cac_goi_kew(thu_muc, so_goi).values():
+        if len(rels) > 1:
+            kq.canh_bao.append("Có hai đợt đo trùng tên file, hãy chọn gói đo dùng cho báo cáo: "
+                               f"{', '.join(rels)}.")
     with viec.khoa_ghi(thu_muc):
         viec.ghi_file(viec.duong(thu_muc, "trich", "nguon.json"),
                       {"tep": kq.tep, "so": state.ma, "bo_qua": kq.bo_qua,

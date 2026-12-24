@@ -629,7 +629,7 @@
         box.replaceChildren();
         var caiDat = B.nut('Cài đặt AI', null, function () { ktnlAiOpen(); }, 'bi-gear');
         var khong = B.nut('Đọc không dùng AI', B.ai.co_khoa ? 'btn-ghost btn-sm' : 'btn-primary',
-            function () { B.chayViec('doc', { ai: false }); });
+            function () { if (chiuThieu()) B.chayViec('doc', { ai: false }); });
         if (B.ai.co_khoa) {
             box.append(B.el('div', 'Nội dung tài liệu và ảnh của dự án sẽ được gửi tới ' + B.ai.may_chu + '.', 'alert-warn'),
                 B.el('div', '', 'actions', [B.nut('Đọc dữ liệu bằng AI', 'btn-primary', docAi, 'bi-stars'), khong, caiDat]));
@@ -655,7 +655,14 @@
         return B.ai.may_chu;
     };
 
+    /* Còn file tải lỗi thì hỏi trước khi đọc thiếu. */
+    function chiuThieu() {
+        var loi = taiLen.filter(function (x) { return x.the === B.the && x.trang === 'loi'; }).length;
+        return !loi || confirm('Còn ' + loi + ' file tải lỗi, chưa có trong dự án.\nVẫn đọc dữ liệu khi thiếu các file này?');
+    }
+
     async function docAi() {
+        if (!chiuThieu()) return;
         var may = await B.kiemAi();
         if (may) B.chayViec('doc', { ai: true, may_chu: may });
     }

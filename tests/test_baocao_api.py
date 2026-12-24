@@ -987,13 +987,59 @@ def test_tai_hai_lan_gop_vao_mot_goi(client, du_an):
     assert nguon.nen_thu_muc_kew(folder) == ["nguon/do.zip"]
     _tai(client, du_an, "do/S0001/PS-SD002.BMP", b"hai")        # tải bù, không có file INPS
     assert nguon.nen_thu_muc_kew(folder) == ["nguon/do.zip"]
-    _tai(client, du_an, "do/S0001/INPS0001.KEW", b"moi")        # tải lại cả file đã gói
-    assert nguon.nen_thu_muc_kew(folder) == ["nguon/do.zip"]
+    _tai(client, du_an, "do/S0001/INPS0001.KEW", b"mot")        # tải lại y hệt: bỏ bản rời
+    assert nguon.nen_thu_muc_kew(folder) == []
     with zipfile.ZipFile(os.path.join(folder, "nguon", "do.zip")) as z:
         assert sorted(z.namelist()) == ["S0001/INPS0001.KEW", "S0001/PS-SD002.BMP"]
-        assert z.read("S0001/INPS0001.KEW") == b"moi"
+        assert z.read("S0001/INPS0001.KEW") == b"mot"
     assert sorted(os.listdir(os.path.join(folder, "nguon"))) == ["do.zip"]
+
+
+def test_hai_dot_do_trung_ten_thanh_hai_goi(client, du_an):
+    from modules.baocao_ktnl import nguon
+
+    folder = _folder(du_an)
+
+    def trong(ten):
+        with zipfile.ZipFile(os.path.join(folder, "nguon", ten)) as z:
+            return {n: z.read(n) for n in z.namelist()}
+
+    dot_1 = {"S0001/INPS0001.KEW": b"mot", "S0001/PS-SD001.BMP": b"anh"}
+    for ten, data in dot_1.items():
+        _tai(client, du_an, f"do/{ten}", data)
+    assert nguon.nen_thu_muc_kew(folder) == ["nguon/do.zip"]
+    dot_2 = {"S0001/INPS0001.KEW": b"hai", "S0001/PS-SD001.BMP": b"anh"}
+    for ten, data in dot_2.items():
+        _tai(client, du_an, f"do/{ten}", data)
+    assert nguon.nen_thu_muc_kew(folder) == ["nguon/do (2).zip"]
+    assert trong("do.zip") == dot_1 and trong("do (2).zip") == dot_2
+    kq = nguon.quet(folder)
+    assert any("Có hai đợt đo trùng tên file, hãy chọn gói đo dùng cho báo cáo" in c
+               for c in kq.canh_bao)
+    assert sorted(kq.ung_vien["kew"]) == ["nguon/do (2).zip", "nguon/do.zip"]
+    for ten, data in dot_1.items():                             # tải lại đợt 1: không thêm gói
+        _tai(client, du_an, f"do/{ten}", data)
     assert nguon.nen_thu_muc_kew(folder) == []
+    _tai(client, du_an, "do/S0001/PS-SD002.BMP", b"bu")         # tải bù vào gói mới nhất
+    assert nguon.nen_thu_muc_kew(folder) == ["nguon/do (2).zip"]
+    assert trong("do.zip") == dot_1 and len(trong("do (2).zip")) == 3
+
+
+def test_goi_kew_khong_gom_nx_mba_va_excel_ket_qua(client, du_an):
+    from modules.baocao_ktnl import nguon
+
+    folder = _folder(du_an)
+    for ten, data in {"S0001/INPS0001.KEW": b"k", "NX MBA 1.xlsx": _ke_hoach(),
+                      "kq/bang.xlsx": _ke_hoach(),
+                      "ke-hoach.xlsx": _ke_hoach()}.items():
+        _tai(client, du_an, f"do/{ten}", data)
+    ten_kq = next(k for k in nguon.kew_chen._TIEN_TO) + ".docx"
+    _tai(client, du_an, f"do/kq/{ten_kq}", b"d")
+    assert nguon.nen_thu_muc_kew(folder) == ["nguon/do.zip"]
+    with zipfile.ZipFile(os.path.join(folder, "nguon", "do.zip")) as z:
+        assert sorted(z.namelist()) == ["S0001/INPS0001.KEW", "ke-hoach.xlsx"]
+    assert os.path.isfile(os.path.join(folder, "nguon", "do", "NX MBA 1.xlsx"))
+    assert os.path.isfile(os.path.join(folder, "nguon", "do", "kq", "bang.xlsx"))
 
 
 def test_them_dong_gui_lai_chi_mot_dong(client, du_an):
