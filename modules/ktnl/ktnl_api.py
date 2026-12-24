@@ -25,8 +25,8 @@ import openpyxl
 from flask import Blueprint, current_app, jsonify, request, send_file
 
 from modules.archive import ensure_zip
-from modules.ktnl import (ai_assist, catalog, gp_workbook, narrative, noi_vi, review,
-                          word_post, xlsx_template)
+from modules.ktnl import (ai_assist, catalog, gp_engine, gp_workbook, narrative, noi_vi,
+                          review, word_post, xlsx_template)
 from modules.ktnl.gen_dlnl import draft_dlnl, generate_dlnl
 from modules.ktnl.gen_gp import draft_gp, generate_gp
 from modules.ktnl.loader_dlnl import load_dlnl
@@ -35,7 +35,7 @@ from modules.ktnl.vnnum import is_num, norm_text
 
 ktnl_bp = Blueprint('ktnl_bp', __name__)
 
-KTNL_VERSION = "1.13.0"
+KTNL_VERSION = "1.14.0"
 ALLOWED_EXT = {".xlsx", ".xlsm", ".xls"}
 BASE_DOCX = os.path.join("static", "ktnl-template", "base.docx")
 CATALOG_PATH = catalog.CATALOG_PATH
@@ -464,6 +464,59 @@ def gp_workbook_api():
     finally:
         shutil.rmtree(workdir, ignore_errors=True)
     name = _safe_name(gp_workbook.clean_company(company)[:80] or "Nhap so lieu")
+    return send_file(io.BytesIO(data), as_attachment=True,
+                     download_name=f"GP TKNL - {name}.xlsx",
+                     mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+
+
+@ktnl_bp.route('/gp-schema', methods=['GET'])
+def gp_info_schema():
+    """Các ô nhập của sheet 'Thong tin chung'."""
+    return jsonify(gp_engine.info_schema())
+
+
+@ktnl_bp.route('/gp-schema/<solution_id>', methods=['GET'])
+def gp_solution_schema(solution_id: str):
+    """Các ô nhập của một giải pháp."""
+    try:
+        return jsonify(gp_engine.input_schema(solution_id, catalog_path=CATALOG_PATH))
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+
+@ktnl_bp.route('/gp-compute', methods=['POST'])
+def gp_compute_api():
+    """Tính giải pháp từ số nhập (JSON {selections, info?, company?, xlsx?})."""
+    try:
+        payload = request.get_json(silent=True)
+    except RecursionError:
+        payload = None
+    if not isinstance(payload, dict):
+        return jsonify({"error": "Dữ liệu gửi lên phải là một đối tượng JSON."}), 400
+    company = payload.get("company")
+    company = "" if company is None else company
+    if not isinstance(company, str):
+        return jsonify({"error": "Trường 'company' phải là chuỗi."}), 400
+    want_file = payload.get("xlsx", False)
+    if not isinstance(want_file, bool):
+        return jsonify({"error": "Trường 'xlsx' phải là true hoặc false."}), 400
+    workdir = tempfile.mkdtemp(prefix="ktnl_calc_")
+    try:
+        out = os.path.join(workdir, "gp.xlsx") if want_file else None
+        result = gp_engine.compute(payload.get("selections"), payload.get("info"), out,
+                                   company, catalog_path=CATALOG_PATH)
+        if not want_file:
+            del result["duong_dan"]
+            return jsonify(result)
+        with open(out, "rb") as fh:
+            data = fh.read()
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    except Exception as exc:                      # noqa: BLE001
+        return jsonify({"error": f"Lỗi khi tính giải pháp: {exc}"}), 500
+    finally:
+        shutil.rmtree(workdir, ignore_errors=True)
+    name = _safe_name(gp_workbook.clean_company(company)[:80] or "Tinh toan")
     return send_file(io.BytesIO(data), as_attachment=True,
                      download_name=f"GP TKNL - {name}.xlsx",
                      mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
