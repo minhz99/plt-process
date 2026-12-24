@@ -60,7 +60,9 @@
     "chiller",
     "lanh",
     "kho lanh",
-    "dieu hoa"
+    "dieu hoa",
+    "nh3",
+    "amoniac"
    ]
   },
   "khi-nen-07---vs-bo-loc-dau-hut-mnk": {
@@ -108,7 +110,9 @@
     "chiller",
     "lanh",
     "kho lanh",
-    "dieu hoa"
+    "dieu hoa",
+    "nh3",
+    "amoniac"
    ]
   },
   "khi-nen-06---phan-chia-ap-suat-mnk": {
@@ -157,7 +161,9 @@
     "chiller",
     "lanh",
     "kho lanh",
-    "dieu hoa"
+    "dieu hoa",
+    "nh3",
+    "amoniac"
    ]
   },
   "khi-nen-08---bt-cho-1-mnk": {
@@ -232,7 +238,9 @@
     "chiller",
     "lanh",
     "kho lanh",
-    "dieu hoa"
+    "dieu hoa",
+    "nh3",
+    "amoniac"
    ]
   },
   "khi-nen-04---1-bt-cho-cum-may-da-co-bdk": {
@@ -287,7 +295,9 @@
     "chiller",
     "lanh",
     "kho lanh",
-    "dieu hoa"
+    "dieu hoa",
+    "nh3",
+    "amoniac"
    ]
   },
   "khi-nen-02---bdk-cho-cum-mnk-da-co-bt": {
@@ -355,7 +365,9 @@
     "chiller",
     "lanh",
     "kho lanh",
-    "dieu hoa"
+    "dieu hoa",
+    "nh3",
+    "amoniac"
    ]
   },
   "khi-nen-05---bt---bdk-cho-nhieu-mnk": {
@@ -424,7 +436,9 @@
     "chiller",
     "lanh",
     "kho lanh",
-    "dieu hoa"
+    "dieu hoa",
+    "nh3",
+    "amoniac"
    ]
   },
   "khi-nen-giai-nhiet-dau-mnk": {
@@ -495,7 +509,9 @@
     "chiller",
     "lanh",
     "kho lanh",
-    "dieu hoa"
+    "dieu hoa",
+    "nh3",
+    "amoniac"
    ]
   },
   "khi-nen-05---bt-bdk-cho-cum-2-mnk": {
@@ -563,7 +579,9 @@
     "chiller",
     "lanh",
     "kho lanh",
-    "dieu hoa"
+    "dieu hoa",
+    "nh3",
+    "amoniac"
    ]
   },
   "khi-nen-10---duong-dan-khi-nong-ra-ngoai-mt": {
@@ -613,7 +631,9 @@
     "chiller",
     "lanh",
     "kho lanh",
-    "dieu hoa"
+    "dieu hoa",
+    "nh3",
+    "amoniac"
    ]
   },
   "khi-nen-09---tang-cuong-giai-nhiet-dau-mnk": {
@@ -648,7 +668,9 @@
     "chiller",
     "lanh",
     "kho lanh",
-    "dieu hoa"
+    "dieu hoa",
+    "nh3",
+    "amoniac"
    ]
   },
   "khi-nen-03---gia-nhiet-khi-nen": {
@@ -675,7 +697,11 @@
    "dien_o": {
     "D8": "gio_ngay"
    },
-   "can_dau_hieu": true
+   "can_dau_hieu": true,
+   "khong_gom": [
+    "nh3",
+    "amoniac"
+   ]
   },
   "khi-nen-11---thu-hoi-nhiet-mnk-dun-nuoc-nong": {
    "he_thong": [
@@ -714,7 +740,9 @@
     "chiller",
     "lanh",
     "kho lanh",
-    "dieu hoa"
+    "dieu hoa",
+    "nh3",
+    "amoniac"
    ]
   },
   "khi-nen-12---thay-mnk-hai-cap-bien-tan": {
@@ -748,7 +776,9 @@
     "chiller",
     "lanh",
     "kho lanh",
-    "dieu hoa"
+    "dieu hoa",
+    "nh3",
+    "amoniac"
    ]
   },
   "khi-nen-13---van-xa-nuoc-ngung-khong-ton-that": {
@@ -796,13 +826,16 @@
     "chiller",
     "lanh",
     "kho lanh",
-    "dieu hoa"
+    "dieu hoa",
+    "nh3",
+    "amoniac"
    ]
   },
   "bom-04---bdk-cho-bom-gn-da-co-bt--khong-dieu-chinh-tan-so": {
    "he_thong": [
     "bom",
-    "chiller"
+    "chiller",
+    "lanh"
    ],
    "dau_hieu": "Bơm giải nhiệt đã có biến tần nhưng đặt một tần số cố định quanh năm, không theo nhiệt độ nước.",
    "do_xac_minh": "Ghi tần số, công suất bơm và nhiệt độ nước vào, ra bình ngưng cùng nhiệt độ ngoài trời trong ít nhất một tuần, trước và sau.",
@@ -865,7 +898,8 @@
   "bom-03---bdk-cho-cum-bom-da-co-bt--nhieu-bom-hd-tan-so-thap-": {
    "he_thong": [
     "bom",
-    "chiller"
+    "chiller",
+    "lanh"
    ],
    "dau_hieu": "Cụm bơm đã có biến tần nhưng nhiều bơm cùng chạy tần số thấp, hiệu suất kém, không có điều khiển chung.",
    "do_xac_minh": "Ghi số bơm chạy, tần số, công suất, lưu lượng và áp suất theo giờ trong ít nhất một tuần, trước và sau.",
@@ -1069,7 +1103,8 @@
   "bom-01---bt-2-bom-giai-nhiet--chia-mua-dong---mua-he": {
    "he_thong": [
     "bom",
-    "chiller"
+    "chiller",
+    "lanh"
    ],
    "dau_hieu": "Hai bơm giải nhiệt chạy đủ tốc độ cả mùa mát lẫn mùa nóng.",
    "do_xac_minh": "Đo công suất hai bơm, nhiệt độ nước giải nhiệt và nhiệt độ ngoài trời ở cả mùa nóng và mùa mát, trước và sau.",
@@ -1139,7 +1174,8 @@
   "bom-07---bt-cum-2-bom": {
    "he_thong": [
     "bom",
-    "chiller"
+    "chiller",
+    "lanh"
    ],
    "dau_hieu": "Cụm hai bơm giải nhiệt chỉnh lưu lượng bằng van hoặc đóng cắt bơm, không điều khiển theo tải.",
    "do_xac_minh": "Ghi công suất từng bơm, lưu lượng, áp suất và độ mở van trong ít nhất một tuần, trước và sau, ở tải lạnh tương đương.",
@@ -1214,7 +1250,8 @@
   "bom-07---bt-cum-3-bom": {
    "he_thong": [
     "bom",
-    "chiller"
+    "chiller",
+    "lanh"
    ],
    "dau_hieu": "Ba bơm giải nhiệt Chiller chạy tốc độ cố định, lưu lượng không đổi theo số Chiller và nhiệt độ nước.",
    "do_xac_minh": "Ghi công suất từng bơm, lưu lượng và nhiệt độ nước giải nhiệt theo giờ trong một tuần, trước và sau, ở tải lạnh và thời tiết tương đương.",
@@ -1285,7 +1322,8 @@
   "bom-07---bt-cum-4-bom": {
    "he_thong": [
     "bom",
-    "dong_co"
+    "dong_co",
+    "lanh"
    ],
    "dau_hieu": "Cụm bốn bơm cấp nước làm mát dầu ổ trục chạy cố định dù nhiệt độ dầu còn dư nhiều so với giới hạn.",
    "do_xac_minh": "Ghi công suất bơm, lưu lượng, nhiệt độ dầu và nước làm mát trong một tuần, trước và sau, không để nhiệt độ ổ trục vượt giới hạn.",
@@ -1340,7 +1378,8 @@
   "bom-07---bt-cum-5-bom": {
    "he_thong": [
     "bom",
-    "chiller"
+    "chiller",
+    "lanh"
    ],
    "dau_hieu": "Cụm từ bốn bơm giải nhiệt trở lên đóng cắt theo bậc, lưu lượng thừa khi tải thấp.",
    "do_xac_minh": "Ghi số bơm chạy, công suất, lưu lượng và áp suất góp theo giờ trong ít nhất một tuần, trước và sau.",
@@ -1437,7 +1476,8 @@
   "bom-02---thay-dong-co--dc-cu-hs-thap": {
    "he_thong": [
     "bom",
-    "dong_co"
+    "dong_co",
+    "lanh"
    ],
    "dau_hieu": "Động cơ bơm cũ, đã quấn lại, phát nhiệt hoặc ồn bất thường.",
    "do_xac_minh": "Đo công suất, lưu lượng, cột áp của bơm trước và sau khi thay động cơ, ở cùng điểm làm việc.",
@@ -1523,7 +1563,8 @@
    "he_thong": [
     "quat",
     "chiller",
-    "dieu_hoa"
+    "dieu_hoa",
+    "lanh"
    ],
    "dau_hieu": "Quạt tháp giải nhiệt chạy liên tục cả ban đêm và mùa mát dù nhiệt độ nước ra đã thấp hơn yêu cầu.",
    "do_xac_minh": "Ghi nhiệt độ nước vào, ra tháp, nhiệt độ bầu ướt và trạng thái quạt trong một đến hai tuần, trước và sau, kiểm tra công suất Chiller không tăng.",
@@ -2259,7 +2300,8 @@
    "he_thong": [
     "dieu_hoa",
     "chiller",
-    "khac"
+    "khac",
+    "lanh"
    ],
    "dau_hieu": "Panel hoặc bảo ôn ống lạnh đọng sương, đóng tuyết, rách; máy nén kho lạnh chạy gần như liên tục.",
    "do_xac_minh": "Đo nhiệt độ bề mặt vách, ống, nhiệt độ kho và thời gian chạy máy nén trước và sau, cùng lượng hàng nhập và nhiệt độ ngoài trời.",
@@ -2313,7 +2355,8 @@
   },
   "lanh-05---thay-tgn": {
    "he_thong": [
-    "chiller"
+    "chiller",
+    "lanh"
    ],
    "dau_hieu": "Tháp giải nhiệt cũ, tấm tản nhiệt hỏng hoặc đóng cặn nặng, nước ra tháp cao hơn nhiệt độ bầu ướt nhiều độ.",
    "do_xac_minh": "Đo nhiệt độ nước vào, ra tháp, bầu ướt, nhiệt độ ngưng và công suất Chiller cùng lúc, trước và sau, ở tải tương đương.",
@@ -3091,13 +3134,18 @@
     "cap dien chieu sang bang mat troi"
    ],
    "dieu_kien": [],
-   "nhom_trung": null,
+   "nhom_trung": "den-ngoai-troi",
    "nganh": null,
    "dien_o": {},
    "can_dau_hieu": true,
    "da_co": [
     "đèn năng lượng mặt trời",
     "đèn đường năng lượng mặt trời"
+   ],
+   "khong_gom": [
+    "mat troi",
+    "nlmt",
+    "solar"
    ]
   },
   "nlmt-01---binh-nuoc-nong-nlmt": {
@@ -3240,7 +3288,8 @@
     "dong_co",
     "bom",
     "quat",
-    "khac"
+    "khac",
+    "lanh"
    ],
    "dau_hieu": "Động cơ chạy tải dưới một nửa định mức trong hầu hết thời gian, tải ổn định.",
    "do_xac_minh": "Ghi công suất động cơ qua đủ chu kỳ tải, lấy cả đỉnh tải và dòng khởi động trước khi chọn cỡ mới; đo lại sau thay.",
@@ -3297,7 +3346,8 @@
    "he_thong": [
     "bom",
     "dong_co",
-    "chiller"
+    "chiller",
+    "lanh"
    ],
    "dau_hieu": "Cụm bơm giải nhiệt dùng động cơ hiệu suất cũ, đã nhiều năm, chạy nhiều giờ.",
    "do_xac_minh": "Đo công suất, lưu lượng, cột áp từng bơm trước và sau khi thay; chú ý tốc độ động cơ mới làm tăng tải bơm.",
@@ -3349,7 +3399,8 @@
   "khac-10---thay-dong-co-hs-cao-hon": {
    "he_thong": [
     "bom",
-    "dong_co"
+    "dong_co",
+    "lanh"
    ],
    "dau_hieu": "Trạm cấp nước dùng động cơ bơm cũ, hỏng vặt, chạy nhiều giờ mỗi ngày.",
    "do_xac_minh": "Ghi công suất, lưu lượng, áp suất theo giờ ngày và đêm trước và sau, so sánh kWh trên mét khối nước.",
@@ -3727,6 +3778,192 @@
    ],
    "dien_o": {},
    "can_dau_hieu": true
+  },
+  "quat-07---bien-tan-quat-thap-giai-nhiet": {
+   "he_thong": [
+    "quat",
+    "chiller",
+    "dieu_hoa",
+    "lanh"
+   ],
+   "dau_hieu": "Quạt tháp giải nhiệt chạy một tốc độ, trong khi tải lạnh và nhiệt độ ngoài trời thay đổi nhiều trong ngày và trong năm.",
+   "do_xac_minh": "Ghi công suất quạt, nhiệt độ nước vào, ra tháp, nhiệt độ bầu ướt và công suất Chiller trong một đến hai tuần, trước và sau, ở thời tiết và tải lạnh tương đương.",
+   "tu_khoa": [
+    "thap giai nhiet",
+    "quat thap",
+    "quat tgn"
+   ],
+   "khao_sat": [
+    "quat thap chay lien tuc",
+    "thap giai nhiet chay ca ngay",
+    "quat thap chua co bien tan",
+    "quat thap giai nhiet chua co bien tan"
+   ],
+   "dieu_kien": [
+    {
+     "khoa": "bien_tan",
+     "phep": "=",
+     "gia_tri": false,
+     "bat_buoc": true,
+     "ly_do": "Quạt đã có biến tần thì không lắp thêm."
+    },
+    {
+     "khoa": "gio_ngay",
+     "phep": ">=",
+     "gia_tri": 8,
+     "bat_buoc": false,
+     "ly_do": "Chạy dưới một ca mỗi ngày thì tiền điện tiết kiệm ít, khó bù vốn đầu tư."
+    },
+    {
+     "khoa": "p_dinh_muc_kw",
+     "phep": ">=",
+     "gia_tri": 2.2,
+     "bat_buoc": false,
+     "ly_do": "Quạt quá nhỏ thì bật tắt theo nhiệt độ kinh tế hơn biến tần."
+    }
+   ],
+   "nhom_trung": "quat-thap",
+   "nganh": null,
+   "dien_o": {
+    "D10": "he_so_su_dung",
+    "D12": "so_luong*tong",
+    "D13": "p_do_kw"
+   },
+   "khong_gom": [
+    "bom"
+   ]
+  },
+  "quat-08---bien-tan-do-may-thoi-khi": {
+   "he_thong": [
+    "nuoc_thai",
+    "quat"
+   ],
+   "dau_hieu": "Máy thổi khí còn tốt, chạy tốc độ cố định và nồng độ oxy hoà tan trong bể cao hơn yêu cầu vào giờ thấp tải.",
+   "do_xac_minh": "Đo riêng công suất máy thổi khí và nồng độ oxy hoà tan theo giờ trong một tuần, trước và sau, ở lưu lượng và tải ô nhiễm tương đương; kiểm tra chất lượng nước thải đầu ra.",
+   "tu_khoa": [
+    "may thoi khi",
+    "bom thoi khi",
+    "quat thoi khi"
+   ],
+   "khao_sat": [
+    "may thoi khi chay lien tuc",
+    "may thoi khi chay toc do co dinh",
+    "chua dieu khien theo oxy hoa tan",
+    "chua co dau do oxy hoa tan",
+    "oxy hoa tan cao"
+   ],
+   "dieu_kien": [
+    {
+     "khoa": "bien_tan",
+     "phep": "=",
+     "gia_tri": false,
+     "bat_buoc": true,
+     "ly_do": "Máy đã có biến tần thì chỉ cần bổ sung đầu đo và điều khiển."
+    },
+    {
+     "khoa": "gio_ngay",
+     "phep": ">=",
+     "gia_tri": 8,
+     "bat_buoc": false,
+     "ly_do": "Chạy dưới một ca mỗi ngày thì tiền điện tiết kiệm ít, khó bù vốn đầu tư."
+    }
+   ],
+   "nhom_trung": "may-thoi-khi",
+   "nganh": null,
+   "dien_o": {
+    "D9": "p_do_kw*tong"
+   }
+  },
+  "nlmt-04---den-duong-nang-luong-mat-troi": {
+   "he_thong": [
+    "chieu_sang",
+    "nang_luong_tai_tao"
+   ],
+   "dau_hieu": "Đèn đường, đèn sân bãi dùng điện lưới bật suốt đêm, vị trí cột thoáng, không bị công trình hoặc cây che nắng.",
+   "do_xac_minh": "Đo công suất và số giờ bật từng tuyến đèn điện lưới; sau thay đo độ rọi vào cuối đêm và ghi số đêm đèn không đủ sáng, nhất là trong mùa mưa.",
+   "tu_khoa": [
+    "den duong",
+    "den san bai",
+    "den san vuon",
+    "chieu sang cong cong",
+    "chieu sang ngoai troi",
+    "den ngoai troi"
+   ],
+   "khao_sat": [
+    "den duong dung dien luoi",
+    "den duong bat suot dem",
+    "chieu sang ngoai troi dung dien luoi",
+    "den ngoai troi bat suot dem"
+   ],
+   "dieu_kien": [
+    {
+     "khoa": "gio_ngay",
+     "phep": ">=",
+     "gia_tri": 8,
+     "bat_buoc": false,
+     "ly_do": "Chạy dưới một ca mỗi ngày thì tiền điện tiết kiệm ít, khó bù vốn đầu tư."
+    }
+   ],
+   "nhom_trung": "den-ngoai-troi",
+   "nganh": null,
+   "dien_o": {
+    "D7": "gio_ngay",
+    "D8": "ngay_nam",
+    "D10": "so_luong*tong"
+   },
+   "da_co": [
+    "đèn năng lượng mặt trời",
+    "đèn đường năng lượng mặt trời"
+   ],
+   "khong_gom": [
+    "mat troi",
+    "nlmt",
+    "solar"
+   ]
+  },
+  "nlmt-05---nuoc-nong-mat-troi-thay-dien": {
+   "he_thong": [
+    "khac",
+    "dien",
+    "lo_hoi",
+    "nang_luong_tai_tao"
+   ],
+   "dau_hieu": "Nước nóng sinh hoạt được đun bằng bình điện, nhu cầu đều quanh năm và mái còn chỗ trống không bị che nắng.",
+   "do_xac_minh": "Đo lượng nước nóng, nhiệt độ nước vào, ra và điện năng các bình đun trong ít nhất một tuần; sau lắp ghi nhiệt thu được, điện bơm và điện đun bù.",
+   "tu_khoa": [
+    "binh nuoc nong",
+    "binh nong lanh",
+    "binh dun nuoc nong",
+    "may nuoc nong",
+    "binh dun nuoc"
+   ],
+   "khao_sat": [
+    "dun nuoc nong bang dien",
+    "binh nuoc nong dung dien",
+    "binh dun dien",
+    "nuoc nong dung dien tro"
+   ],
+   "dieu_kien": [],
+   "nhom_trung": "nuoc-nong",
+   "nganh": null,
+   "dien_o": {
+    "D7": "ngay_nam"
+   },
+   "da_co": [
+    "nước nóng năng lượng mặt trời",
+    "nước nóng mặt trời"
+   ],
+   "khong_gom": [
+    "chiller",
+    "dot dau",
+    "bom",
+    "mat troi",
+    "nlmt",
+    "solar",
+    "gas",
+    "heat pump",
+    "bom nhiet"
+   ]
   }
  }
 }

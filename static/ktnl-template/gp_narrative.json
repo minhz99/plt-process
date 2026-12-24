@@ -6697,6 +6697,326 @@
    "source": "",
    "catalog_id": "khac-13---xe-nang-dien-thay-xe-nang-dau",
    "full_report": false
+  },
+  "quat-07---bien-tan-quat-thap-giai-nhiet": {
+   "title": "Lắp biến tần điều chỉnh tốc độ quạt tháp giải nhiệt theo nhiệt độ nước",
+   "hien_trang": [
+    {
+     "t": "p",
+     "text": "Quạt tháp giải nhiệt của hệ thống lạnh đang chạy ở tốc độ cố định. Quạt hút không khí qua dòng nước để hạ nhiệt độ nước giải nhiệt trước khi đưa về bình ngưng."
+    },
+    {
+     "t": "p",
+     "text": "Nhiệt lượng cần thải và nhiệt độ bầu ướt ngoài trời thay đổi theo giờ và theo mùa, trong khi lưu lượng gió không thay đổi theo. Vào ban đêm và mùa mát, quạt cấp nhiều gió hơn mức cần thiết."
+    }
+   ],
+   "de_xuat": [
+    {
+     "t": "p",
+     "text": "Từ hiện trạng nêu trên, đơn vị Kiểm toán đề xuất Công ty thực hiện giải pháp: “Lắp biến tần điều chỉnh tốc độ quạt tháp giải nhiệt theo nhiệt độ nước”."
+    },
+    {
+     "t": "h",
+     "text": "Nguyên lý kỹ thuật"
+    },
+    {
+     "t": "p",
+     "text": "Cảm biến đo nhiệt độ nước ra khỏi tháp gửi tín hiệu về bộ điều khiển. Bộ điều khiển thay đổi tần số cấp cho động cơ quạt qua biến tần để giữ nhiệt độ nước quanh giá trị cài đặt."
+    },
+    {
+     "t": "p",
+     "text": "Khi trời mát hoặc tải lạnh thấp, quạt tự giảm tốc độ. Khi tải cao, quạt trở lại đủ tốc độ."
+    },
+    {
+     "t": "h",
+     "text": "Cơ sở tiết kiệm năng lượng"
+    },
+    {
+     "t": "p",
+     "text": "Lưu lượng gió tỷ lệ với tốc độ quạt, còn công suất trên trục tỷ lệ gần với lập phương tốc độ. Vì vậy giảm tốc độ một phần đã giảm phần lớn điện năng của quạt. Tính toán có trừ tổn hao của biến tần và phần giảm hiệu suất động cơ ở tần số thấp."
+    },
+    {
+     "t": "p",
+     "text": "Giá trị cài đặt nhiệt độ nước phải cân đối giữa điện quạt và điện máy nén Chiller. Nước giải nhiệt ấm hơn làm Chiller tiêu thụ nhiều điện hơn, có thể làm mất phần tiết kiệm của quạt."
+    },
+    {
+     "t": "h",
+     "text": "Nội dung thực hiện"
+    },
+    {
+     "t": "b",
+     "items": [
+      "Ghi công suất quạt, nhiệt độ nước vào, ra tháp và nhiệt độ bầu ướt theo giờ trong mùa nóng và mùa mát.",
+      "Kiểm tra động cơ, hộp giảm tốc, cánh quạt và khả năng chạy tốc độ thấp.",
+      "Lắp biến tần, cảm biến nhiệt độ nước và bộ điều khiển; giữ chế độ chạy trực tiếp dự phòng.",
+      "Cài đặt nhiệt độ nước, tần số tối thiểu và chạy đồng thời các quạt ở tốc độ thấp thay vì chạy ít quạt ở tốc độ cao khi điều kiện cho phép.",
+      "Theo dõi tổng điện của quạt và Chiller để hiệu chỉnh giá trị cài đặt."
+     ]
+    },
+    {
+     "t": "h",
+     "text": "Lưu ý khi triển khai và vận hành"
+    },
+    {
+     "t": "b",
+     "items": [
+      "Không để nhiệt độ nước giải nhiệt thấp hơn giới hạn cho phép của Chiller.",
+      "Quạt dùng hộp giảm tốc bôi trơn bằng dầu cần giữ tốc độ tối thiểu theo khuyến cáo của nhà sản xuất.",
+      "Dò và bỏ qua các dải tần số gây rung cộng hưởng.",
+      "Đặt biến tần trong tủ có cấp bảo vệ phù hợp vì khu vực tháp ẩm và có hóa chất xử lý nước.",
+      "Vệ sinh tấm tản nhiệt và đầu phun, vì tháp bẩn buộc quạt chạy nhanh hơn."
+     ]
+    },
+    {
+     "t": "ph",
+     "text": "Bổ sung phương án cụ thể: số quạt được lắp biến tần, công suất đo, đồ thị nhiệt độ nước và nhiệt độ cài đặt"
+    }
+   ],
+   "flags": [],
+   "stats": {},
+   "source": "",
+   "catalog_id": "quat-07---bien-tan-quat-thap-giai-nhiet",
+   "full_report": false
+  },
+  "nlmt-04---den-duong-nang-luong-mat-troi": {
+   "title": "Thay đèn chiếu sáng ngoài trời bằng đèn năng lượng mặt trời",
+   "hien_trang": [
+    {
+     "t": "p",
+     "text": "Hệ thống chiếu sáng đường nội bộ và khu vực ngoài trời đang dùng điện lưới, bật suốt đêm trong cả năm. Một số tuyến đèn kéo dài, tổn thất trên dây và chi phí sửa chữa cáp ngầm đáng kể."
+    },
+    {
+     "t": "p",
+     "text": "Các vị trí cột đèn phần lớn thoáng, ít bị công trình và cây xanh che khuất vào ban ngày. Nguồn bức xạ mặt trời tại đây chưa được sử dụng."
+    }
+   ],
+   "de_xuat": [
+    {
+     "t": "p",
+     "text": "Từ hiện trạng nêu trên, đơn vị Kiểm toán đề xuất Công ty thực hiện giải pháp: “Thay đèn chiếu sáng ngoài trời bằng đèn năng lượng mặt trời”."
+    },
+    {
+     "t": "h",
+     "text": "Nguyên lý kỹ thuật"
+    },
+    {
+     "t": "p",
+     "text": "Mỗi bộ đèn gồm tấm pin quang điện, pin lưu trữ, bộ điều khiển sạc và đèn LED. Ban ngày tấm pin nạp điện vào pin lưu trữ, ban đêm đèn tự bật bằng điện đã tích trữ."
+    },
+    {
+     "t": "p",
+     "text": "Bộ điều khiển có thể giảm độ sáng về khuya hoặc tăng sáng khi có người đi qua để kéo dài thời gian chiếu sáng."
+    },
+    {
+     "t": "h",
+     "text": "Cơ sở tiết kiệm năng lượng"
+    },
+    {
+     "t": "p",
+     "text": "Điện năng tiết kiệm là phần điện lưới mà đèn hiện tại không còn sử dụng. Trong những đợt mưa kéo dài, pin không nạp đủ, khi đó cần đèn dùng điện lưới dự phòng nên tính toán chỉ lấy một phần thời gian chiếu sáng."
+    },
+    {
+     "t": "p",
+     "text": "Hiệu quả phụ thuộc vào bức xạ tại địa phương, dung lượng pin lưu trữ và tuổi thọ của pin."
+    },
+    {
+     "t": "h",
+     "text": "Nội dung thực hiện"
+    },
+    {
+     "t": "b",
+     "items": [
+      "Đếm số đèn, đo công suất thực tế và ghi số giờ bật từng tuyến.",
+      "Đo độ rọi hiện tại và xác định yêu cầu độ rọi cho từng khu vực.",
+      "Khảo sát bóng che, kết cấu cột và khả năng chịu gió khi gắn thêm tấm pin.",
+      "Lắp thử một số bộ tại vị trí bất lợi nhất và theo dõi qua một đợt thời tiết ít nắng trước khi thay toàn bộ.",
+      "Lắp đặt, cài đặt chế độ sáng và nghiệm thu độ rọi vào cuối đêm."
+     ]
+    },
+    {
+     "t": "h",
+     "text": "Lưu ý khi triển khai và vận hành"
+    },
+    {
+     "t": "b",
+     "items": [
+      "Công suất ghi trên nhãn đèn năng lượng mặt trời thường không phải công suất tiêu thụ; cần so sánh theo quang thông và độ rọi đo được.",
+      "Giữ một phần đèn điện lưới tại lối thoát hiểm, cổng và khu vực cần an ninh.",
+      "Pin lưu trữ có tuổi thọ ngắn hơn đèn; chi phí thay pin chưa đưa vào bảng tính và cần dự phòng.",
+      "Lau bụi tấm pin định kỳ và cắt tỉa cây che nắng.",
+      "Thu gom pin hỏng theo quy định về chất thải nguy hại."
+     ]
+    },
+    {
+     "t": "ph",
+     "text": "Bổ sung phương án cụ thể: sơ đồ tuyến đèn, số lượng, công suất đo, độ rọi yêu cầu và loại đèn thay thế"
+    }
+   ],
+   "flags": [],
+   "stats": {},
+   "source": "",
+   "catalog_id": "nlmt-04---den-duong-nang-luong-mat-troi",
+   "full_report": false
+  },
+  "quat-08---bien-tan-do-may-thoi-khi": {
+   "title": "Lắp biến tần điều khiển máy thổi khí xử lý nước thải theo oxy hòa tan",
+   "hien_trang": [
+    {
+     "t": "p",
+     "text": "Trạm xử lý nước thải dùng máy thổi khí cấp oxy cho bể sinh học hiếu khí. Máy chạy ở tốc độ cố định, lượng khí cấp không thay đổi theo tải."
+    },
+    {
+     "t": "p",
+     "text": "Lưu lượng và nồng độ ô nhiễm của nước thải thay đổi theo giờ trong ngày. Vào giờ thấp tải, lượng khí cấp vượt nhu cầu của vi sinh, làm nồng độ oxy hòa tan cao hơn mức cần thiết và lãng phí điện."
+    }
+   ],
+   "de_xuat": [
+    {
+     "t": "p",
+     "text": "Từ hiện trạng nêu trên, đơn vị Kiểm toán đề xuất Công ty thực hiện giải pháp: “Lắp biến tần điều khiển máy thổi khí xử lý nước thải theo oxy hòa tan”."
+    },
+    {
+     "t": "h",
+     "text": "Nguyên lý kỹ thuật"
+    },
+    {
+     "t": "p",
+     "text": "Đầu đo oxy hòa tan đặt trong bể hiếu khí gửi tín hiệu về bộ điều khiển. Bộ điều khiển thay đổi tốc độ máy thổi khí qua biến tần để giữ nồng độ oxy hòa tan quanh giá trị cài đặt."
+    },
+    {
+     "t": "p",
+     "text": "Giải pháp tận dụng máy thổi khí sẵn có, phù hợp khi máy còn hoạt động tốt."
+    },
+    {
+     "t": "h",
+     "text": "Cơ sở tiết kiệm năng lượng"
+    },
+    {
+     "t": "p",
+     "text": "Với máy thổi khí kiểu thể tích, lưu lượng tỷ lệ với tốc độ còn áp suất do chiều sâu nước quyết định, nên công suất giảm gần tỷ lệ với lưu lượng, không theo lập phương tốc độ như quạt. Tính toán có trừ tổn hao của biến tần."
+    },
+    {
+     "t": "p",
+     "text": "Mức giảm lưu lượng phải lấy từ số đo oxy hòa tan theo giờ. Bể thiếu oxy hoặc có tải ổn định thì tiềm năng tiết kiệm thấp."
+    },
+    {
+     "t": "h",
+     "text": "Nội dung thực hiện"
+    },
+    {
+     "t": "b",
+     "items": [
+      "Đo riêng công suất từng máy thổi khí và ghi nồng độ oxy hòa tan theo giờ trong ít nhất một tuần.",
+      "Kiểm tra loại máy, tốc độ tối thiểu cho phép và tình trạng đĩa phân phối khí.",
+      "Lắp biến tần, đầu đo oxy hòa tan và tủ điều khiển; giữ chế độ chạy trực tiếp dự phòng.",
+      "Cài đặt giá trị oxy hòa tan, tần số tối thiểu và cảnh báo khi đầu đo hỏng.",
+      "Theo dõi điện năng cùng chất lượng nước thải sau xử lý để hiệu chỉnh."
+     ]
+    },
+    {
+     "t": "h",
+     "text": "Lưu ý khi triển khai và vận hành"
+    },
+    {
+     "t": "b",
+     "items": [
+      "Chất lượng nước thải đầu ra phải luôn đạt quy chuẩn; ưu tiên yêu cầu này hơn mức tiết kiệm điện.",
+      "Giữ lưu lượng khí tối thiểu để khuấy trộn bùn và tránh lắng đáy bể.",
+      "Máy thể tích chạy chậm sẽ nóng hơn do khe hở rò nhiều hơn; theo dõi nhiệt độ khí đẩy và nhiệt độ động cơ.",
+      "Vệ sinh và hiệu chuẩn đầu đo oxy hòa tan định kỳ, vì đầu đo bẩn làm sai điều khiển.",
+      "Không chọn đồng thời với giải pháp thay máy thổi khí mới cho cùng một bể."
+     ]
+    },
+    {
+     "t": "ph",
+     "text": "Bổ sung phương án cụ thể: loại máy thổi khí, công suất đo, đồ thị oxy hòa tan theo giờ và giá trị cài đặt"
+    }
+   ],
+   "flags": [],
+   "stats": {},
+   "source": "",
+   "catalog_id": "quat-08---bien-tan-do-may-thoi-khi",
+   "full_report": false
+  },
+  "nlmt-05---nuoc-nong-mat-troi-thay-dien": {
+   "title": "Lắp hệ thống đun nước nóng bằng năng lượng mặt trời thay thế bình đun điện",
+   "hien_trang": [
+    {
+     "t": "p",
+     "text": "Nước nóng cho sinh hoạt, bếp và giặt là đang được đun bằng các bình đun điện. Bình đặt phân tán, vừa tiêu thụ điện để đun vừa mất nhiệt khi giữ nóng."
+    },
+    {
+     "t": "p",
+     "text": "Nhu cầu nước nóng có quanh năm. Mái công trình còn diện tích trống, ít bị che nắng và gần khu vực sử dụng nước nóng."
+    }
+   ],
+   "de_xuat": [
+    {
+     "t": "p",
+     "text": "Từ hiện trạng nêu trên, đơn vị Kiểm toán đề xuất Công ty thực hiện giải pháp: “Lắp hệ thống đun nước nóng bằng năng lượng mặt trời thay thế bình đun điện”."
+    },
+    {
+     "t": "h",
+     "text": "Nguyên lý kỹ thuật"
+    },
+    {
+     "t": "p",
+     "text": "Tấm thu nhiệt hấp thụ bức xạ mặt trời và truyền nhiệt cho nước. Nước nóng được trữ trong bồn bảo ôn rồi cấp đến nơi sử dụng."
+    },
+    {
+     "t": "p",
+     "text": "Bình đun điện hiện có được giữ lại để bù nhiệt vào những ngày ít nắng hoặc khi nhu cầu cao hơn khả năng cấp của hệ thống."
+    },
+    {
+     "t": "h",
+     "text": "Cơ sở tiết kiệm năng lượng"
+    },
+    {
+     "t": "p",
+     "text": "Nhiệt từ mặt trời thay thế phần điện dùng để đun cùng lượng nước. Phần nhiệt dùng được không vượt quá nhu cầu nước nóng thực tế, nên lắp quá nhiều tấm thu không làm tăng tiết kiệm."
+    },
+    {
+     "t": "p",
+     "text": "Hiệu quả phụ thuộc vào bức xạ tại địa phương, lượng nước nóng dùng mỗi ngày, hiệu suất hệ thống và tổn thất trên đường ống. Bơm tuần hoàn tiêu thụ thêm một lượng điện nhỏ."
+    },
+    {
+     "t": "h",
+     "text": "Nội dung thực hiện"
+    },
+    {
+     "t": "b",
+     "items": [
+      "Đo lượng nước nóng, nhiệt độ nước và điện năng của các bình đun theo ngày.",
+      "Khảo sát diện tích, kết cấu, hướng mái và bóng che.",
+      "Chọn diện tích tấm thu và dung tích bồn theo nhu cầu nước nóng các tháng nắng nhiều để tránh dư nhiệt.",
+      "Lắp tấm thu, bồn chứa, bơm, đường ống bảo ôn và đấu nối với bình đun điện hiện có.",
+      "Lắp đồng hồ nước và đồng hồ điện để theo dõi mức tiết kiệm."
+     ]
+    },
+    {
+     "t": "h",
+     "text": "Lưu ý khi triển khai và vận hành"
+    },
+    {
+     "t": "b",
+     "items": [
+      "Trữ và cấp nước ở nhiệt độ đủ cao để hạn chế vi khuẩn Legionella, nhất là tại cơ sở y tế; lắp van trộn để tránh bỏng.",
+      "Kiểm tra khả năng chịu tải của mái khi bồn đầy nước.",
+      "Lắp van an toàn và biện pháp chống quá nhiệt khi không có người dùng nước nóng.",
+      "Vệ sinh mặt kính, xả cặn và kiểm tra thanh chống ăn mòn định kỳ.",
+      "So sánh với phương án bơm nhiệt nước nóng khi diện tích mái hạn chế hoặc mái được dành cho điện mặt trời."
+     ]
+    },
+    {
+     "t": "ph",
+     "text": "Bổ sung phương án cụ thể: nhu cầu nước nóng theo khu vực, diện tích mái, diện tích tấm thu và dung tích bồn chứa"
+    }
+   ],
+   "flags": [],
+   "stats": {},
+   "source": "",
+   "catalog_id": "nlmt-05---nuoc-nong-mat-troi-thay-dien",
+   "full_report": false
   }
  },
  "by_catalog": {
@@ -6787,6 +7107,10 @@
   "md-10---su-dung-dien-tro-dun-nc-nong-vao-gio-thap-diem-thay-the-cho-lo-dau": "md-10---su-dung-dien-tro-dun-nc-nong-vao-gio-thap-diem-thay-the-cho-lo-dau",
   "md-01--bom-phun-am": "md-01--bom-phun-am",
   "md-01---thay-huynh-quang-t8-sang-led-t8--su-dung-mo-phong": "md-01---thay-huynh-quang-t8-sang-led-t8--su-dung-mo-phong",
-  "md-su-dung-solar-tube": "md-su-dung-solar-tube"
+  "md-su-dung-solar-tube": "md-su-dung-solar-tube",
+  "quat-07---bien-tan-quat-thap-giai-nhiet": "quat-07---bien-tan-quat-thap-giai-nhiet",
+  "nlmt-04---den-duong-nang-luong-mat-troi": "nlmt-04---den-duong-nang-luong-mat-troi",
+  "quat-08---bien-tan-do-may-thoi-khi": "quat-08---bien-tan-do-may-thoi-khi",
+  "nlmt-05---nuoc-nong-mat-troi-thay-dien": "nlmt-05---nuoc-nong-mat-troi-thay-dien"
  }
 }

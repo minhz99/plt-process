@@ -30,7 +30,7 @@ SOFFICE = shutil.which("soffice") or shutil.which("libreoffice")
 TOE_E = 0.0001543          # TOE/kWh
 CO2_E = 0.6187             # tấn CO2/MWh
 INFO = "Thong tin chung"
-SHEETS = [f"GP{i:02d}" for i in range(1, 89)]
+SHEETS = [f"GP{i:02d}" for i in range(1, 93)]
 OLD_SHEETS = SHEETS[:67]          # mã băm chỉ tính trên GP01-GP67
 
 # mã băm tính từ bản trước khi sửa: nhãn bảng kinh tế (bỏ chữ 'cám' thêm ở GP37), keys trừ GP52/53

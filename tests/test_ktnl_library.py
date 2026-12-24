@@ -47,11 +47,13 @@ ORDER = [
     'bom-02---thay-dong-co--dc-cu-hs-thap',
     'bom-05---thay-dong-co-phu-hop-voi-nang-suat',
     'quat-01---lap-bdk-on-off-quat-tgn',
+    'quat-07---bien-tan-quat-thap-giai-nhiet',
     'quat-04---bt-quat--chia-tai',
     'quat-02---bt-quat--canh-chan',
     'quat-03---bt-so-sanh-voi-khop-noi-thuy-luc--canh-chan',
     'quat-05---ec-fan',
     'quat-06---may-thoi-khi-turbo-xlnt',
+    'quat-08---bien-tan-do-may-thoi-khi',
     'nhiet-08---boc-bao-on-van---nl-khi',
     'nhiet-06---chat-tro-chay',
     'nhiet-11---eplus---che-pham-sinh-hoc',
@@ -94,7 +96,9 @@ ORDER = [
     'dien-06---mba-ton-hao-thap-loi-amorphous',
     'dien-07---ems-iso-50001',
     'nlmt-02---dien-mt',
+    'nlmt-04---den-duong-nang-luong-mat-troi',
     'nlmt-01---binh-nuoc-nong-nlmt',
+    'nlmt-05---nuoc-nong-mat-troi-thay-dien',
     'nlmt-03---dien-mat-troi-mai-nha-tu-dung',
     'khac-07---toi-uu-kh-san-xuat',
     'khac-02---bai-toan-van-tai',
@@ -200,6 +204,10 @@ NAMES = {
     'dien-07---ems-iso-50001': 'Xây dựng hệ thống quản lý năng lượng kết hợp giám sát điện năng trực tuyến',
     'quat-06---may-thoi-khi-turbo-xlnt': 'Thay máy thổi khí bể xử lý nước thải bằng máy thổi khí hiệu suất cao điều khiển theo oxy hòa tan',
     'khac-13---xe-nang-dien-thay-xe-nang-dau': 'Thay xe nâng dầu bằng xe nâng điện',
+    'quat-07---bien-tan-quat-thap-giai-nhiet': 'Lắp biến tần điều chỉnh tốc độ quạt tháp giải nhiệt theo nhiệt độ nước',
+    'nlmt-04---den-duong-nang-luong-mat-troi': 'Thay đèn chiếu sáng ngoài trời bằng đèn năng lượng mặt trời',
+    'quat-08---bien-tan-do-may-thoi-khi': 'Lắp biến tần điều khiển máy thổi khí xử lý nước thải theo oxy hòa tan',
+    'nlmt-05---nuoc-nong-mat-troi-thay-dien': 'Lắp hệ thống đun nước nóng bằng năng lượng mặt trời thay thế bình đun điện',
 }
 
 # 15 giải pháp vòng 3 (GP68-GP82): không có trong fixture, kiểm riêng ở test_ktnl_gp_v3.py
@@ -229,6 +237,14 @@ NEW_V5 = {
     "md-01--bom-phun-am",
     "md-01---thay-huynh-quang-t8-sang-led-t8--su-dung-mo-phong",
     "md-su-dung-solar-tube",
+}
+
+# 4 giải pháp vòng 11 (GP89-GP92): không có trong fixture, kiểm riêng ở test_ktnl_gp_v11.py
+NEW_V11 = {
+    'quat-07---bien-tan-quat-thap-giai-nhiet',
+    'nlmt-04---den-duong-nang-luong-mat-troi',
+    'quat-08---bien-tan-do-may-thoi-khi',
+    'nlmt-05---nuoc-nong-mat-troi-thay-dien',
 }
 
 ID_KN10 = "khi-nen-10---duong-dan-khi-nong-ra-ngoai-mt"
@@ -285,9 +301,9 @@ def _texts(blocks):
 # ---------------- TC1 ----------------
 def test_tc1_order_and_count(sols, raw_cat):
     ids = [e["id"] for e in sols]
-    assert len(ids) == 89
+    assert len(ids) == 93
     assert ids == raw_cat["order"] == ORDER
-    assert len(ORDER) == len(set(ORDER)) == 89
+    assert len(ORDER) == len(set(ORDER)) == 93
 
 
 def test_tc1_search_empty_keeps_order():
@@ -298,7 +314,7 @@ def test_tc1_categories_same_as_fixture(raw_cat, fx):
     added = {"khi-nen": 3, "quat": 1, "nhiet": 3, "lanh": 2, "chieu-sang": 1, "dien": 3,
              "nlmt": 1, "khac": 1}
     by_id = {e["id"]: e for e in raw_cat["solutions"]}
-    for sid in NEW_V5:
+    for sid in NEW_V5 | NEW_V11:
         cat_id = by_id[sid]["category"]
         added[cat_id] = added.get(cat_id, 0) + 1
     assert raw_cat["categories"] == [dict(c, count=c["count"] + added.get(c["id"], 0))
@@ -358,7 +374,7 @@ def test_tc6_no_site_terms_or_banned(narr):
                 if rx.search(t):
                     bad.append((key, "re", rx.pattern))
     assert not bad, bad[:10]
-    assert len(narr["items"]) == 89
+    assert len(narr["items"]) == 93
 
 
 def test_tc7_no_table_no_flags(narr):
@@ -415,8 +431,8 @@ def test_tc11_every_entry_has_narrative(sols, narr):
         k = narrative.key_for(e["id"])
         assert k is not None, e["id"]
         assert narrative.get(k) is not None, e["id"]
-    assert len(narr["by_catalog"]) == 88
-    assert len(narr["items"]) == 89
+    assert len(narr["by_catalog"]) == 92
+    assert len(narr["items"]) == 93
     assert ID_KN10 in narr["items"] and ID_LANH in narr["items"]
     assert narr["by_catalog"][ID_KN10] == ID_KN10
     assert narr["by_catalog"][ID_LANH] == ID_LANH
@@ -506,8 +522,8 @@ STRUCT_V7 = {
 
 def test_tc13_struct_unchanged(raw_cat, fx):
     sols = {e["id"]: e for e in raw_cat["solutions"]}
-    assert set(sols) == set(fx["catalog"]) | NEW_V3 | NEW_V5 and len(sols) == 88
-    assert not set(fx["catalog"]) & (NEW_V3 | NEW_V5)
+    assert set(sols) == set(fx["catalog"]) | NEW_V3 | NEW_V5 | NEW_V11 and len(sols) == 92
+    assert not set(fx["catalog"]) & (NEW_V3 | NEW_V5 | NEW_V11)
     for sid, r in fx["catalog"].items():
         assert _sha(sols[sid], fx["struct_keys"]) == {**STRUCT_V5, **STRUCT_V7}.get(sid, r["struct_sha256"]), sid
     cats = {c["id"]: c for c in raw_cat["categories"]}
@@ -537,7 +553,7 @@ def test_tc14_category_counts():
     cats = catalog.categories()
     assert [c["id"] for c in cats] == ["khi-nen", "bom", "quat", "nhiet", "lanh",
                                        "chieu-sang", "dien", "nlmt", "khac"]
-    assert [c["count"] for c in cats] == [15, 12, 6, 17, 10, 5, 9, 3, 12]
+    assert [c["count"] for c in cats] == [15, 12, 8, 17, 10, 5, 9, 5, 12]
 
 
 # ---------------- TC15 ----------------
