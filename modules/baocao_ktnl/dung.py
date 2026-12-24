@@ -8,15 +8,20 @@ import os
 import re
 from dataclasses import dataclass, field
 
+from docx.oxml.ns import qn
 from docx.shared import Cm
+from docx.text.paragraph import Paragraph
 from docx.text.run import Run
 
 from modules.baocao_ktnl import mau_cau
 from modules.baocao_ktnl.ho_so import HoSoError, duong_dan_trong
 from modules.ktnl import narrative, review
-from modules.ktnl.docx_kit import BASE_DOCX, C, PAGE_PORTRAIT, DocBuilder, TableSpec, _el
+from modules.ktnl.docx_kit import (BASE_DOCX, C, PAGE_PORTRAIT, WIDE_TABLE_COLS, DocBuilder,
+                                   TableSpec, _el)
 
 _GIU_CHO = re.compile(r"(\[Cần bổ sung: [^\]]+\])")
+# bảng dọc tới ngần này hàng (kể cả tiêu đề) đi trọn sang trang sau, không bị cắt
+MAX_HANG_GIU = 12
 
 
 @dataclass
@@ -37,6 +42,7 @@ class NguCanh:
     gp_matches: dict = field(default_factory=dict)
     kew: dict = field(default_factory=dict)
     can_bang: object = None
+    dinh_muc: list = field(default_factory=list)
     tmp: str = ""
     canh_bao: list = field(default_factory=list)
     thieu: list = field(default_factory=list)
@@ -109,12 +115,51 @@ class BaoCaoBuilder(DocBuilder):
         copy = dataclasses.replace(
             spec, header=[[cell(c) for c in r] for r in spec.header],
             rows=[[cell(c) for c in r] for r in spec.rows], caption=self._l(spec.caption))
+        self._tach_bang()           # trước chú thích
+        ngang = copy.landscape if copy.landscape is not None \
+            else copy.grid_cols() >= WIDE_TABLE_COLS
+        ngang = ngang or self._landscape
         t = super().table(copy, **kwargs)
         if t is not None:
+            if not ngang:
+                self._giu_bang(t)
             for node in t._tbl.iter():
                 if node.tag.endswith("}t") and node.text and "[Cần bổ sung" in node.text:
                     Run(node.getparent(), None).font.highlight_color = 7  # vàng
         return t
+
+    def _figure_box(self):
+        self._tach_bang()
+        return super()._figure_box()
+
+    def _tach_bang(self) -> None:
+        """Hai bảng sát nhau bị nhập làm một: chêm một đoạn trống cỡ nhỏ."""
+        body = [el for el in self.doc.element.body.iterchildren() if el.tag != qn("w:sectPr")]
+        if body and body[-1].tag == qn("w:tbl"):
+            p = self.doc.add_paragraph()
+            fmt = p.paragraph_format
+            fmt.space_before = fmt.space_after = 0
+            fmt.line_spacing = 1.0
+            mark = p._p.get_or_add_pPr().makeelement(qn("w:rPr"))
+            size = mark.makeelement(qn("w:sz"))
+            size.set(qn("w:val"), "4")
+            mark.append(size)
+            p._p.pPr.append(mark)
+
+    def _giu_bang(self, t) -> None:
+        """
+        Bảng ngắn: giữ các hàng với nhau và bỏ hàng tiêu đề lặp.
+
+        LibreOffice làm mất các hàng dữ liệu khi cuối trang chỉ đủ chỗ cho hàng tiêu đề.
+        """
+        rows = t._tbl.findall(qn("w:tr"))
+        if len(rows) > MAX_HANG_GIU:
+            return
+        for head in list(t._tbl.iter(qn("w:tblHeader"))):
+            head.getparent().remove(head)
+        for tr in rows[:-1]:
+            for p in tr.iter(qn("w:p")):
+                Paragraph(p, None).paragraph_format.keep_with_next = True
 
     # ── khối riêng của báo cáo ──
     def mo_chuong(self, so: int, tieu_de: str):

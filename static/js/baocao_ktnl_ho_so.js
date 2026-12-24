@@ -46,6 +46,7 @@
         var cls = trongBang ? 'input input--sm input--mid' : 'input';
         if (k === 'chon') el = B.chon([['', 'Chưa chọn']].concat(t.chon), '', cls);
         else if (k === 'ht') el = B.chon([['', 'Chưa chọn']].concat(B.danhMuc.he_thong), '', cls);
+        else if (k === 'dm') el = B.chon([['', 'Chưa chọn']].concat(B.danhMuc.dinh_muc), '', cls);
         else if (k === 'm4') el = B.chon([['', 'Chưa chấm']].concat(B.danhMuc.muc_qlnl), '',
             trongBang ? 'input input--sm' : 'input');
         else if (k === 'b') el = B.chon([['', 'Tự động'], ['co', 'Có'], ['khong', 'Không']], '',
@@ -64,7 +65,14 @@
     /* Một ô: cu là giá trị máy chủ đang giữ mà trang đã thấy. */
     function taoO(t, cu, khoa, hang, nhan) {
         var el = taoInput(t, !!hang);
-        el.value = chuoi(t.kieu, cu);
+        var dang = chuoi(t.kieu, cu);
+        /* mã định mức lạ đang có trong hồ sơ vẫn phải hiện ra */
+        if (t.kieu === 'dm' && dang && !(B.danhMuc.dinh_muc || []).some(function (c) { return c[0] === dang; })) {
+            var la = B.el('option', dang + ' (không có trong danh mục)');
+            la.value = dang;
+            el.append(la);
+        }
+        el.value = dang;
         el.id = 'bc-o' + (++B._so);
         el.setAttribute('aria-label', nhan);
         var o = { ten: t.ten, kieu: t.kieu, khoa: khoa, hang: hang, nhan: nhan, cu: cu, el: el,
@@ -246,6 +254,7 @@
                 return false;
             }
             if (doi.length) return gui();
+            B.phat('ho-so-da-luu');
             var con = tatCa().some(function (o) { return o.lech || o.loi; });
             hienTrang(con ? 'Có ô chưa lưu, xem dưới ô' : 'Đã lưu', con);
             return !con;
@@ -408,6 +417,7 @@
             thaoTacDong({ op: 'them_hang', ds: ds, gia_tri: {}, yc: ycCho[ds] });
         }, 'bi-plus-lg');
         box.append(B.el('div', '', 'actions', [st.them]));
+        box.dataset.bang = ds;
         nhom[ds] = box;
         p.append(box);
     }
@@ -492,6 +502,7 @@
             if (typeof viTri[0] === 'number') dangGo.el.setSelectionRange(viTri[0], viTri[1]);
         }
         moi.forEach(function (o) { if (o && o !== dangGo && o.ban && !o.lech) ghiNhan(o); });
+        B.phat('ho-so-da-ve');
     }
 
     /* ── Cần xem, Còn thiếu ── */

@@ -41,7 +41,7 @@ class HoSoError(ValueError):
 
 # ── lược đồ ──
 # s: chữ; n: số không âm; x: chữ hoặc số; b: đúng/sai; date: YYYY-MM-DD;
-# h24, d366, r01, m4: số có giới hạn; ht: mã hệ thống; ds: chữ hoặc danh sách chữ; p: đường dẫn
+# h24, d366, r01, m4: số có giới hạn; ht: mã hệ thống; dm: mã định mức (chữ); ds: chữ hoặc danh sách chữ; p: đường dẫn
 _TT_CHUNG = {
     "ten": "s", "ten_ngan": "s", "dia_chi": "s", "nguoi_dai_dien": "s", "chuc_vu": "s",
     "dien_thoai": "x", "email": "s", "ma_so_thue": "x", "nam_hoat_dong": "x",
@@ -64,9 +64,12 @@ _DANH_SACH: dict[str, dict | None] = {
         "p_do_kw": "n", "gio_ngay": "h24", "ngay_nam": "d366", "he_so_su_dung": "r01",
         "bien_tan": "x", "tai_pct": "n", "cosphi": "n", "thdi_pct": "n", "thdu_pct": "n",
         "nguon": "s", "khu_vuc": "s", "ghi_chu": "s", "cong_doan": "s",
-        "tinh_can_bang": "b", "tdd_pct": "n",
+        "tinh_can_bang": "b", "tdd_pct": "n", "ap_suat": "x", "nang_suat": "x",
+        "tinh_trang": "s",
     },
     "nhien_lieu": {"loai": "s", "luong_nam": "n", "don_vi": "s", "don_gia": "n"},
+    "dinh_muc": {"ma": "dm", "ten": "s", "quy_mo": "n", "san_luong_qd": "n", "dien_kwh": "n",
+                 "nhiet_mj": "n", "sec_thuc_te": "n", "dinh_muc_nhap": "n", "ghi_chu": "s"},
     "van_hanh": {"khu_vuc": "s", "gio_ngay": "h24", "ngay_nam": "d366", "ghi_chu": "s"},
     "cong_doan": {"ten": "s", "mo_ta": "s", "nang_luong": "ds", "dau_vao": "ds",
                   "dau_ra": "ds", "tiem_nang": "ds"},
@@ -259,7 +262,7 @@ def _loi_gia_tri(v, kind: str) -> str | None:
         return None
     if _so(v) and not (abs(v) < 1e15 and math.isfinite(v)):
         return "phải là số hữu hạn"
-    if kind in ("s", "p"):
+    if kind in ("s", "p", "dm"):
         return None if isinstance(v, str) else "phải là chữ"
     if kind == "x":
         return None if isinstance(v, (str, int, float)) else "phải là chữ hoặc số"
@@ -381,7 +384,7 @@ def kiem(ho_so: dict, thu_muc: str | None = None) -> list[str]:
 _KHOA_DINH_DANH = {
     "nhien_lieu": ("loai",), "van_hanh": ("khu_vuc",), "chieu_sang_do": ("khu_vuc",),
     "ke_hoach": ("giai_phap",), "anh": ("file",), "dung_cu_do": ("he_thong", "mo_ta"),
-    "thiet_bi": ("ten", "khu_vuc"),
+    "thiet_bi": ("ten", "khu_vuc"), "dinh_muc": ("ma", "ten"),
 }
 
 

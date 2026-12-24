@@ -4,10 +4,12 @@ from __future__ import annotations
 import dataclasses
 import datetime
 import os
+import re
 
 from docx.shared import Pt
 
-from modules.baocao_ktnl import bang3, du_kien, hinh, kew_chen, mau_cau, phap_ly
+from modules.baocao_ktnl import (bang3, chat_luong, dinh_muc, du_kien, hinh, kew_chen, mau_cau,
+                                 muc_su_dung, phap_ly)
 from modules.baocao_ktnl.can_bang import cau_thieu, phan_tram_khop
 from modules.baocao_ktnl.ho_so import HE_THONG, KHIA_CANH_QLNL
 from modules.ktnl import calc, gen_dlnl, gen_gp
@@ -261,7 +263,10 @@ def chuong_2(b, ng):
     b.heading("Căn cứ pháp lý", 3, "2.1.3.")
     b.muc("ch2.can-cu", vi_tri="2.1.3")
     b._khong_loc = True
-    b.bullets([f"{v['so_hieu']}: {v['ten']}." for v in phap_ly.chon(ng.ngay)])
+    docs = phap_ly.chon(ng.ngay)
+    co = {v["so_hieu"] for v in docs}
+    docs += [v for v in dinh_muc.van_ban_dang_dung(ng.dinh_muc) if v["so_hieu"] not in co]
+    b.bullets([f"{v['so_hieu']}: {v['ten']}." for v in docs])
     b._khong_loc = False
     b.heading("Nhóm kiểm toán", 3, "2.1.4.")
     b.para("Đơn vị tư vấn:")
@@ -573,6 +578,8 @@ def _muc_dien(b, ng, items):
                     num_cell(m["pk_kw"] * (m["tai_pct"] / 100) ** 2, 2),
                     num_cell(m["p0_kw"] + m["pk_kw"] * (m["tai_pct"] / 100) ** 2, 2)]
                    for m in losses], [5, 3, 3, 3])
+        if any(is_num(m.get("p0_kw")) and is_num(m.get("pk_kw")) for m in mba):
+            chat_luong.viet_cong_thuc_ton_that(b)
     else:
         b.giu_cho("thông số máy biến áp", "may_bien_ap", "5.1.1")
     gens = _ds(ng, "may_phat")
@@ -586,9 +593,9 @@ def _muc_dien(b, ng, items):
               facts=du_kien.he_thong(ng, "dien"))
         _bang_thiet_bi(b, items, "Thiết bị hệ thống điện")
     if ng.kew.get("chapter5"):
-        docs = ", ".join(f"Thông tư số {v['so_hieu']}"
-                         for v in phap_ly.chon(ng.ngay, "chat_luong_dien"))
-        b.muc("ch5.chat-luong-dien", vi_tri="5.1.1", vb_chat_luong_dien=docs or None)
+        b.muc("ch5.chat-luong-dien", vi_tri="5.1.1",
+              vb_chat_luong_dien=chat_luong.cau_dan(ng.ngay) or None)
+        chat_luong.viet_gioi_han(b, ng)
         if kew_chen.chen(b, ng.kew["chapter5"], "chapter5", "Kết quả đo chất lượng điện"):
             return
     b.giu_cho("kết quả đo chất lượng điện (KEW)", "tep.kew.chapter5", "5.1.1")
@@ -598,15 +605,20 @@ def _bang_thiet_bi(b, items, caption: str):
     cols = [("Tên thiết bị", "ten", 4.0), ("Loại", "loai", 1.8), ("SL", "so_luong", 0.9),
             ("P định mức (kW)", "p_dinh_muc_kw", 1.4), ("P đo (kW)", "p_do_kw", 1.3),
             ("Giờ/ ngày", "gio_ngay", 1.1), ("Ngày/ năm", "ngay_nam", 1.1),
-            ("Khu vực", "khu_vuc", 2.0)]
+            ("Áp suất làm việc", "ap_suat", 1.4), ("Năng suất", "nang_suat", 1.3),
+            ("Tình trạng", "tinh_trang", 1.6), ("Khu vực", "khu_vuc", 2.0)]
     cols = [c for c in cols if c[1] == "ten" or any(t.get(c[1]) not in (None, "") for t in items)]
     rows = []
     for i, t in enumerate(items, 1):
         row = [C(str(i))]
         for _h, key, _w in cols:
             v = t.get(key)
-            row.append(text_cell(chu(v) or "-") if key in ("ten", "loai", "khu_vuc")
-                       else C(so(v)))
+            if key in ("ten", "loai", "khu_vuc", "tinh_trang"):
+                row.append(text_cell(chu(v) or "-"))
+            elif key in ("ap_suat", "nang_suat"):          # giữ đơn vị người nhập
+                row.append(C(so(v) if is_num(v) else chu(v) or "-"))
+            else:
+                row.append(C(so(v)))
         rows.append(row)
     _bang(b, caption, ["TT"] + [c[0] for c in cols], rows, [0.8] + [c[2] for c in cols])
 
@@ -647,6 +659,8 @@ def _muc_dlnl(b, ng):
             b.heading(title, 2, no + ".")
             b.giu_cho(label, "tep.dlnl", no)
             fuels = _ds(ng, "nhien_lieu")
+            if no == "5.5":
+                dinh_muc.viet(b, ng, "5.5.1.")
             if no == "5.4" and fuels:
                 _bang(b, "Nhiên liệu, năng lượng sử dụng trong năm",
                       ["Loại", "Lượng/năm", "Đơn vị", "Đơn giá"],
@@ -659,6 +673,11 @@ def _muc_dlnl(b, ng):
     gen_dlnl._write_price_section(b, data, "5.3", True)
     gen_dlnl._write_use_sections(b, data, calc.period_stats(data), ng.tmp, "5.4", b.rv)
     regs = gen_dlnl._write_sec_sections(b, data, ng.tmp, "5.5", unit, b.rv)
+    k = 3 if regs else 2 if data.sec else 1
+    if data.sec:
+        muc_su_dung.viet_tong_hop(b, ng, f"5.5.{k}.")
+        k += 1
+    dinh_muc.viet(b, ng, f"5.5.{k}.")
     ng.canh_bao.extend(gen_dlnl._dlnl_warnings(data, regs))
 
 
@@ -742,6 +761,17 @@ def _so_sanh(ng) -> str | None:
     return text
 
 
+def _ten_nhien_lieu(name) -> str:
+    """Hoa chữ đầu; DO, FO, LPG, CNG, LNG, TOE viết hoa cả từ."""
+    text = norm_text(name)
+    text = text[:1].upper() + text[1:]
+    text = re.sub(r"(?<!\w)(fo|lpg|cng|lng|toe)(?!\w)", lambda m: m.group(1).upper(), text,
+                  flags=re.I)
+    # "do" còn là một từ tiếng Việt: chỉ đổi khi đi sau "dầu", "diesel"
+    return re.sub(r"(?<!\w)(dầu|diesel)(\s+)do(?!\w)", lambda m: f"{m.group(1)}{m.group(2)}DO",
+                  text, flags=re.I)
+
+
 def _bang_nhiet_tri(b, ng, luoi):
     factors = getattr(ng.dlnl, "factors", None) or {}
     units = _don_vi_he_so(ng)
@@ -757,10 +787,11 @@ def _bang_nhiet_tri(b, ng, luoi):
             if not is_num(values.get(name)):
                 return C("-")
             unit = units.get((section, name)) or b.oc(
-                None, f"tep.dlnl.don_vi.{section}.{name}", f"đơn vị {label} của {name}", "6.2")
+                None, f"tep.dlnl.don_vi.{section}.{name}",
+                f"đơn vị {label} của {_ten_nhien_lieu(name)}", "6.2")
             return C(f"{_heso(values[name])} {unit}")
 
-        rows.append([text_cell(name[:1].upper() + name[1:]), o("nhiet_tri", heat, "nhiệt trị"),
+        rows.append([text_cell(_ten_nhien_lieu(name)), o("nhiet_tri", heat, "nhiệt trị"),
                      o("co2", co2, "hệ số phát thải"), text_cell("Excel DLNL")])
     _bang(b, "Nhiệt trị và hệ số phát thải",
           ["Dạng năng lượng", "Nhiệt trị", "Hệ số phát thải CO2", "Nguồn"], rows, [3, 2.6, 4.4, 3.6])
@@ -808,8 +839,9 @@ def _bang_toe(b, ng):
     for name, value in extra.items():
         if name not in known:
             unit = units.get(("toe", name)) or b.oc(
-                None, f"tep.dlnl.don_vi.toe.{name}", f"đơn vị hệ số TOE của {name}", "6.2")
-            rows.append([text_cell(name[:1].upper() + name[1:]), C(_heso(value)), C(unit),
+                None, f"tep.dlnl.don_vi.toe.{name}",
+                f"đơn vị hệ số TOE của {_ten_nhien_lieu(name)}", "6.2")
+            rows.append([text_cell(_ten_nhien_lieu(name)), C(_heso(value)), C(unit),
                          text_cell("Excel DLNL")])
     _bang(b, "Hệ số quy đổi TOE", ["Nhiên liệu", "Hệ số", "Đơn vị", "Nguồn"], rows,
           [4.5, 2, 3, 4])
@@ -857,6 +889,7 @@ def chuong_7(b, ng):
     else:
         b.giu_cho("định mức tiêu thụ sau giải pháp (cần số liệu DLNL và GP)",
                   "tep.gp" if ng.gp is None else "tep.dlnl", "7.5")
+    dinh_muc.cau_sau_giai_phap(b, ng)
     b.hinh_cho("do_luong")
 
     b.heading("Tổ chức quản lý năng lượng và khuyến nghị", 2, "7.6.")

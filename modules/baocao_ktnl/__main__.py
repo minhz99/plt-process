@@ -15,6 +15,8 @@ _GIAI_THICH = {
     "thong_tin_chung": "ngày dạng YYYY-MM-DD; chưa biết để null",
     "thiet_bi": "[{ten, he_thong, loai, so_luong, p_dinh_muc_kw, p_do_kw, gio_ngay, ngay_nam, "
                 "he_so_su_dung, khu_vuc, tinh_can_bang, ...}]; he_thong: " + ", ".join(ho_so.HE_THONG),
+    "dinh_muc": "[{ma, ten, quy_mo, san_luong_qd, dien_kwh, nhiet_mj, sec_thuc_te, "
+                "dinh_muc_nhap, ghi_chu}]; ma là id trong static/ktnl-template/dinh_muc_sec.json",
     "qlnl": "mức 0..4 cho " + ", ".join(ho_so.KHIA_CANH_QLNL) + "; nhan_xet là chữ",
     "anh": "[{file, muc, chu_thich, thu_tu}]; muc xem lệnh `muc`",
     "van_ban": "{id mục: chữ thay đoạn mặc định}; id xem lệnh `muc`",

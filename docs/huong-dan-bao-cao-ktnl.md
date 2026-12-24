@@ -179,6 +179,25 @@ nhau thì có cảnh báo.
 ## Gộp dữ liệu
 `gop` chỉ khớp với mục đã có trong hồ sơ, mỗi mục một lần: hai dòng trùng tên trong dữ liệu mới được giữ cả hai.
 
+## Định mức tiêu hao năng lượng (`dinh_muc`)
+
+Nhập ở bước Hồ sơ, nhóm "Định mức năng lượng": mỗi dòng một sản phẩm hoặc công đoạn, chọn mục định mức từ danh mục. Định mức tra được hiện ngay dưới bảng; báo cáo có mục 5.5 "So sánh với định mức tiêu hao năng lượng".
+
+- SEC thực tế: ưu tiên ô nhập tay; sau đó tính từ sản lượng quy đổi, điện (kWh), nhiệt (MJ) của dòng đó (không dùng nhiệt thì nhập 0). Chỉ tự lấy từ Excel DLNL khi định mức tính toàn cơ sở, hồ sơ có đúng một dòng, không cần quy đổi sản phẩm, đủ 12 tháng, đơn vị đổi được và thông tư có hệ số cho mọi nhiên liệu. Thiếu gì thì báo ở phần còn thiếu.
+- Định mức nhập tay thắng số tra. Ngành nhựa phải nhập tay.
+- Năm ngoài giai đoạn của định mức, hoặc ngành hoá chất (nguồn thứ cấp): chỉ đánh giá "Tham khảo".
+- Ngành chưa có định mức hoặc chưa chọn: báo cáo dẫn bảng trung bình năm phía trên và nêu mức thay đổi giữa hai năm của từng dạng.
+- AI chỉ gợi ý tên sản phẩm ở mục cần xem, không tự nhập định mức.
+
+## Một số mục báo cáo tự dựng
+
+- Excel DLNL thiếu bảng mức sử dụng của nhiên liệu chính (từ 5% tổng TOE) thì báo cáo tự dựng mức sử dụng, đường cơ sở và bảng tổng hợp trung bình năm. Một dạng thiếu hệ số TOE (vd hơi nước mua ngoài) thì tỷ trọng lấy phần còn lại của tổng TOE trong Excel.
+- Mức sử dụng trung bình năm = tổng năng lượng / tổng sản lượng (không lấy trung bình cộng các tháng); lệch Excel trên 1% thì có cảnh báo.
+- Ngày báo cáo từ 01/6/2026: mục 5.1.1 dẫn QCVN 26:2025/BCT và in bảng giới hạn chất lượng điện.
+- Công suất đọc từ ảnh hoặc Excel KEW lệch trên 20% so với trung bình INPS: hồ sơ lấy số INPS và cảnh báo mỗi lần xuất; sửa ở bảng thiết bị nếu không đúng.
+- Bảng tổn thất máy biến áp của KEW được điền TTKT, TTCT khi tên máy khớp bảng "Máy biến áp" của hồ sơ.
+- Thiết bị có thêm các ô tuỳ chọn áp suất làm việc, năng suất, tình trạng.
+
 ## Cảnh báo
 - Văn bản pháp lý chưa đối chiếu ngày hiệu lực: soát với văn bản gốc trước khi phát hành.
 - Khớp cân bằng dưới 80%: soát công suất, giờ vận hành, bổ sung thiết bị.

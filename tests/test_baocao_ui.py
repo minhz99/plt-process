@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parent.parent
 TEMPLATES = ROOT / "templates" / "components"
 WORKSPACE = TEMPLATES / "workspaces" / "baocao_ktnl.html"
 JS = [ROOT / "static" / "js" / f"{n}.js"
-      for n in ("baocao_ktnl", "baocao_ktnl_ho_so", "baocao_ktnl_noi_dung")]
+      for n in ("baocao_ktnl", "baocao_ktnl_ho_so", "baocao_ktnl_noi_dung", "baocao_ktnl_dinh_muc")]
 NODE = shutil.which("node")
 needs_node = pytest.mark.skipif(NODE is None, reason="không có node")
 EVIL = "<img src=x onerror=alert(1)>"
@@ -45,6 +45,7 @@ def test_tcb01_trang_va_bang_cong_cu_khop_nhau():
     assert html.index("js/tool_progress.js") < html.index("js/archive_format.js") \
         < html.index("js/baocao_ktnl.js") < html.index("js/baocao_ktnl_ho_so.js") \
         < html.index("js/baocao_ktnl_noi_dung.js")
+    assert html.index("js/baocao_ktnl_ho_so.js") < html.index("js/baocao_ktnl_dinh_muc.js")
     assert html.index("js/ktnl_handler.js") < html.index("js/baocao_ktnl.js")
 
 
@@ -177,6 +178,13 @@ class El {
   focus() { document.activeElement = this; }
   blur() { if (document.activeElement === this) { document.activeElement = document.body; this.fire('blur'); } }
   scrollIntoView() {}
+  querySelector(sel) {            // chỉ bộ chọn [data-x] hoặc [data-x="y"]
+    const m = /^\[data-([\w-]+)(?:="([^"]*)")?\]$/.exec(sel);
+    let found = null;
+    if (m) walk(this, n => { if (!found && n !== this && m[1] in n.dataset
+      && (m[2] === undefined || n.dataset[m[1]] === m[2])) found = n; });
+    return found;
+  }
 }
 const body = new El('body');
 const byId = {};
@@ -190,7 +198,7 @@ document = {
     if (byId[id]) return byId[id];
     let found = null; walk(body, n => { if (n.id === id) found = n; }); return found;
   },
-  querySelector: () => main, querySelectorAll: () => [], addEventListener() {},
+  querySelector: sel => sel.startsWith('[data-') ? body.querySelector(sel) : main, querySelectorAll: () => [], addEventListener() {},
 };
 input.static.forEach(([id, tag]) => {
   const e = new El(tag); e.id = id; byId[id] = e; body.append(e);
@@ -295,7 +303,8 @@ def run(ma, script, **extra):
             "GET /du-an": client.get(f"{API}/du-an").get_json(),
             "GET /ai": {"co_khoa": True, "may_chu": "may.invalid"},
             f"GET {goc}/viec": {"viec": None}}
-    for duoi in ("", "/tep", "/ho-so", "/can-xem", "/noi-dung", "/ket-qua", "/giai-phap"):
+    for duoi in ("", "/tep", "/ho-so", "/can-xem", "/noi-dung", "/ket-qua", "/giai-phap",
+                 "/dinh-muc"):
         data[f"GET {goc}{duoi}"] = client.get(f"{API}{goc}{duoi}").get_json()
     data[f"GET {goc}/tep"]["can_quet"] = False
     src = _doc(WORKSPACE)
@@ -595,3 +604,23 @@ buttons('Lấy bản mới')[0].click(); await tick(100);
 return [truoc, lech, window.PltBaoCao.chuaLuu(), oDong('ten').value];
 """)
     assert out == [False, True, False, "Của cửa sổ kia"]
+
+
+@needs_node
+def test_dot4_hien_dinh_muc_duoi_bang_va_o_chon(du_an):
+    folder = kho.thu_muc(du_an)
+    h = ho_so.doc(folder)
+    h["thong_tin_chung"]["nam_co_so"] = 2025
+    h["dinh_muc"] = [{"ma": "ma-la", "ten": EVIL, "sec_thuc_te": 5}]
+    ho_so.ghi(folder, h)
+    out = run(du_an, r"""
+switchToolSubtab($('tab-2')); await tick(500);
+const hop = all(n => n.dataset.bang === 'dinh_muc')[0];
+const tra = all(n => n.dataset.tra === '1');
+const chon = all(n => n.tagName === 'SELECT' && n.children.some(o => o.value === 'ma-la'));
+return { co: !!hop, so: tra.length, chu: tra.length ? tra[0].textContent : '',
+  chon: chon.length, html: htmlWrites.length };
+""")
+    assert out["co"] and out["so"] == 1 and out["html"] == 0
+    assert "Dòng 1" in out["chu"] and "Chưa đánh giá" in out["chu"]
+    assert out["chon"] == 1                 # mã lạ đang có vẫn hiện thành lựa chọn
