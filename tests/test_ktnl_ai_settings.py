@@ -516,4 +516,4 @@ def test_tc10_code_400_message_shared_with_rewrite(client, net):
 # ══════════════════════ TC14 ══════════════════════
 
 def test_tc14_version(client):
-    assert client.get("/api/ktnl/health").get_json()["version"] == "1.16.0"
+    assert client.get("/api/ktnl/health").get_json()["version"] == "1.17.0"

@@ -3964,6 +3964,162 @@
     "heat pump",
     "bom nhiet"
    ]
+  },
+  "lanh-10---ha-ap-suat-ngung-theo-thoi-tiet": {
+   "he_thong": [
+    "lanh"
+   ],
+   "dau_hieu": "Áp suất ngưng tụ được giữ cố định cả ban đêm và mùa mát, cao hơn nhiều so với mức nhiệt độ ngoài trời cho phép.",
+   "do_xac_minh": "Ghi áp suất ngưng, công suất máy nén, quạt giàn ngưng và nhiệt độ ngoài trời theo giờ trong hai tuần, trước và sau, ở cùng tải lạnh.",
+   "tu_khoa": [
+    "may nen",
+    "cum may nen",
+    "tram may nen"
+   ],
+   "khao_sat": [
+    "ap suat ngung co dinh",
+    "ap suat ngung cao",
+    "nhiet do ngung cao",
+    "nhiet do ngung tu cao",
+    "ap suat ngung tu cao"
+   ],
+   "dieu_kien": [
+    {
+     "khoa": "gio_ngay",
+     "phep": ">=",
+     "gia_tri": 8,
+     "bat_buoc": false,
+     "ly_do": "Chạy dưới một ca mỗi ngày thì tiền điện tiết kiệm ít, khó bù vốn đầu tư."
+    }
+   ],
+   "nhom_trung": null,
+   "nganh": null,
+   "dien_o": {
+    "D12": "p_do_kw*tong"
+   },
+   "dung_he_thong": true,
+   "khong_gom": [
+    "may nen khi",
+    "khi nen"
+   ]
+  },
+  "lanh-11---bien-tan-may-nen-lanh-truc-vit": {
+   "he_thong": [
+    "lanh"
+   ],
+   "dau_hieu": "Máy nén lạnh trục vít chạy tốc độ cố định, van trượt thường ở vị trí non tải trong nhiều giờ.",
+   "do_xac_minh": "Ghi công suất điện, vị trí van trượt và áp suất hút trong ít nhất một tuần, trước và sau, so sánh ở cùng năng suất lạnh.",
+   "tu_khoa": [
+    "may nen",
+    "cum may nen",
+    "tram may nen"
+   ],
+   "khao_sat": [
+    "van truot",
+    "may nen lanh non tai",
+    "may nen lanh chay non tai"
+   ],
+   "dieu_kien": [
+    {
+     "khoa": "bien_tan",
+     "phep": "=",
+     "gia_tri": false,
+     "bat_buoc": true,
+     "ly_do": "Máy nén đã có biến tần thì không lắp thêm."
+    },
+    {
+     "khoa": "tai_pct",
+     "phep": "<",
+     "gia_tri": 80,
+     "bat_buoc": true,
+     "ly_do": "Máy chạy gần đầy tải thì biến tần không tiết kiệm."
+    },
+    {
+     "khoa": "gio_ngay",
+     "phep": ">=",
+     "gia_tri": 8,
+     "bat_buoc": false,
+     "ly_do": "Chạy dưới một ca mỗi ngày thì tiền điện tiết kiệm ít, khó bù vốn đầu tư."
+    }
+   ],
+   "nhom_trung": null,
+   "nganh": null,
+   "dien_o": {
+    "D10": "he_so_su_dung"
+   },
+   "dung_he_thong": true,
+   "khong_gom": [
+    "may nen khi",
+    "khi nen"
+   ]
+  },
+  "lanh-12---thu-hoi-nhiet-may-nen-lanh": {
+   "he_thong": [
+    "lanh"
+   ],
+   "dau_hieu": "Trạm máy nén lạnh chạy nhiều giờ trong khi đơn vị vẫn đốt dầu để đun nước nóng gần đó.",
+   "do_xac_minh": "Đo nhiệt độ đầu đẩy, công suất máy nén, lượng nước nóng và lượng dầu đốt theo ngày, trước và sau, ở cùng sản lượng.",
+   "tu_khoa": [
+    "may nen",
+    "cum may nen",
+    "tram may nen"
+   ],
+   "khao_sat": [
+    "nhiet thai may nen lanh",
+    "chua thu hoi nhiet may nen lanh",
+    "nhiet thai gian ngung"
+   ],
+   "dieu_kien": [
+    {
+     "khoa": "gio_ngay",
+     "phep": ">=",
+     "gia_tri": 8,
+     "bat_buoc": false,
+     "ly_do": "Chạy dưới một ca mỗi ngày thì tiền điện tiết kiệm ít, khó bù vốn đầu tư."
+    }
+   ],
+   "nhom_trung": "nuoc-nong",
+   "nganh": null,
+   "dien_o": {
+    "D10": "he_so_su_dung",
+    "D12": "p_do_kw*tong"
+   },
+   "dung_he_thong": true,
+   "khong_gom": [
+    "may nen khi",
+    "khi nen"
+   ]
+  },
+  "lanh-13---xa-bang-theo-nhu-cau": {
+   "he_thong": [
+    "lanh"
+   ],
+   "dau_hieu": "Dàn lạnh xả băng theo giờ cố định, băng bám dày không đều hoặc xả khi dàn chưa đóng băng.",
+   "do_xac_minh": "Ghi số lần và thời gian xả băng, công suất máy nén và nhiệt độ phòng lạnh trong nhiều ngày, trước và sau, ở cùng lượng hàng.",
+   "tu_khoa": [
+    "may nen",
+    "dan lanh",
+    "kho lanh",
+    "kho dong",
+    "cap dong"
+   ],
+   "khao_sat": [
+    "xa bang hen gio",
+    "xa bang theo gio",
+    "xa bang co dinh",
+    "dan lanh dong bang",
+    "bam tuyet dan lanh",
+    "dan lanh bam tuyet"
+   ],
+   "dieu_kien": [],
+   "nhom_trung": null,
+   "nganh": null,
+   "dien_o": {},
+   "dung_he_thong": true,
+   "khong_gom": [
+    "may nen khi",
+    "khi nen"
+   ]
   }
  }
 }

@@ -291,7 +291,9 @@ def _matches(rule: dict, dev: dict) -> bool:
         return False
     if rule["_kg"] is not None and rule["_kg"].search(dev["_text"]):
         return False
-    return dev["he_thong"] in (None, "khac") or dev["he_thong"] in rule["he_thong"]
+    if dev["he_thong"] in rule["he_thong"]:
+        return True
+    return dev["he_thong"] in (None, "khac") and not rule.get("dung_he_thong")
 
 
 def _check(cond: dict, value):
