@@ -555,7 +555,7 @@ nơi gọi (kể cả luồng viết báo cáo bằng AI) chỉ điền ô nhậ
   - `luon_hoi`: câu hỏi vẫn đưa ra (mức `can_xac_nhan`, điểm 0) khi hồ sơ có thiết bị mà không có
     dấu hiệu nào; câu khảo sát đã nhắc tới thì không hỏi.
   - `dung_he_thong`: `true` thì chỉ nhận thiết bị ghi đúng `he_thong` (ví dụ "Máy nén số 1" mã `lanh`),
-    thiết bị chưa rõ hệ thống thì bỏ qua.
+    thiết bị chưa rõ hệ thống thì bỏ qua. Khoá này không chặn câu khảo sát, phải thêm `ngu_canh`.
   - `loc_o`: `{ô: "từ" | "!từ" | "^từ"}`, ô chỉ lấy thiết bị có (không có, mở đầu bằng) từ đó.
   - `dung_so_may`: `{"tu_khoa": [...], "so_may": n}`, các từ khoá này chỉ nhận khi có đúng n máy đạt điều kiện.
 - Điều kiện số máy đếm theo cụm cùng hệ thống và cùng kiểu (bơm giải nhiệt, bơm nước lạnh, máy nén

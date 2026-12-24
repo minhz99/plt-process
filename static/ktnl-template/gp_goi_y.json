@@ -3978,10 +3978,10 @@
    ],
    "khao_sat": [
     "ap suat ngung co dinh",
-    "ap suat ngung cao",
-    "nhiet do ngung cao",
-    "nhiet do ngung tu cao",
-    "ap suat ngung tu cao"
+    "ap suat ngung tu co dinh",
+    "ap suat ngung tu giu co dinh",
+    "ap suat ngung giu co dinh",
+    "giu co dinh ap suat ngung"
    ],
    "dieu_kien": [
     {
@@ -4000,8 +4000,29 @@
    "dung_he_thong": true,
    "khong_gom": [
     "may nen khi",
-    "khi nen"
-   ]
+    "khi nen",
+    "bom",
+    "quat",
+    "thap giai nhiet"
+   ],
+   "ngu_canh": {
+    "tu_chung": [
+     "ap suat ngung co dinh",
+     "ap suat ngung tu co dinh",
+     "ap suat ngung tu giu co dinh",
+     "ap suat ngung giu co dinh",
+     "giu co dinh ap suat ngung"
+    ],
+    "can": [
+     "kho lanh",
+     "kho dong",
+     "cap dong",
+     "may nen lanh",
+     "lanh cong nghiep",
+     "nh3",
+     "amoniac"
+    ]
+   }
   },
   "lanh-11---bien-tan-may-nen-lanh-truc-vit": {
    "he_thong": [
@@ -4050,8 +4071,30 @@
    "dung_he_thong": true,
    "khong_gom": [
     "may nen khi",
-    "khi nen"
-   ]
+    "khi nen",
+    "bom",
+    "quat",
+    "thap giai nhiet",
+    "piston",
+    "pit tong",
+    "xoan oc",
+    "scroll",
+    "ly tam"
+   ],
+   "ngu_canh": {
+    "tu_chung": [
+     "van truot"
+    ],
+    "can": [
+     "kho lanh",
+     "kho dong",
+     "cap dong",
+     "may nen lanh",
+     "lanh cong nghiep",
+     "nh3",
+     "amoniac"
+    ]
+   }
   },
   "lanh-12---thu-hoi-nhiet-may-nen-lanh": {
    "he_thong": [
@@ -4067,7 +4110,8 @@
    "khao_sat": [
     "nhiet thai may nen lanh",
     "chua thu hoi nhiet may nen lanh",
-    "nhiet thai gian ngung"
+    "nhiet thai gian ngung",
+    "nhiet thai dan ngung"
    ],
    "dieu_kien": [
     {
@@ -4075,7 +4119,7 @@
      "phep": ">=",
      "gia_tri": 8,
      "bat_buoc": false,
-     "ly_do": "Chạy dưới một ca mỗi ngày thì tiền điện tiết kiệm ít, khó bù vốn đầu tư."
+     "ly_do": "Chạy dưới một ca mỗi ngày thì nhiệt thu hồi được ít, khó bù vốn đầu tư."
     }
    ],
    "nhom_trung": "nuoc-nong",
@@ -4087,8 +4131,26 @@
    "dung_he_thong": true,
    "khong_gom": [
     "may nen khi",
-    "khi nen"
-   ]
+    "khi nen",
+    "bom",
+    "quat",
+    "thap giai nhiet"
+   ],
+   "ngu_canh": {
+    "tu_chung": [
+     "nhiet thai gian ngung",
+     "nhiet thai dan ngung"
+    ],
+    "can": [
+     "kho lanh",
+     "kho dong",
+     "cap dong",
+     "may nen lanh",
+     "lanh cong nghiep",
+     "nh3",
+     "amoniac"
+    ]
+   }
   },
   "lanh-13---xa-bang-theo-nhu-cau": {
    "he_thong": [
@@ -4118,8 +4180,28 @@
    "dung_he_thong": true,
    "khong_gom": [
     "may nen khi",
-    "khi nen"
-   ]
+    "khi nen",
+    "bom"
+   ],
+   "ngu_canh": {
+    "tu_chung": [
+     "xa bang hen gio",
+     "xa bang theo gio",
+     "xa bang co dinh",
+     "dan lanh dong bang",
+     "bam tuyet dan lanh",
+     "dan lanh bam tuyet"
+    ],
+    "can": [
+     "kho lanh",
+     "kho dong",
+     "cap dong",
+     "may nen lanh",
+     "lanh cong nghiep",
+     "nh3",
+     "amoniac"
+    ]
+   }
   }
  }
 }

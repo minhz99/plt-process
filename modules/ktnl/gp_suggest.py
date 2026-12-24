@@ -91,9 +91,10 @@ _LISTING = _rx(r"(?:không|chưa) (?:hề )?(?:phát hiện|thấy|ghi nhận|xu
 _ACTION_LEAD = re.compile(r" *(?:khep|tiet luu|xa bo|dong bot)\b")
 _SENTENCE_END = re.compile(r"[.;!?](?!\d)|\btuy nhiên\b|\bnhưng\b")
 _COMMA = re.compile(r",(?!\d)")
-# "dàn bay hơi" của máy lạnh không phải bẫy hơi; máy nén lạnh không phải máy nén khí
-_NOISE = re.compile(r"(?:dan|nhiet do|ap suat) bay hoi"
-                    r"|may nen(?= (?:lanh|nh3|amoniac|kho lanh|chiller)\b)")
+# "dàn bay hơi" của máy lạnh không phải bẫy hơi
+_NOISE = re.compile(r"(?:dan|nhiet do|ap suat) bay hoi")
+# máy nén lạnh không phải máy nén khí: che đi, trừ khi xét luật lạnh công nghiệp
+_COLD = re.compile(r"may nen(?= (?:lanh|nh3|amoniac|kho lanh|chiller)\b)")
 _HAVE = r"(?:đã có|đã trang bị|đã lắp(?: đặt)?|đã đầu tư|đã áp dụng|đang vận hành)"
 _HAVE_GAP = r"(?:(?!kế hoạch|dự định|ý định|chủ trương|chưa|không)[^,]){0,40}?"
 
@@ -259,6 +260,9 @@ def _survey_hits(rule: dict, sentences: list) -> list:
     """Các câu có dấu hiệu khẳng định, đúng ngữ cảnh hệ thống."""
     hits = []
     for text, accented, segments in sentences:
+        if not rule.get("dung_he_thong"):
+            segments = [[(part, _COLD.sub(lambda m: " " * len(m.group()), plain))
+                         for part, plain in seg] for seg in segments]
         context = any(True for seg in segments for part, plain in seg
                       for _ in _search(rule["_nc"], part, plain, accented))
         found = False

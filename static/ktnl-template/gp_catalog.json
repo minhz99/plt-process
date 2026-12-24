@@ -14236,10 +14236,10 @@
      "label": "Thông tin giải pháp",
      "params": [
       {
-       "label": "Tỉ lệ giảm điện của hệ thống lạnh nhờ tối ưu xả băng",
+       "label": "Tỉ lệ giảm điện máy nén lạnh nhờ tối ưu xả băng",
        "unit": "%",
        "input": true,
-       "default": 3
+       "default": 2.5
       }
      ]
     },

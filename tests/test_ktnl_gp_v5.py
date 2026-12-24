@@ -21,6 +21,7 @@ from modules.ktnl import catalog, finance, gen_gp, gp_workbook, loader_gp
 from tests.test_ktnl_gp_calc import INFO, SOFFICE, TPL, _detail_row, _json, _key
 from tests.test_ktnl_gp_v9 import undo_v9
 from tests.test_ktnl_gp_v11 import NEW_V11
+from tests.test_ktnl_gp_v12 import NEW_V12
 from tests.test_ktnl_gp_workbook import fill
 
 NEW_V5 = [f"GP{i}" for i in range(83, 89)]
@@ -129,7 +130,7 @@ def ids():
 
 def test_tc1_only_md06_is_narrative_only(ids):
     lib = catalog.load_catalog()["solutions"]
-    assert len(lib) == len({e["id"] for e in lib}) == 93
+    assert len(lib) == len({e["id"] for e in lib}) == 97
     assert [e["id"] for e in lib if e.get("narrative_only")] == [NARRATIVE_ONLY]
     narr = _json("gp_narrative.json")
     for sheet in NEW_V5:
@@ -141,7 +142,7 @@ def test_tc4_old_82_only_changed_section_b():
     calc, cat, narr, book = undo_v5(*_data())
     new = {sid for sid, c in calc["solutions"].items() if c["sheet"] in NEW_V5}
     assert len(new) == 6
-    new |= {sid for sid, c in calc["solutions"].items() if c["sheet"] in NEW_V11}
+    new |= {sid for sid, c in calc["solutions"].items() if c["sheet"] in NEW_V11 + NEW_V12}
     old = dict(calc, solutions={k: v for k, v in calc["solutions"].items() if k not in new})
     assert _sha(old) == CALC82
     assert _sha(sorted((e for e in cat["solutions"] if e["id"] not in new),
@@ -150,7 +151,7 @@ def test_tc4_old_82_only_changed_section_b():
                  for n in ("items", "by_catalog")]) == NARR82
     assert _sha([[ws.title, [[c.coordinate, c.value] for r in ws.iter_rows() for c in r
                              if c.value is not None]]
-                 for ws in book if ws.title not in NEW_V5 + NEW_V11]) == CELLS82
+                 for ws in book if ws.title not in NEW_V5 + NEW_V11 + NEW_V12]) == CELLS82
 
 
 def test_section_b_new_values():

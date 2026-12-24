@@ -7041,7 +7041,7 @@
     },
     {
      "t": "p",
-     "text": "Bộ điều khiển đo nhiệt độ ngoài trời và tải lạnh để tính áp suất ngưng tụ phù hợp, sau đó thay đổi tốc độ quạt giàn ngưng để bám theo giá trị này. Khi trời mát, áp suất ngưng tụ được hạ xuống; khi trời nóng, áp suất tăng trở lại."
+     "text": "Bộ điều khiển đo nhiệt độ ngoài trời, độ ẩm (với giàn bay hơi) và tải lạnh để tính áp suất ngưng tụ phù hợp, sau đó thay đổi tốc độ quạt giàn ngưng để bám theo giá trị này. Khi trời mát, áp suất ngưng tụ được hạ xuống; khi trời nóng, áp suất tăng trở lại."
     },
     {
      "t": "h",
@@ -7079,7 +7079,8 @@
       "Không hạ áp suất dưới giới hạn của nhà sản xuất máy nén và bộ tách dầu.",
       "Áp suất thấp có thể làm thiếu dịch qua van tiết lưu hoặc xả băng kém; cần kiểm tra trước khi áp dụng.",
       "Khí không ngưng làm áp suất tăng giả, phải xả định kỳ.",
-      "Việc can thiệp vào hệ thống môi chất, nhất là amoniac, phải do người có chuyên môn thực hiện và tuân thủ quy định an toàn."
+      "Việc can thiệp vào hệ thống môi chất, nhất là amoniac, phải do người có chuyên môn thực hiện và tuân thủ quy định an toàn.",
+      "Không cộng trùng: nếu chọn nhiều giải pháp cho cùng máy nén lạnh, tính lần lượt theo công suất còn lại sau giải pháp trước."
      ]
     },
     {
@@ -7154,7 +7155,7 @@
       "Giữ tốc độ tối thiểu để bảo đảm bôi trơn, tách dầu và làm mát động cơ.",
       "Dò và bỏ qua các dải tốc độ gây rung.",
       "Theo dõi sóng hài tại tủ điện sau khi lắp.",
-      "Không cộng trùng với giải pháp điều khiển chung cả trạm nếu đã tính phần tải này."
+      "Không cộng trùng: nếu chọn nhiều giải pháp cho cùng máy nén lạnh, tính lần lượt theo công suất còn lại sau giải pháp trước."
      ]
     },
     {
@@ -7173,7 +7174,7 @@
    "hien_trang": [
     {
      "t": "p",
-     "text": "Hệ thống lạnh công nghiệp thải toàn bộ nhiệt của máy nén ra môi trường qua giàn ngưng và bộ giải nhiệt dầu. Một phần nhiệt này có nhiệt độ đủ cao để đun nước."
+     "text": "Hệ thống lạnh công nghiệp thải nhiệt lấy từ phòng lạnh cùng nhiệt sinh ra khi nén ra môi trường qua giàn ngưng và bộ giải nhiệt dầu. Một phần nhiệt này có nhiệt độ đủ cao để đun nước."
     },
     {
      "t": "p",
@@ -7226,10 +7227,11 @@
     {
      "t": "b",
      "items": [
-      "Dùng bộ trao đổi nhiệt có hai lớp ngăn khi nước tiếp xúc với thực phẩm hoặc người dùng, nhất là với môi chất amoniac.",
+      "Dùng bộ trao đổi nhiệt có hai lớp ngăn khi nước tiếp xúc với thực phẩm hoặc người dùng, nhất là với môi chất amoniac; không dùng đồng hoặc hợp kim đồng cho phần tiếp xúc amoniac.",
       "Kiểm tra tổn thất áp suất trên đường hơi nén sau khi lắp.",
       "Giữ nhiệt độ dầu trong giới hạn của nhà sản xuất máy nén.",
-      "Trữ nước ở nhiệt độ đủ cao hoặc gia nhiệt bổ sung để hạn chế vi khuẩn Legionella."
+      "Trữ nước ở nhiệt độ đủ cao hoặc gia nhiệt bổ sung để hạn chế vi khuẩn Legionella.",
+      "Không cộng trùng: nếu chọn nhiều giải pháp cho cùng máy nén lạnh, tính lần lượt theo công suất còn lại sau giải pháp trước."
      ]
     },
     {
@@ -7304,7 +7306,8 @@
       "Luôn đặt khoảng thời gian tối đa giữa hai lần xả băng để phòng cảm biến hỏng.",
       "Bảo đảm nước xả băng thoát hết, đường ống thoát không bị đóng băng.",
       "Không xả băng nhiều dàn cùng lúc khi dùng hơi nóng.",
-      "Nhiệt độ sản phẩm phải luôn nằm trong giới hạn an toàn thực phẩm."
+      "Nhiệt độ sản phẩm phải luôn nằm trong giới hạn an toàn thực phẩm.",
+      "Không cộng trùng: nếu chọn nhiều giải pháp cho cùng máy nén lạnh, tính lần lượt theo công suất còn lại sau giải pháp trước."
      ]
     },
     {
