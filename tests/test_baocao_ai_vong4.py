@@ -248,6 +248,33 @@ def test_8_khong_xoa_khoa_nguoi_khac_va_lam_moi_mtime(tmp_path, monkeypatch):
     assert path.read_text() == "cua-nguoi-khac"
 
 
+def test_8_nha_khoa_khi_unlink_bi_tu_choi_vai_lan(tmp_path, monkeypatch):
+    path = tmp_path / "viec" / ".khoa"
+    that, lan = os.unlink, []
+
+    def unlink(p, *args, **kwargs):
+        if str(p) == str(path) and len(lan) < 8:
+            lan.append(p)
+            raise PermissionError("đang được mở")
+        return that(p, *args, **kwargs)
+
+    with viec.khoa_ghi(str(tmp_path)):
+        monkeypatch.setattr(viec.os, "unlink", unlink)
+    assert len(lan) == 8 and not path.exists()
+
+
+def test_8_nguoi_cho_khong_mo_khoa_con_moi(tmp_path, monkeypatch):
+    path = tmp_path / "viec" / ".khoa"
+    path.parent.mkdir()
+    path.write_text("cua-nguoi-khac")
+    mo = []
+    monkeypatch.setattr(viec, "_ma_khoa", mo.append)
+    monkeypatch.setattr(viec, "CHO_KHOA", 0.2)
+    with pytest.raises(ho_so.HoSoError), viec.khoa_ghi(str(tmp_path)):
+        pass
+    assert mo == [] and path.exists()
+
+
 def test_8_giai_ma_anh_ngoai_khoa(tmp_path, monkeypatch):
     folder = du_an_ai(tmp_path / "p", so_anh=1)
     nguon.quet(folder)

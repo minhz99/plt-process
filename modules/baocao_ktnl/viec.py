@@ -12,6 +12,7 @@ import hashlib
 import importlib
 import json
 import os
+import random
 import re
 import threading
 import time
@@ -28,6 +29,7 @@ CAU_HINH = {"ky_tu_goi": (40000, 5000, 200000), "anh_lo": (8, 1, 20),
 _MODULE = {"trich": "trich_xuat", "anh": "anh", "viet": "viet"}
 CHO_KHOA = 60
 KHOA_CU = 120
+CHO_XOA_KHOA = 10
 
 
 @dataclass
@@ -280,6 +282,29 @@ def _ma_khoa(path: str) -> str:
         return f.read(100)
 
 
+def _khoa_bo_lai(path: str) -> bool:
+    """Chỉ stat: trên Windows, mở file khoá để đọc sẽ cản người giữ xoá nó."""
+    return time.time() - os.path.getmtime(path) > KHOA_CU
+
+
+def _xoa_khoa(path: str, ma: str) -> None:
+    """Nhả khoá của mình; khoá của người khác thì không xoá."""
+    han = time.monotonic() + CHO_XOA_KHOA
+    while True:
+        try:
+            if _ma_khoa(path) == ma:
+                os.unlink(path)
+            return
+        except FileNotFoundError:
+            return
+        except PermissionError:             # Windows: tiến trình khác đang mở khoá
+            if time.monotonic() > han:
+                return
+            time.sleep(random.uniform(0.01, 0.05))
+        except OSError:
+            return
+
+
 def _giu_khoa(path: str, ma: str, xong: threading.Event) -> None:
     """Làm mới mtime khi việc dài, để khoá còn sống không bị coi là bỏ lại."""
     while not xong.wait(KHOA_CU / 4):
@@ -305,10 +330,11 @@ def khoa_ghi(thu_muc: str):
             break
         except (FileExistsError, PermissionError):
             with contextlib.suppress(OSError):
-                cu = _ma_khoa(path)
-                if time.time() - os.path.getmtime(path) > KHOA_CU and _ma_khoa(path) == cu:
-                    os.unlink(path)
-                    continue
+                if _khoa_bo_lai(path):
+                    cu = _ma_khoa(path)
+                    if _khoa_bo_lai(path) and _ma_khoa(path) == cu:
+                        os.unlink(path)
+                        continue
             if time.monotonic() > han:
                 raise ho_so.HoSoError("Thư mục dự án đang được tiến trình khác ghi, hãy thử lại.")
             time.sleep(0.05)
@@ -320,15 +346,7 @@ def khoa_ghi(thu_muc: str):
     finally:
         xong.set()
         giu.join()
-        for _lan in range(5):
-            try:
-                if _ma_khoa(path) == ma:        # khoá của người khác thì không xoá
-                    os.unlink(path)
-                break
-            except PermissionError:             # Windows: tiến trình khác đang đọc khoá
-                time.sleep(0.05)
-            except OSError:
-                break
+        _xoa_khoa(path, ma)
 
 
 def trang_thai(thu_muc: str) -> dict:
