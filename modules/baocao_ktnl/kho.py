@@ -13,6 +13,7 @@ import secrets
 import shutil
 import tempfile
 import threading
+import time
 import unicodedata
 import zipfile
 
@@ -27,6 +28,7 @@ MAX_DOAN_TEN = 100
 MAX_DUONG = 180
 MAX_CAP = 8
 KHOI = 1 << 20
+_CHO_DOI_TEN = (0.05, 0.1, 0.2, 0.25, 0.3)     # giây, thử lại khi file còn bị giữ
 _MA = re.compile(r"[0-9a-f]{12}")
 _CAM = re.compile('[<>:"|?*\x00-\x1f\x7f-\x9f\ud800-\udfff\ufffe\uffff]')
 _DANH_RIENG = frozenset(["CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$"]
@@ -160,11 +162,15 @@ def xoa_du_an(folder: str) -> None:
     dest, n = os.path.join(kho, stem), 2
     while os.path.exists(dest):
         dest, n = os.path.join(kho, f"{stem}-{n}"), n + 1
-    try:
-        os.rename(folder, dest)
-    except OSError as exc:
-        raise LoiApi("ban", "Không chuyển được dự án. Hãy đóng các file của dự án rồi thử lại.",
-                     409) from exc
+    for cho in (*_CHO_DOI_TEN, None):
+        try:
+            os.rename(folder, dest)
+            return
+        except OSError as exc:      # Windows: trình quét virus... có thể giữ file trong chốc lát
+            if cho is None:
+                raise LoiApi("ban", "Không chuyển được dự án. Hãy đóng các file của dự án rồi "
+                             "thử lại.", 409) from exc
+            time.sleep(cho)
 
 
 def phien_ban(folder: str) -> str:

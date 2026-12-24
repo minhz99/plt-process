@@ -5,6 +5,7 @@ import io
 import json
 import os
 import tempfile
+import threading
 import time
 import zipfile
 from pathlib import Path
@@ -38,6 +39,35 @@ def test_xuat_va_gian_doan():
     viec.ghi_file(viec.duong(folder, "viec", "cong-viec.json"), {**cv, "trang_thai": "dang_chay"})
     assert chay_nen.lay(folder)["trang_thai"] == "gian_doan"
     assert ho_so.doc(folder)["nganh"] == "nha_may"
+
+
+@pytest.mark.parametrize("ghi_loi", [False, True])
+def test_ghi_dia_xong_moi_cong_bo_trang_thai_cuoi(monkeypatch, ghi_loi):
+    folder = kho.thu_muc(kho.tao_du_an("Cơ sở mẫu", "nha_may")["ma"])
+    monkeypatch.setitem(chay_nen._BUOC, "nhap", lambda cx, opt: None)
+    dang_ghi, cho_ghi = threading.Event(), threading.Event()
+    that = viec.ghi_file
+
+    def ghi(path, data):
+        if path.endswith("cong-viec.json") and data["trang_thai"] != "dang_chay":
+            dang_ghi.set()
+            cho_ghi.wait(30)
+            if ghi_loi:
+                raise PermissionError("đang mở")
+        that(path, data)
+
+    monkeypatch.setattr(viec, "ghi_file", ghi)
+    chay_nen.bat_dau(folder, "nhap")
+    try:
+        assert dang_ghi.wait(30)
+        assert chay_nen.lay(folder)["trang_thai"] == "dang_chay"
+        assert chay_nen.dang_chay(folder)
+    finally:
+        cho_ghi.set()
+    cv = _cho(folder)
+    assert cv["trang_thai"] == "xong" and cv["phan_tram"] == 100 and cv["ket_thuc"]
+    if not ghi_loi:
+        assert viec.doc_file(viec.duong(folder, "viec", "cong-viec.json"), {}) == cv
 
 
 def test_dung(monkeypatch):

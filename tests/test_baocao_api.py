@@ -896,6 +896,20 @@ def test_tca36_tca37_dang_chay_thi_409_va_xoa(client, du_an, monkeypatch):
     assert moved.startswith(_ma(du_an)) and _cay(os.path.join(kho.goc(), "da-xoa", moved)) == truoc
 
 
+def test_tca37_bi_giu_thoang_qua_thi_thu_lai(client, du_an, monkeypatch):
+    that, lan = os.rename, []
+
+    def khoa_hai_lan(*a):
+        lan.append(a)
+        if len(lan) <= 2:
+            raise PermissionError("đang mở")
+        that(*a)
+
+    monkeypatch.setattr(os, "rename", khoa_hai_lan)
+    assert client.post(f"{du_an}/xoa", json={"xac_nhan": True}).status_code == 200
+    assert len(lan) == 3 and client.get(du_an).status_code == 404
+
+
 def test_tca37_bi_khoa_thi_du_an_con_nguyen(client, du_an, monkeypatch):
     def khoa(*a):
         raise PermissionError("đang mở")

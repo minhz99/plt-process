@@ -291,11 +291,16 @@ def _chay(folder: str, cv: dict, opt: dict) -> None:
     except Exception:                       # noqa: BLE001 - không gửi nội dung ngoại lệ ra ngoài
         _log.exception("Việc '%s' lỗi", cv["loai"])
     finally:
+        cuoi = {"loi": loi, "dang_dung": False, "ket_thuc": viec.bay_gio()}
         if trang_thai == "xong":
-            cv["phan_tram"], cv["buoc"] = 100, "Xong"
-        cv["loi"], cv["dang_dung"], cv["ket_thuc"] = loi, False, viec.bay_gio()
-        cv["trang_thai"] = trang_thai
-        _luu(folder, cv)
+            cuoi.update(phan_tram=100, buoc="Xong")
+        cuoi["trang_thai"] = trang_thai
+        # Ghi đĩa xong mới công bố: client thấy "xong" là có thể xoá (đổi tên) dự án ngay,
+        # trên Windows sẽ lỗi nếu cong-viec.json còn đang mở.
+        try:
+            _luu(folder, {**cv, **cuoi})
+        finally:
+            cv.update(cuoi)
 
 
 def bat_dau(folder: str, loai, ai: bool = False, may_chu=None, muc=None) -> dict:
