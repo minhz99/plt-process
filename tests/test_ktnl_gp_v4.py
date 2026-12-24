@@ -113,7 +113,7 @@ def test_v7_gp78_reference_losses_in_solution_group(book, specs, entries):
 
 @pytest.fixture(scope="module")
 def built(tmp_path_factory, calc):
-    """File 88 giải pháp đã điền ví dụ và tính lại: (đường dẫn, workbook chỉ có giá trị)."""
+    """File 92 giải pháp đã điền ví dụ và tính lại: (đường dẫn, workbook chỉ có giá trị)."""
     if SOFFICE is None:
         pytest.skip("không có LibreOffice")
     tmp = tmp_path_factory.mktemp("v4")
@@ -140,7 +140,7 @@ def _cell_of(solution, needle):
 
 def test_word_finance_matches_sheet_for_all(built):
     sols = [s for s in loader_gp.load_gp(built).solutions if not s.noi_vi]
-    assert len(sols) == 88
+    assert len(sols) == 92
     bad = []
     for s in sols:
         npv, irr = _cell_of(s, "hiện tại thuần"), _cell_of(s, "nội tại")
